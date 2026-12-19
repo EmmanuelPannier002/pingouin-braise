@@ -1,0 +1,90 @@
+# Pingouin Braisé — vision du jeu
+
+*Pingouin Braisé, c'est aussi le nom du futur studio d'Emmanuel.*
+
+## L'idée
+
+Un jeu « bac à sable » multi-mondes, jouable avec un simple lien, entre amis répartis dans
+plusieurs pays (France, Australie…). On arrive dans un **hub** commun, et des **portails** mènent
+à des **mondes** au gameplay différent, avec la même direction artistique partout.
+Chaque joueur garde sa progression dans chaque monde.
+
+## Les mondes
+
+| Monde | Gameplay | Priorité |
+|---|---|---|
+| **Fairy Tail** | RPG : guildes de mages, missions, histoire, combats au tour par tour | 1 |
+| **Île** | construction de son île (récolte, construction, décoration), à plusieurs | 2 |
+| **One Piece** | pirates : bateau, exploration d'îles, équipage | 3 |
+
+D'autres mondes pourront s'ajouter comme des modules.
+
+## Monde Fairy Tail
+
+- **Création de personnage** : apparence, magie de départ, guilde ; inspiré des personnages de l'univers.
+- **Mode histoire** : l'histoire principale, avec les personnages de l'univers. Jouable seul ou en groupe
+  (l'avancement du leader fait foi ; tout le monde gagne expérience et argent).
+- **Mode aventure** : se balader librement dans le monde, prendre des missions au tableau de la guilde,
+  jouer à des mini-jeux. Les mages de l'univers sont des PNJ ; on y joue avec ses amis.
+- **Combats au tour par tour** façon Final Fantasy :
+  - l'ordre des tours dépend de la **vitesse**, affiché sur une frise (façon FF X) ;
+    des sorts peuvent ralentir ou accélérer, d'où la stratégie ;
+  - à plusieurs, chacun joue son personnage à son tour, avec un temps limite (~30 s) ;
+    l'ordinateur joue à la place d'un joueur absent ou parti ;
+  - plus tard : **duels** entre joueurs avec le même système.
+- Progression : niveaux, argent, magies, équipement.
+
+## Style graphique : HD-2D
+
+Façon Octopath Traveler : personnages en sprites pixel art dans des décors 3D, éclairage,
+flou de profondeur, particules. On commence par les **scènes de combat** (caméra fixe, le meilleur
+rendu pour le moins d'effort), puis l'exploration.
+
+**Les sprites sont faits par ChatGPT**, le jeu par Claude. Une fiche technique (`docs/SPRITES.md`,
+à écrire) fixe le format : taille, 4 directions, nombre d'images par animation, fond transparent.
+
+## Multijoueur
+
+- **Hub** : toujours ouvert, sans leader. Chacun voit les autres se promener et la liste
+  des parties en cours (« Partie Fairy Tail de Léa, 2 joueurs — rejoindre »).
+- **Dans un monde** : on rejoint une partie en cours ou on en crée une (on en devient le leader).
+  Tout le monde peut inviter tout le monde.
+- Le navigateur du leader fait tourner la partie. **S'il part, un autre joueur prend le relais.**
+  Sauvegarde automatique toutes les quelques secondes ; si plus personne n'est là, la partie
+  s'arrête mais tout est sauvegardé.
+- On joue en petit comité, entre amis : pas d'anti-triche poussé.
+
+## Comptes et sauvegardes
+
+- Connexion par compte (inscriptions fermées : seuls les invités d'Emmanuel).
+- En arrivant : on se connecte, on voit **la liste de ses personnages**, on en crée ou on en choisit un.
+- **Profil** commun à tous les mondes (apparence, succès, éventuellement une monnaie commune)
+  + **une sauvegarde par monde**. Les mondes de groupe (îles) ont une sauvegarde de groupe,
+  que n'importe quel membre peut rouvrir.
+
+## Services (tous gratuits)
+
+| Besoin | Service | Limites à surveiller |
+|---|---|---|
+| Hébergement du jeu | GitHub Pages (dépôt public) | — |
+| Comptes, sauvegardes, liste des parties | Supabase, plan gratuit | 500 Mo de base, 5 Go de trafic/mois, pause après 7 jours sans activité, pas de sauvegarde automatique |
+| Jeu en direct entre joueurs | WebRTC de navigateur à navigateur (ex. PeerJS) | dépend du serveur de mise en relation gratuit |
+| Sauvegarde de la base + maintien actif | tâche GitHub Actions hebdomadaire | gratuit sur dépôt public |
+
+## Droits
+
+Projet de fan, non commercial. Tout le contenu des univers sous licence est isolé dans `content/`
+et `assets/` pour pouvoir le remplacer par un univers original si le jeu doit un jour sortir
+officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans licence).
+
+## Étapes
+
+1. **Base** : projet Vite + Three.js, déploiement GitHub Pages, hub simple, et un **premier combat
+   au tour par tour en HD-2D** (ordre selon la vitesse, 3–4 magies, formes simples à la place des sprites).
+   Plus la fiche des sprites pour ChatGPT.
+2. **Comptes et sauvegardes** (Supabase) + la tâche GitHub de sauvegarde hebdomadaire.
+3. **Monde Fairy Tail** : création de personnage, ville de la guilde, une zone, missions, progression.
+4. **Multijoueur** : hub partagé, parties à plusieurs, relais du leader.
+5. **Mode histoire** : premier chapitre, jouable en coop.
+6. Mini-jeux, duels, nouvelles magies et zones, puis les mondes Île et One Piece.
+7. Plus tard : version téléphone (commandes tactiles), éventuellement une appli.
