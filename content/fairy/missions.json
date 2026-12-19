@@ -1,0 +1,80 @@
+[
+  {
+    "id": "bandits_route",
+    "titre": "Des bandits sur la route de Magnolia",
+    "rang": "D",
+    "lieu": "Route de Magnolia",
+    "client": "Guilde des marchands",
+    "description": "Des bandits attaquent les charrettes qui arrivent en ville. Chassez-les !",
+    "recompense": 20000,
+    "etage": "rez",
+    "combat": {
+      "intro": "Les bandits sortent des fourrés !",
+      "ennemis": ["bandit", "bandit", "bandit"]
+    }
+  },
+  {
+    "id": "mage_noir_onibus",
+    "titre": "Un mage noir à Onibus",
+    "rang": "D",
+    "lieu": "Onibus",
+    "client": "Le maire d'Onibus",
+    "description": "Un mage d'une guilde noire terrorise la gare d'Onibus. Arrêtez-le.",
+    "recompense": 30000,
+    "etage": "rez",
+    "combat": {
+      "intro": "Le mage noir vous attend sur le quai, accompagné d'un complice.",
+      "ennemis": ["mage_noir", "bandit"]
+    }
+  },
+  {
+    "id": "vulcain_hakobe",
+    "titre": "Chasse au Vulcain du mont Hakobe",
+    "rang": "C",
+    "lieu": "Mont Hakobe",
+    "client": "Village de Hakobe",
+    "description": "Un Vulcain descend de la montagne et vole le bétail. Il craint le feu.",
+    "recompense": 60000,
+    "etage": "rez",
+    "combat": {
+      "intro": "Un Vulcain énorme surgit de la neige !",
+      "ennemis": ["vulcain"]
+    }
+  },
+  {
+    "id": "guilde_noire",
+    "titre": "Démanteler une guilde noire",
+    "rang": "B",
+    "lieu": "Forêt de l'Est",
+    "client": "Conseil de la magie",
+    "description": "Une guilde noire s'est installée dans la forêt avec un Vulcain apprivoisé. Mission dangereuse.",
+    "recompense": 150000,
+    "etage": "rez",
+    "combat": {
+      "intro": "Un Vulcain et deux mages noirs barrent la route !",
+      "ennemis": ["mage_noir", "vulcain", "mage_noir"]
+    }
+  },
+  {
+    "id": "s_ile_galuna",
+    "titre": "Lever la malédiction de l'île de Galuna",
+    "rang": "S",
+    "lieu": "Île de Galuna",
+    "client": "Chef du village de Galuna",
+    "description": "Les habitants de l'île se transforment chaque nuit. Une quête de rang S.",
+    "recompense": 7000000,
+    "etage": "etage",
+    "combat": { "intro": "", "ennemis": ["vulcain", "vulcain"] }
+  },
+  {
+    "id": "s_dragon",
+    "titre": "Enquête sur un dragon",
+    "rang": "S",
+    "lieu": "Montagnes de l'Ouest",
+    "client": "Anonyme",
+    "description": "Des témoins disent avoir vu un dragon. Réservé aux mages de rang S.",
+    "recompense": 10000000,
+    "etage": "etage",
+    "combat": { "intro": "", "ennemis": ["vulcain"] }
+  }
+]

@@ -57,7 +57,8 @@ function el(tag, classe, texte) {
 
 /**
  * @param {import('./jeu.js').Jeu} jeu
- * @param {{ heros, ennemis, actions, textes, intro, construireDecor, retourHub, graine? }} options
+ * @param {{ heros, ennemis, actions, textes, intro, construireDecor, retourHub, surFin?, graine? }} options
+ *   surFin(issue) : appelée à la fin du combat ('victoire' | 'defaite') ; peut renvoyer un texte à afficher (récompense…).
  */
 export function creerSceneCombat(jeu, options) {
   const { actions, textes, construireDecor, retourHub } = options;
@@ -496,6 +497,8 @@ export function creerSceneCombat(jeu, options) {
     const fin = el('div', `combat-fin ${etat.issue}`);
     const boite = el('div', 'fin-boite');
     boite.append(el('h2', '', victoire ? textes.victoire : textes.defaite));
+    const detail = options.surFin?.(etat.issue);
+    if (detail) boite.append(el('p', 'fin-detail', detail));
     const rejouer = el('button', 'commande', textes.recommencer);
     rejouer.addEventListener('click', () => {
       fin.remove();

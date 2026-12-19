@@ -3,7 +3,7 @@
 Jeu multi-mondes jouable dans le navigateur, entre amis. Voir [`docs/VISION.md`](docs/VISION.md).
 
 **Jouer :** https://emmanuelpannier002.github.io/pingouin-braise/
-(accès direct au combat de test : ajouter `?monde=fairy` à l'adresse)
+(accès direct à la guilde Fairy Tail : ajouter `?monde=fairy` à l'adresse)
 
 ## Commandes
 

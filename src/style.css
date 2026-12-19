@@ -188,3 +188,85 @@ html, body {
   .commande { font-size: 13px; padding: 6px 8px; }
   .hub-aide { font-size: 11px; white-space: normal; width: 90vw; text-align: center; }
 }
+.fin-detail { margin: -4px 0 8px; color: var(--or); font-weight: bold; }
+
+/* ---------- Monde Fairy Tail : la guilde ---------- */
+.guilde-bourse {
+  position: absolute; top: 14px; right: 18px; padding: 6px 12px; font-size: 15px; color: var(--or);
+  background: var(--fond); border: 2px solid var(--bord); border-radius: 6px;
+}
+.guilde-accueil {
+  position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+  text-align: center; white-space: nowrap; pointer-events: none;
+  text-shadow: 3px 3px 0 #000, 0 0 18px rgba(255, 140, 60, 0.8);
+  animation: accueil 4.2s ease-out forwards;
+}
+.guilde-accueil h1 { margin: 0; font-size: clamp(26px, 5vw, 52px); color: #ffe2a8; letter-spacing: 1px; }
+.guilde-accueil p { margin: 6px 0 0; font-size: clamp(14px, 2vw, 20px); }
+@keyframes accueil {
+  0% { opacity: 0; transform: translate(-50%, 20px) scale(0.9); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.etiquette-pnj {
+  position: absolute; top: 0; left: 0; white-space: nowrap; font-size: 12px;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000; opacity: 0.75;
+}
+.etiquette-pnj.proche { opacity: 1; color: var(--or); font-weight: bold; font-size: 14px; }
+
+.dialogue {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  width: min(640px, 94vw); padding: 12px 16px 10px; pointer-events: auto; cursor: pointer;
+  background: var(--fond); border: 2px solid var(--bord); border-radius: 8px;
+  animation: apparition 0.2s ease-out;
+}
+.dialogue-qui { color: var(--or); font-weight: bold; margin-bottom: 4px; }
+.dialogue-texte { font-size: 17px; line-height: 1.4; min-height: 2.8em; }
+.dialogue-suite { text-align: right; font-size: 12px; opacity: 0.7; }
+
+.tableau-quetes {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto;
+  background: rgba(0, 0, 0, 0.55); animation: apparition 0.25s ease-out;
+}
+.tableau-cadre {
+  width: min(900px, 96vw); max-height: 92vh; overflow: auto; padding: 14px 16px 16px;
+  background: #b08850 repeating-linear-gradient(45deg, rgba(0,0,0,0.04) 0 2px, transparent 2px 6px);
+  border: 10px solid #5a3a20; border-radius: 6px; box-shadow: 0 10px 40px #000;
+  color: #2a1a0c;
+}
+.tableau-entete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tableau-entete h2 { margin: 0; font-size: 26px; color: #3a1f0a; text-shadow: 1px 1px 0 #e8c890; }
+.tableau-entete .aide { font-size: 13px; }
+.affiches { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 12px; }
+.affiche {
+  position: relative; padding: 14px 12px 10px; display: flex; flex-direction: column; gap: 6px;
+  background: #f4ead2; border: 1px solid #c8b48a; box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.25);
+  font-size: 13px;
+}
+.affiche:nth-child(odd) { transform: rotate(-1.2deg); }
+.affiche:nth-child(even) { transform: rotate(0.9deg); }
+.affiche::before {
+  content: ''; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; margin-left: -6px;
+  background: #c0392b; border-radius: 50%; box-shadow: 1px 1px 0 #000;
+}
+.affiche-rang {
+  align-self: flex-start; padding: 1px 8px; font-weight: bold; color: #fff; border-radius: 3px; background: #5a7a3a;
+}
+.affiche-rang.C { background: #3a6a9a; }
+.affiche-rang.B { background: #8a4aa0; }
+.affiche-rang.A { background: #c06a1a; }
+.affiche-rang.S { background: #b01c2c; }
+.affiche h3 { margin: 0; font-size: 16px; line-height: 1.2; }
+.affiche-lieu { font-size: 12px; opacity: 0.75; }
+.affiche-desc { flex: 1; }
+.affiche-ligne { font-size: 12px; }
+.affiche-prix { font-weight: bold; font-size: 15px; color: #7a3a0a; }
+.affiche .commande { color: #fbf5e6; background: #5a3a20; justify-content: center; }
+.affiche .commande:hover:not(:disabled), .affiche .commande:focus-visible { background: #7a4a24; }
+.affiche-tampon {
+  position: absolute; top: 10px; right: 8px; transform: rotate(-12deg);
+  padding: 1px 6px; border: 2px solid #2e7d32; color: #2e7d32; font-weight: bold; font-size: 12px; border-radius: 3px;
+}
+.tableau-pied { margin-top: 14px; display: flex; justify-content: flex-end; }
+.tableau-pied .commande { width: auto; color: #fbf5e6; background: #5a3a20; }
