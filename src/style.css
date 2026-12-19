@@ -1,0 +1,190 @@
+/* Interface du jeu : HTML par-dessus le canvas Three.js. */
+:root {
+  --fond: rgba(18, 16, 30, 0.82);
+  --bord: #e9d8a6;
+  --texte: #fbf5e6;
+  --or: #f0c75e;
+  --heros: #5fa8ff;
+  --ennemis: #ff6b6b;
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  color: var(--texte);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#jeu, #ui, #voile { position: fixed; inset: 0; }
+#jeu canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#ui { pointer-events: none; }
+#ui button { pointer-events: auto; }
+#voile { background: #000; opacity: 1; transition: opacity 0.45s; pointer-events: none; }
+
+.cadre {
+  background: var(--fond);
+  border: 2px solid var(--bord);
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Hub ---------- */
+.hub-titre {
+  position: absolute; top: 14px; left: 18px;
+  font-size: 22px; font-weight: bold; letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #000;
+}
+.hub-aide {
+  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+  padding: 6px 14px; font-size: 14px;
+  background: var(--fond); border-radius: 6px; white-space: nowrap;
+}
+.hub-invite {
+  position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%);
+  padding: 8px 16px; font-size: 16px; color: var(--or);
+  background: var(--fond); border: 2px solid var(--or); border-radius: 6px;
+}
+.etiquette-portail, .etiquette-joueur {
+  position: absolute; top: 0; left: 0; text-align: center; white-space: nowrap;
+  text-shadow: 2px 2px 0 #000;
+}
+.etiquette-portail strong { display: block; font-size: 22px; color: #ffd9a8; }
+.etiquette-portail span { font-size: 13px; }
+.etiquette-joueur { font-size: 12px; color: var(--or); }
+
+/* ---------- Combat : frise ---------- */
+.combat-frise {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  padding: 6px 10px 8px; text-align: center;
+  background: var(--fond); border: 2px solid var(--bord); border-radius: 6px;
+}
+.frise-titre { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; margin-bottom: 4px; }
+.frise-liste { display: flex; gap: 6px; align-items: center; }
+.jeton {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--couleur); border: 3px solid var(--heros);
+  font-size: 12px; font-weight: bold; text-shadow: 1px 1px 0 #000;
+  position: relative;
+}
+.jeton.ennemis { border-color: var(--ennemis); border-radius: 6px; }
+.jeton.actif { width: 46px; height: 46px; font-size: 15px; box-shadow: 0 0 0 3px var(--or), 0 0 14px var(--or); margin-right: 6px; }
+.jeton.hate::after, .jeton.lenteur::after {
+  position: absolute; bottom: -6px; right: -6px; font-size: 11px;
+  background: #111; border-radius: 4px; padding: 0 2px;
+}
+.jeton.hate::after { content: '»'; color: #7dff9a; }
+.jeton.lenteur::after { content: '«'; color: #c08cff; }
+
+/* ---------- Combat : message ---------- */
+.combat-message {
+  position: absolute; top: 98px; left: 50%; transform: translateX(-50%);
+  padding: 6px 18px; font-size: 18px; white-space: nowrap;
+  background: var(--fond); border-radius: 6px;
+  opacity: 0; transition: opacity 0.2s;
+}
+.combat-message.visible { opacity: 1; }
+
+/* ---------- Combat : commandes ---------- */
+.combat-commandes {
+  position: absolute; left: 16px; bottom: 16px; width: min(340px, 46vw);
+  padding: 10px; pointer-events: auto;
+  background: var(--fond); border: 2px solid var(--bord); border-radius: 6px;
+}
+.commandes-titre { color: var(--or); font-weight: bold; margin-bottom: 6px; }
+.commandes-liste { display: flex; flex-direction: column; gap: 4px; }
+.commandes-aide { font-size: 12px; min-height: 2.6em; margin-top: 6px; opacity: 0.85; }
+.commande {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 7px 10px; font: inherit; font-size: 15px; color: var(--texte); text-align: left;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(233, 216, 166, 0.35); border-radius: 4px;
+  cursor: pointer;
+}
+.commande:hover:not(:disabled), .commande:focus-visible { background: rgba(240, 199, 94, 0.25); border-color: var(--or); outline: none; }
+.commande:disabled { opacity: 0.4; cursor: not-allowed; }
+.commande-touche { font-size: 11px; opacity: 0.6; width: 12px; }
+.commande-nom { flex: 1; }
+.commande-detail { font-size: 12px; color: #9fd0ff; }
+.commande.retour { margin-top: 6px; justify-content: center; }
+
+/* ---------- Combat : équipe ---------- */
+.combat-equipe {
+  position: absolute; right: 16px; bottom: 16px; width: min(330px, 46vw);
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+  background: var(--fond); border: 2px solid var(--bord); border-radius: 6px;
+}
+.membre { padding: 4px 6px; border-radius: 4px; border: 1px solid transparent; }
+.membre.actif { border-color: var(--or); background: rgba(240, 199, 94, 0.12); }
+.membre.ko { opacity: 0.45; }
+.membre-nom { font-weight: bold; font-size: 14px; display: flex; gap: 6px; align-items: center; }
+.membre-statuts { display: inline-flex; gap: 3px; }
+.jauge { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.jauge-lib { width: 18px; opacity: 0.8; }
+.jauge-barre { flex: 1; height: 7px; background: #2a2438; border-radius: 3px; overflow: hidden; }
+.jauge-rempli { height: 100%; transition: width 0.35s; }
+.jauge.pv .jauge-rempli { background: linear-gradient(#8cf08c, #3fb34f); }
+.jauge.pm .jauge-rempli { background: linear-gradient(#8cc8ff, #3f7fd8); }
+.jauge-val { width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+.badge { font-size: 10px; padding: 0 4px; border-radius: 3px; font-weight: bold; color: #111; }
+.badge.hate { background: #7dff9a; }
+.badge.lenteur { background: #c08cff; }
+.badge.defense { background: #7db7ff; }
+
+/* ---------- Combat : au-dessus des sprites ---------- */
+.combat-etiquettes, .combat-popups { position: absolute; inset: 0; }
+.etiquette-ennemi {
+  position: absolute; top: 0; left: 0; text-align: center; font-size: 12px; white-space: nowrap;
+  text-shadow: 1px 1px 0 #000;
+}
+.etiquette-ennemi.ko { display: none; }
+.etiquette-ennemi > div:first-child { display: flex; gap: 4px; justify-content: center; }
+.mini-jauge { width: 70px; height: 5px; margin: 2px auto 0; background: #2a2438; border: 1px solid #000; }
+.mini-jauge > div { height: 100%; background: var(--ennemis); transition: width 0.35s; }
+.combat-fleche {
+  position: absolute; top: 0; left: 0; font-size: 26px; color: var(--or);
+  text-shadow: 2px 2px 0 #000;
+}
+.popup {
+  position: absolute; top: 0; left: 0; font-weight: bold; white-space: nowrap;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+}
+.popup.degats { font-size: 28px; color: #fff; }
+.popup.degats.faiblesse { font-size: 34px; color: #ffb347; }
+.popup.info { font-size: 14px; color: #ffb347; margin-top: -28px; }
+.popup.statut { font-size: 20px; }
+.popup.hate { color: #7dff9a; }
+.popup.lenteur { color: #c08cff; }
+.popup.defense { color: #7db7ff; }
+
+/* ---------- Combat : fin ---------- */
+.combat-fin {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.35); pointer-events: auto;
+  animation: apparition 0.6s ease-out;
+}
+.fin-boite {
+  min-width: 300px; padding: 18px 22px; display: flex; flex-direction: column; gap: 8px; text-align: center;
+  background: var(--fond); border: 2px solid var(--bord); border-radius: 8px;
+}
+.fin-boite h2 { margin: 0 0 8px; font-size: 26px; }
+.combat-fin.victoire h2 { color: var(--or); }
+.combat-fin.defaite h2 { color: #ff8a8a; }
+.fin-boite .commande { justify-content: center; }
+@keyframes apparition { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Petits écrans ---------- */
+@media (max-width: 700px) {
+  .jeton { width: 26px; height: 26px; font-size: 10px; }
+  .jeton.actif { width: 34px; height: 34px; }
+  .frise-liste { gap: 3px; }
+  .combat-message { top: 84px; font-size: 14px; }
+  .commande { font-size: 13px; padding: 6px 8px; }
+  .hub-aide { font-size: 11px; white-space: normal; width: 90vw; text-align: center; }
+}

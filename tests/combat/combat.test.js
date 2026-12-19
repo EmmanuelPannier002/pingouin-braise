@@ -1,0 +1,245 @@
+import { describe, expect, it } from 'vitest';
+import {
+  actionsDisponibles,
+  calculerDegats,
+  choisirActionIA,
+  ciblesPossibles,
+  creerCombat,
+  creerHasard,
+  debuterTour,
+  executerAction,
+  frise,
+  unite,
+} from '../../src/combat/index.js';
+import actions from '../../content/fairy/actions.json';
+import heros from '../../content/fairy/heros.json';
+import ennemis from '../../content/fairy/ennemis.json';
+
+const parId = (liste) => Object.fromEntries(liste.map((d) => [d.id, d]));
+const H = parId(heros);
+const E = parId(ennemis);
+
+function combatTest(graine = 1) {
+  return creerCombat({
+    heros: [H.natsu, H.grey, H.wendy],
+    ennemis: [E.mage_noir, E.vulcain, E.mage_noir],
+    actions,
+    hasard: creerHasard(graine),
+  });
+}
+
+/** Fait jouer le tour d'une unité donnée en la plaçant en tête de la frise. */
+function forcerTour(etat, id) {
+  for (const u of etat.unites) u.attente = u.id === id ? 0 : 9999;
+  return debuterTour(etat);
+}
+
+describe('création du combat', () => {
+  it('3 héros contre 3 ennemis, avec des identifiants uniques', () => {
+    const etat = combatTest();
+    expect(etat.unites.map((u) => u.id)).toEqual(['natsu', 'grey', 'wendy', 'mage_noir_1', 'vulcain', 'mage_noir_2']);
+    expect(etat.unites.filter((u) => u.camp === 'heros')).toHaveLength(3);
+    expect(etat.issue).toBeNull();
+  });
+
+  it('refuse une action inconnue dans les données', () => {
+    expect(() =>
+      creerCombat({ heros: [{ ...H.natsu, actions: ['inexistante'] }], ennemis: [E.vulcain], actions, hasard: creerHasard(1) }),
+    ).toThrow(/inconnue/);
+  });
+
+  it('exige un générateur de hasard (combats reproductibles)', () => {
+    expect(() => creerCombat({ heros: [H.natsu], ennemis: [E.vulcain], actions })).toThrow();
+  });
+
+  it('le même tirage donne le même combat', () => {
+    expect(frise(combatTest(42), 10)).toEqual(frise(combatTest(42), 10));
+  });
+});
+
+describe('déroulement des tours', () => {
+  it("la frise commence par l'unité active", () => {
+    const etat = combatTest();
+    const actif = debuterTour(etat);
+    const f = frise(etat, 8);
+    expect(f[0]).toBe(actif.id);
+    expect(f).toHaveLength(8);
+  });
+
+  it("le premier à jouer est celui que la frise annonçait", () => {
+    const etat = combatTest(7);
+    const annonce = frise(etat, 1)[0];
+    expect(debuterTour(etat).id).toBe(annonce);
+  });
+
+  it("on ne peut pas jouer hors de son tour", () => {
+    const etat = combatTest();
+    forcerTour(etat, 'natsu');
+    expect(() => executerAction(etat, { acteurId: 'grey', actionId: 'attaque', cibleId: 'vulcain' })).toThrow();
+  });
+
+  it("une attaque retire des PV à la cible", () => {
+    const etat = combatTest();
+    forcerTour(etat, 'natsu');
+    const evts = executerAction(etat, { acteurId: 'natsu', actionId: 'attaque', cibleId: 'vulcain' });
+    const degats = evts.find((e) => e.type === 'degats');
+    expect(degats.montant).toBeGreaterThan(0);
+    expect(unite(etat, 'vulcain').pv).toBe(unite(etat, 'vulcain').pvMax - degats.montant);
+    expect(etat.actifId).toBeNull();
+  });
+
+  it('une cible invalide est refusée', () => {
+    const etat = combatTest();
+    forcerTour(etat, 'natsu');
+    expect(() => executerAction(etat, { acteurId: 'natsu', actionId: 'attaque', cibleId: 'grey' })).toThrow(/Cible/);
+  });
+});
+
+describe('magies', () => {
+  it('une magie coûte des PM', () => {
+    const etat = combatTest();
+    forcerTour(etat, 'natsu');
+    executerAction(etat, { acteurId: 'natsu', actionId: 'poing_dragon_feu', cibleId: 'vulcain' });
+    expect(unite(etat, 'natsu').pm).toBe(32 - 8);
+  });
+
+  it('sans assez de PM, la magie est grisée et refusée', () => {
+    const etat = combatTest();
+    forcerTour(etat, 'natsu');
+    unite(etat, 'natsu').pm = 3;
+    const feu = actionsDisponibles(etat, 'natsu').find((a) => a.id === 'poing_dragon_feu');
+    expect(feu.utilisable).toBe(false);
+    expect(() => executerAction(etat, { acteurId: 'natsu', actionId: 'poing_dragon_feu', cibleId: 'vulcain' })).toThrow(/PM/);
+  });
+
+  it('le feu fait plus mal à un ennemi qui le craint', () => {
+    const etat = combatTest();
+    const natsu = unite(etat, 'natsu');
+    const vulcain = unite(etat, 'vulcain');
+    const sansFaiblesse = { ...vulcain, faiblesses: [] };
+    const effet = actions.poing_dragon_feu.effet;
+    const fort = calculerDegats(natsu, vulcain, effet, () => 0.5);
+    const normal = calculerDegats(natsu, sansFaiblesse, effet, () => 0.5);
+    expect(fort.faiblesse).toBe(true);
+    expect(fort.montant).toBeGreaterThan(normal.montant);
+  });
+
+  it('les lances de glace touchent tous les ennemis vivants', () => {
+    const etat = combatTest();
+    unite(etat, 'mage_noir_2').pv = 0;
+    forcerTour(etat, 'grey');
+    const evts = executerAction(etat, { acteurId: 'grey', actionId: 'ice_make_lances' });
+    const touches = evts.filter((e) => e.type === 'degats').map((e) => e.cible);
+    expect(touches).toEqual(['mage_noir_1', 'vulcain']);
+  });
+
+  it('Vernier (hâte) fait avancer un allié sur la frise', () => {
+    const etat = combatTest(3);
+    forcerTour(etat, 'wendy');
+    const natsu = unite(etat, 'natsu');
+    natsu.attente = 100;
+    executerAction(etat, { acteurId: 'wendy', actionId: 'vernier', cibleId: 'natsu' });
+    expect(natsu.statuts.hate).toBe(3);
+    expect(natsu.attente).toBeCloseTo(50);
+  });
+
+  it('Vent contraire (lenteur) fait reculer un ennemi sur la frise', () => {
+    const etat = combatTest(3);
+    forcerTour(etat, 'wendy');
+    const vulcain = unite(etat, 'vulcain');
+    vulcain.attente = 100;
+    executerAction(etat, { acteurId: 'wendy', actionId: 'vent_contraire', cibleId: 'vulcain' });
+    expect(vulcain.statuts.lenteur).toBe(3);
+    expect(vulcain.attente).toBeCloseTo(200);
+  });
+
+  it('la hâte finit par se dissiper au fil des tours de la cible', () => {
+    const etat = combatTest();
+    forcerTour(etat, 'wendy');
+    executerAction(etat, { acteurId: 'wendy', actionId: 'vernier', cibleId: 'natsu' });
+    for (let i = 0; i < 3; i++) {
+      forcerTour(etat, 'natsu');
+      executerAction(etat, { acteurId: 'natsu', actionId: 'defense' });
+    }
+    expect(unite(etat, 'natsu').statuts.hate).toBe(0);
+  });
+
+  it('la défense divise les dégâts reçus et tombe au tour suivant', () => {
+    const etat = combatTest();
+    forcerTour(etat, 'grey');
+    executerAction(etat, { acteurId: 'grey', actionId: 'defense' });
+    const grey = unite(etat, 'grey');
+    expect(grey.statuts.defense).toBe(1);
+    const vulcain = unite(etat, 'vulcain');
+    const effet = actions.griffes.effet;
+    const protege = calculerDegats(vulcain, grey, effet, () => 0.5);
+    const expose = calculerDegats(vulcain, { ...grey, statuts: { ...grey.statuts, defense: 0 } }, effet, () => 0.5);
+    expect(protege.montant).toBeLessThan(expose.montant);
+    forcerTour(etat, 'grey');
+    expect(grey.statuts.defense).toBe(0);
+  });
+});
+
+describe('victoire et défaite', () => {
+  it('victoire quand tous les ennemis sont KO', () => {
+    const etat = combatTest();
+    for (const u of etat.unites) if (u.camp === 'ennemis') u.pv = 1;
+    forcerTour(etat, 'grey');
+    const evts = executerAction(etat, { acteurId: 'grey', actionId: 'ice_make_lances' });
+    expect(evts.filter((e) => e.type === 'ko')).toHaveLength(3);
+    expect(evts.at(-1)).toEqual({ type: 'fin', issue: 'victoire' });
+    expect(etat.issue).toBe('victoire');
+    expect(debuterTour(etat)).toBeNull();
+  });
+
+  it('défaite quand tous les héros sont KO', () => {
+    const etat = combatTest();
+    unite(etat, 'natsu').pv = 0;
+    unite(etat, 'grey').pv = 0;
+    unite(etat, 'wendy').pv = 1;
+    forcerTour(etat, 'vulcain');
+    executerAction(etat, { acteurId: 'vulcain', actionId: 'griffes', cibleId: 'wendy' });
+    expect(etat.issue).toBe('defaite');
+  });
+
+  it("un héros KO ne peut plus être ciblé ni jouer", () => {
+    const etat = combatTest();
+    unite(etat, 'natsu').pv = 0;
+    forcerTour(etat, 'vulcain');
+    expect(ciblesPossibles(etat, 'vulcain', 'griffes')).not.toContain('natsu');
+    expect(frise(etat, 20)).not.toContain('natsu');
+  });
+});
+
+describe("intelligence de l'ordinateur", () => {
+  it('choisit toujours une action et une cible valides', () => {
+    for (let graine = 1; graine <= 30; graine++) {
+      const etat = combatTest(graine);
+      const actif = forcerTour(etat, 'mage_noir_1');
+      const choix = choisirActionIA(etat, actif.id);
+      expect(() => executerAction(etat, choix)).not.toThrow();
+    }
+  });
+
+  it('ne relance pas la lenteur sur un héros déjà ralenti', () => {
+    const etat = combatTest(5);
+    for (const h of ['natsu', 'grey', 'wendy']) unite(etat, h).statuts.lenteur = 2;
+    unite(etat, 'mage_noir_1').ia = { chaines_lentes: 100, attaque: 0.001 };
+    const actif = forcerTour(etat, 'mage_noir_1');
+    for (const h of ['natsu', 'grey', 'wendy']) unite(etat, h).statuts.lenteur = 2;
+    expect(choisirActionIA(etat, actif.id).actionId).not.toBe('chaines_lentes');
+  });
+
+  it('un combat joué entièrement par l’ordinateur se termine', () => {
+    for (let graine = 1; graine <= 50; graine++) {
+      const etat = combatTest(graine);
+      let tours = 0;
+      while (!etat.issue && tours < 500) {
+        const actif = debuterTour(etat);
+        executerAction(etat, choisirActionIA(etat, actif.id));
+        tours++;
+      }
+      expect(['victoire', 'defaite']).toContain(etat.issue);
+    }
+  });
+});

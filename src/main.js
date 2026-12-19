@@ -1,0 +1,28 @@
+import './style.css';
+import { Jeu } from './engine/jeu.js';
+import { creerHub } from './hub/hub.js';
+import { mondes } from './worlds/index.js';
+
+const jeu = new Jeu({
+  conteneur3d: document.getElementById('jeu'),
+  ui: document.getElementById('ui'),
+  voile: document.getElementById('voile'),
+});
+
+function allerAuHub() {
+  return jeu.changerScene((j) => creerHub(j, { entrerMonde }));
+}
+
+async function entrerMonde(idMonde) {
+  const charger = mondes[idMonde];
+  if (!charger) throw new Error(`Monde inconnu : ${idMonde}`);
+  await jeu.changerScene(async (j) => {
+    const monde = await charger();
+    return monde.creerScene(j, { retourHub: allerAuHub });
+  });
+}
+
+// Accès direct au combat pour tester : …/?monde=fairy
+const parametres = new URLSearchParams(location.search);
+if (parametres.get('monde')) entrerMonde(parametres.get('monde'));
+else allerAuHub();

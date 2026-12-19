@@ -1,0 +1,74 @@
+{
+  "attaque": {
+    "nom": "Attaque",
+    "description": "Un coup simple, sans dépenser de PM.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "atk", "puissance": 1 }
+  },
+  "defense": {
+    "nom": "Défense",
+    "description": "Divise les dégâts reçus par deux jusqu'au prochain tour. Rejoue un peu plus vite.",
+    "cible": "soi",
+    "cout": 0,
+    "rang": 0.6,
+    "effet": { "type": "statut", "statut": "defense", "duree": 1 }
+  },
+  "poing_dragon_feu": {
+    "nom": "Poing du dragon de feu",
+    "description": "Un poing enflammé sur un ennemi. Très efficace contre ceux qui craignent le feu.",
+    "cible": "ennemi",
+    "cout": 8,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "mag", "puissance": 2.2, "element": "feu" }
+  },
+  "ice_make_lances": {
+    "nom": "Ice Make : Lances",
+    "description": "Une pluie de lances de glace sur tous les ennemis.",
+    "cible": "tous_ennemis",
+    "cout": 10,
+    "rang": 1.2,
+    "effet": { "type": "degats", "base": "mag", "puissance": 1.3, "element": "glace" }
+  },
+  "vernier": {
+    "nom": "Vernier",
+    "description": "Hâte : un allié joue deux fois plus souvent pendant 3 tours.",
+    "cible": "allie",
+    "cout": 6,
+    "rang": 1,
+    "effet": { "type": "statut", "statut": "hate", "duree": 3 }
+  },
+  "vent_contraire": {
+    "nom": "Vent contraire",
+    "description": "Lenteur : un ennemi joue deux fois moins souvent pendant 3 tours.",
+    "cible": "ennemi",
+    "cout": 6,
+    "rang": 1,
+    "effet": { "type": "statut", "statut": "lenteur", "duree": 3 }
+  },
+  "griffes": {
+    "nom": "Griffes",
+    "description": "Un grand coup de griffes.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1.2,
+    "effet": { "type": "degats", "base": "atk", "puissance": 1.3 }
+  },
+  "ombre": {
+    "nom": "Lame d'ombre",
+    "description": "Une magie noire tranchante.",
+    "cible": "ennemi",
+    "cout": 8,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "mag", "puissance": 1.6, "element": "ombre" }
+  },
+  "chaines_lentes": {
+    "nom": "Chaînes d'ombre",
+    "description": "Lenteur sur un héros pendant 2 tours.",
+    "cible": "ennemi",
+    "cout": 10,
+    "rang": 1,
+    "effet": { "type": "statut", "statut": "lenteur", "duree": 2 }
+  }
+}

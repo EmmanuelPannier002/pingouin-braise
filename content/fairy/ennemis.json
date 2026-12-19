@@ -1,0 +1,57 @@
+[
+  {
+    "id": "vulcain",
+    "nom": "Vulcain",
+    "couleur": "#d9d4c7",
+    "taille": "grand",
+    "stats": {
+      "pv": 320,
+      "pm": 0,
+      "atk": 34,
+      "mag": 5,
+      "def": 12,
+      "res": 6,
+      "vit": 8
+    },
+    "faiblesses": [
+      "feu"
+    ],
+    "actions": [
+      "attaque",
+      "griffes"
+    ],
+    "ia": {
+      "attaque": 1,
+      "griffes": 2
+    }
+  },
+  {
+    "id": "mage_noir",
+    "nom": "Mage noir",
+    "couleur": "#5a2a7a",
+    "taille": "normal",
+    "stats": {
+      "pv": 105,
+      "pm": 48,
+      "atk": 15,
+      "mag": 25,
+      "def": 6,
+      "res": 10,
+      "vit": 13
+    },
+    "faiblesses": [
+      "glace"
+    ],
+    "actions": [
+      "attaque",
+      "ombre",
+      "chaines_lentes"
+    ],
+    "ia": {
+      "attaque": 3,
+      "ombre": 4,
+      "chaines_lentes": 1
+    },
+    "capuche": true
+  }
+]

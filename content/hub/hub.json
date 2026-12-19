@@ -1,0 +1,17 @@
+{
+  "nom": "Le hub",
+  "joueur": { "nom": "Toi", "couleur": "#f0b429", "cheveux": "#6b3e1f" },
+  "portails": [
+    {
+      "monde": "fairy",
+      "nom": "Fairy Tail",
+      "description": "Combat de test",
+      "couleur": "#ff7a3d",
+      "position": [0, -6]
+    }
+  ],
+  "textes": {
+    "aide": "Se déplacer : ZQSD, WASD ou flèches — ou toucher le sol.",
+    "entrer": "Portail « {nom} » : avance dedans, touche-le ou appuie sur Entrée."
+  }
+}
