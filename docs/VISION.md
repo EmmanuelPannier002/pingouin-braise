@@ -70,6 +70,10 @@ rendu pour le moins d'effort), puis l'exploration.
 | Comptes, sauvegardes, liste des parties | Supabase, plan gratuit | 500 Mo de base, 5 Go de trafic/mois, pause après 7 jours sans activité, pas de sauvegarde automatique |
 | Jeu en direct entre joueurs | WebRTC de navigateur à navigateur (ex. PeerJS) | dépend du serveur de mise en relation gratuit |
 | Sauvegarde de la base + maintien actif | tâche GitHub Actions hebdomadaire | gratuit sur dépôt public |
+| Tests, compilation et déploiement | GitHub Actions (`.github/workflows/deploiement.yml`) | gratuit sur dépôt public |
+
+Bibliothèques (toutes libres et gratuites, licence MIT) : **Three.js** (rendu 3D), **Vite** (développement
+et compilation), **Vitest** (tests).
 
 ## Droits
 
@@ -79,7 +83,7 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
 
 ## Étapes
 
-1. **Base** : projet Vite + Three.js, déploiement GitHub Pages, hub simple, et un **premier combat
+1. ✅ **Base** (en cours de relecture) : projet Vite + Three.js, déploiement GitHub Pages, hub simple, et un **premier combat
    au tour par tour en HD-2D** (ordre selon la vitesse, 3–4 magies, formes simples à la place des sprites).
    Plus la fiche des sprites pour ChatGPT.
 2. **Comptes et sauvegardes** (Supabase) + la tâche GitHub de sauvegarde hebdomadaire.
