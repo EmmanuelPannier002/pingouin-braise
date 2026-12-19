@@ -88,6 +88,9 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
    Plus la fiche des sprites pour ChatGPT.
 2. **Comptes et sauvegardes** (Supabase) + la tâche GitHub de sauvegarde hebdomadaire.
 3. **Monde Fairy Tail** : création de personnage, ville de la guilde, une zone, missions, progression.
+   - ✅ La guilde : grande salle (bar, tables, scène, balcon de l'étage réservé au rang S, escalier barré),
+     mages à qui parler, mur de quêtes dont les missions lancent un combat et rapportent des joyaux
+     (non sauvegardés tant que l'étape 2 n'est pas faite).
 4. **Multijoueur** : hub partagé, parties à plusieurs, relais du leader.
 5. **Mode histoire** : premier chapitre, jouable en coop.
 6. Mini-jeux, duels, nouvelles magies et zones, puis les mondes Île et One Piece.

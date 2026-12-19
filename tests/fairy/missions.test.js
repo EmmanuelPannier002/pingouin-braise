@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import missions from '../../content/fairy/missions.json';
+import ennemis from '../../content/fairy/ennemis.json';
+import {
+  creerEtatGuilde,
+  estAccomplie,
+  formaterJoyaux,
+  missionsDuTableau,
+  peutAccepter,
+  peutMonterALEtage,
+  terminerMission,
+} from '../../src/worlds/fairy/missions.js';
+
+const m = (id, rang, recompense, etage = 'rez') => ({ id, rang, recompense, etage });
+
+describe('missions de guilde', () => {
+  it('le mur de quêtes et l\'étage ont chacun leurs missions, triées par rang', () => {
+    const liste = [m('b', 'B', 10), m('d', 'D', 5), m('s', 'S', 99, 'etage'), m('c', 'C', 1)];
+    expect(missionsDuTableau(liste, 'rez').map((x) => x.id)).toEqual(['d', 'c', 'b']);
+    expect(missionsDuTableau(liste, 'etage').map((x) => x.id)).toEqual(['s']);
+  });
+
+  it('un nouveau mage ne peut ni monter à l\'étage ni prendre une quête S', () => {
+    const etat = creerEtatGuilde();
+    expect(peutMonterALEtage(etat)).toBe(false);
+    expect(peutAccepter(m('s', 'S', 1, 'etage'), etat)).toEqual({ ok: false, raison: 'rang_s' });
+    expect(peutAccepter(m('d', 'D', 1), etat).ok).toBe(true);
+    expect(peutAccepter(m('s', 'S', 1, 'etage'), { ...etat, rang: 'S' }).ok).toBe(true);
+  });
+
+  it('une mission réussie rapporte sa récompense, sans modifier l\'ancien état', () => {
+    const etat = creerEtatGuilde();
+    const mission = m('d', 'D', 20000);
+    const apres = terminerMission(etat, mission);
+    expect(apres.joyaux).toBe(20000);
+    expect(estAccomplie(mission, apres)).toBe(true);
+    expect(estAccomplie(mission, etat)).toBe(false);
+    const encore = terminerMission(apres, mission);
+    expect(encore.joyaux).toBe(40000);
+    expect(encore.accomplies).toEqual(['d']);
+  });
+
+  it('formate les joyaux par milliers', () => {
+    expect(formaterJoyaux(150000)).toBe('150\u202f000');
+    expect(formaterJoyaux(500)).toBe('500');
+  });
+
+  it('les missions du contenu sont valides', () => {
+    const idsEnnemis = new Set(ennemis.map((e) => e.id));
+    const ids = new Set();
+    for (const mission of missions) {
+      expect(ids.has(mission.id)).toBe(false);
+      ids.add(mission.id);
+      expect(['D', 'C', 'B', 'A', 'S']).toContain(mission.rang);
+      expect(mission.recompense).toBeGreaterThan(0);
+      expect(mission.combat.ennemis.length).toBeGreaterThan(0);
+      for (const e of mission.combat.ennemis) expect(idsEnnemis.has(e)).toBe(true);
+    }
+    expect(missionsDuTableau(missions, 'rez').length).toBeGreaterThan(0);
+  });
+});

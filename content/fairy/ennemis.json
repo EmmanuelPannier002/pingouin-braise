@@ -53,5 +53,28 @@
       "chaines_lentes": 1
     },
     "capuche": true
+  },
+  {
+    "id": "bandit",
+    "nom": "Bandit",
+    "couleur": "#7a5a3a",
+    "cheveux": "#2a1a10",
+    "taille": "normal",
+    "stats": {
+      "pv": 80,
+      "pm": 0,
+      "atk": 17,
+      "mag": 4,
+      "def": 6,
+      "res": 4,
+      "vit": 10
+    },
+    "faiblesses": [],
+    "actions": [
+      "attaque"
+    ],
+    "ia": {
+      "attaque": 1
+    }
   }
 ]

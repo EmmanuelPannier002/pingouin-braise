@@ -240,3 +240,93 @@ export function eclairage(scene, { soleil = 0xffe2b0, ciel = 0x8fb6ff, solCouleu
   scene.add(hemi, dir, dir.target);
   return { hemi, soleil: dir };
 }
+
+/** Texture pixel art d'intérieur : parquet, briques ou lambris (planches verticales). */
+export function textureInterieur(type = 'parquet', graine = 11) {
+  const taille = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = taille;
+  const ctx = c.getContext('2d');
+  const hasard = aleatoire(graine);
+  const palettes = {
+    parquet: ['#9a6a3e', '#8c5f36', '#a8774a', '#7e5430'],
+    brique: ['#9c5a44', '#8e503c', '#a8664e', '#7f4734'],
+    lambris: ['#6e4426', '#653d22', '#7a4c2c', '#5a361e'],
+  };
+  const pal = palettes[type];
+  ctx.fillStyle = pal[0];
+  ctx.fillRect(0, 0, taille, taille);
+  if (type === 'parquet') {
+    // Lames de 8 px, décalées.
+    for (let y = 0; y < taille; y += 8) {
+      const decal = Math.floor(hasard() * 32);
+      for (let x = -decal; x < taille; x += 32) {
+        ctx.fillStyle = pal[Math.floor(hasard() * pal.length)];
+        ctx.fillRect(x, y, 32, 8);
+        ctx.fillStyle = '#5a3a20';
+        ctx.fillRect(x, y, 1, 8);
+      }
+      ctx.fillStyle = '#5a3a20';
+      ctx.fillRect(0, y + 7, taille, 1);
+    }
+  } else if (type === 'brique') {
+    for (let y = 0; y < taille; y += 8) {
+      const decal = (y / 8) % 2 ? 8 : 0;
+      for (let x = -decal; x < taille; x += 16) {
+        ctx.fillStyle = pal[Math.floor(hasard() * pal.length)];
+        ctx.fillRect(x, y, 16, 8);
+        ctx.fillStyle = '#d8c8b0';
+        ctx.fillRect(x, y, 1, 8);
+      }
+      ctx.fillStyle = '#d8c8b0';
+      ctx.fillRect(0, y + 7, taille, 1);
+    }
+  } else {
+    for (let x = 0; x < taille; x += 8) {
+      ctx.fillStyle = pal[Math.floor(hasard() * pal.length)];
+      ctx.fillRect(x, 0, 8, taille);
+      ctx.fillStyle = '#3e2614';
+      ctx.fillRect(x + 7, 0, 1, taille);
+    }
+  }
+  // Grain.
+  for (let i = 0; i < 300; i++) {
+    ctx.fillStyle = `rgba(0,0,0,${0.05 + hasard() * 0.08})`;
+    ctx.fillRect(Math.floor(hasard() * taille), Math.floor(hasard() * taille), 1 + Math.floor(hasard() * 3), 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Simple boîte posée par son centre, avec ombres. `matiere` : couleur ou matériau Three.js. */
+export function boite(largeur, hauteur, profondeur, matiere) {
+  const materiau = matiere instanceof THREE.Material ? matiere : materiauPlat(matiere);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(largeur, hauteur, profondeur), materiau);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+export function tonneau(echelle = 1, couleur = '#7a4a28') {
+  const g = new THREE.Group();
+  const corps = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 10), materiauPlat(couleur));
+  corps.position.y = 0.5;
+  const cercle = materiauPlat('#3a3a40');
+  [0.15, 0.85].forEach((y) => {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.08, 10), cercle);
+    c.position.y = y;
+    g.add(c);
+  });
+  g.add(corps);
+  g.scale.setScalar(echelle);
+  g.traverse((o) => {
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
+  return g;
+}

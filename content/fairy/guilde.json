@@ -1,0 +1,193 @@
+{
+  "nom": "Guilde Fairy Tail",
+  "ville": "Magnolia",
+  "banniere": {
+    "texte": "FAIRY TAIL",
+    "couleur": "#c8342c"
+  },
+  "joueur": {
+    "nom": "Toi",
+    "couleur": "#f0b429",
+    "cheveux": "#6b3e1f"
+  },
+  "equipe": [
+    "natsu",
+    "grey",
+    "wendy"
+  ],
+  "accueil": {
+    "titre": "Bienvenue à la guilde Fairy Tail !",
+    "sousTitre": "Magnolia, royaume de Fiore",
+    "dialogue": [
+      {
+        "qui": "Mirajane",
+        "texte": "Bienvenue à Fairy Tail ! Fais comme chez toi, ici tout le monde est de la famille."
+      },
+      {
+        "qui": "Mirajane",
+        "texte": "Les missions sont affichées sur le tableau des quêtes, au fond, à côté du bar. Choisis-en une et va la montrer à Natsu, Grey et Wendy : ils t'accompagneront."
+      },
+      {
+        "qui": "Mirajane",
+        "texte": "Par contre, l'étage est réservé aux mages de rang S. Pas question d'y monter pour l'instant !"
+      }
+    ]
+  },
+  "pnj": [
+    {
+      "id": "mirajane",
+      "nom": "Mirajane",
+      "couleur": "#b0304a",
+      "cheveux": "#f4f1ea",
+      "position": [
+        10.4,
+        -4.5
+      ],
+      "dialogue": [
+        "Tu veux boire quelque chose ? C'est la maison qui offre, pour ton premier jour.",
+        "Le tableau des quêtes est juste à gauche du bar. Les missions accomplies rapportent des joyaux !"
+      ],
+      "portee": 3.2
+    },
+    {
+      "id": "makarov",
+      "nom": "Maître Makarov",
+      "couleur": "#e07b2a",
+      "cheveux": "#e8e4dc",
+      "position": [
+        8.6,
+        -6.5
+      ],
+      "hauteur": 1.2,
+      "echelle": 0.72,
+      "dialogue": [
+        "Hé hé ! Un nouveau mage ! Bienvenue dans la famille Fairy Tail.",
+        "L'étage ? Seuls les mages de rang S peuvent y prendre des quêtes. Deviens plus fort, et on en reparlera."
+      ]
+    },
+    {
+      "id": "natsu",
+      "nom": "Natsu",
+      "couleur": "#e8553d",
+      "cheveux": "#f2a0b5",
+      "position": [
+        1.5,
+        -4.25
+      ],
+      "dialogue": [
+        "Je suis tout feu tout flamme ! Prends une quête au tableau, on part tout de suite !",
+        "Grey, viens te battre si t'es un homme !"
+      ]
+    },
+    {
+      "id": "grey",
+      "nom": "Grey",
+      "couleur": "#3b5bdb",
+      "cheveux": "#1c1f2b",
+      "position": [
+        2.7,
+        -4.25
+      ],
+      "dialogue": [
+        "Tête brûlée… Bon, choisis une mission et on y va.",
+        "Hein ? Où sont passés mes vêtements ?!"
+      ]
+    },
+    {
+      "id": "wendy",
+      "nom": "Wendy",
+      "couleur": "#5fc8d8",
+      "cheveux": "#2b4fa8",
+      "position": [
+        -1.8,
+        0.25
+      ],
+      "dialogue": [
+        "Bonjour ! Je soigne et je renforce l'équipe avec ma magie du vent.",
+        "Mon sort Vernier rend tout le monde plus rapide en combat, tu verras !"
+      ]
+    },
+    {
+      "id": "erza",
+      "nom": "Erza",
+      "couleur": "#9aa4b3",
+      "cheveux": "#c42a2a",
+      "position": [
+        6.6,
+        2.5
+      ],
+      "dialogue": [
+        "Je suis Erza Scarlet. Ici, on respecte les règles de la guilde.",
+        "Une mission acceptée doit être menée à son terme. Compris ?"
+      ]
+    },
+    {
+      "id": "lucy",
+      "nom": "Lucy",
+      "couleur": "#3d7fd6",
+      "cheveux": "#f5d76e",
+      "position": [
+        -4.0,
+        -4.25
+      ],
+      "dialogue": [
+        "Salut ! Moi c'est Lucy, constellationniste. J'ai besoin de payer mon loyer… une mission bien payée, quelqu'un ?",
+        "Le prix de la quête est écrit en bas de chaque affiche, regarde bien !"
+      ]
+    },
+    {
+      "id": "cana",
+      "nom": "Cana",
+      "couleur": "#6b4a8a",
+      "cheveux": "#6b3e1f",
+      "position": [
+        -10.4,
+        3.3
+      ],
+      "dialogue": [
+        "Tu veux que je te tire les cartes ? Hmm… je vois une grande aventure.",
+        "Ce tonneau est à moi, trouve-toi le tien."
+      ]
+    },
+    {
+      "id": "elfman",
+      "nom": "Elfman",
+      "couleur": "#2e3440",
+      "cheveux": "#f4f1ea",
+      "position": [
+        9.4,
+        8.5
+      ],
+      "dialogue": [
+        "Un vrai homme prend les missions les plus dures !",
+        "Les mages de rang S, ça, c'est des hommes !"
+      ]
+    }
+  ],
+  "textes": {
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser : Entrée ou toucher.",
+    "parler": "Parler à {nom} (Entrée)",
+    "tableau": "Regarder le tableau des quêtes (Entrée)",
+    "etage": "L'étage (Entrée)",
+    "sortir": "Sortir de la guilde (retour au hub)",
+    "etageInterdit": "Une corde barre l'escalier. Un écriteau dit : « Étage réservé aux mages de rang S ».",
+    "tableauTitre": "Tableau des quêtes",
+    "tableauAide": "Choisis une mission. L'équipe (Natsu, Grey et Wendy) part avec toi.",
+    "tableauS": "Quêtes de rang S (à l'étage)",
+    "tableauSVerrou": "Réservé aux mages de rang S",
+    "accepter": "Accepter",
+    "fermer": "Fermer",
+    "recompense": "Récompense",
+    "ennemis": "Adversaires",
+    "accomplie": "Accomplie",
+    "joyaux": "joyaux",
+    "bourse": "Bourse : {joyaux} joyaux",
+    "victoireMission": "Mission accomplie ! +{joyaux} joyaux",
+    "retourGuilde": "Retour à la guilde",
+    "suivant": "Suivant",
+    "panneauEtage": "Rang S",
+    "victoireCombat": "Victoire !",
+    "defaite": "Défaite… Les héros se relèveront.",
+    "recommencer": "Recommencer"
+  }
+}

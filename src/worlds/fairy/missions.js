@@ -1,0 +1,56 @@
+/**
+ * Missions de guilde : règles pures (sans rendu ni DOM), testées dans Node.
+ *
+ * Format d'une mission (content/fairy/missions.json) :
+ * { id, titre, rang: 'D'|'C'|'B'|'A'|'S', lieu, client, description, recompense (joyaux),
+ *   etage: 'rez' | 'etage', combat: { intro, ennemis: [ids] } }
+ *
+ * État du mage dans la guilde : { rang, joyaux, accomplies: [ids] }.
+ */
+
+export const RANGS = ['D', 'C', 'B', 'A', 'S'];
+
+export function creerEtatGuilde() {
+  return { rang: 'D', joyaux: 0, accomplies: [] };
+}
+
+/** Missions affichées sur un tableau (« rez » : le mur de quêtes, « etage » : rang S), de la plus facile à la plus dure. */
+export function missionsDuTableau(missions, tableau) {
+  return missions
+    .filter((m) => (m.etage ?? 'rez') === tableau)
+    .sort((a, b) => RANGS.indexOf(a.rang) - RANGS.indexOf(b.rang) || a.recompense - b.recompense);
+}
+
+/** L'étage n'est accessible qu'aux mages de rang S. */
+export function peutMonterALEtage(etat) {
+  return etat.rang === 'S';
+}
+
+/**
+ * Peut-on accepter cette mission ? Toutes celles du mur de quêtes, oui ;
+ * celles de l'étage seulement pour un mage de rang S. Renvoie { ok, raison? }.
+ */
+export function peutAccepter(mission, etat) {
+  if ((mission.etage === 'etage' || mission.rang === 'S') && !peutMonterALEtage(etat)) {
+    return { ok: false, raison: 'rang_s' };
+  }
+  return { ok: true };
+}
+
+export function estAccomplie(mission, etat) {
+  return etat.accomplies.includes(mission.id);
+}
+
+/** Termine une mission réussie : renvoie le nouvel état (l'ancien n'est pas modifié). */
+export function terminerMission(etat, mission) {
+  return {
+    ...etat,
+    joyaux: etat.joyaux + mission.recompense,
+    accomplies: etat.accomplies.includes(mission.id) ? [...etat.accomplies] : [...etat.accomplies, mission.id],
+  };
+}
+
+/** « 150000 » → « 150 000 ». */
+export function formaterJoyaux(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+}
