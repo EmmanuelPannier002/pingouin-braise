@@ -347,6 +347,16 @@ describe('kits de Natsu et Happy', () => {
     expect(calculerSoin(happy, happy, actions.poisson.effet.puis)).toBe(2 * calculerSoin(happy, natsu, actions.poisson.effet.puis));
   });
 
+  it('Poisson : le soin suit la magie de Happy (3 × magie)', () => {
+    const etat = combatNH();
+    const happy = unite(etat, 'happy');
+    const natsu = unite(etat, 'natsu');
+    const avant = calculerSoin(happy, natsu, actions.poisson.effet.puis);
+    expect(avant).toBe(3 * happy.stats.magie);
+    happy.stats.magie += 2;
+    expect(calculerSoin(happy, natsu, actions.poisson.effet.puis)).toBe(avant + 6);
+  });
+
   it("l'ordinateur passe son tour quand personne n'est visable", () => {
     const etat = combatNH(5, [E.bandit]);
     unite(etat, 'natsu').pv = 0;

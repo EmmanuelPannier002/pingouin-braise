@@ -8,11 +8,14 @@
  * Les textes et les personnages sont dans content/fairy/hargeon.json.
  */
 import * as THREE from 'three';
-import { boite, particulesFlottantes, textureInterieur, tonneau } from '../../engine/decor.js';
+import { boite, particulesFlottantes, textureInterieur } from '../../engine/decor.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { feuilleExploration } from './sprites.js';
+import { objetsDecor } from './decorHargeon.js';
 
 const SALLE = { x1: -7, x2: 7, z1: -6, z2: 6 };
+/** La taverne est plus grande que les autres pièces. */
+const SALLE_TAVERNE = { x1: -9.5, x2: 9.5, z1: -7, z2: 6 };
 const HAUTEUR = 5;
 const BOIS = '#6b4226';
 const BOIS_CLAIR = '#8a5a34';
@@ -39,20 +42,21 @@ function materiauTexture(type, repetX, repetY, teinte = '#ffffff') {
 }
 
 /** Sol, murs (nord, ouest, est), lumières chaudes ; renvoie la carte de collisions. */
-function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false }) {
+function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false, salle = SALLE }) {
+  const SALLE = salle;
   scene.background = new THREE.Color(0x140e0a);
   const l = SALLE.x2 - SALLE.x1;
   const p = SALLE.z2 - SALLE.z1;
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(l, p + 2), materiauTexture('parquet', l / 2, (p + 2) / 2));
   sol.rotation.x = -Math.PI / 2;
-  sol.position.set(0, 0, 1);
+  sol.position.set(0, 0, (SALLE.z1 + SALLE.z2) / 2 + 1);
   sol.receiveShadow = true;
   scene.add(sol);
   const murNord = new THREE.Mesh(new THREE.PlaneGeometry(l, HAUTEUR), materiauTexture(mur, l / 2, HAUTEUR / 2, teinteMur));
-  murNord.position.set(0, HAUTEUR / 2, SALLE.z1);
+  murNord.position.set((SALLE.x1 + SALLE.x2) / 2, HAUTEUR / 2, SALLE.z1);
   const murOuest = new THREE.Mesh(new THREE.PlaneGeometry(p + 2, HAUTEUR), materiauTexture(mur, (p + 2) / 2, HAUTEUR / 2, teinteMur));
   murOuest.rotation.y = Math.PI / 2;
-  murOuest.position.set(SALLE.x1, HAUTEUR / 2, 1);
+  murOuest.position.set(SALLE.x1, HAUTEUR / 2, (SALLE.z1 + SALLE.z2) / 2 + 1);
   const murEst = murOuest.clone();
   murEst.rotation.y = -Math.PI / 2;
   murEst.position.x = SALLE.x2;
@@ -79,6 +83,7 @@ function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2
   return {
     zones: [{ x1: SALLE.x1 + 0.5, z1: SALLE.z1 + 0.6, x2: SALLE.x2 - 0.5, z2: SALLE.z2 + 1.2 }],
     obstacles: [],
+    salle: SALLE,
   };
 }
 
@@ -122,36 +127,200 @@ function tabouret() {
   return g;
 }
 
-/** Comptoir le long du mur du fond, avec ses étagères. */
-function comptoir(scene, carte, x, largeur, couleurs) {
-  const c = boite(largeur, 1.1, 0.8, BOIS);
-  poser(scene, c, x, -4.6, 0.55);
+/**
+ * Comptoir le long du mur du fond, avec ses étagères de bouteilles.
+ * `o` : fabriques d'objets (objetsDecor) pour habiller le comptoir de vraies planches ; `murZ` : z du mur.
+ */
+function comptoir(scene, carte, x, largeur, couleurs, o = null, murZ = SALLE.z1, etageres = true) {
+  const z = murZ + 1.4;
+  const planches = o?.morceau('panneau_bois', [6, 20, 176, 86]);
+  let c;
+  if (planches) {
+    const tex = planches.clone();
+    tex.repeat.set(largeur / 1.6, 1);
+    tex.needsUpdate = true;
+    const face = o.matImage(tex);
+    const bord = plat(BOIS);
+    c = new THREE.Mesh(new THREE.BoxGeometry(largeur, 1.1, 0.8), [bord, bord, bord, bord, face, bord]);
+  } else c = boite(largeur, 1.1, 0.8, BOIS);
+  poser(scene, c, x, z, 0.55);
   const dessus = boite(largeur + 0.2, 0.08, 0.95, BOIS_CLAIR);
-  poser(scene, dessus, x, -4.6, 1.12);
-  carte.obstacles.push({ x1: x - largeur / 2, z1: -5.1, x2: x + largeur / 2, z2: -4.15 });
+  poser(scene, dessus, x, z, 1.12);
+  carte.obstacles.push({ x1: x - largeur / 2, z1: z - 0.5, x2: x + largeur / 2, z2: z + 0.45 });
+  if (!etageres) return;
   for (const y of [1.8, 2.7]) {
     const etagere = boite(largeur, 0.08, 0.4, BOIS_SOMBRE);
-    poser(scene, etagere, x, SALLE.z1 + 0.25, y);
+    poser(scene, etagere, x, murZ + 0.25, y);
     for (let k = 0; k < Math.floor(largeur / 0.45); k++) {
       const objet = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.3, 8), plat(couleurs[k % couleurs.length]));
-      poser(scene, objet, x - largeur / 2 + 0.3 + k * 0.45, SALLE.z1 + 0.25, y + 0.2);
+      poser(scene, objet, x - largeur / 2 + 0.3 + k * 0.45, murZ + 0.25, y + 0.2);
     }
   }
 }
 
-/** Le Goéland Doré : tables, comptoir du tavernier, tonneaux, et la table du repas. */
-export function construireRestaurant(scene, { nuit = false } = {}) {
-  const carte = piece(scene, { mur: 'brique', teinteMur: '#c8b09a', nuit });
-  comptoir(scene, carte, 0, 5, ['#d9b45a', '#7a3a2a', '#3f6f8f', '#e8e2d4']);
-  for (const [x, z] of [
-    [-6, -5],
-    [6, -5],
-    [6.1, -3.9],
-  ]) {
-    poser(scene, tonneau(0.9), x, z);
-    carte.obstacles.push({ x, z, r: 0.5 });
+/** Lanterne murale (volume) qui brille, avec son halo et sa lumière. */
+function lanterneMurale(scene, o, x, y, z, { lumiere = true } = {}) {
+  const g = new THREE.Group();
+  const fonte = plat('#2a2420');
+  const bras = boite(0.08, 0.08, 0.4, '#2a2420');
+  bras.position.set(0, 0.3, -0.2);
+  const verre = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.26), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc870).multiplyScalar(1.3) }));
+  const chapeau = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.2, 4), fonte);
+  chapeau.rotation.y = Math.PI / 4;
+  chapeau.position.y = 0.27;
+  g.add(bras, verre, chapeau);
+  if (o) {
+    const h = o.halo(1.3, 0xffb860);
+    g.add(h);
   }
-  // La grande table du repas (dans le coin ouest) et deux petites tables rondes.
+  if (lumiere) {
+    const l = new THREE.PointLight(0xffb060, 4, 6, 1.6);
+    g.add(l);
+  }
+  poser(scene, g, x, z, y);
+  return g;
+}
+
+/** Tapis (rectangle à motifs, dessiné en code). */
+function tapis(l, p, couleur, bord) {
+  const t = document.createElement('canvas');
+  t.width = l * 16;
+  t.height = p * 16;
+  const ctx = t.getContext('2d');
+  ctx.fillStyle = bord;
+  ctx.fillRect(0, 0, t.width, t.height);
+  ctx.fillStyle = couleur;
+  ctx.fillRect(4, 4, t.width - 8, t.height - 8);
+  ctx.strokeStyle = bord;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(10, 10, t.width - 20, t.height - 20);
+  for (let k = 0; k < 4; k++) {
+    ctx.fillStyle = k % 2 ? bord : '#e8c070';
+    ctx.fillRect(t.width / 2 - 12 + k * 6, t.height / 2 - 12 + k * 6, 24 - k * 12, 24 - k * 12);
+  }
+  const tex = new THREE.CanvasTexture(t);
+  tex.magFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(l, p), new THREE.MeshLambertMaterial({ map: tex }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.012;
+  m.receiveShadow = true;
+  return m;
+}
+
+/** Barre de gouvernail accrochée au mur (volume). */
+function gouvernail() {
+  const g = new THREE.Group();
+  const bois = plat(BOIS_CLAIR);
+  const roue = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 6, 16), bois);
+  const moyeu = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 8), plat(BOIS_SOMBRE));
+  moyeu.rotation.x = Math.PI / 2;
+  g.add(roue, moyeu);
+  for (let k = 0; k < 8; k++) {
+    const rayon = boite(0.05, 1.5, 0.05, BOIS_CLAIR);
+    rayon.rotation.z = (k * Math.PI) / 8;
+    g.add(rayon);
+  }
+  return g;
+}
+
+/** Cheminée en pierre avec un feu qui crépite (lumière vacillante). */
+function cheminee(o) {
+  const g = new THREE.Group();
+  const pierres = o?.image('bord_canal', 1.5, 1.2);
+  const matPierre = pierres ? o.matImage(pierres) : plat('#7a746a');
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.9), matPierre);
+  corps.position.y = 1.1;
+  const foyer = boite(1.5, 1.1, 0.2, '#140a06');
+  foyer.position.set(0, 0.6, 0.38);
+  const manteau = boite(3, 0.22, 1.1, BOIS_SOMBRE);
+  manteau.position.y = 2.25;
+  const conduit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.8, 0.7), matPierre);
+  conduit.position.set(0, 3.7, -0.1);
+  g.add(corps, foyer, manteau, conduit);
+  const flammes = [];
+  for (let k = 0; k < 3; k++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.22 - k * 0.04, 0.7 - k * 0.12, 6), new THREE.MeshBasicMaterial({ color: [0xffb040, 0xff7a20, 0xffe080][k], transparent: true, opacity: 0.9 }));
+    f.position.set(-0.3 + k * 0.3, 0.45, 0.42);
+    g.add(f);
+    flammes.push(f);
+  }
+  const feu = new THREE.PointLight(0xff8a30, 10, 9, 1.5);
+  feu.position.set(0, 0.8, 1);
+  g.add(feu);
+  if (o) {
+    const h = o.halo(2.2, 0xff8a30);
+    h.position.set(0, 0.6, 0.5);
+    g.add(h);
+  }
+  g.userData.animer = (t) => {
+    flammes.forEach((f, k) => {
+      f.scale.y = 1 + Math.sin(t * 11 + k * 2) * 0.25;
+      f.scale.x = 1 + Math.sin(t * 7 + k) * 0.12;
+    });
+    feu.intensity = 9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2;
+  };
+  return g;
+}
+
+/** Le Goéland Doré : une taverne de marins (filets, bouée, gouvernail), comptoir, cheminée, tables. */
+export function construireRestaurant(scene, { nuit = false, textures = {} } = {}) {
+  const o = objetsDecor(textures);
+  const S = SALLE_TAVERNE;
+  const carte = piece(scene, { mur: 'brique', teinteMur: '#c8b09a', nuit, salle: S });
+  comptoir(scene, carte, 0, 6, ['#d9b45a', '#7a3a2a', '#3f6f8f', '#e8e2d4', '#5a8a3a'], o, S.z1);
+  // Tonneaux en piles derrière et à côté du comptoir, caisses dans les coins.
+  for (const [x, z, h] of [
+    [-8.6, -6.2, 1.3],
+    [-7.6, -6.3, 1.2],
+    [-8.2, -5.2, 1.1],
+    [8.6, -6.2, 1.3],
+    [7.7, -6.3, 1.2],
+  ]) {
+    poser(scene, o.tonneau(h), x, z);
+    carte.obstacles.push({ x, z, r: 0.55 });
+  }
+  poser(scene, o.caisse(1.5), 8.3, 4.6);
+  carte.obstacles.push({ x: 8.3, z: 4.6, r: 1.2 });
+  for (const [nom, l, x, z, r] of [
+    ['caisse_poissons', 1.3, 3.8, -5.6, 0.6],
+    ['cordage', 1.2, -8.4, 4.8, 0.5],
+    ['casier', 1.4, -8.3, 3.2, 0.6],
+  ]) {
+    const objet = o.objetPort(nom, l);
+    if (!objet) continue;
+    poser(scene, objet, x, z);
+    carte.obstacles.push({ x, z, r });
+  }
+  // Décor marin au mur du fond : filet, bouée, ancre, gouvernail.
+  for (const [nom, l, x, y] of [
+    ['filet', 3, -5.6, 2.2],
+    ['bouee', 1.2, 5.4, 2.6],
+    ['ancre', 1.4, 7.8, 1.9],
+  ]) {
+    const deco = o.panneau(nom, l, { ombre: false });
+    if (deco) poser(scene, deco, x, S.z1 + 0.06, y);
+  }
+  const barre = gouvernail();
+  poser(scene, barre, -8.2, S.z1 + 0.15, 3);
+  // Une barque accrochée au mur ouest, la cheminée au mur est.
+  const barque = o.panneau('barque_rames', 3.6, { ombre: false });
+  if (barque) {
+    barque.rotation.y = Math.PI / 2;
+    poser(scene, barque, S.x1 + 0.08, 0.6, 3.1);
+  }
+  const feu = cheminee(o);
+  feu.rotation.y = -Math.PI / 2;
+  poser(scene, feu, S.x2 - 0.45, 0.4);
+  carte.obstacles.push({ x1: S.x2 - 1, z1: -1, x2: S.x2, z2: 1.8 });
+  // Lanternes aux murs, tapis devant le comptoir.
+  for (const [x, z] of [
+    [-3.4, S.z1 + 0.35],
+    [3.4, S.z1 + 0.35],
+  ])
+    lanterneMurale(scene, o, x, 3.3, z);
+  poser(scene, tapis(5, 2.4, '#8a2f2a', '#4a1a14'), 0, -2.1, 0.012);
+  // La grande table du repas (dans le coin ouest) et des petites tables rondes, avec chopes et bougies.
   const T = POINTS_REPAS.table;
   const table = boite(1.8, 0.1, 1.4, BOIS_CLAIR);
   poser(scene, table, T.x, T.z, 0.8);
@@ -167,12 +336,25 @@ export function construireRestaurant(scene, { nuit = false } = {}) {
   carte.obstacles.push({ x1: T.x - 0.95, z1: T.z - 0.75, x2: T.x + 0.95, z2: T.z + 0.75 });
   for (const [x, z] of [
     [1.6, 0.6],
-    [4.6, 2.2],
+    [4.6, 2.6],
+    [-1.2, 4],
+    [-7.4, -1.4],
   ]) {
     const ronde = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 12), plat(BOIS_CLAIR));
     poser(scene, ronde, x, z, 0.8);
     poser(scene, boite(0.12, 0.8, 0.12, BOIS_SOMBRE), x, z, 0.4);
     for (const a of [0, Math.PI]) poser(scene, tabouret(), x + Math.cos(a) * 1.1, z + Math.sin(a) * 0.4);
+    for (const [dx, dz] of [
+      [-0.25, 0.1],
+      [0.3, -0.15],
+    ]) {
+      const chope = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.2, 8), plat('#c9a46a'));
+      poser(scene, chope, x + dx, z + dz, 0.94);
+    }
+    const bougie = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 6), plat('#f4ecd8'));
+    poser(scene, bougie, x, z + 0.2, 0.92);
+    const flamme = o.halo(0.5, 0xffc060);
+    poser(scene, flamme, x, z + 0.2, 1.06);
     carte.obstacles.push({ x, z, r: 0.85 });
   }
   // Le repas : quelques plats pleins… puis des piles d'assiettes vides.
@@ -202,14 +384,18 @@ export function construireRestaurant(scene, { nuit = false } = {}) {
   });
   piles.visible = false;
   poser(scene, piles, T.x, T.z, 0.87);
-  const poussieres = particulesFlottantes({ nombre: 40, boite: [12, 3, 10], centre: [0, 2, 0], couleur: 0xffe0a0, taille: 0.05 });
+  const poussieres = particulesFlottantes({ nombre: 40, boite: [16, 3, 11], centre: [0, 2, 0], couleur: 0xffe0a0, taille: 0.05 });
   scene.add(poussieres.objet ?? poussieres);
+  let temps = 0;
   return {
     carte,
+    salle: S,
     repas,
     piles,
     mettreAJour(dt) {
+      temps += dt;
       poussieres.mettreAJour?.(dt);
+      feu.userData.animer(temps);
     },
   };
 }
@@ -242,7 +428,8 @@ function lacryma() {
 }
 
 /** La cale du bateau de Bora, la nuit : planches, tonneaux, caisses, lanternes, et une lacryma. */
-export function construireCaleBateau(scene) {
+export function construireCaleBateau(scene, { textures = {} } = {}) {
+  const o = objetsDecor(textures);
   const carte = piece(scene, { mur: 'lambris', teinteMur: '#a88a6a', nuit: true });
   for (const [x, z] of [
     [-6, -5],
@@ -251,15 +438,15 @@ export function construireCaleBateau(scene) {
     [6.1, -3.9],
     [6, 3.5],
   ]) {
-    poser(scene, tonneau(0.9), x, z);
+    poser(scene, o.tonneau(1.2), x, z);
     carte.obstacles.push({ x, z, r: 0.5 });
   }
   for (const [x, z, t] of [
-    [-6, 4.6, 1],
-    [5.6, 1.2, 0.9],
-    [-6.1, -2.6, 0.8],
+    [-6, 4.6, 1.5],
+    [5.6, 1.2, 1.1],
+    [-6.1, -2.6, 1],
   ]) {
-    poser(scene, boite(t, t, t, BOIS), x, z, t / 2);
+    poser(scene, o.caisse(t), x, z);
     carte.obstacles.push({ x, z, r: t * 0.75 });
   }
   // Le mât traverse la cale.
@@ -286,28 +473,68 @@ export function construireCaleBateau(scene) {
   };
 }
 
-/** Magie & Esprits : deux comptoirs (pins à gauche, clés à droite), boule de cristal, lueurs. */
-export function construireMagasinMagie(scene) {
+/** Magie & Esprits : deux stands (pins à gauche, clés à droite), boule de cristal, bougies, tapis. */
+export function construireMagasinMagie(scene, { textures = {} } = {}) {
+  const o = objetsDecor(textures);
   const carte = piece(scene, { mur: 'brique', teinteMur: '#b8a8d8', ambiance: 0xe0d0ff });
-  comptoir(scene, carte, -3.2, 3.2, ['#f0c850', '#c8342c', '#9fe3ff', '#7a3fb0']);
-  comptoir(scene, carte, 3.2, 3.2, ['#e8d8a0', '#c0c0d0', '#e0b850', '#a0743a']);
-  // Boule de cristal au centre, sur un guéridon.
-  const gueridon = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.9, 10), plat('#3a2a5a'));
+  // Les stands en image derrière les vendeurs (sinon des comptoirs à étagères).
+  for (const [x, nom, couleurs] of [
+    [-3.2, 'etal_goodies', ['#f0c850', '#c8342c', '#9fe3ff', '#7a3fb0']],
+    [3.2, 'etal_magie', ['#e8d8a0', '#c0c0d0', '#e0b850', '#a0743a']],
+  ]) {
+    const stand = o.panneau(nom, 3.8);
+    if (stand) {
+      poser(scene, stand, x, -4.7);
+      carte.obstacles.push({ x1: x - 1.8, z1: -5.4, x2: x + 1.8, z2: -4.2 });
+    } else comptoir(scene, carte, x, 3.2, couleurs);
+  }
+  // Étagères de grimoires et de fioles au mur du fond, entre et autour des stands.
+  for (const x of [-6.2, 0, 6.2]) {
+    const meuble = boite(1.3, 3.2, 0.5, BOIS_SOMBRE);
+    poser(scene, meuble, x, SALLE.z1 + 0.3, 1.6);
+    for (let y = 0.5; y < 3; y += 0.75) {
+      const planche = boite(1.2, 0.06, 0.5, BOIS_CLAIR);
+      poser(scene, planche, x, SALLE.z1 + 0.35, y);
+      for (let k = 0; k < 5; k++) {
+        const livre = boite(0.14, 0.4 + (k % 3) * 0.06, 0.3, ['#7a3fb0', '#3f6f8f', '#c8342c', '#e0b850', '#3f8f6a'][(k + Math.round(y * 4)) % 5]);
+        poser(scene, livre, x - 0.45 + k * 0.22, SALLE.z1 + 0.42, y + 0.23);
+      }
+    }
+  }
+  carte.obstacles.push({ x1: -7, z1: SALLE.z1, x2: 7, z2: SALLE.z1 + 0.7 });
+  // Boule de cristal au centre, sur un guéridon (verre, lueur qui pulse, halo).
+  const gueridon = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.9, 10), plat('#3a2a5a'));
   poser(scene, gueridon, 0, -1, 0.45);
-  const boule = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), new THREE.MeshBasicMaterial({ color: 0xb08aff, transparent: true, opacity: 0.85 }));
-  poser(scene, boule, 0, -1, 1.25);
+  const nappe = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.18, 12), plat('#6a3a9a'));
+  poser(scene, nappe, 0, -1, 0.92);
+  const boule = new THREE.Mesh(
+    new THREE.SphereGeometry(0.38, 20, 14),
+    new THREE.MeshLambertMaterial({ color: 0xc8b0ff, emissive: 0x7a50ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }),
+  );
+  poser(scene, boule, 0, -1, 1.38);
+  const aura = o.halo(2, 0xa070ff);
+  poser(scene, aura, 0, -1, 1.38);
   const lueur = new THREE.PointLight(0xb08aff, 10, 6, 1.5);
   lueur.position.set(0, 1.6, -1);
   scene.add(lueur);
   carte.obstacles.push({ x: 0, z: -1, r: 0.7 });
-  // Clés géantes accrochées au mur, côté clés.
-  for (let k = 0; k < 3; k++) {
-    const cle = new THREE.Group();
-    const anneau = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 6, 12), plat(k === 1 ? '#e0b850' : '#c8c8d8'));
-    const tige = boite(0.06, 0.6, 0.04, k === 1 ? '#e0b850' : '#c8c8d8');
-    tige.position.y = -0.45;
-    cle.add(anneau, tige);
-    poser(scene, cle, 2.2 + k * 1, SALLE.z1 + 0.05, 3.9);
+  poser(scene, tapis(4, 3, '#4a2a7a', '#2a1648'), 0, -0.6, 0.012);
+  // Bougies sur pieds dans les coins, lanternes aux murs.
+  const flammes = [];
+  for (const [x, z] of [
+    [-6.2, 3.6],
+    [6.2, 3.6],
+    [-6.2, -2.2],
+    [6.2, -2.2],
+  ]) {
+    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 1.4, 6), plat('#c8a040'));
+    poser(scene, pied, x, z, 0.7);
+    const bougie = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 6), plat('#f4ecd8'));
+    poser(scene, bougie, x, z, 1.52);
+    const f = o.halo(0.7, 0xffc870);
+    poser(scene, f, x, z, 1.72);
+    flammes.push(f);
+    carte.obstacles.push({ x, z, r: 0.3 });
   }
   const etincelles = particulesFlottantes({ nombre: 50, boite: [12, 3, 10], centre: [0, 2, 0], couleur: 0xd0b0ff, taille: 0.06 });
   scene.add(etincelles.objet ?? etincelles);
@@ -316,8 +543,10 @@ export function construireMagasinMagie(scene) {
     carte,
     mettreAJour(dt) {
       temps += dt;
-      boule.material.opacity = 0.75 + Math.sin(temps * 2) * 0.12;
+      boule.material.emissiveIntensity = 0.5 + Math.sin(temps * 2) * 0.25;
+      aura.scale.setScalar(1.9 + Math.sin(temps * 2) * 0.2);
       lueur.intensity = 9 + Math.sin(temps * 2) * 3;
+      flammes.forEach((f, k) => f.scale.setScalar(0.65 + Math.sin(temps * 9 + k * 1.7) * 0.06));
       etincelles.mettreAJour?.(dt);
     },
   };
@@ -338,6 +567,7 @@ export async function creerSceneInterieur(jeu, o) {
   ]);
   const depart = o.depart ?? [0, 4.4];
   const T = o.textes;
+  const salle = o.decor.salle ?? SALLE;
   return creerSceneExploration(jeu, {
     scene: o.scene,
     menu: o.menu,
@@ -345,9 +575,9 @@ export async function creerSceneInterieur(jeu, o) {
     occupe: o.occupe,
     carte: o.decor.carte,
     mettreAJourDecor: (dt) => o.decor.mettreAJour(dt),
-    bornes: { x1: SALLE.x1 + 0.5, x2: SALLE.x2 - 0.5, z1: SALLE.z1 + 0.5, z2: SORTIE + 1 },
+    bornes: { x1: salle.x1 + 0.5, x2: salle.x2 - 0.5, z1: salle.z1 + 0.5, z2: SORTIE + 1 },
     decalageCamera: new THREE.Vector3(0, 6.2, 8.2),
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -3.4, 3.4), z: THREE.MathUtils.clamp(pos.z, -1.5, 4) }),
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, salle.x1 + 3.6, salle.x2 - 3.6), z: THREE.MathUtils.clamp(pos.z, salle.z1 + 4.5, 4) }),
     avanceCamera: 0.5,
     flou: [0.45, 2.5],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: o.direction ?? 'haut' },

@@ -164,7 +164,7 @@
   },
   "poisson": {
     "nom": "Poisson",
-    "description": "S'envole jusqu'à son prochain tour et rapporte un poisson qui soigne un allié. Soin doublé sur soi-même.",
+    "description": "S'envole jusqu'à son prochain tour et rapporte un poisson qui soigne un allié (3 × sa magie). Soin doublé sur soi-même.",
     "cible": "allie",
     "cout": 8,
     "rang": 1,
@@ -172,7 +172,8 @@
       "type": "envol",
       "puis": {
         "type": "soin",
-        "puissance": 30,
+        "puissance": 0,
+        "multiplicateur": 3,
         "bonusSoi": 2
       }
     }

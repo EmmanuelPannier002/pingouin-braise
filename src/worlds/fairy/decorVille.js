@@ -284,17 +284,132 @@ function textureToit(l, p, couleur, graine) {
   });
 }
 
-/** Prisme triangulaire (toit à deux pans), faîtage le long de x. */
+/**
+ * Prisme triangulaire (toit à deux pans), faîtage le long de x.
+ * Matériau 0 : les deux pans (UV de 0 à 1 sur la longueur et sur la pente, pour la texture du toit) ;
+ * matériau 1 : les deux pignons triangulaires.
+ */
 function geometrieToit(l, p, hauteur) {
-  const forme = new THREE.Shape();
-  forme.moveTo(-p / 2, 0);
-  forme.lineTo(p / 2, 0);
-  forme.lineTo(0, hauteur);
-  forme.lineTo(-p / 2, 0);
-  const geo = new THREE.ExtrudeGeometry(forme, { depth: l, bevelEnabled: false });
-  geo.translate(0, 0, -l / 2);
-  geo.rotateY(Math.PI / 2);
+  const x1 = -l / 2;
+  const x2 = l / 2;
+  const z = p / 2;
+  const positions = [];
+  const uvs = [];
+  const index = [];
+  const quad = (a, b, c, d) => {
+    // a, b, c, d : coins (avec uv) dans l'ordre (bas gauche, bas droite, haut droite, haut gauche), vus de l'extérieur.
+    const n = positions.length / 3;
+    for (const [x, y, zz, u, v] of [a, b, c, d]) {
+      positions.push(x, y, zz);
+      uvs.push(u, v);
+    }
+    index.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  };
+  // Pan sud (+z) puis pan nord (-z) : v = 0 au bord du toit, 1 au faîtage.
+  quad([x1, 0, z, 0, 0], [x2, 0, z, 1, 0], [x2, hauteur, 0, 1, 1], [x1, hauteur, 0, 0, 1]);
+  quad([x2, 0, -z, 0, 0], [x1, 0, -z, 1, 0], [x1, hauteur, 0, 1, 1], [x2, hauteur, 0, 0, 1]);
+  const n = positions.length / 3;
+  // Pignons (est et ouest).
+  positions.push(x2, 0, z, x2, 0, -z, x2, hauteur, 0, x1, 0, -z, x1, 0, z, x1, hauteur, 0);
+  uvs.push(0, 0, 1, 0, 0.5, 1, 0, 0, 1, 0, 0.5, 1);
+  index.push(n, n + 1, n + 2, n + 3, n + 4, n + 5);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(index);
+  geo.addGroup(0, 12, 0);
+  geo.addGroup(12, 6, 1);
+  geo.computeVertexNormals();
   return geo;
+}
+
+/**
+ * Mur en image avec du relief : la texture sert aussi de carte de relief (les joints sombres
+ * des pierres et des planches paraissent creusés sous la lumière).
+ */
+function materiauMur(map, couleur = '#ffffff') {
+  const mat = new THREE.MeshLambertMaterial({ map, color: couleur });
+  if (map?.image) {
+    const relief = map.clone();
+    relief.colorSpace = THREE.NoColorSpace;
+    relief.needsUpdate = true;
+    mat.bumpMap = relief;
+    mat.bumpScale = 3;
+  }
+  return mat;
+}
+
+/**
+ * Façades « rez-de-chaussée » (une porte, deux fenêtres, 384 px de côté) : où prendre, dans l'image,
+ * le mur nu, le bas de mur (pierres), un pan de rez-de-chaussée sans porte et une fenêtre pour l'étage.
+ * Rectangles [x, y, largeur, hauteur] en pixels de l'image.
+ */
+const COMPOSITIONS = {
+  facade_port_a: { mur: [0, 0, 384, 84], socle: [0, 334, 384, 50], cote: [0, 96, 124, 288], fenetre: [0, 100, 124, 124] },
+  facade_port_b: { mur: [0, 0, 100, 100], socle: null, cote: [0, 104, 104, 280], fenetre: [0, 118, 104, 156] },
+};
+/** Hauteur réelle (en unités) du rez-de-chaussée d'une façade de 384 px : la porte fait alors ~2,3. */
+const HAUTEUR_RDC = 3.4;
+const cacheFacades = new Map();
+
+/**
+ * Recompose un mur de l × h unités à partir d'une façade de rez-de-chaussée, sans l'étirer :
+ * mur nu en fond, la façade (avec sa porte) au centre en bas, des pans sans porte de chaque côté,
+ * et des fenêtres aux étages.
+ */
+function composerFacade(nom, l, h, porte) {
+  const cle = `${nom}|${l}|${h}|${porte}`;
+  if (cacheFacades.has(cle)) return cacheFacades.get(cle);
+  const src = T[nom].image;
+  const C = COMPOSITIONS[nom];
+  const ech = src.height / HAUTEUR_RDC; // pixels par unité
+  const W = Math.round(l * ech);
+  const H = Math.round(h * ech);
+  const toile = document.createElement('canvas');
+  toile.width = W;
+  toile.height = H;
+  const ctx = toile.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const paver = ([sx, sy, sl, sh], y0, y1) => {
+    for (let y = y0; y < y1; y += sh) for (let x = 0; x < W; x += sl) ctx.drawImage(src, sx, sy, sl, Math.min(sh, y1 - y), x, y, sl, Math.min(sh, y1 - y));
+  };
+  const rdc = src.height;
+  paver(C.mur, 0, H);
+  if (C.socle) paver(C.socle, H - C.socle[3], H);
+  // Rez-de-chaussée : la façade au centre (si porte), puis des pans sans porte vers les bords.
+  const pan = C.cote;
+  const pose = (x, miroir) => {
+    ctx.save();
+    ctx.translate(miroir ? x + pan[2] : x, H - pan[3]);
+    if (miroir) ctx.scale(-1, 1);
+    ctx.drawImage(src, pan[0], pan[1], pan[2], pan[3], 0, 0, pan[2], pan[3]);
+    ctx.restore();
+  };
+  if (porte) {
+    const x0 = Math.round((W - src.width) / 2);
+    ctx.drawImage(src, 0, 0, src.width, rdc, x0, H - rdc, src.width, rdc);
+    for (let x = x0 - pan[2] - 24, k = 0; x > -pan[2] * 0.6; x -= pan[2] + 90, k++) pose(x, k % 2 === 0);
+    for (let x = x0 + src.width + 24, k = 0; x < W - pan[2] * 0.4; x += pan[2] + 90, k++) pose(x, k % 2 === 1);
+  } else {
+    const n = Math.max(1, Math.floor(W / (pan[2] + 110)));
+    const pas = W / n;
+    for (let k = 0; k < n; k++) pose(Math.round(pas * (k + 0.5) - pan[2] / 2), k % 2 === 1);
+  }
+  // Étages : une rangée de fenêtres au milieu de la hauteur restante.
+  const haut = H - rdc;
+  const f = C.fenetre;
+  if (haut > f[3] * 0.9) {
+    const n = Math.max(1, Math.floor(W / (f[2] + 130)));
+    const pas = W / n;
+    const y = Math.round((haut - f[3]) / 2 + 10);
+    for (let k = 0; k < n; k++) ctx.drawImage(src, f[0], f[1], f[2], f[3], Math.round(pas * (k + 0.5) - f[2] / 2), y, f[2], f[3]);
+  }
+  const tex = new THREE.CanvasTexture(toile);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cacheFacades.set(cle, tex);
+  return tex;
 }
 
 const MURS = ['#efe3c8', '#f3d9b1', '#e9c9a6', '#dfe6d3', '#f0d4cf', '#e8dcc0', '#d9e2ea'];
@@ -319,15 +434,41 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const avant = textureFacade(l, h, { mur, bois, volets, colombages, etages, porte: true, graine });
   const arriere = textureFacade(l, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 1 });
   const cote = textureFacade(p, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 2 });
-  const m = (map) => new THREE.MeshLambertMaterial({ map });
+  const m = (map) => materiauMur(map);
   // images: false garde les textures dessinées (maisons en ruine…).
   // facades : les images possibles (on prend celles qui existent) ; teinteFacade : couleur qui les teinte.
   const possibles = facades.filter((nom) => T[nom]);
-  const facade = images && possibles.length ? image(possibles[graine % possibles.length]) : null;
-  const matFacade = facade ? new THREE.MeshLambertMaterial({ map: facade, color: teinteFacade ?? '#ffffff' }) : m(avant);
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), [m(cote), m(cote), plat(couleurToit), plat(mur), matFacade, m(arriere)]);
+  const nomFacade = images && possibles.length ? possibles[graine % possibles.length] : null;
+  // Façade de rez-de-chaussée (port) : recomposée à l'échelle (porte à taille humaine) sur tous les murs.
+  const compo = nomFacade && COMPOSITIONS[nomFacade];
+  const facade = nomFacade && !compo ? image(nomFacade) : null;
+  const teinte = teinteFacade ?? '#ffffff';
+  let mats;
+  if (compo) {
+    const murCote = materiauMur(composerFacade(nomFacade, p, h, false), teinte);
+    mats = [murCote, murCote, plat(couleurToit), plat(mur), materiauMur(composerFacade(nomFacade, l, h, true), teinte), materiauMur(composerFacade(nomFacade, l, h, false), teinte)];
+  } else {
+    const matFacade = facade ? materiauMur(facade, teinte) : m(avant);
+    mats = [m(cote), m(cote), plat(couleurToit), plat(mur), matFacade, m(arriere)];
+  }
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mats);
   corps.position.y = h / 2;
   g.add(corps);
+  // Du relief : poteaux d'angle, soubassement de pierre et corniche sous le toit.
+  const teinteBois = compo ? '#3e2a1c' : bois;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const poteau = boite(0.26, h, 0.26, teinteBois);
+      poteau.position.set(sx * (l / 2), h / 2, sz * (p / 2));
+      g.add(poteau);
+    }
+  }
+  const pierre = T.bord_canal ? materiauMur(image('bord_canal', (l + p) / 3, 0.2)) : plat('#8d877c');
+  const socle = new THREE.Mesh(new THREE.BoxGeometry(l + 0.16, 0.55, p + 0.16), pierre);
+  socle.position.y = 0.275;
+  const corniche = boite(l + 0.3, 0.18, p + 0.3, teinteBois);
+  corniche.position.y = h - 0.09;
+  g.add(socle, corniche);
 
   // Toit.
   const hToit = Math.min(3.2, p * 0.55);
@@ -355,7 +496,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const marche = boite(1.5, 0.14, 0.5, '#9a958a');
   marche.position.set(0, 0.07, p / 2 + 0.25);
   // Une façade en image a déjà sa porte.
-  if (!facade) g.add(porte, poignee, auvent);
+  if (!facade && !compo) g.add(porte, poignee, auvent);
   g.add(marche);
 
   g.rotation.y = { sud: 0, nord: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];

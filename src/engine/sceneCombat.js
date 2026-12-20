@@ -564,7 +564,6 @@ export function creerSceneCombat(jeu, options) {
     if (evt.faiblesse) popup(evt.cible, 'Faiblesse !', 'info');
     else if (evt.critique) popup(evt.cible, 'Critique !', 'info');
     else if (evt.resiste) popup(evt.cible, 'Résiste', 'info');
-    if (evt.pm) popup(evt.cible, `+${evt.pm} PM`, 'gain pm');
     const base = v.sprite.objet.position.clone();
     await animateur.interpoler(0.5, (t) => {
       v.sprite.eclat = (1 - t) * 0.9;
