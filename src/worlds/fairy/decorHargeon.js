@@ -513,6 +513,34 @@ function bordure(scene, carte, x1, z1, x2, z2) {
 }
 
 /**
+ * Ornements des maisons du port (voir ornerMur dans decorVille.js) : de vrais tonneaux devant
+ * ceux peints sur les façades, une lanterne et quelques caisses près des portes.
+ */
+function ornementsPort(placer, { tonneaux, porte, face }) {
+  // Devant la porte, seulement les deux tonneaux peints à côté d'elle ; ailleurs, un pan sur deux.
+  const choisis = porte ? tonneaux.slice(0, 2) : tonneaux.filter((t, k) => k % 2 === 0);
+  for (const t of choisis) placer(tonneau(1.15), t.u, 0, 0.5);
+  if (!porte) return;
+  const droite = porte.droite[1];
+  const gauche = porte.gauche[0];
+  // Lanterne murale à côté de la porte.
+  const lanterne = new THREE.Group();
+  const verre = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd890).multiplyScalar(1.2) }));
+  const chapeau = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 4), plat('#23262e'));
+  chapeau.rotation.y = Math.PI / 4;
+  chapeau.position.y = 0.25;
+  const potence = boite(0.06, 0.06, 0.32, '#23262e');
+  potence.position.set(0, 0.32, -0.16);
+  lanterne.add(verre, chapeau, potence, halo(1, 0xffc070));
+  placer(lanterne, droite + 0.35, porte.haut - 0.2, 0.3);
+  // Pas de tonneaux peints (façade de bois) : un tonneau et une caisse de part et d'autre de la porte.
+  if (!tonneaux.length && face === 'avant') {
+    placer(tonneau(1.1), gauche - 0.55, 0, 0.55);
+    placer(caisse(0.8), droite + 0.75, 0, 0.6);
+  }
+}
+
+/**
  * La ville de Hargeon.
  * @returns {{ carte, restaurant, foule, mettreAJour(dt, joueur) }}
  */
@@ -531,11 +559,12 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
   };
   const style = styleFacades(textures);
   const poserMaison = (def, x, z) => {
-    const m = maison({ ...style, ...def });
+    const m = maison({ ...style, ornements: ornementsPort, ...def });
     poser(m.objet, x, z);
     m.objet.updateMatrixWorld(true);
     if (m.objet.userData.cheminee) cheminees.push(m.objet.localToWorld(m.objet.userData.cheminee.clone()));
-    carte.obstacles.push({ x1: x - m.largeurX / 2, z1: z - m.profondeurZ / 2, x2: x + m.largeurX / 2, z2: z + m.profondeurZ / 2 });
+    // Un peu plus large que les murs : tonneaux, jardinières et marches dépassent.
+    carte.obstacles.push({ x1: x - m.largeurX / 2 - 0.6, z1: z - m.profondeurZ / 2 - 0.6, x2: x + m.largeurX / 2 + 0.6, z2: z + m.profondeurZ / 2 + 0.6 });
     return m;
   };
 
@@ -599,7 +628,8 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
 
   // Place : fontaine-ancre, étal du marchand d'équipement, bancs, réverbères.
   const ancre = new THREE.Group();
-  const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2, 0.6, 12), plat('#b8b2a6'));
+  const pierres = image('bord_canal', 4, 0.4);
+  const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2, 0.6, 16), pierres ? matImage(pierres) : plat('#b8b2a6'));
   socle.position.y = 0.3;
   const tige = boite(0.35, 2.6, 0.35, '#3a3a48');
   tige.position.y = 1.9;
@@ -788,9 +818,10 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     [22, 16, 'ouest'],
     [22, -14, 'ouest'],
   ]) {
-    const m = maison({ ...styleFacades(textures), l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: ruines ? '#5a4a40' : '#4f6a8f', cheminee: false, images: !ruines });
+    const m = maison({ ...styleFacades(textures), ornements: ornementsPort, l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: ruines ? '#5a4a40' : '#4f6a8f', cheminee: false, images: !ruines });
     poser(m.objet, x, z);
-    carte.obstacles.push({ x1: x - m.largeurX / 2, z1: z - m.profondeurZ / 2, x2: x + m.largeurX / 2, z2: z + m.profondeurZ / 2 });
+    // Un peu plus large que les murs : tonneaux, jardinières et marches dépassent.
+    carte.obstacles.push({ x1: x - m.largeurX / 2 - 0.6, z1: z - m.profondeurZ / 2 - 0.6, x2: x + m.largeurX / 2 + 0.6, z2: z + m.profondeurZ / 2 + 0.6 });
   }
   const panneau = enseigne(textes.enseignePort, '#dfe6d3');
   panneau.position.set(0, 3.2, 28.5);
