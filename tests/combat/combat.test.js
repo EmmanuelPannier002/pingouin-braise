@@ -3,6 +3,7 @@ import {
   actionsDisponibles,
   atterrir,
   calculerSoin,
+  chanceEsquive,
   passerTour,
   utiliserObjet,
   calculerDegats,
@@ -104,7 +105,7 @@ describe('magies', () => {
     const etat = combatTest();
     forcerTour(etat, 'natsu');
     executerAction(etat, { acteurId: 'natsu', actionId: 'poing_de_feu', cibleId: 'vulcain' });
-    expect(unite(etat, 'natsu').pm).toBe(30 - 4);
+    expect(unite(etat, 'natsu').pm).toBe(30 - 5);
   });
 
   it('sans assez de PM, la magie est grisée et refusée', () => {
@@ -120,7 +121,7 @@ describe('magies', () => {
     const etat = combatTest();
     const natsu = unite(etat, 'natsu');
     const vulcain = unite(etat, 'vulcain');
-    const sansFaiblesse = { ...vulcain, faiblesses: [] };
+    const sansFaiblesse = { ...vulcain, resistances: {} };
     const effet = actions.poing_de_feu.effet;
     const fort = calculerDegats(natsu, vulcain, effet, () => 0.5);
     const normal = calculerDegats(natsu, sansFaiblesse, effet, () => 0.5);
@@ -274,20 +275,54 @@ describe('kits de Natsu et Happy', () => {
     const poing = calculerDegats(natsu, bandit, actions.coup_de_poing.effet, () => 0.5).montant;
     const feu = calculerDegats(natsu, bandit, actions.poing_de_feu.effet, () => 0.5).montant;
     expect(feu).toBeGreaterThan(poing);
-    expect(feu).toBeLessThan(poing * 1.4);
+    expect(feu).toBeLessThan(poing * 1.45);
   });
 
-  it('Natsu mange le feu : les dégâts de feu reçus lui rendent des PM et un peu de PV', () => {
+  it('Natsu mange le feu : avec 150 de résistance, le feu le soigne (PV, et un peu de PM)', () => {
     const etat = combatNH(5, [{ ...E.mage_noir, actions: ['flamme_test'] }]);
     const natsu = unite(etat, 'natsu');
+    natsu.pv = 50;
     natsu.pm = 0;
     forcerTour(etat, 'mage_noir');
     const evts = executerAction(etat, { acteurId: 'mage_noir', actionId: 'flamme_test', cibleId: 'natsu' });
-    const degats = evts.find((e) => e.type === 'degats');
+    expect(evts.find((e) => e.type === 'degats')).toBeUndefined();
     const absorbe = evts.find((e) => e.type === 'absorbe');
-    expect(absorbe.pm).toBe(Math.min(natsu.pmMax, Math.round(degats.montant * 0.22)));
-    expect(absorbe.pv).toBe(Math.round(degats.montant * 0.1));
-    expect(natsu.pm).toBe(absorbe.pm);
+    expect(absorbe.pv).toBeGreaterThan(0);
+    expect(absorbe.pm).toBe(Math.round(absorbe.pv * 0.5));
+    expect(natsu.pv).toBe(50 + absorbe.pv);
+  });
+
+  it('les résistances par élément : faiblesse, résistance, immunité', () => {
+    const etat = combatNH();
+    const natsu = unite(etat, 'natsu');
+    const bandit = unite(etat, 'bandit_1');
+    const effet = { type: 'degats', base: 'force', puissance: 1, element: 'glace' };
+    const normal = calculerDegats(natsu, bandit, effet, () => 0.5).montant;
+    const faible = calculerDegats(natsu, { ...bandit, resistances: { glace: -50 } }, effet, () => 0.5);
+    const resiste = calculerDegats(natsu, { ...bandit, resistances: { glace: 50 } }, effet, () => 0.5);
+    const immunise = calculerDegats(natsu, { ...bandit, resistances: { glace: 100 } }, effet, () => 0.5);
+    expect(faible.faiblesse).toBe(true);
+    expect(faible.montant).toBeGreaterThan(normal);
+    expect(resiste.montant).toBeLessThan(normal);
+    expect(immunise.montant).toBe(0);
+  });
+
+  it("l'esquive dépend de la vitesse et de la chance, sans dépasser 30 %", () => {
+    const etat = combatNH();
+    const happy = unite(etat, 'happy');
+    const natsu = unite(etat, 'natsu');
+    const bandit = unite(etat, 'bandit_1');
+    expect(chanceEsquive(bandit, happy)).toBeGreaterThan(chanceEsquive(bandit, natsu));
+    expect(chanceEsquive(bandit, { ...happy, stats: { ...happy.stats, vitesse: 999 } })).toBe(0.3);
+  });
+
+  it('une attaque esquivée ne fait pas de dégâts', () => {
+    const etat = combatNH();
+    etat.hasard = () => 0; // tout réussit : l'esquive aussi
+    forcerTour(etat, 'bandit_1');
+    const evts = executerAction(etat, { acteurId: 'bandit_1', actionId: 'attaque', cibleId: 'happy' });
+    expect(evts.map((e) => e.type)).toEqual(['action', 'esquive']);
+    expect(unite(etat, 'happy').pv).toBe(unite(etat, 'happy').pvMax);
   });
 
   it('Vol : Happy disparaît, ne peut plus être visé, puis frappe à 1,7× en revenant', () => {

@@ -140,7 +140,8 @@ python3 outils/recaler_sprites.py chemin/vers/natsu_combat.png chemin/vers/natsu
 Le script réduit l'image à la taille de la fiche (si elle est agrandie ×2, ×4…), rend la transparence
 nette et pose les pieds sur la ligne y = 60. Avec `--respiration`, la ligne « attente » des feuilles
 de combat est refaite à partir de sa première image (ChatGPT redessine souvent la tête d'une image à l'autre,
-ce qui fait trembler le personnage). Le jeu trouve ensuite tout seul les fichiers
+ce qui fait trembler le personnage). Pour un personnage qui vole (Happy), `--flottement` fait plutôt
+monter et descendre tout le corps (0, 1, 2, 1 pixels). Le jeu trouve ensuite tout seul les fichiers
 `assets/sprites/<monde>/<id>_combat.png` et `<id>_exploration.png` ; sans fichier, il garde le sprite provisoire.
 
 **Habitants** : les passants de la ville ne sont pas des personnages de l'univers. Ils sont dessinés

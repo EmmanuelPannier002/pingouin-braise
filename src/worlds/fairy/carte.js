@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { dansPolygone } from '../../engine/collisions.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
+import { avancer, creerCompteurRencontres } from '../../progression/rencontres.js';
 import { feuilleExploration } from './sprites.js';
 
 const PIXELS = 4; // pixels de texture par unité de jeu, pour le sol
@@ -302,7 +303,9 @@ function construireNuages(scene, emprise, hasard) {
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon', menu?, entrerVille(), retourHub() }} options
+ * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|{ x, z }, menu?, entrerVille(), retourHub(),
+ *           rencontre?(ennemis, position) }} options
+ *   rencontre : si elle est donnée, on tombe parfois sur des bandits en marchant (combat aléatoire).
  */
 export async function creerSceneCarte(jeu, options) {
   const { monde, guilde } = options;
@@ -488,11 +491,32 @@ export async function creerSceneCarte(jeu, options) {
     Promise.all(suite.map((d) => feuilleExploration(d))),
     Promise.all(distants.map((d) => feuilleExploration(d))),
   ]);
-  const arr = options.arrivee === 'hargeon' ? hargeon.arr : magnolia.arr;
+  const arr =
+    typeof options.arrivee === 'object' ? [options.arrivee.x, options.arrivee.z] : options.arrivee === 'hargeon' ? hargeon.arr : magnolia.arr;
   const depart = [arr[0] + decalage[0], arr[1] + decalage[1]];
 
   const nomVille = options.nomVille;
   let temps = 0;
+  // Combats aléatoires : on compte la distance parcourue (rien près des villes et du portail).
+  const compteur = monde.rencontres && options.rencontre ? creerCompteurRencontres(monde.rencontres) : null;
+  const pointsCalmes = [...Object.values(lieux).map((l) => l.pos), portail];
+  let dernierePos = null;
+  let apiCarte = null;
+  if (import.meta.env?.DEV) window.__rencontres = compteur;
+  function verifierRencontre(pos) {
+    if (!compteur || !apiCarte) return;
+    const avant = dernierePos;
+    dernierePos = { x: pos.x, z: pos.z };
+    if (!avant) return;
+    const d = Math.hypot(pos.x - avant.x, pos.z - avant.z);
+    if (d > 3) return; // téléportation, pas de la marche
+    const calme = pointsCalmes.some(([x, z]) => Math.hypot(pos.x - x, pos.z - z) < monde.rencontres.loinDesLieux);
+    const groupe = avancer(compteur, d, calme, Math.random);
+    if (groupe) {
+      const position = { x: pos.x, z: pos.z };
+      apiCarte.partir(() => options.rencontre(groupe, position));
+    }
+  }
   return creerSceneExploration(jeu, {
     scene,
     carte: { zones: [], obstacles: [], libre },
@@ -511,6 +535,7 @@ export async function creerSceneCarte(jeu, options) {
         n.position.x += dt * 1.2;
         if (n.position.x > emprise.x2 + 10) n.position.x = emprise.x1 - 10;
       }
+      verifierRencontre(pos);
       soleil.position.set(pos.x + 20, 40, pos.z + 18);
       soleil.target.position.set(pos.x, 0, pos.z);
     },
@@ -526,7 +551,10 @@ export async function creerSceneCarte(jeu, options) {
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
     chaqueImage: synchro.chaqueImage,
     surQuitter: synchro.surQuitter,
-    surDemarrer: synchro.surDemarrer,
+    surDemarrer: (api) => {
+      apiCarte = api;
+      synchro.surDemarrer?.(api);
+    },
     pnj: [],
     interactifs: [
       {

@@ -111,14 +111,14 @@
   },
   "poing_de_feu": {
     "nom": "Poing de feu",
-    "description": "Un coup de poing enflammé, un peu plus fort qu'un coup normal. Physique, de feu.",
+    "description": "Un coup de poing enflammé, plus fort qu'un coup normal (×1,25). Physique, de feu.",
     "cible": "ennemi",
-    "cout": 4,
+    "cout": 5,
     "rang": 1,
     "effet": {
       "type": "degats",
       "base": "force",
-      "puissance": 1.15,
+      "puissance": 1.25,
       "element": "feu"
     }
   },

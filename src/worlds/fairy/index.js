@@ -142,7 +142,7 @@ function sauvegarder() {
 }
 
 /**
- * Aller dans un lieu : 'ville' | 'guilde' | 'carte' | 'mission' | 'hub'.
+ * Aller dans un lieu : 'ville' | 'guilde' | 'carte' | 'mission' | 'rencontre' | 'hub'.
  * En solo et pour l'hôte, on y va (et l'hôte emmène l'invité) ; l'invité, lui, le demande à l'hôte.
  */
 function aller(nom, params = {}) {
@@ -169,6 +169,7 @@ function fabriquer(nom, params) {
   if (nom === 'guilde') return sceneGuilde(jeu, params);
   if (nom === 'carte') return sceneCarte(jeu, params);
   if (nom === 'mission') return sceneMission(jeu, params);
+  if (nom === 'rencontre') return sceneRencontre(jeu, params);
   throw new Error(`Lieu inconnu : ${nom}`);
 }
 
@@ -379,6 +380,10 @@ function sceneCarte(jeu, { arrivee }) {
     menu: menuPartie,
     entrerVille: () => aller('ville', { arrivee: 'porte' }),
     retourHub: () => aller('hub'),
+    // Les combats aléatoires sont décidés par l'hôte (ou en solo).
+    ...(session.role !== 'invite' && {
+      rencontre: (ennemis, position) => aller('rencontre', { ennemis, position, graine: Date.now() }),
+    }),
   });
 }
 
@@ -407,8 +412,6 @@ async function sceneMission(jeu, { mission: idMission, graine }) {
   // Seuls les héros de l'équipe partent (et gagnent de l'expérience), à leur niveau et avec leurs PV actuels.
   const herosMission = equipeDeCombat();
   const ennemisMission = mission.combat.ennemis.map((id) => E[id]);
-  const duo = session.mode === 'duo';
-  const moi = duo ? session.choix[session.role] : null;
   return creerSceneCombat(jeu, {
     heros: herosMission,
     ennemis: ennemisMission,
@@ -424,12 +427,7 @@ async function sceneMission(jeu, { mission: idMission, graine }) {
       recommencer: T.recommencer,
     },
     construireDecor: construireDecorClairiere,
-    ...(duo && {
-      controle: (u) => (u.modele === moi ? 'local' : 'distant'),
-      envoyerChoix: (choix, etat) => session.reseau.envoyer('choix', { tour: etat.tour, choix }),
-      choixDistant: (acteur, etat) => attendreChoixDistant(etat.tour),
-      recommencer: () => aller('mission', { mission: idMission, graine: Date.now() }),
-    }),
+    ...optionsDuo(() => aller('mission', { mission: idMission, graine: Date.now() })),
     surFin: (issue, etatCombat) => {
       const bilan = finDeCombat(etatCombat, ennemisMission);
       if (issue === 'victoire') partie.guilde = terminerMission(partie.guilde, mission);
@@ -439,6 +437,53 @@ async function sceneMission(jeu, { mission: idMission, graine }) {
     },
     retourHub: () => aller('guilde', { arrivee: 'tableau' }),
   });
+}
+
+/** Combat aléatoire sur la carte : on reprend la route au même endroit ; en cas de défaite, retour en ville. */
+async function sceneRencontre(jeu, { ennemis: ids, position, graine }) {
+  retenir('rencontre', { ennemis: ids, position, graine });
+  const R = monde.rencontres;
+  const T = guilde.textes;
+  const herosCombat = equipeDeCombat();
+  const ennemisCombat = ids.map((id) => E[id]);
+  let issueFinale = null;
+  return creerSceneCombat(jeu, {
+    heros: herosCombat,
+    ennemis: ennemisCombat,
+    graine,
+    feuilles: await feuillesCombat(herosCombat, ennemisCombat),
+    actions,
+    objets: objetsDeCombat,
+    intro: R.intro,
+    textes: { victoire: T.victoireCombat, defaite: T.defaite, retour: R.retour, recommencer: T.recommencer },
+    construireDecor: construireDecorClairiere,
+    ...optionsDuo(() => aller('rencontre', { ennemis: ids, position, graine: Date.now() })),
+    surFin: (issue, etatCombat) => {
+      issueFinale = issue;
+      const bilan = finDeCombat(etatCombat, ennemisCombat);
+      let texte = null;
+      if (issue === 'victoire') {
+        const butin = ennemisCombat.reduce((s, e) => s + (e.joyaux ?? 0), 0);
+        partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux + butin };
+        if (butin) texte = `Butin : +${formaterJoyaux(butin)} joyaux`;
+      }
+      sauvegarder();
+      return { texte, bilan };
+    },
+    retourHub: () => (issueFinale === 'victoire' ? aller('carte', { arrivee: position }) : aller('ville', { arrivee: 'porte' })),
+  });
+}
+
+/** Options de combat pour le jeu à 2 (rien en solo). */
+function optionsDuo(recommencer) {
+  if (session.mode !== 'duo') return {};
+  const moi = session.choix[session.role];
+  return {
+    controle: (u) => (u.modele === moi ? 'local' : 'distant'),
+    envoyerChoix: (choix, etat) => session.reseau.envoyer('choix', { tour: etat.tour, choix }),
+    choixDistant: (acteur, etat) => attendreChoixDistant(etat.tour),
+    recommencer,
+  };
 }
 
 /**

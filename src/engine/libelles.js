@@ -8,8 +8,18 @@ export const LIBELLES_STATS = {
   esprit: { court: 'Esp', nom: 'Esprit', aide: 'Réduit les dégâts magiques reçus.' },
   resistance: { court: 'Rés', nom: 'Résistance', aide: 'Aide à résister aux altérations (lenteur…).' },
   precision: { court: 'Pré', nom: 'Précision', aide: 'Aide à réussir les altérations sur l\'ennemi.' },
-  chance: { court: 'Cha', nom: 'Chance', aide: 'Augmente les coups critiques.' },
-  vitesse: { court: 'Vit', nom: 'Vitesse', aide: 'Fait jouer plus souvent (frise des tours).' },
+  chance: { court: 'Cha', nom: 'Chance', aide: 'Augmente les coups critiques et l\'esquive.' },
+  vitesse: { court: 'Vit', nom: 'Vitesse', aide: 'Fait jouer plus souvent (frise des tours) et aide à esquiver.' },
 };
 
 export const ORDRE_STATS = ['force', 'defense', 'magie', 'esprit', 'resistance', 'precision', 'chance', 'vitesse'];
+
+/** Noms des éléments. */
+export const ELEMENTS = { feu: 'Feu', glace: 'Glace', vent: 'Vent', ombre: 'Ombre', foudre: 'Foudre', eau: 'Eau', terre: 'Terre' };
+
+/** « Feu 150 (absorbe) », « Glace -50 (faiblesse) »… */
+export function decrireResistance(element, valeur) {
+  const nom = ELEMENTS[element] ?? element;
+  const effet = valeur > 100 ? 'le soigne' : valeur >= 100 ? 'immunisé' : valeur < 0 ? 'faiblesse' : 'résiste';
+  return `${nom} ${valeur} (${effet})`;
+}

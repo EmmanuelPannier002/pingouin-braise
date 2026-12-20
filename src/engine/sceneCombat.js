@@ -467,6 +467,7 @@ export function creerSceneCombat(jeu, options) {
     popup(evt.cible, String(evt.montant), evt.faiblesse || evt.critique ? 'degats faiblesse' : 'degats');
     if (evt.faiblesse) popup(evt.cible, 'Faiblesse !', 'info');
     else if (evt.critique) popup(evt.cible, 'Critique !', 'info');
+    else if (evt.resiste) popup(evt.cible, 'Résiste', 'info');
     const base = v.sprite.objet.position.clone();
     await animateur.interpoler(0.5, (t) => {
       v.sprite.eclat = (1 - t) * 0.9;
@@ -480,6 +481,23 @@ export function creerSceneCombat(jeu, options) {
     if (effet.type === 'degats') return COULEURS_ELEMENTS[effet.element] ?? 0xffffff;
     if (effet.type === 'soin') return 0x8dffb0;
     return STATUTS[effet.statut]?.couleur ?? 0xffffff;
+  }
+
+  /** Flammes (ou autre élément) qui montent autour d'un point : poing enflammé, impact… */
+  function flammes(position, element, force = 1) {
+    const couleurs = element === 'feu' ? [0xff4a1a, 0xffb02a, 0xffe070] : [COULEURS_ELEMENTS[element] ?? 0xffffff];
+    return Promise.all(
+      couleurs.map((couleur, i) =>
+        gerbe(scene, animateur, position, {
+          couleur,
+          nombre: Math.round(32 * force),
+          vitesse: 1.1 + i * 0.4,
+          gravite: 3.5,
+          taille: 0.32 - i * 0.06,
+          duree: 0.6 + i * 0.1,
+        }),
+      ),
+    );
   }
 
   /** S'envoler (Vol, Poisson…) : le sprite monte et s'efface jusqu'à son retour. */
@@ -522,9 +540,10 @@ export function creerSceneCombat(jeu, options) {
         }
         coups.push(encaisser(evt));
       } else if (evt.type === 'absorbe') {
-        // Natsu mange le feu : petit délai pour que ça se lise après les dégâts.
+        // L'élément le soigne (Natsu mange le feu).
+        popup(evt.cible, 'Absorbe !', 'info');
         coups.push(
-          animateur.attendre(0.45).then(() => {
+          animateur.attendre(0.3).then(() => {
             if (evt.pm) popup(evt.cible, `+${evt.pm} PM`, 'gain pm');
             if (evt.pv) setTimeout(() => popup(evt.cible, `+${evt.pv} PV`, 'gain pv'), 250);
             return gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.4, 0.1)), {
@@ -551,6 +570,16 @@ export function creerSceneCombat(jeu, options) {
         coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.3, 0.1)), { couleur: info.couleur, nombre: 35, vitesse: 2, gravite: 2.5 }));
       } else if (evt.type === 'rate') {
         popup(evt.cible, 'Raté', 'info');
+      } else if (evt.type === 'esquive') {
+        // Petit pas de côté.
+        popup(evt.cible, 'Esquive !', 'esquive');
+        const base = vc.sprite.objet.position.clone();
+        const sens = vc.base.x > 0 ? 1 : -1;
+        coups.push(
+          animateur.interpoler(0.45, (t) => {
+            vc.sprite.objet.position.x = base.x + Math.sin(t * Math.PI) * 0.6 * sens;
+          }),
+        );
       }
     }
     await Promise.all(coups);
@@ -623,7 +652,19 @@ export function creerSceneCombat(jeu, options) {
     const couleur = couleurEffet(action.effet);
     if (physique) {
       await avancerVers(act.acteur, act.cibles[0], true);
+      const element = action.effet.element;
+      if (element) {
+        // Le poing s'embrase avant de frapper (Poing de feu…).
+        const sens = va.base.x > 0 ? -1 : 1;
+        const poing = va.sprite.objet.position.clone().add(new THREE.Vector3(0.45 * sens, va.sprite.hauteur * 0.5, 0.15));
+        flammes(poing, element, 1);
+        await animateur.attendre(0.25);
+      }
       va.sprite.jouer('attaque', { redemarrer: true });
+      if (element) {
+        const vc = visuels[act.cibles[0]];
+        flammes(vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.45, 0.2)), element, 1.8);
+      }
       await animateur.attendre(0.35);
     } else if (action.cible !== 'soi') {
       va.sprite.jouer('magie', { redemarrer: true });

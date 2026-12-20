@@ -4,7 +4,7 @@
  * Tout se fait à la souris ou au doigt (pensé aussi pour le téléphone) ; Échap ferme.
  */
 import { el } from './exploration.js';
-import { LIBELLES_STATS, ORDRE_STATS } from './libelles.js';
+import { decrireResistance, LIBELLES_STATS, ORDRE_STATS } from './libelles.js';
 
 function formater(n) {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
@@ -97,6 +97,13 @@ export function creerMenu(o, fermer) {
         ligne.title = LIBELLES_STATS[cle].aide;
         ligne.append(el('span', '', LIBELLES_STATS[cle].nom), el('b', '', String(h.stats[cle] ?? 0)));
         stats.append(ligne);
+      }
+      const resistances = Object.entries(h.resistances ?? {});
+      if (resistances.length) {
+        const r = el('div', 'fiche-xp', `Résistances : ${resistances.map(([e, v]) => decrireResistance(e, v)).join(' · ')}`);
+        r.title = 'Négative : faiblesse. 100 : immunisé. Au-delà de 100 : l\'élément le soigne.';
+        stats.append(r);
+        r.style.gridColumn = '1 / -1';
       }
       const techniques = el('ul', 'fiche-techniques');
       for (const t of h.techniques) {
