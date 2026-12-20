@@ -40,8 +40,13 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Statistiques** : PV, PM, Force (attaque physique), Défense, Magie (attaque magique et soins),
   Esprit (défense magique), Résistance (contre les altérations), Précision (réussir les altérations),
   Chance (coups critiques), Vitesse (frise des tours).
-- **Éléments** : le feu pour commencer (faiblesses des ennemis, et « affinités » : Natsu mange le feu,
-  les dégâts de feu reçus lui rendent ~22 % en PM et ~10 % en PV).
+- **Éléments** : chaque combattant a une **résistance par élément** (en %) : négative = faiblesse
+  (-50 : +50 % de dégâts), 0 à 100 = dégâts réduits, 100 = immunisé, **au-delà de 100 l'élément soigne**
+  (PV, et la moitié en PM). Natsu commence à 150 en feu : il mange le feu.
+- **Esquive** : contre les attaques physiques, selon la vitesse (par rapport à l'attaquant) et la chance, 30 % au plus.
+- **Combats aléatoires** sur la carte du royaume (bandits pour l'instant), jamais près des villes ;
+  réglages dans `content/fairy/monde.json` (« rencontres »). Victoire : butin en joyaux et XP, on reprend la route ;
+  défaite : retour à la ville.
 - **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (20 PM), Éther plus (60), Éther X (200),
   vendus par l'apothicaire de la ville ; l'auberge soigne l'équipe. Menu (Échap / M / bouton) : équipe, stats, objets.
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
@@ -121,7 +126,8 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
    - ✅ Premiers vrais sprites de ChatGPT (Natsu, Grey, Lucy, Mirajane, Makarov, Cana), en exploration et en combat.
    - ✅ Niveaux, stats, objets, boutique, auberge, menu ; kits de Natsu et Happy ; carte du royaume et entrée de Hargeon.
    - ✅ **Jouer à 2** par lien (choix des personnages, une sauvegarde par partie).
-   - À venir : esquive, résistances par élément, combats aléatoires sur la carte ; plus tard, une jauge
+   - ✅ Esquive, résistances par élément, combats aléatoires sur la carte, flammes du Poing de feu.
+   - Plus tard : une jauge
      de lien entre deux héros qui débloque une attaque spéciale (idée d'Emmanuel, pas pour l'instant).
 4. **Multijoueur** : hub partagé, parties à plusieurs, relais du leader.
 5. **Mode histoire** : premier chapitre, jouable en coop.

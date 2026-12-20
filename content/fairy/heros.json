@@ -40,11 +40,8 @@
         "niveau": 3
       }
     ],
-    "affinites": {
-      "feu": {
-        "pm": 0.22,
-        "pv": 0.1
-      }
+    "resistances": {
+      "feu": 150
     }
   },
   {

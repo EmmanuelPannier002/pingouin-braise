@@ -25,8 +25,10 @@
  *   chance      coups critiques           vitesse    fréquence des tours (frise)
  *
  * Format d'un combattant :
- * { id, nom, stats: {…}, actions: [ids], faiblesses?: [elements],
- *   affinites?: { element: { pm, pv } }   (ex. Natsu mange le feu : récupère une part des dégâts de feu reçus)
+ * { id, nom, stats: {…}, actions: [ids],
+ *   resistances?: { element: valeur }   résistance élémentaire en % : négative = faiblesse (-50 : +50 % de dégâts),
+ *        0 à 100 = dégâts réduits (100 : aucun dégât), au-delà de 100 = l'élément soigne
+ *        (150 : soigne 50 % des dégâts qu'il aurait faits, et rend la moitié de ce soin en PM ; Natsu mange le feu)
  *   ia?: { idAction: poids }, xp? }
  */
 import {
@@ -41,7 +43,7 @@ import {
 } from './frise.js';
 import { choisir, choisirPondere } from './hasard.js';
 
-export const BONUS_FAIBLESSE = 1.5;
+export const ESQUIVE_MAX = 0.3;
 export const REDUCTION_DEFENSE = 0.5;
 export const BONUS_CRITIQUE = 1.5;
 
@@ -57,6 +59,20 @@ export function normaliserStats(stats) {
 /** Probabilité d'un coup critique selon la chance. */
 export function chanceCritique(chance) {
   return Math.min(0.5, 0.03 + chance * 0.004);
+}
+
+/**
+ * Probabilité d'esquiver une attaque physique : plus rapide que l'attaquant et chanceux,
+ * on esquive plus souvent (au plus 30 %).
+ */
+export function chanceEsquive(attaquant, cible) {
+  const p = 0.03 + (cible.stats.vitesse - attaquant.stats.vitesse) * 0.01 + cible.stats.chance * 0.002;
+  return Math.min(ESQUIVE_MAX, Math.max(0, p));
+}
+
+/** Résistance d'une unité à un élément (0 si aucun élément). */
+export function resistance(unite, element) {
+  return element ? (unite.resistances[element] ?? 0) : 0;
 }
 
 /** Probabilité qu'une altération (lenteur…) prenne, selon la précision de l'acteur et la résistance de la cible. */
@@ -78,8 +94,8 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     pv: def.pv ?? def.stats.pv,
     pm: def.pm ?? def.stats.pm ?? 0,
     actions: [...def.actions],
-    faiblesses: [...(def.faiblesses ?? [])],
-    affinites: { ...(def.affinites ?? {}) },
+    // Anciennes données : « faiblesses: ['feu'] » vaut une résistance de -50.
+    resistances: { ...Object.fromEntries((def.faiblesses ?? []).map((e) => [e, -50])), ...(def.resistances ?? {}) },
     envol: null,
     ia: def.ia ? { ...def.ia } : null,
     statuts: { hate: 0, lenteur: 0, defense: 0 },
@@ -199,12 +215,18 @@ export function calculerDegats(acteur, cible, effet, hasard) {
   const protection = magique ? cible.stats.esprit : cible.stats.defense;
   let degats = attaque * effet.puissance - protection * 0.5;
   degats *= 0.9 + hasard() * 0.2;
-  const faiblesse = Boolean(effet.element && cible.faiblesses.includes(effet.element));
-  if (faiblesse) degats *= BONUS_FAIBLESSE;
   const critique = hasard() < chanceCritique(acteur.stats.chance);
   if (critique) degats *= BONUS_CRITIQUE;
   if (cible.statuts.defense > 0) degats *= REDUCTION_DEFENSE;
-  return { montant: Math.max(1, Math.round(degats)), faiblesse, critique };
+  const r = resistance(cible, effet.element);
+  if (r > 100) {
+    // L'élément soigne : `soin` = part des dégâts qu'il aurait faits.
+    const soin = Math.max(1, Math.round(Math.max(1, degats) * ((r - 100) / 100)));
+    return { montant: 0, absorbe: true, soin, faiblesse: false, resiste: false, critique: false };
+  }
+  degats *= 1 - r / 100;
+  const montant = r >= 100 ? 0 : Math.max(1, Math.round(degats));
+  return { montant, faiblesse: r < 0, resiste: r > 0, critique };
 }
 
 /** Montant d'un soin. Se soigner soi-même peut valoir plus (`bonusSoi`). */
@@ -223,23 +245,28 @@ function verifierIssue(etat) {
 /** Applique un effet d'action à une cible et ajoute les événements correspondants. */
 function appliquerEffet(etat, acteur, cible, effet, evenements) {
   if (effet.type === 'degats') {
-    const { montant, faiblesse, critique } = calculerDegats(acteur, cible, effet, etat.hasard);
+    // Esquive (attaques physiques seulement).
+    if (!estMagique(effet) && cible.camp !== acteur.camp && etat.hasard() < chanceEsquive(acteur, cible)) {
+      evenements.push({ type: 'esquive', cible: cible.id });
+      return;
+    }
+    const { montant, faiblesse, resiste, critique, absorbe, soin } = calculerDegats(acteur, cible, effet, etat.hasard);
+    if (absorbe) {
+      // L'élément le soigne (au-delà de 100 de résistance) : des PV, et un peu de PM.
+      const pv = Math.min(cible.pvMax - cible.pv, soin);
+      const pm = Math.min(cible.pmMax - cible.pm, Math.round(soin * 0.5));
+      cible.pv += pv;
+      cible.pm += pm;
+      evenements.push({ type: 'absorbe', cible: cible.id, element: effet.element, pv, pm });
+      return;
+    }
     cible.pv = Math.max(0, cible.pv - montant);
-    evenements.push({ type: 'degats', cible: cible.id, montant, faiblesse, critique });
+    evenements.push({ type: 'degats', cible: cible.id, montant, faiblesse, resiste, critique });
     if (!estVivant(cible)) {
       cible.statuts = { hate: 0, lenteur: 0, defense: 0 };
       cible.envol = null;
       evenements.push({ type: 'ko', cible: cible.id });
       return;
-    }
-    // Affinité : une part des dégâts de cet élément revient en PM et en PV (Natsu mange le feu).
-    const affinite = effet.element && cible.affinites[effet.element];
-    if (affinite) {
-      const pm = Math.min(cible.pmMax - cible.pm, Math.round(montant * (affinite.pm ?? 0)));
-      const pv = Math.min(cible.pvMax - cible.pv, Math.round(montant * (affinite.pv ?? 0)));
-      cible.pm += pm;
-      cible.pv += pv;
-      if (pm || pv) evenements.push({ type: 'absorbe', cible: cible.id, element: effet.element, pm, pv });
     }
   } else if (effet.type === 'soin') {
     const montant = Math.min(cible.pvMax - cible.pv, calculerSoin(acteur, cible, effet));

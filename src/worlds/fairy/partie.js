@@ -207,6 +207,7 @@ function ficheHeros(id) {
     pm: e.pm,
     pmMax: stats.pm,
     stats,
+    resistances: def.resistances ?? {},
     techniques: [
       ...connues.map((a) => ({ nom: actions[a].nom, description: actions[a].description, acquise: true })),
       ...futures.map((c) => ({ nom: actions[c.action].nom, description: actions[c.action].description, niveau: c.niveau, acquise: false })),

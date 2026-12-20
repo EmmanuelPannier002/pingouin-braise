@@ -16,9 +16,6 @@
       "chance": 5,
       "vitesse": 8
     },
-    "faiblesses": [
-      "feu"
-    ],
     "actions": [
       "attaque",
       "griffes"
@@ -27,7 +24,10 @@
       "attaque": 1,
       "griffes": 2
     },
-    "xp": 180
+    "xp": 180,
+    "resistances": {
+      "feu": -50
+    }
   },
   {
     "id": "mage_noir",
@@ -46,9 +46,6 @@
       "chance": 5,
       "vitesse": 13
     },
-    "faiblesses": [
-      "glace"
-    ],
     "actions": [
       "attaque",
       "ombre",
@@ -60,7 +57,10 @@
       "chaines_lentes": 1
     },
     "capuche": true,
-    "xp": 70
+    "xp": 70,
+    "resistances": {
+      "glace": -50
+    }
   },
   {
     "id": "bandit",
@@ -80,13 +80,13 @@
       "chance": 5,
       "vitesse": 10
     },
-    "faiblesses": [],
     "actions": [
       "attaque"
     ],
     "ia": {
       "attaque": 1
     },
-    "xp": 35
+    "xp": 35,
+    "joyaux": 120
   }
 ]
