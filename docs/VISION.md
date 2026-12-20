@@ -33,7 +33,20 @@ D'autres mondes pourront s'ajouter comme des modules.
   - à plusieurs, chacun joue son personnage à son tour, avec un temps limite (~30 s) ;
     l'ordinateur joue à la place d'un joueur absent ou parti ;
   - plus tard : **duels** entre joueurs avec le même système.
-- Progression : niveaux, argent, magies, équipement.
+- **Progression** (décembre 2026) : niveaux 1 à 5 pour l'instant, courbe d'expérience lente
+  (400 / 1 200 / 2 800 / 5 600 XP au total). Seuls les héros partis au combat et encore debout gagnent
+  l'expérience (pas de partage). Chaque héros a ses gains par niveau (`croissance`) et apprend des techniques
+  à certains niveaux (`competences`). Logique pure dans `src/progression/`.
+- **Statistiques** : PV, PM, Force (attaque physique), Défense, Magie (attaque magique et soins),
+  Esprit (défense magique), Résistance (contre les altérations), Précision (réussir les altérations),
+  Chance (coups critiques), Vitesse (frise des tours).
+- **Éléments** : le feu pour commencer (faiblesses des ennemis, et « affinités » : Natsu mange le feu,
+  les dégâts de feu reçus lui rendent ~22 % en PM et ~10 % en PV).
+- **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (20 PM), Éther plus (60), Éther X (200),
+  vendus par l'apothicaire de la ville ; l'auberge soigne l'équipe. Menu (Échap / M / bouton) : équipe, stats, objets.
+- **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
+  forêts et montagnes (`content/fairy/monde.json`, coordonnées de la carte de référence). Pour l'instant :
+  la ville de la guilde, l'entrée de Hargeon au sud (2e ville, fermée), et un portail vers le hub.
 
 ## Style graphique : HD-2D
 
@@ -97,6 +110,8 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
      Habitants originaux dessinés en code à partir d'une « apparence » (voir `content/fairy/ville.json`
      et `src/engine/habitants.js`), pour ne pas réutiliser les mages de l'univers comme passants.
    - ✅ Premiers vrais sprites de ChatGPT (Natsu, Grey, Lucy, Mirajane, Makarov, Cana), en exploration et en combat.
+   - ✅ Niveaux, stats, objets, boutique, auberge, menu ; kits de Natsu et Happy ; carte du royaume et entrée de Hargeon.
+   - Prochaine étape : **jouer à 2** par lien (choix des personnages, une sauvegarde par partie).
 4. **Multijoueur** : hub partagé, parties à plusieurs, relais du leader.
 5. **Mode histoire** : premier chapitre, jouable en coop.
 6. Mini-jeux, duels, nouvelles magies et zones, puis les mondes Île et One Piece.

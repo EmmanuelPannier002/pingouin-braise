@@ -8,15 +8,21 @@
 import * as THREE from 'three';
 import {
   actionsDisponibles,
+  atterrir,
   choisirActionIA,
+  ciblesObjet,
   ciblesPossibles,
   creerCombat,
   creerHasard,
   debuterTour,
+  estMagique,
   executerAction,
   frise,
+  passerTour,
   unite,
+  utiliserObjet,
 } from '../combat/index.js';
+import { LIBELLES_STATS } from './libelles.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, TAILLES_CASE } from './formatSprites.js';
@@ -64,7 +70,11 @@ function el(tag, classe, texte) {
  * @param {import('./jeu.js').Jeu} jeu
  * @param {{ heros, ennemis, actions, textes, intro, construireDecor, retourHub, surFin?, graine?, feuilles? }} options
  *   `feuilles` : images des feuilles de combat déjà chargées, par « camp:id » (sinon sprites provisoires)
- *   surFin(issue) : appelée à la fin du combat ('victoire' | 'defaite') ; peut renvoyer un texte à afficher (récompense…).
+ *   surFin(issue, etat) : appelée à la fin du combat ('victoire' | 'defaite') ; peut renvoyer un texte à afficher,
+ *     ou { texte, bilan } où bilan = [{ id, nom, xp, niveau, part, montees: [{ niveau, gains, nouvellesActions: [noms] }] }]
+ *     (expérience gagnée et niveaux, affichés avec une animation de gain de niveau).
+ *   `objets` (facultatif) : { liste() → [{ id, nom, description, effet, quantite }], utiliser(id) }
+ *     pour la commande « Objets » (l'inventaire reste au monde).
  */
 export function creerSceneCombat(jeu, options) {
   const { actions, textes, construireDecor, retourHub } = options;
@@ -176,6 +186,7 @@ export function creerSceneCombat(jeu, options) {
 
   function badgesStatuts(conteneur, u) {
     conteneur.replaceChildren();
+    if (u.envol) conteneur.append(el('span', 'badge envol', 'En vol'));
     for (const [cle, info] of Object.entries(STATUTS)) {
       if (u.statuts[cle] > 0) {
         const b = el('span', `badge ${info.classe}`, info.court);
@@ -234,6 +245,8 @@ export function creerSceneCombat(jeu, options) {
     const v = visuels[idUnite];
     p.monde = v.sprite.objet.position.clone().add(new THREE.Vector3(0, v.sprite.hauteur * 0.75, 0));
     p.age = 0;
+    const e = jeu.rendu.versEcran(p.monde);
+    p.style.transform = `translate(${e.x}px, ${e.y}px) translate(-50%, -50%)`;
     ui.popups.append(p);
   }
 
@@ -313,22 +326,69 @@ export function creerSceneCombat(jeu, options) {
   function menuActions(acteur) {
     ciblesCliquables = [];
     viser(null);
-    const opts = actionsDisponibles(etat, acteur.id).map((a) => ({
+    const disponibles = actionsDisponibles(etat, acteur.id);
+    const opts = disponibles.map((a) => ({
       nom: a.nom,
       detail: a.cout ? `${a.cout} PM` : '',
       aide: a.description,
       desactive: !a.utilisable,
       choisir: () => menuCibles(acteur, a),
     }));
+    if (options.objets) {
+      const sac = options.objets.liste().filter((o) => o.quantite > 0);
+      const defense = disponibles.findIndex((a) => a.id === 'defense');
+      const commande = {
+        nom: 'Objets',
+        detail: sac.length ? '' : 'vide',
+        aide: 'Utiliser une potion ou un éther sur un allié.',
+        desactive: sac.length === 0,
+        choisir: () => menuObjets(acteur),
+      };
+      if (defense >= 0) opts.splice(defense, 0, commande);
+      else opts.push(commande);
+    }
     boutons(`Tour de ${acteur.nom}`, opts, null);
   }
 
+  function menuObjets(acteur) {
+    ciblesCliquables = [];
+    viser(null);
+    const opts = options.objets
+      .liste()
+      .filter((o) => o.quantite > 0)
+      .map((o) => ({
+        nom: o.nom,
+        detail: `× ${o.quantite}`,
+        aide: o.description,
+        choisir: () => menuCiblesObjet(acteur, o),
+      }));
+    boutons('Objets', opts, () => menuActions(acteur));
+  }
+
+  function menuCiblesObjet(acteur, objet) {
+    const ids = ciblesObjet(etat, acteur.id);
+    const choisir = (id) => choixEnAttente({ acteurId: acteur.id, objet, cibleId: id });
+    ciblesCliquables = ids.map((id) => ({ id, maillage: visuels[id].sprite.maillage, choisir: () => choisir(id) }));
+    const opts = ids.map((id) => {
+      const u = unite(etat, id);
+      return {
+        nom: u.nom,
+        detail: objet.effet.pm && !objet.effet.pv ? `${u.pm}/${u.pmMax} PM` : `${u.pv}/${u.pvMax} PV`,
+        survol: () => viser(id),
+        choisir: () => choisir(id),
+      };
+    });
+    boutons(`${objet.nom} : sur qui ?`, opts, () => menuObjets(acteur));
+    viser(ids[0]);
+  }
+
   function menuCibles(acteur, action) {
-    if (action.cible === 'soi' || action.cible === 'tous_ennemis') {
-      choixEnAttente({ acteurId: acteur.id, actionId: action.id });
+    const ids = ciblesPossibles(etat, acteur.id, action.id);
+    if (action.cible === 'soi' || action.cible === 'tous_ennemis' || ids.length === 1) {
+      // Pas de choix à faire : on lance directement.
+      choixEnAttente({ acteurId: acteur.id, actionId: action.id, cibleId: ids[0] });
       return;
     }
-    const ids = ciblesPossibles(etat, acteur.id, action.id);
     ciblesCliquables = ids.map((id) => ({
       id,
       maillage: visuels[id].sprite.maillage,
@@ -399,8 +459,9 @@ export function creerSceneCombat(jeu, options) {
   async function encaisser(evt) {
     const v = visuels[evt.cible];
     v.sprite.jouer('degats', { redemarrer: true });
-    popup(evt.cible, String(evt.montant), evt.faiblesse ? 'degats faiblesse' : 'degats');
+    popup(evt.cible, String(evt.montant), evt.faiblesse || evt.critique ? 'degats faiblesse' : 'degats');
     if (evt.faiblesse) popup(evt.cible, 'Faiblesse !', 'info');
+    else if (evt.critique) popup(evt.cible, 'Critique !', 'info');
     const base = v.sprite.objet.position.clone();
     await animateur.interpoler(0.5, (t) => {
       v.sprite.eclat = (1 - t) * 0.9;
@@ -409,19 +470,152 @@ export function creerSceneCombat(jeu, options) {
     v.sprite.objet.position.copy(base);
   }
 
+  /** Couleur d'un effet (particules). */
+  function couleurEffet(effet) {
+    if (effet.type === 'degats') return COULEURS_ELEMENTS[effet.element] ?? 0xffffff;
+    if (effet.type === 'soin') return 0x8dffb0;
+    return STATUTS[effet.statut]?.couleur ?? 0xffffff;
+  }
+
+  /** S'envoler (Vol, Poisson…) : le sprite monte et s'efface jusqu'à son retour. */
+  async function senvoler(id) {
+    const v = visuels[id];
+    v.sprite.jouer('magie', { redemarrer: true });
+    await animateur.attendre(0.3);
+    const depart = v.base.clone();
+    await animateur.interpoler(0.6, (t) => {
+      v.sprite.objet.position.set(depart.x + t * 0.6, depart.y + t * t * 5, depart.z);
+      v.sprite.opacite = 1 - t;
+    });
+    v.sprite.objet.visible = false;
+  }
+
+  /** Retour d'un envol : redescend sur la cible (attaque) ou à sa place (soin). */
+  async function redescendre(id, cibleId, attaque) {
+    const v = visuels[id];
+    const arrivee = attaque ? v.base.clone().lerp(visuels[cibleId].base, 0.55) : v.base.clone();
+    if (attaque) arrivee.x += v.base.x > 0 ? 1.0 : -1.0;
+    v.sprite.objet.visible = true;
+    v.sprite.jouer(attaque ? 'attaque' : 'magie', { redemarrer: true });
+    await animateur.interpoler(0.45, (t) => {
+      v.sprite.objet.position.set(arrivee.x, arrivee.y + (1 - t) * (1 - t) * 5, arrivee.z);
+      v.sprite.opacite = t;
+    });
+    v.sprite.opacite = 1;
+  }
+
+  /** Anime les conséquences d'une action sur les cibles (dégâts, soins, statuts…). */
+  async function animerEffets(suite, { couleur, physique }) {
+    const coups = [];
+    for (const evt of suite) {
+      const vc = evt.cible ? visuels[evt.cible] : null;
+      if (evt.type === 'degats') {
+        if (!physique) {
+          coups.push(
+            gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.5, 0.2)), { couleur, nombre: 45, vitesse: 3.5 }),
+          );
+        }
+        coups.push(encaisser(evt));
+      } else if (evt.type === 'absorbe') {
+        // Natsu mange le feu : petit délai pour que ça se lise après les dégâts.
+        coups.push(
+          animateur.attendre(0.45).then(() => {
+            if (evt.pm) popup(evt.cible, `+${evt.pm} PM`, 'gain pm');
+            if (evt.pv) setTimeout(() => popup(evt.cible, `+${evt.pv} PV`, 'gain pv'), 250);
+            return gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.4, 0.1)), {
+              couleur: 0xffa040,
+              nombre: 30,
+              vitesse: 1.2,
+              gravite: -1.5,
+            });
+          }),
+        );
+      } else if (evt.type === 'soin' || evt.type === 'pm') {
+        popup(evt.cible, evt.type === 'soin' ? `+${evt.montant} PV` : `+${evt.montant} PM`, evt.type === 'soin' ? 'gain pv' : 'gain pm');
+        coups.push(
+          gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.2, 0.1)), {
+            couleur: evt.type === 'soin' ? 0x8dffb0 : 0x7db7ff,
+            nombre: 35,
+            vitesse: 1.6,
+            gravite: -2,
+          }),
+        );
+      } else if (evt.type === 'statut') {
+        const info = STATUTS[evt.statut];
+        popup(evt.cible, info.texte, `statut ${info.classe}`);
+        coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.3, 0.1)), { couleur: info.couleur, nombre: 35, vitesse: 2, gravite: 2.5 }));
+      } else if (evt.type === 'rate') {
+        popup(evt.cible, 'Raté', 'info');
+      }
+    }
+    await Promise.all(coups);
+
+    const kos = suite.filter((e) => e.type === 'ko');
+    await Promise.all(
+      kos.map(async (evt) => {
+        const v = visuels[evt.cible];
+        v.sprite.objet.visible = true;
+        await v.sprite.jouer('ko', { redemarrer: true });
+        if (unite(etat, evt.cible).camp === 'ennemis') {
+          await animateur.interpoler(0.5, (t) => (v.sprite.opacite = 1 - t));
+          v.sprite.objet.visible = false;
+        }
+      }),
+    );
+  }
+
+  async function finDAction() {
+    for (const u of etat.unites) {
+      if (u.pv > 0 && !u.envol) poseAuRepos(u);
+    }
+    majEquipe();
+    majFrise();
+    await animateur.attendre(0.6);
+    message('');
+  }
+
   async function jouerEvenements(evts) {
     const [act, ...suite] = evts;
     const acteur = unite(etat, act.acteur);
-    const action = actions[act.action];
     const va = visuels[act.acteur];
+
+    if (act.type === 'passe') {
+      message(`${acteur.nom} ne trouve personne à viser…`);
+      await animateur.attendre(0.9);
+      return finDAction();
+    }
+
+    if (act.type === 'objet') {
+      message(`${acteur.nom} : ${act.nom}`);
+      va.sprite.jouer('magie', { redemarrer: true });
+      await animateur.attendre(0.4);
+      await animerEffets(suite, { couleur: 0x8dffb0, physique: false });
+      return finDAction();
+    }
+
+    const action = actions[act.action];
+    if (act.type === 'atterrissage') {
+      // Retour d'un envol (Vol de Happy, Poisson…) : l'effet prévu se joue maintenant.
+      const effet = action.effet.puis;
+      const attaque = effet.type === 'degats';
+      message(`${acteur.nom} revient : ${action.nom} !`);
+      await redescendre(act.acteur, act.cibles[0], attaque && act.cibles.length > 0);
+      await animerEffets(suite, { couleur: couleurEffet(effet), physique: attaque && !estMagique(effet) });
+      if (attaque) {
+        const depart = va.sprite.objet.position.clone();
+        await animateur.interpoler(0.38, (t) => va.sprite.objet.position.lerpVectors(depart, va.base, t), lineaire);
+      }
+      return finDAction();
+    }
+
     message(`${acteur.nom} : ${action.nom}`);
+    if (action.effet.type === 'envol') {
+      await senvoler(act.acteur);
+      return finDAction();
+    }
 
-    const physique = action.effet.type === 'degats' && action.effet.base !== 'mag';
-    const couleur =
-      action.effet.type === 'degats'
-        ? COULEURS_ELEMENTS[action.effet.element] ?? 0xffffff
-        : STATUTS[action.effet.statut]?.couleur ?? 0xffffff;
-
+    const physique = action.effet.type === 'degats' && !estMagique(action.effet);
+    const couleur = couleurEffet(action.effet);
     if (physique) {
       await avancerVers(act.acteur, act.cibles[0], true);
       va.sprite.jouer('attaque', { redemarrer: true });
@@ -434,57 +628,9 @@ export function creerSceneCombat(jeu, options) {
       await animateur.attendre(0.3);
     }
 
-    // Effets sur les cibles (tous en même temps).
-    const coups = [];
-    for (const evt of suite) {
-      if (evt.type === 'degats') {
-        const vc = visuels[evt.cible];
-        if (!physique) {
-          coups.push(
-            gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.5, 0.2)), {
-              couleur,
-              nombre: 45,
-              vitesse: 3.5,
-            }),
-          );
-        }
-        coups.push(encaisser(evt));
-      } else if (evt.type === 'statut') {
-        const vc = visuels[evt.cible];
-        const info = STATUTS[evt.statut];
-        popup(evt.cible, info.texte, `statut ${info.classe}`);
-        coups.push(
-          gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.3, 0.1)), {
-            couleur: info.couleur,
-            nombre: 35,
-            vitesse: 2,
-            gravite: 2.5,
-          }),
-        );
-      }
-    }
-    await Promise.all(coups);
-
-    const kos = suite.filter((e) => e.type === 'ko');
-    await Promise.all(
-      kos.map(async (evt) => {
-        const v = visuels[evt.cible];
-        await v.sprite.jouer('ko', { redemarrer: true });
-        if (unite(etat, evt.cible).camp === 'ennemis') {
-          await animateur.interpoler(0.5, (t) => (v.sprite.opacite = 1 - t));
-          v.sprite.objet.visible = false;
-        }
-      }),
-    );
-
+    await animerEffets(suite, { couleur, physique });
     if (physique) await avancerVers(act.acteur, act.cibles[0], false);
-    for (const u of etat.unites) {
-      if (u.pv > 0) poseAuRepos(u);
-    }
-    majEquipe();
-    majFrise();
-    await animateur.attendre(0.6);
-    message('');
+    return finDAction();
   }
 
   // ---------- Déroulement ----------
@@ -498,16 +644,29 @@ export function creerSceneCombat(jeu, options) {
       const acteur = debuterTour(etat);
       majFrise();
       majEquipe();
-      let choix;
-      if (acteur.camp === 'heros') {
-        choix = await choixJoueur(acteur);
+      let evts;
+      if (acteur.envol) {
+        // Il s'était envolé : il revient et agit tout de suite.
+        evts = atterrir(etat, acteur.id);
       } else {
-        message(`Au tour de ${acteur.nom}…`);
-        await animateur.attendre(0.55);
-        choix = choisirActionIA(etat, acteur.id);
+        let choix;
+        if (acteur.camp === 'heros') {
+          choix = await choixJoueur(acteur);
+        } else {
+          message(`Au tour de ${acteur.nom}…`);
+          await animateur.attendre(0.55);
+          choix = choisirActionIA(etat, acteur.id);
+        }
+        if (quitte) return;
+        if (choix.objet) {
+          evts = utiliserObjet(etat, choix);
+          options.objets.utiliser(choix.objet.id);
+        } else if (!choix.actionId) {
+          evts = passerTour(etat, acteur.id);
+        } else {
+          evts = executerAction(etat, choix);
+        }
       }
-      if (quitte) return;
-      const evts = executerAction(etat, choix);
       await jouerEvenements(evts);
     }
     if (!quitte) afficherFin();
@@ -522,19 +681,72 @@ export function creerSceneCombat(jeu, options) {
     const fin = el('div', `combat-fin ${etat.issue}`);
     const boite = el('div', 'fin-boite');
     boite.append(el('h2', '', victoire ? textes.victoire : textes.defaite));
-    const detail = options.surFin?.(etat.issue);
+    const resultat = options.surFin?.(etat.issue, etat);
+    const detail = typeof resultat === 'string' ? resultat : resultat?.texte;
     if (detail) boite.append(el('p', 'fin-detail', detail));
-    const rejouer = el('button', 'commande', textes.recommencer);
-    rejouer.addEventListener('click', () => {
-      fin.remove();
-      relancer();
-    });
+    if (resultat?.bilan?.length) boite.append(afficherBilan(resultat.bilan));
+    const boutonsFin = [];
+    // Après une victoire, on ne rejoue pas le combat (l'expérience serait gagnée deux fois).
+    if (!victoire) {
+      const rejouer = el('button', 'commande', textes.recommencer);
+      rejouer.addEventListener('click', () => {
+        fin.remove();
+        relancer();
+      });
+      boutonsFin.push(rejouer);
+    }
     const hub = el('button', 'commande', textes.retour);
     hub.addEventListener('click', () => retourHub());
-    boite.append(rejouer, hub);
+    boutonsFin.push(hub);
+    boite.append(...boutonsFin);
     fin.append(boite);
     ui.racine.append(fin);
-    rejouer.focus({ preventScroll: true });
+    boutonsFin[0].focus({ preventScroll: true });
+  }
+
+  /** Expérience gagnée par chaque héros, barre qui se remplit, et « Niveau supérieur ! ». */
+  function afficherBilan(bilan) {
+    const bloc = el('div', 'fin-bilan');
+    bilan.forEach((b, i) => {
+      const ligne = el('div', 'bilan-heros');
+      const tete = el('div', 'bilan-tete');
+      tete.append(el('span', 'bilan-nom', b.nom), el('span', 'bilan-niveau', `Nv ${b.niveau}`), el('span', 'bilan-xp', b.xp ? `+${b.xp} XP` : 'K.O. : pas d\'XP'));
+      const barre = el('div', 'bilan-barre');
+      const rempli = el('div', 'bilan-rempli');
+      rempli.style.width = '0%';
+      barre.append(rempli);
+      ligne.append(tete, barre);
+      setTimeout(() => (rempli.style.width = `${Math.round(b.part * 100)}%`), 300 + i * 200);
+      for (const m of b.montees) {
+        const monte = el('div', 'bilan-montee');
+        monte.append(el('div', 'montee-titre', `Niveau supérieur ! Niveau ${m.niveau}`));
+        const gains = Object.entries(m.gains)
+          .map(([cle, n]) => `${LIBELLES_STATS[cle]?.court ?? cle} +${n}`)
+          .join(' · ');
+        monte.append(el('div', 'montee-gains', gains));
+        for (const nom of m.nouvellesActions) monte.append(el('div', 'montee-technique', `Nouvelle technique : ${nom}`));
+        ligne.append(monte);
+      }
+      if (b.montees.length) celebrerNiveau(b.id, b.montees.at(-1).niveau, 0.6 + i * 0.5);
+      bloc.append(ligne);
+    });
+    return bloc;
+  }
+
+  /** Graphisme de gain de niveau : colonne de lumière dorée et « Niveau N ! » au-dessus du héros. */
+  function celebrerNiveau(id, niveau, delaiS) {
+    const v = visuels[id];
+    if (!v) return;
+    animateur.attendre(delaiS).then(async () => {
+      popup(id, `Niveau ${niveau} !`, 'niveau');
+      const pied = v.base.clone();
+      for (let k = 0; k < 4; k++) {
+        gerbe(scene, animateur, pied.clone().add(new THREE.Vector3(0, 0.1, 0.1)), { couleur: 0xffd34a, nombre: 30, vitesse: 1.4, gravite: -3.5 });
+        await animateur.attendre(0.18);
+      }
+      v.sprite.eclat = 0.8;
+      await animateur.interpoler(0.8, (t) => (v.sprite.eclat = 0.8 * (1 - t)));
+    });
   }
 
   function relancer() {

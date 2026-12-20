@@ -5,7 +5,11 @@
     "cible": "ennemi",
     "cout": 0,
     "rang": 1,
-    "effet": { "type": "degats", "base": "atk", "puissance": 1 }
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1
+    }
   },
   "defense": {
     "nom": "Défense",
@@ -13,15 +17,11 @@
     "cible": "soi",
     "cout": 0,
     "rang": 0.6,
-    "effet": { "type": "statut", "statut": "defense", "duree": 1 }
-  },
-  "poing_dragon_feu": {
-    "nom": "Poing du dragon de feu",
-    "description": "Un poing enflammé sur un ennemi. Très efficace contre ceux qui craignent le feu.",
-    "cible": "ennemi",
-    "cout": 8,
-    "rang": 1,
-    "effet": { "type": "degats", "base": "mag", "puissance": 2.2, "element": "feu" }
+    "effet": {
+      "type": "statut",
+      "statut": "defense",
+      "duree": 1
+    }
   },
   "ice_make_lances": {
     "nom": "Ice Make : Lances",
@@ -29,7 +29,12 @@
     "cible": "tous_ennemis",
     "cout": 10,
     "rang": 1.2,
-    "effet": { "type": "degats", "base": "mag", "puissance": 1.3, "element": "glace" }
+    "effet": {
+      "type": "degats",
+      "base": "magie",
+      "puissance": 1.3,
+      "element": "glace"
+    }
   },
   "vernier": {
     "nom": "Vernier",
@@ -37,7 +42,11 @@
     "cible": "allie",
     "cout": 6,
     "rang": 1,
-    "effet": { "type": "statut", "statut": "hate", "duree": 3 }
+    "effet": {
+      "type": "statut",
+      "statut": "hate",
+      "duree": 3
+    }
   },
   "vent_contraire": {
     "nom": "Vent contraire",
@@ -45,7 +54,11 @@
     "cible": "ennemi",
     "cout": 6,
     "rang": 1,
-    "effet": { "type": "statut", "statut": "lenteur", "duree": 3 }
+    "effet": {
+      "type": "statut",
+      "statut": "lenteur",
+      "duree": 3
+    }
   },
   "griffes": {
     "nom": "Griffes",
@@ -53,7 +66,11 @@
     "cible": "ennemi",
     "cout": 0,
     "rang": 1.2,
-    "effet": { "type": "degats", "base": "atk", "puissance": 1.3 }
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.3
+    }
   },
   "ombre": {
     "nom": "Lame d'ombre",
@@ -61,7 +78,12 @@
     "cible": "ennemi",
     "cout": 8,
     "rang": 1,
-    "effet": { "type": "degats", "base": "mag", "puissance": 1.6, "element": "ombre" }
+    "effet": {
+      "type": "degats",
+      "base": "magie",
+      "puissance": 1.6,
+      "element": "ombre"
+    }
   },
   "chaines_lentes": {
     "nom": "Chaînes d'ombre",
@@ -69,6 +91,90 @@
     "cible": "ennemi",
     "cout": 10,
     "rang": 1,
-    "effet": { "type": "statut", "statut": "lenteur", "duree": 2 }
+    "effet": {
+      "type": "statut",
+      "statut": "lenteur",
+      "duree": 2
+    }
+  },
+  "coup_de_poing": {
+    "nom": "Coup de poing",
+    "description": "Un bon coup de poing, sans dépenser de PM.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1
+    }
+  },
+  "poing_de_feu": {
+    "nom": "Poing de feu",
+    "description": "Un coup de poing enflammé, un peu plus fort qu'un coup normal. Physique, de feu.",
+    "cible": "ennemi",
+    "cout": 4,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.15,
+      "element": "feu"
+    }
+  },
+  "souffle_de_feu": {
+    "nom": "Souffle de feu",
+    "description": "Un souffle de flammes sur tous les ennemis. Magique, de feu, assez faible.",
+    "cible": "tous_ennemis",
+    "cout": 10,
+    "rang": 1.2,
+    "effet": {
+      "type": "degats",
+      "base": "magie",
+      "puissance": 0.8,
+      "element": "feu"
+    }
+  },
+  "coup_de_patte": {
+    "nom": "Coup de patte",
+    "description": "Un petit coup de patte. Ça chatouille surtout.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1
+    }
+  },
+  "vol": {
+    "nom": "Vol",
+    "description": "S'envole hors d'atteinte jusqu'à son prochain tour, puis pique sur l'ennemi choisi (dégâts × 1,7).",
+    "cible": "ennemi",
+    "cout": 3,
+    "rang": 1,
+    "effet": {
+      "type": "envol",
+      "puis": {
+        "type": "degats",
+        "base": "force",
+        "puissance": 1.7
+      }
+    }
+  },
+  "poisson": {
+    "nom": "Poisson",
+    "description": "S'envole jusqu'à son prochain tour et rapporte un poisson qui soigne un allié. Soin doublé sur soi-même.",
+    "cible": "allie",
+    "cout": 8,
+    "rang": 1,
+    "effet": {
+      "type": "envol",
+      "puis": {
+        "type": "soin",
+        "puissance": 30,
+        "bonusSoi": 2
+      }
+    }
   }
 }

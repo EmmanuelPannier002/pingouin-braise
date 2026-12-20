@@ -37,6 +37,9 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {(pos) => {x, z}} [o.cadrer]      point que la caméra suit (pour ne pas montrer l'envers du décor)
  * @param {[number, number]} [o.flou]       réglage du flou de profondeur
  * @param {number} [o.limiteChemin]         taille maximale de la recherche de chemin
+ * @param {number} [o.pasChemin]            finesse de la grille de recherche de chemin (0,5 par défaut)
+ * @param {number} [o.avanceCamera]         distance entre le joueur et le point visé par la caméra (4 par défaut)
+ * @param {number} [o.vitesse]              vitesse de marche (plus rapide sur la carte du monde)
  * @param {{ feuille, nom, position: [x, z], direction }} o.joueur  le personnage qu'on dirige
  * @param {{ feuille, nom }[]} [o.compagnons]  ceux qui le suivent (Happy…)
  * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade? }
@@ -46,12 +49,18 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {(api) => void} [o.surDemarrer]
  * @param {() => boolean} [o.occupe]        une fenêtre du monde est ouverte (tableau…)
  * @param {(e: KeyboardEvent) => boolean} [o.surTouche]  touche gérée par le monde
+ * @param {{ texte, ouvrir(fermer) => HTMLElement }} [o.menu]  bouton « Menu » (et touche Échap / M) :
+ *        ouvrir() construit la fenêtre, fermer() la referme
+ * @param {(def, api) => boolean} [o.surPnj]  parler à un PNJ « de service » (boutique, auberge…) :
+ *        renvoyer vrai pour remplacer son dialogue habituel
  */
 export function creerSceneExploration(jeu, o) {
   const { scene, carte, textes: T } = o;
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 260);
   const decalage = o.decalageCamera;
   const cadrer = o.cadrer ?? ((p) => p);
+  const vitesseMarche = o.vitesse ?? VITESSE;
+  const avanceCamera = o.avanceCamera ?? 4; // la caméra regarde un peu devant le joueur (vers le nord)
 
   // ---------- Personnages ----------
   const nouveauSprite = (feuille) => new SpriteAnime(feuille, { taille: TAILLES_CASE.normal, ...FEUILLE_EXPLORATION });
@@ -114,6 +123,7 @@ export function creerSceneExploration(jeu, o) {
   let dialogue = null; // { lignes, index, element, surFin }
   let proche = null;
   let parti = false;
+  let fenetre = null; // fenêtre ouverte par-dessus l'exploration (menu, boutique…)
 
   const marqueur = new THREE.Mesh(
     new THREE.RingGeometry(0.25, 0.35, 20),
@@ -124,7 +134,21 @@ export function creerSceneExploration(jeu, o) {
   marqueur.visible = false;
   scene.add(marqueur);
 
-  const occupe = () => Boolean(dialogue || parti || o.occupe?.());
+  const occupe = () => Boolean(dialogue || parti || fenetre || o.occupe?.());
+
+  // ---------- Fenêtres (menu, boutique…) ----------
+  /** Ouvre une fenêtre : construire(fermer) renvoie son élément HTML. */
+  function ouvrirFenetre(construire) {
+    if (fenetre || parti) return;
+    api.arreter();
+    const fermer = () => {
+      element.remove();
+      if (fenetre?.element === element) fenetre = null;
+    };
+    const element = construire(fermer);
+    fenetre = { element, fermer };
+    ui.append(element);
+  }
 
   // ---------- Dialogues ----------
   function ouvrirDialogue(lignes, surFin) {
@@ -170,6 +194,7 @@ export function creerSceneExploration(jeu, o) {
     },
     joueur,
     ouvrirDialogue,
+    ouvrirFenetre,
     partir,
     arreter() {
       trajet = [];
@@ -183,7 +208,7 @@ export function creerSceneExploration(jeu, o) {
     api.arreter();
     if (i.type === 'pnj') {
       const p = i.pnj;
-      const lignes = p.def.dialogue;
+      const lignes = p.def.dialogue ?? [''];
       const texte = lignes[p.replique % lignes.length];
       p.replique += 1;
       const pos = p.sprite.objet.position;
@@ -191,6 +216,7 @@ export function creerSceneExploration(jeu, o) {
       joueur.jouer(versDirection(pos.x - joueur.objet.position.x, pos.z - joueur.objet.position.z));
       p.attente = 6;
       p.but = null;
+      if (o.surPnj?.(p.def, api)) return;
       ouvrirDialogue([{ qui: p.def.nom, texte }]);
     } else {
       if (i.regard) joueur.jouer(i.regard);
@@ -226,11 +252,20 @@ export function creerSceneExploration(jeu, o) {
     const b = o.bornes;
     x = THREE.MathUtils.clamp(x, b.x1, b.x2);
     z = THREE.MathUtils.clamp(z, b.z1, b.z2);
-    const options = o.limiteChemin ? { limite: o.limiteChemin } : undefined;
+    const options = { ...(o.limiteChemin && { limite: o.limiteChemin }), ...(o.pasChemin && { pas: o.pasChemin }) };
     trajet = (chemin({ x: pos.x, z: pos.z }, { x, z }, carte, options) ?? []).map((p) => new THREE.Vector3(p.x, 0, p.z));
   }
 
   function surTouche(e) {
+    if (fenetre) {
+      if (e.key === 'Escape') fenetre.fermer();
+      return;
+    }
+    if (o.menu && !occupe() && (e.key === 'Escape' || e.key === 'm' || e.key === 'M')) {
+      e.preventDefault();
+      ouvrirFenetre(o.menu.ouvrir);
+      return;
+    }
     if (dialogue) {
       if (jeu.entrees.est(e, 'valider')) {
         e.preventDefault();
@@ -262,7 +297,7 @@ export function creerSceneExploration(jeu, o) {
       let bouge = false;
       if (ecart > 1.1) {
         // Plus il est loin, plus il se dépêche.
-        const vitesse = VITESSE * Math.min(1.6, 0.6 + (ecart - 1.1));
+        const vitesse = vitesseMarche * Math.min(1.6, 0.6 + (ecart - 1.1));
         dir.normalize().multiplyScalar(Math.min(vitesse * dt, ecart - 1.1));
         pos.x += dir.x;
         pos.z += dir.z;
@@ -323,6 +358,11 @@ export function creerSceneExploration(jeu, o) {
       ui.invite = el('div', 'hub-invite');
       ui.invite.hidden = true;
       ui.append(ui.aide, ui.invite);
+      if (o.menu) {
+        const bouton = el('button', 'bouton-menu', o.menu.texte);
+        bouton.addEventListener('click', () => !occupe() && ouvrirFenetre(o.menu.ouvrir));
+        ui.append(bouton);
+      }
       for (const p of pnj) {
         p.etiquette = el('div', 'etiquette-pnj', p.def.nom);
         ui.append(p.etiquette);
@@ -337,7 +377,7 @@ export function creerSceneExploration(jeu, o) {
 
       const c = cadrer(joueur.objet.position);
       camera.position.set(c.x, 0, c.z).add(decalage);
-      camera.lookAt(camera.position.x, 1.5, camera.position.z - decalage.z - 4);
+      camera.lookAt(camera.position.x, 1.5, camera.position.z - decalage.z - avanceCamera);
       jeu.rendu.renderer.domElement.addEventListener('pointerdown', surPointeur);
       jeu.entrees.surTouche = surTouche;
       o.surDemarrer?.(api);
@@ -369,14 +409,14 @@ export function creerSceneExploration(jeu, o) {
               if (aFaireEnArrivant) interagir(aFaireEnArrivant);
             }
             dir.set(0, 0, 0);
-          } else if (reste < VITESSE * dt) {
-            coef = reste / (VITESSE * dt);
+          } else if (reste < vitesseMarche * dt) {
+            coef = reste / (vitesseMarche * dt);
           }
         }
       }
       let bouge = false;
       if (dir.lengthSq() > 0) {
-        dir.normalize().multiplyScalar(VITESSE * dt * coef);
+        dir.normalize().multiplyScalar(vitesseMarche * dt * coef);
         const avant = { x: pos.x, z: pos.z };
         const apres = glisser(pos.x, pos.z, dir.x, dir.z, carte);
         pos.x = apres.x;
@@ -416,7 +456,7 @@ export function creerSceneExploration(jeu, o) {
       const c = cadrer(pos);
       const vise = new THREE.Vector3(c.x, 0, c.z).add(decalage);
       camera.position.lerp(vise, 1 - Math.exp(-dt * 5));
-      camera.lookAt(camera.position.x, 1.5, camera.position.z - decalage.z - 4);
+      camera.lookAt(camera.position.x, 1.5, camera.position.z - decalage.z - avanceCamera);
 
       o.mettreAJourDecor?.(dt, pos);
       marqueur.material.opacity = 0.5 + Math.sin(performance.now() / 150) * 0.2;

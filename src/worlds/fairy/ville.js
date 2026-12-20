@@ -31,6 +31,8 @@ export async function creerSceneVille(jeu, options) {
   const P = POINTS_VILLE;
   return creerSceneExploration(jeu, {
     scene,
+    menu: options.menu,
+    surPnj: options.surPnj,
     carte: decor.carte,
     mettreAJourDecor: (dt, pos) => decor.mettreAJour(dt, pos),
     bornes: BORNES_VILLE,

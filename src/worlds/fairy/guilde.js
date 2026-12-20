@@ -94,6 +94,8 @@ export async function creerSceneGuilde(jeu, options) {
   const depart = arrivee === 'tableau' ? POINTS.devantTableau : POINTS.entree;
   exploration = creerSceneExploration(jeu, {
     scene,
+    menu: options.menu,
+    surPnj: options.surPnj,
     carte: decor.carte,
     mettreAJourDecor: (dt) => decor.mettreAJour(dt),
     bornes: { x1: HALL.x1 + 0.5, x2: HALL.x2 - 0.5, z1: HALL.z1 + 0.5, z2: POINTS.sortie + 1 },

@@ -4,7 +4,9 @@
  *
  * - `zones` : rectangles où l'on peut marcher { x1, z1, x2, z2 } (le personnage doit y tenir entier,
  *   dans au moins une zone) ;
- * - `obstacles` : cercles { x, z, r } ou rectangles { x1, z1, x2, z2 } infranchissables.
+ * - `obstacles` : cercles { x, z, r } ou rectangles { x1, z1, x2, z2 } infranchissables ;
+ * - `libre(x, z)` (facultatif) : fonction qui dit si un point est praticable (grandes cartes, comme
+ *   la carte du monde : terre ferme, hors montagnes). Le personnage doit l'être sur ses quatre côtés.
  */
 
 export const RAYON_PERSONNAGE = 0.35;
@@ -22,7 +24,8 @@ function toucheObstacle(x, z, o, rayon) {
 }
 
 /** Vrai si le personnage ne peut pas se tenir en (x, z). */
-export function bloque(x, z, { zones = [], obstacles = [] }, rayon = RAYON_PERSONNAGE) {
+export function bloque(x, z, { zones = [], obstacles = [], libre }, rayon = RAYON_PERSONNAGE) {
+  if (libre && !(libre(x - rayon, z) && libre(x + rayon, z) && libre(x, z - rayon) && libre(x, z + rayon))) return true;
   if (zones.length && !zones.some((zone) => dansRectangle(x, z, zone, rayon))) return true;
   return obstacles.some((o) => toucheObstacle(x, z, o, rayon));
 }
@@ -149,4 +152,15 @@ function lisser(depart, points, carte, rayon) {
     k = loin + 1;
   }
   return resultat;
+}
+
+/** Vrai si le point (x, z) est dans le polygone [[x, z], …] (règle du nombre de croisements). */
+export function dansPolygone(x, z, polygone) {
+  let dedans = false;
+  for (let i = 0, j = polygone.length - 1; i < polygone.length; j = i++) {
+    const [xi, zi] = polygone[i];
+    const [xj, zj] = polygone[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) dedans = !dedans;
+  }
+  return dedans;
 }

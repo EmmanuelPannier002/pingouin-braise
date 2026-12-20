@@ -6,19 +6,46 @@
     "couleur": "#e8553d",
     "cheveux": "#f2a0b5",
     "stats": {
-      "pv": 130,
-      "pm": 32,
-      "atk": 22,
-      "mag": 26,
-      "def": 10,
-      "res": 8,
-      "vit": 12
+      "pv": 120,
+      "pm": 30,
+      "force": 20,
+      "defense": 11,
+      "magie": 16,
+      "esprit": 10,
+      "resistance": 9,
+      "precision": 10,
+      "chance": 8,
+      "vitesse": 12
+    },
+    "croissance": {
+      "pv": 22,
+      "pm": 6,
+      "force": 4,
+      "defense": 2,
+      "magie": 3,
+      "esprit": 2,
+      "resistance": 1,
+      "precision": 1,
+      "chance": 1,
+      "vitesse": 1
     },
     "actions": [
-      "attaque",
-      "poing_dragon_feu",
+      "coup_de_poing",
+      "poing_de_feu",
       "defense"
-    ]
+    ],
+    "competences": [
+      {
+        "action": "souffle_de_feu",
+        "niveau": 3
+      }
+    ],
+    "affinites": {
+      "feu": {
+        "pm": 0.22,
+        "pv": 0.1
+      }
+    }
   },
   {
     "id": "grey",
@@ -29,17 +56,33 @@
     "stats": {
       "pv": 115,
       "pm": 40,
-      "atk": 18,
-      "mag": 24,
-      "def": 9,
-      "res": 10,
-      "vit": 11
+      "force": 18,
+      "defense": 9,
+      "magie": 24,
+      "esprit": 10,
+      "resistance": 9,
+      "precision": 10,
+      "chance": 8,
+      "vitesse": 11
+    },
+    "croissance": {
+      "pv": 18,
+      "pm": 7,
+      "force": 2,
+      "defense": 2,
+      "magie": 4,
+      "esprit": 3,
+      "resistance": 1,
+      "precision": 1,
+      "chance": 1,
+      "vitesse": 1
     },
     "actions": [
       "attaque",
       "ice_make_lances",
       "defense"
-    ]
+    ],
+    "competences": []
   },
   {
     "id": "wendy",
@@ -50,18 +93,34 @@
     "stats": {
       "pv": 95,
       "pm": 48,
-      "atk": 11,
-      "mag": 18,
-      "def": 7,
-      "res": 14,
-      "vit": 15
+      "force": 11,
+      "defense": 7,
+      "magie": 18,
+      "esprit": 14,
+      "resistance": 9,
+      "precision": 10,
+      "chance": 8,
+      "vitesse": 15
+    },
+    "croissance": {
+      "pv": 18,
+      "pm": 7,
+      "force": 2,
+      "defense": 2,
+      "magie": 4,
+      "esprit": 3,
+      "resistance": 1,
+      "precision": 1,
+      "chance": 1,
+      "vitesse": 1
     },
     "actions": [
       "attaque",
       "vernier",
       "vent_contraire",
       "defense"
-    ]
+    ],
+    "competences": []
   },
   {
     "id": "happy",
@@ -70,17 +129,39 @@
     "couleur": "#5fa8e8",
     "cheveux": "#5fa8e8",
     "stats": {
-      "pv": 80,
-      "pm": 20,
-      "atk": 12,
-      "mag": 10,
-      "def": 6,
-      "res": 8,
-      "vit": 18
+      "pv": 70,
+      "pm": 24,
+      "force": 6,
+      "defense": 5,
+      "magie": 10,
+      "esprit": 8,
+      "resistance": 7,
+      "precision": 8,
+      "chance": 14,
+      "vitesse": 20
+    },
+    "croissance": {
+      "pv": 10,
+      "pm": 5,
+      "force": 1,
+      "defense": 1,
+      "magie": 2,
+      "esprit": 1,
+      "resistance": 1,
+      "precision": 1,
+      "chance": 2,
+      "vitesse": 2
     },
     "actions": [
-      "attaque",
+      "coup_de_patte",
+      "vol",
       "defense"
+    ],
+    "competences": [
+      {
+        "action": "poisson",
+        "niveau": 3
+      }
     ]
   }
 ]

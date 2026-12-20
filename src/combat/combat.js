@@ -10,12 +10,24 @@
  *   cible: 'ennemi' | 'tous_ennemis' | 'allie' | 'soi',
  *   cout: PM dépensés, rang: multiplicateur d'attente après l'action (1 = normal),
  *   effet:
- *     { type: 'degats', base: 'atk' | 'mag', puissance, element? }
+ *     { type: 'degats', base: 'force' | 'magie', puissance, element? }
  *   | { type: 'statut', statut: 'hate' | 'lenteur' | 'defense', duree }
+ *   | { type: 'envol', puis: <effet joué au retour> }   l'acteur s'envole (on ne peut plus le viser)
+ *        et agit au début de son tour suivant : puis = { type: 'degats', … } ou { type: 'soin', puissance, bonusSoi? }
+ *   | { type: 'soin', puissance, bonusSoi? }            soin = puissance + magie (× bonusSoi si l'acteur se soigne)
  * }
  *
+ * Statistiques d'un combattant :
+ *   pv, pm      points de vie et de magie
+ *   force       attaque physique          defense    défense physique
+ *   magie       attaque magique           esprit     défense magique
+ *   resistance  résiste aux altérations   precision  réussit les altérations
+ *   chance      coups critiques           vitesse    fréquence des tours (frise)
+ *
  * Format d'un combattant :
- * { id, nom, stats: { pv, pm, atk, mag, def, res, vit }, actions: [ids], faiblesses?: [elements], ia?: { idAction: poids } }
+ * { id, nom, stats: {…}, actions: [ids], faiblesses?: [elements],
+ *   affinites?: { element: { pm, pv } }   (ex. Natsu mange le feu : récupère une part des dégâts de feu reçus)
+ *   ia?: { idAction: poids }, xp? }
  */
 import {
   appliquerStatutVitesse,
@@ -31,6 +43,26 @@ import { choisir, choisirPondere } from './hasard.js';
 
 export const BONUS_FAIBLESSE = 1.5;
 export const REDUCTION_DEFENSE = 0.5;
+export const BONUS_CRITIQUE = 1.5;
+
+/** Valeurs par défaut des statistiques (et conversion des anciens noms). */
+const STATS_DEFAUT = { pv: 1, pm: 0, force: 5, defense: 5, magie: 5, esprit: 5, resistance: 5, precision: 5, chance: 5, vitesse: 10 };
+const ANCIENS_NOMS = { atk: 'force', mag: 'magie', def: 'defense', res: 'esprit', vit: 'vitesse' };
+export function normaliserStats(stats) {
+  const s = { ...STATS_DEFAUT };
+  for (const [cle, valeur] of Object.entries(stats ?? {})) s[ANCIENS_NOMS[cle] ?? cle] = valeur;
+  return s;
+}
+
+/** Probabilité d'un coup critique selon la chance. */
+export function chanceCritique(chance) {
+  return Math.min(0.5, 0.03 + chance * 0.004);
+}
+
+/** Probabilité qu'une altération (lenteur…) prenne, selon la précision de l'acteur et la résistance de la cible. */
+export function chanceAlteration(precision, resistance) {
+  return Math.min(1, Math.max(0.2, 0.75 + (precision - resistance) * 0.03));
+}
 
 function creerUnite(def, camp, ordre, { id, nom }) {
   return {
@@ -39,13 +71,16 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     nom,
     camp,
     ordre,
-    stats: { ...def.stats },
+    stats: normaliserStats(def.stats),
     pvMax: def.stats.pv,
     pmMax: def.stats.pm ?? 0,
-    pv: def.stats.pv,
-    pm: def.stats.pm ?? 0,
+    // Un héros peut entrer en combat blessé (pv/pm actuels donnés par sa progression).
+    pv: def.pv ?? def.stats.pv,
+    pm: def.pm ?? def.stats.pm ?? 0,
     actions: [...def.actions],
     faiblesses: [...(def.faiblesses ?? [])],
+    affinites: { ...(def.affinites ?? {}) },
+    envol: null,
     ia: def.ia ? { ...def.ia } : null,
     statuts: { hate: 0, lenteur: 0, defense: 0 },
     attente: 0,
@@ -139,26 +174,44 @@ export function ciblesPossibles(etat, acteurId, idAction) {
     case 'soi':
       return [acteur.id];
     case 'allie':
-      return camp(etat, acteur.camp).filter(estVivant).map((u) => u.id);
+      return camp(etat, acteur.camp)
+        .filter((u) => estVivant(u) && (!u.envol || u.id === acteur.id))
+        .map((u) => u.id);
     case 'ennemi':
     case 'tous_ennemis':
-      return camp(etat, campAdverse(acteur.camp)).filter(estVivant).map((u) => u.id);
+      // On ne peut pas viser quelqu'un qui s'est envolé.
+      return camp(etat, campAdverse(acteur.camp))
+        .filter((u) => estVivant(u) && !u.envol)
+        .map((u) => u.id);
     default:
       throw new Error(`Type de cible inconnu : ${action.cible}`);
   }
 }
 
 /** Calcule les dégâts d'une action sur une cible (sans les appliquer). */
+export function estMagique(effet) {
+  return effet.base === 'magie' || effet.base === 'mag';
+}
+
 export function calculerDegats(acteur, cible, effet, hasard) {
-  const physique = effet.base !== 'mag';
-  const attaque = physique ? acteur.stats.atk : acteur.stats.mag;
-  const resistance = physique ? cible.stats.def : cible.stats.res;
-  let degats = attaque * effet.puissance - resistance * 0.5;
+  const magique = estMagique(effet);
+  const attaque = magique ? acteur.stats.magie : acteur.stats.force;
+  const protection = magique ? cible.stats.esprit : cible.stats.defense;
+  let degats = attaque * effet.puissance - protection * 0.5;
   degats *= 0.9 + hasard() * 0.2;
   const faiblesse = Boolean(effet.element && cible.faiblesses.includes(effet.element));
   if (faiblesse) degats *= BONUS_FAIBLESSE;
+  const critique = hasard() < chanceCritique(acteur.stats.chance);
+  if (critique) degats *= BONUS_CRITIQUE;
   if (cible.statuts.defense > 0) degats *= REDUCTION_DEFENSE;
-  return { montant: Math.max(1, Math.round(degats)), faiblesse };
+  return { montant: Math.max(1, Math.round(degats)), faiblesse, critique };
+}
+
+/** Montant d'un soin. Se soigner soi-même peut valoir plus (`bonusSoi`). */
+export function calculerSoin(acteur, cible, effet) {
+  let soin = (effet.puissance ?? 0) + acteur.stats.magie;
+  if (acteur.id === cible.id) soin *= effet.bonusSoi ?? 1;
+  return Math.round(soin);
 }
 
 function verifierIssue(etat) {
@@ -167,13 +220,87 @@ function verifierIssue(etat) {
   return etat.issue;
 }
 
+/** Applique un effet d'action à une cible et ajoute les événements correspondants. */
+function appliquerEffet(etat, acteur, cible, effet, evenements) {
+  if (effet.type === 'degats') {
+    const { montant, faiblesse, critique } = calculerDegats(acteur, cible, effet, etat.hasard);
+    cible.pv = Math.max(0, cible.pv - montant);
+    evenements.push({ type: 'degats', cible: cible.id, montant, faiblesse, critique });
+    if (!estVivant(cible)) {
+      cible.statuts = { hate: 0, lenteur: 0, defense: 0 };
+      cible.envol = null;
+      evenements.push({ type: 'ko', cible: cible.id });
+      return;
+    }
+    // Affinité : une part des dégâts de cet élément revient en PM et en PV (Natsu mange le feu).
+    const affinite = effet.element && cible.affinites[effet.element];
+    if (affinite) {
+      const pm = Math.min(cible.pmMax - cible.pm, Math.round(montant * (affinite.pm ?? 0)));
+      const pv = Math.min(cible.pvMax - cible.pv, Math.round(montant * (affinite.pv ?? 0)));
+      cible.pm += pm;
+      cible.pv += pv;
+      if (pm || pv) evenements.push({ type: 'absorbe', cible: cible.id, element: effet.element, pm, pv });
+    }
+  } else if (effet.type === 'soin') {
+    const montant = Math.min(cible.pvMax - cible.pv, calculerSoin(acteur, cible, effet));
+    cible.pv += montant;
+    evenements.push({ type: 'soin', cible: cible.id, montant });
+  } else if (effet.type === 'statut') {
+    // Une altération lancée sur un adversaire peut échouer (précision contre résistance).
+    if (cible.camp !== acteur.camp && etat.hasard() >= chanceAlteration(acteur.stats.precision, cible.stats.resistance)) {
+      evenements.push({ type: 'rate', cible: cible.id, statut: effet.statut });
+      return;
+    }
+    if (effet.statut in MULTIPLICATEURS_VITESSE) appliquerStatutVitesse(cible, effet.statut, effet.duree);
+    else cible.statuts[effet.statut] = effet.duree ?? 1;
+    evenements.push({ type: 'statut', cible: cible.id, statut: effet.statut, duree: effet.duree });
+  } else {
+    throw new Error(`Effet inconnu : ${effet.type}`);
+  }
+}
+
+/**
+ * Retour d'une unité envolée, au début de son tour : elle joue l'effet prévu (`puis`) sur sa cible,
+ * ou sur une autre si la cible n'est plus là. Renvoie les événements, comme executerAction.
+ */
+export function atterrir(etat, acteurId) {
+  const acteur = unite(etat, acteurId);
+  if (!acteur.envol) throw new Error(`${acteur.nom} ne vole pas`);
+  const { actionId, cibleId } = acteur.envol;
+  acteur.envol = null;
+  const action = etat.actions[actionId];
+  const effet = action.effet.puis;
+  const allies = effet.type === 'soin';
+  const candidats = camp(etat, allies ? acteur.camp : campAdverse(acteur.camp)).filter((u) => estVivant(u) && !u.envol);
+  let cible = candidats.find((u) => u.id === cibleId);
+  if (!cible && allies) cible = acteur; // l'allié est tombé : il se soigne lui-même
+  if (!cible) cible = candidats.length ? choisir(etat.hasard, candidats) : null;
+  const evenements = [{ type: 'atterrissage', acteur: acteur.id, action: actionId, cibles: cible ? [cible.id] : [] }];
+  if (cible) appliquerEffet(etat, acteur, cible, effet, evenements);
+  replacerApresAction(acteur, 1);
+  etat.actifId = null;
+  if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
+  return evenements;
+}
+
+/** L'unité active ne peut rien faire (aucune cible) : elle passe son tour. */
+export function passerTour(etat, acteurId) {
+  const acteur = unite(etat, acteurId);
+  replacerApresAction(acteur, 0.5);
+  etat.actifId = null;
+  return [{ type: 'passe', acteur: acteurId }];
+}
+
 /**
  * Exécute l'action de l'unité active et renvoie la liste des événements
  * (pour que l'affichage les anime) :
  *  { type: 'action', acteur, action, cibles }
- *  { type: 'degats', cible, montant, faiblesse }
+ *  { type: 'degats', cible, montant, faiblesse, critique }
  *  { type: 'ko', cible }
- *  { type: 'statut', cible, statut, duree }
+ *  { type: 'absorbe', cible, element, pm, pv }   (affinité : Natsu mange le feu)
+ *  { type: 'soin', cible, montant }
+ *  { type: 'statut', cible, statut, duree }   ou   { type: 'rate', cible, statut }
+ *  { type: 'envol', acteur }                  (l'acteur agira au début de son prochain tour : atterrir)
  *  { type: 'fin', issue }
  */
 export function executerAction(etat, { acteurId, actionId, cibleId }) {
@@ -200,32 +327,54 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   const evenements = [{ type: 'action', acteur: acteur.id, action: actionId, cibles }];
   const effet = action.effet;
 
-  for (const idCible of cibles) {
-    const cible = unite(etat, idCible);
-    if (effet.type === 'degats') {
-      const { montant, faiblesse } = calculerDegats(acteur, cible, effet, etat.hasard);
-      cible.pv = Math.max(0, cible.pv - montant);
-      evenements.push({ type: 'degats', cible: cible.id, montant, faiblesse });
-      if (!estVivant(cible)) {
-        cible.statuts = { hate: 0, lenteur: 0, defense: 0 };
-        evenements.push({ type: 'ko', cible: cible.id });
-      }
-    } else if (effet.type === 'statut') {
-      if (effet.statut in MULTIPLICATEURS_VITESSE) {
-        appliquerStatutVitesse(cible, effet.statut, effet.duree);
-      } else {
-        cible.statuts[effet.statut] = effet.duree ?? 1;
-      }
-      evenements.push({ type: 'statut', cible: cible.id, statut: effet.statut, duree: effet.duree });
-    } else {
-      throw new Error(`Effet inconnu : ${effet.type}`);
-    }
+  if (effet.type === 'envol') {
+    // L'acteur disparaît jusqu'à son prochain tour ; il agira en revenant.
+    acteur.envol = { actionId, cibleId: cibles[0] };
+    evenements.push({ type: 'envol', acteur: acteur.id });
+  } else {
+    for (const idCible of cibles) appliquerEffet(etat, acteur, unite(etat, idCible), effet, evenements);
   }
-
   replacerApresAction(acteur, action.rang ?? 1);
   etat.actifId = null;
   if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
   return evenements;
+}
+
+/**
+ * L'unité active utilise un objet (potion, éther…) sur un allié vivant.
+ * `objet` : { id, nom, effet: { pv?, pm? } }. Le monde retire l'objet de l'inventaire.
+ * Événements : { type: 'objet', acteur, objet, nom, cibles }, puis 'soin' et/ou 'pm'.
+ */
+export function utiliserObjet(etat, { acteurId, objet, cibleId }) {
+  if (etat.issue) throw new Error('Le combat est terminé');
+  if (acteurId !== etat.actifId) throw new Error(`Ce n'est pas le tour de ${acteurId}`);
+  const acteur = unite(etat, acteurId);
+  const cible = unite(etat, cibleId);
+  if (!cible || cible.camp !== acteur.camp || !estVivant(cible) || (cible.envol && cible.id !== acteur.id)) {
+    throw new Error(`Cible invalide : ${cibleId}`);
+  }
+  const evenements = [{ type: 'objet', acteur: acteur.id, objet: objet.id, nom: objet.nom, cibles: [cible.id] }];
+  if (objet.effet.pv) {
+    const montant = Math.min(cible.pvMax - cible.pv, objet.effet.pv);
+    cible.pv += montant;
+    evenements.push({ type: 'soin', cible: cible.id, montant });
+  }
+  if (objet.effet.pm) {
+    const montant = Math.min(cible.pmMax - cible.pm, objet.effet.pm);
+    cible.pm += montant;
+    evenements.push({ type: 'pm', cible: cible.id, montant });
+  }
+  replacerApresAction(acteur, 1);
+  etat.actifId = null;
+  return evenements;
+}
+
+/** Cibles possibles d'un objet : les alliés vivants (pas ceux qui sont envolés). */
+export function ciblesObjet(etat, acteurId) {
+  const acteur = unite(etat, acteurId);
+  return camp(etat, acteur.camp)
+    .filter((u) => estVivant(u) && (!u.envol || u.id === acteur.id))
+    .map((u) => u.id);
 }
 
 /**
@@ -260,7 +409,8 @@ export function choisirActionIA(etat, acteurId) {
   }
 
   const ids = Object.keys(options);
-  if (ids.length === 0) throw new Error(`${acteur.nom} n'a aucune action possible`);
+  // Plus personne à viser (tous envolés…) : on passe son tour.
+  if (ids.length === 0) return { acteurId, actionId: null };
   const actionId = choisirPondere(hasard, options);
   const action = etat.actions[actionId];
   const cibles = ciblesParAction[actionId];
@@ -270,7 +420,7 @@ export function choisirActionIA(etat, acteurId) {
     cibleId = cibles[0];
   } else if (action.effet.type === 'statut' && action.effet.statut === 'lenteur') {
     // Ralentir la cible la plus rapide.
-    cibleId = [...cibles].sort((a, b) => unite(etat, b).stats.vit - unite(etat, a).stats.vit)[0];
+    cibleId = [...cibles].sort((a, b) => unite(etat, b).stats.vitesse - unite(etat, a).stats.vitesse)[0];
   } else if (action.effet.type === 'degats') {
     // On achève parfois une cible vraiment affaiblie (moins de 35 % de ses PV) ;
     // sinon on vise au hasard, pour que toute l'équipe soit menacée.

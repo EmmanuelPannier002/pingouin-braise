@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   actionsDisponibles,
+  atterrir,
+  calculerSoin,
+  passerTour,
+  utiliserObjet,
   calculerDegats,
   choisirActionIA,
   ciblesPossibles,
@@ -75,13 +79,13 @@ describe('déroulement des tours', () => {
   it("on ne peut pas jouer hors de son tour", () => {
     const etat = combatTest();
     forcerTour(etat, 'natsu');
-    expect(() => executerAction(etat, { acteurId: 'grey', actionId: 'attaque', cibleId: 'vulcain' })).toThrow();
+    expect(() => executerAction(etat, { acteurId: 'grey', actionId: 'coup_de_poing', cibleId: 'vulcain' })).toThrow();
   });
 
   it("une attaque retire des PV à la cible", () => {
     const etat = combatTest();
     forcerTour(etat, 'natsu');
-    const evts = executerAction(etat, { acteurId: 'natsu', actionId: 'attaque', cibleId: 'vulcain' });
+    const evts = executerAction(etat, { acteurId: 'natsu', actionId: 'coup_de_poing', cibleId: 'vulcain' });
     const degats = evts.find((e) => e.type === 'degats');
     expect(degats.montant).toBeGreaterThan(0);
     expect(unite(etat, 'vulcain').pv).toBe(unite(etat, 'vulcain').pvMax - degats.montant);
@@ -91,7 +95,7 @@ describe('déroulement des tours', () => {
   it('une cible invalide est refusée', () => {
     const etat = combatTest();
     forcerTour(etat, 'natsu');
-    expect(() => executerAction(etat, { acteurId: 'natsu', actionId: 'attaque', cibleId: 'grey' })).toThrow(/Cible/);
+    expect(() => executerAction(etat, { acteurId: 'natsu', actionId: 'coup_de_poing', cibleId: 'grey' })).toThrow(/Cible/);
   });
 });
 
@@ -99,17 +103,17 @@ describe('magies', () => {
   it('une magie coûte des PM', () => {
     const etat = combatTest();
     forcerTour(etat, 'natsu');
-    executerAction(etat, { acteurId: 'natsu', actionId: 'poing_dragon_feu', cibleId: 'vulcain' });
-    expect(unite(etat, 'natsu').pm).toBe(32 - 8);
+    executerAction(etat, { acteurId: 'natsu', actionId: 'poing_de_feu', cibleId: 'vulcain' });
+    expect(unite(etat, 'natsu').pm).toBe(30 - 4);
   });
 
   it('sans assez de PM, la magie est grisée et refusée', () => {
     const etat = combatTest();
     forcerTour(etat, 'natsu');
     unite(etat, 'natsu').pm = 3;
-    const feu = actionsDisponibles(etat, 'natsu').find((a) => a.id === 'poing_dragon_feu');
+    const feu = actionsDisponibles(etat, 'natsu').find((a) => a.id === 'poing_de_feu');
     expect(feu.utilisable).toBe(false);
-    expect(() => executerAction(etat, { acteurId: 'natsu', actionId: 'poing_dragon_feu', cibleId: 'vulcain' })).toThrow(/PM/);
+    expect(() => executerAction(etat, { acteurId: 'natsu', actionId: 'poing_de_feu', cibleId: 'vulcain' })).toThrow(/PM/);
   });
 
   it('le feu fait plus mal à un ennemi qui le craint', () => {
@@ -117,7 +121,7 @@ describe('magies', () => {
     const natsu = unite(etat, 'natsu');
     const vulcain = unite(etat, 'vulcain');
     const sansFaiblesse = { ...vulcain, faiblesses: [] };
-    const effet = actions.poing_dragon_feu.effet;
+    const effet = actions.poing_de_feu.effet;
     const fort = calculerDegats(natsu, vulcain, effet, () => 0.5);
     const normal = calculerDegats(natsu, sansFaiblesse, effet, () => 0.5);
     expect(fort.faiblesse).toBe(true);
@@ -254,5 +258,77 @@ describe('cibles de l’ordinateur', () => {
       if (choix.cibleId) touches.add(choix.cibleId);
     }
     expect([...touches].sort()).toEqual(['grey', 'natsu', 'wendy']);
+  });
+});
+
+describe('kits de Natsu et Happy', () => {
+  const flamme = { nom: 'Flamme', cible: 'ennemi', effet: { type: 'degats', base: 'magie', puissance: 3, element: 'feu' } };
+  function combatNH(graine = 5, ennemisDefs = [E.bandit, E.bandit]) {
+    return creerCombat({ heros: [H.natsu, H.happy], ennemis: ennemisDefs, actions: { ...actions, flamme_test: flamme }, hasard: creerHasard(graine) });
+  }
+
+  it('le Poing de feu fait un peu plus mal que le coup de poing', () => {
+    const etat = combatNH();
+    const natsu = unite(etat, 'natsu');
+    const bandit = unite(etat, 'bandit_1');
+    const poing = calculerDegats(natsu, bandit, actions.coup_de_poing.effet, () => 0.5).montant;
+    const feu = calculerDegats(natsu, bandit, actions.poing_de_feu.effet, () => 0.5).montant;
+    expect(feu).toBeGreaterThan(poing);
+    expect(feu).toBeLessThan(poing * 1.4);
+  });
+
+  it('Natsu mange le feu : les dégâts de feu reçus lui rendent des PM et un peu de PV', () => {
+    const etat = combatNH(5, [{ ...E.mage_noir, actions: ['flamme_test'] }]);
+    const natsu = unite(etat, 'natsu');
+    natsu.pm = 0;
+    forcerTour(etat, 'mage_noir');
+    const evts = executerAction(etat, { acteurId: 'mage_noir', actionId: 'flamme_test', cibleId: 'natsu' });
+    const degats = evts.find((e) => e.type === 'degats');
+    const absorbe = evts.find((e) => e.type === 'absorbe');
+    expect(absorbe.pm).toBe(Math.min(natsu.pmMax, Math.round(degats.montant * 0.22)));
+    expect(absorbe.pv).toBe(Math.round(degats.montant * 0.1));
+    expect(natsu.pm).toBe(absorbe.pm);
+  });
+
+  it('Vol : Happy disparaît, ne peut plus être visé, puis frappe à 1,7× en revenant', () => {
+    const etat = combatNH();
+    forcerTour(etat, 'happy');
+    const evts = executerAction(etat, { acteurId: 'happy', actionId: 'vol', cibleId: 'bandit_1' });
+    expect(evts.map((e) => e.type)).toEqual(['action', 'envol']);
+    expect(ciblesPossibles(etat, 'bandit_1', 'attaque')).toEqual(['natsu']);
+    const tour = forcerTour(etat, 'happy');
+    expect(tour.envol).not.toBeNull();
+    const retour = atterrir(etat, 'happy');
+    expect(retour[0]).toMatchObject({ type: 'atterrissage', cibles: ['bandit_1'] });
+    expect(retour.find((e) => e.type === 'degats').montant).toBeGreaterThan(0);
+    expect(unite(etat, 'happy').envol).toBeNull();
+    expect(ciblesPossibles(etat, 'bandit_1', 'attaque')).toContain('happy');
+  });
+
+  it('Poisson : Happy se soigne deux fois plus que quand il soigne un allié', () => {
+    const etat = combatNH();
+    const happy = unite(etat, 'happy');
+    const natsu = unite(etat, 'natsu');
+    expect(calculerSoin(happy, happy, actions.poisson.effet.puis)).toBe(2 * calculerSoin(happy, natsu, actions.poisson.effet.puis));
+  });
+
+  it("l'ordinateur passe son tour quand personne n'est visable", () => {
+    const etat = combatNH(5, [E.bandit]);
+    unite(etat, 'natsu').pv = 0;
+    unite(etat, 'happy').envol = { actionId: 'vol', cibleId: 'bandit' };
+    forcerTour(etat, 'bandit');
+    const choix = choisirActionIA(etat, 'bandit');
+    expect(choix.actionId).toBeNull();
+    expect(passerTour(etat, 'bandit')[0].type).toBe('passe');
+  });
+
+  it('une potion en combat soigne un allié', () => {
+    const etat = combatNH();
+    unite(etat, 'natsu').pv = 10;
+    forcerTour(etat, 'happy');
+    const evts = utiliserObjet(etat, { acteurId: 'happy', objet: { id: 'potion', nom: 'Potion', effet: { pv: 50 } }, cibleId: 'natsu' });
+    expect(evts.find((e) => e.type === 'soin').montant).toBe(50);
+    expect(unite(etat, 'natsu').pv).toBe(60);
+    expect(etat.actifId).toBeNull();
   });
 });

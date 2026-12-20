@@ -1,0 +1,15 @@
+/** Noms des statistiques affichés dans l'interface (menu, gains de niveau). */
+export const LIBELLES_STATS = {
+  pv: { court: 'PV', nom: 'Points de vie', aide: 'Quand ils tombent à 0, le personnage est K.O.' },
+  pm: { court: 'PM', nom: 'Points de magie', aide: 'Dépensés pour les techniques.' },
+  force: { court: 'For', nom: 'Force', aide: 'Puissance des attaques physiques.' },
+  defense: { court: 'Déf', nom: 'Défense', aide: 'Réduit les dégâts physiques reçus.' },
+  magie: { court: 'Mag', nom: 'Magie', aide: 'Puissance des attaques magiques et des soins.' },
+  esprit: { court: 'Esp', nom: 'Esprit', aide: 'Réduit les dégâts magiques reçus.' },
+  resistance: { court: 'Rés', nom: 'Résistance', aide: 'Aide à résister aux altérations (lenteur…).' },
+  precision: { court: 'Pré', nom: 'Précision', aide: 'Aide à réussir les altérations sur l\'ennemi.' },
+  chance: { court: 'Cha', nom: 'Chance', aide: 'Augmente les coups critiques.' },
+  vitesse: { court: 'Vit', nom: 'Vitesse', aide: 'Fait jouer plus souvent (frise des tours).' },
+};
+
+export const ORDRE_STATS = ['force', 'defense', 'magie', 'esprit', 'resistance', 'precision', 'chance', 'vitesse'];
