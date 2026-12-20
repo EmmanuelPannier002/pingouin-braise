@@ -56,7 +56,8 @@ import {
   derniereAuberge,
   subirGameOver,
 } from './partie.js';
-import { feuilleExploration, feuillesCombat } from './sprites.js';
+import { adressesTextures, feuilleExploration, feuillesCombat } from './sprites.js';
+import { chargerTextures } from '../../engine/textures.js';
 import { creerSceneVille } from './ville.js';
 
 const MONDE = 'fairy';
@@ -748,7 +749,7 @@ async function sceneRestaurant(jeu, { arrivee } = {}) {
   const reveil = etape === 'enlevement' && arrivee === 'reveil' && !partie.histoire.reveil_hargeon;
   const nuit = etape === 'enlevement' || etape === 'ruines';
   const scene = new THREE.Scene();
-  const decor = construireRestaurant(scene, { nuit });
+  const decor = construireRestaurant(scene, { nuit, textures: await chargerTextures(adressesTextures) });
   // La nuit, les assiettes vides du repas sont encore sur la table.
   if (etape === 'enlevement') {
     decor.repas.visible = false;
@@ -864,7 +865,7 @@ async function sceneBateau(jeu) {
   retenir('bateau', {});
   const TH = hargeon.textes;
   const scene = new THREE.Scene();
-  const decor = construireCaleBateau(scene);
+  const decor = construireCaleBateau(scene, { textures: await chargerTextures(adressesTextures) });
   const histoire = optionsHistoire();
   histoire.enregistrerEffets({});
   const P = POINTS_BATEAU;
@@ -928,7 +929,7 @@ async function sceneMagie(jeu) {
   retenir('magie', {});
   const TH = hargeon.textes;
   const scene = new THREE.Scene();
-  const decor = construireMagasinMagie(scene);
+  const decor = construireMagasinMagie(scene, { textures: await chargerTextures(adressesTextures) });
   return creerSceneInterieur(jeu, {
     scene,
     decor,

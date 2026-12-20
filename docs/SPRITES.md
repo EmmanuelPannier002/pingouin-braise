@@ -45,7 +45,12 @@ Utilisée pendant les combats au tour par tour (caméra fixe, vue de côté lég
 | 2 | `attaque` | 1 : préparation · 2 : coup porté, bras tendu vers l'avant · 3 : coup prolongé · 4 : retour en garde | une fois, 10 images/s |
 | 3 | `magie` | 1 : concentration · 2-3 : bras levés, énergie magique autour des mains · 4 : relâchement | une fois, 8 images/s |
 | 4 | `degats` | 1-2 : recul, visage crispé · 3-4 : retour progressif | une fois, 8 images/s |
-| 5 | `ko` | personnage à terre ; les 4 images peuvent être identiques (ou une chute en 4 étapes) | une fois, 6 images/s, la dernière reste affichée |
+| 5 | `ko` | chute en 4 étapes, **de préférence** : 1 vacille · 2 à genoux / accroupi · 3 tombe · 4 couché | une fois, 6 images/s, la dernière reste affichée |
+
+**Règle pour tous les personnages :** à peu de PV (pose « affaibli »), le personnage est **accroupi / à genoux** ;
+il n'est **couché qu'à la mort**. Le jeu prend la 2e image de `ko` comme pose affaiblie ; si elle est déjà
+couchée (feuilles de bandit, faux mage, Bora), il fabrique une pose accroupie à partir de la garde.
+On peut aussi fournir `<id>_affaibli.png` (1 ligne de 4 images, 256 × 64).
 
 **Dimensions de la feuille :**
 - personnage ou ennemi normal : **256 × 320 px** (4 × 64 de large, 5 × 64 de haut) ;
@@ -196,3 +201,25 @@ tout seul. Fichiers attendus : `assets/sprites/fairy/bora_combat.png` et `bora_e
 > - pixels nets, contour sombre de 1 pixel, lumière d'en haut à gauche, pas d'ombre, pas de texte, pas de décor.
 
 Une fois les images reçues : les passer dans `outils/recaler_sprites.py` (voir section 6).
+
+## 9. Décors encore dessinés en code (à passer en images)
+
+Hargeon et le port (décembre 2026) :
+
+| Lieu | Élément | Image prévue |
+|---|---|---|
+| Hargeon | tables de terrasse avec parasol | `table_parasol_rouge`, `table_parasol_bleu` (planche mobilier) |
+| Hargeon | bancs | `banc` (planche mobilier) |
+| Hargeon, port | phare | `phare` (planche mobilier) |
+| Hargeon, port | bateau de Bora et son épave | à faire plus tard (grand décor) |
+| Port | piliers de la jetée, poteaux de l'entrée | restent en volumes |
+| Taverne | comptoir, étagère de bouteilles, tables rondes et tabourets, tonneau à robinet, cheminée, tableau d'affiches, gouvernail | planche mobilier |
+| Magie & Esprits | boule de cristal, bibliothèque de grimoires, présentoir à clés, chandelier | planche mobilier |
+| Intérieurs | murs, sols, lambris | planche de textures (`parquet_taverne`, `mur_taverne`, `mur_magie`) |
+| Port | planches des pontons | `sol_ponton` (planche de textures) ; en attendant, tirées de `panneau_bois` |
+
+Déjà passés en volumes habillés d'images : caisses (et piles), tonneaux, lampadaires (fonte + halo),
+bittes d'amarrage, panneau de bois, pontons, toits (tuiles, ardoises), murs en relief.
+
+Les planches d'objets arrivent en **1024 × 1024, fond transparent, grille 4 × 4 de cases de 256 px**,
+un objet par case, vu de face, posé sur le bas de sa case : le jeu les découpe par la grille.

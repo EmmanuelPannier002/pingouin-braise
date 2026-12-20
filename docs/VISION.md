@@ -137,6 +137,13 @@ rendu pour le moins d'effort), puis l'exploration.
 **Les sprites sont faits par ChatGPT**, le jeu par Claude. Une fiche technique (`docs/SPRITES.md`,
 à écrire) fixe le format : taille, 4 directions, nombre d'images par animation, fond transparent.
 
+**Décors : images posées sur de vrais volumes.** Ce qui a de l'épaisseur (caisses, tonneaux, murs,
+toits, pontons, comptoirs, panneaux) est en volume 3D habillé du pixel art de ChatGPT, avec du relief
+(la texture sert aussi de carte de relief) ; les objets fins ou découpés (filets, bouées, cordages,
+arbres, étals, stands) restent des images debout, posées sur une ombre au sol. Les façades d'un seul
+niveau (port de Hargeon) sont recomposées à l'échelle : porte à taille humaine, fenêtres aux étages.
+La liste de ce qui reste dessiné en code est dans `docs/SPRITES.md` (section 9).
+
 ## Multijoueur
 
 - **Hub** : toujours ouvert, sans leader. Chacun voit les autres se promener et la liste

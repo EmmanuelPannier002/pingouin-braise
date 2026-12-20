@@ -13,11 +13,11 @@
  *     { type: 'degats', base: 'force' | 'magie', puissance, element? }
  *   | { type: 'statut', statut: 'hate' | 'lenteur' | 'defense', duree }
  *   | { type: 'envol', puis: <effet joué au retour> }   l'acteur s'envole (on ne peut plus le viser)
- *        et agit au début de son tour suivant : puis = { type: 'degats', … } ou { type: 'soin', puissance, bonusSoi? }
+ *        et agit au début de son tour suivant : puis = { type: 'degats', … } ou { type: 'soin', puissance, multiplicateur?, bonusSoi? }
  *   | { type: 'charge', puis: <effet> }                 l'acteur se concentre (il reste visible) et lâche
  *        l'effet au début de son tour suivant ; puis.eclaboussure (0 à 1) : part des dégâts reçue aussi
  *        par les autres membres du camp visé (Enfer de la protubérance de Bora)
- *   | { type: 'soin', puissance, bonusSoi? }            soin = puissance + magie (× bonusSoi si l'acteur se soigne)
+ *   | { type: 'soin', puissance, multiplicateur?, bonusSoi? }  soin = puissance + magie × multiplicateur (× bonusSoi sur soi)
  *   Options d'un effet de dégâts : bonusContre: { idModele: multiplicateur } (Fouet contre Happy).
  *   Options d'une action : atteintEnVol (peut viser une unité envolée, qui retombe),
  *   invocation (id de l'esprit invoqué, pour l'affichage).
@@ -276,9 +276,12 @@ export function calculerDegats(acteur, cible, effet, hasard) {
   return { montant, faiblesse: r < 0, resiste: r > 0, critique };
 }
 
-/** Montant d'un soin. Se soigner soi-même peut valoir plus (`bonusSoi`). */
+/**
+ * Montant d'un soin : puissance + magie × multiplicateur (1 par défaut).
+ * Se soigner soi-même peut valoir plus (`bonusSoi`).
+ */
 export function calculerSoin(acteur, cible, effet) {
-  let soin = (effet.puissance ?? 0) + acteur.stats.magie;
+  let soin = (effet.puissance ?? 0) + acteur.stats.magie * (effet.multiplicateur ?? 1);
   if (acteur.id === cible.id) soin *= effet.bonusSoi ?? 1;
   return Math.round(soin);
 }

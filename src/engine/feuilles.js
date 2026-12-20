@@ -112,8 +112,11 @@ export function recolorerDonnees(donnees, { rotation = 0, saturation = 1, lumino
   return donnees;
 }
 
-/** Copie recolorée d'une feuille (image ou canvas) → canvas. */
-export function recolorer(image, reglage) {
+/**
+ * Copie recolorée d'une feuille (image ou canvas) → canvas. La peau du visage garde sa couleur :
+ * `zoneVisage` dit où chercher le visage dans la 1re image (par défaut, celle d'une feuille d'exploration).
+ */
+export function recolorer(image, reglage, zoneVisage) {
   const toile = document.createElement('canvas');
   toile.width = image.width;
   toile.height = image.height;
@@ -121,7 +124,7 @@ export function recolorer(image, reglage) {
   ctx.drawImage(image, 0, 0);
   if (!reglage) return toile;
   const pixels = ctx.getImageData(0, 0, toile.width, toile.height);
-  const peau = couleursPeau(pixels.data, toile.width);
+  const peau = couleursPeau(pixels.data, toile.width, zoneVisage);
   recolorerDonnees(pixels.data, reglage, peau);
   ctx.putImageData(pixels, 0, 0);
   return toile;

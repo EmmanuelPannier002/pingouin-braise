@@ -9,7 +9,7 @@
  * Les habitants de la ville ont leurs propres designs, dessinés en code à partir d'une
  * `"apparence"` (voir src/engine/habitants.js).
  */
-import { FEUILLE_COMBAT, TAILLES_CASE } from '../../engine/formatSprites.js';
+import { FEUILLE_COMBAT, FEUILLE_EXPLORATION, TAILLES_CASE } from '../../engine/formatSprites.js';
 import { chargerImage, miroirCases, recolorer } from '../../engine/feuilles.js';
 import actions from '../../../content/fairy/actions.json';
 import { feuilleHabitant } from '../../engine/habitants.js';
@@ -25,10 +25,13 @@ export function aUnSprite(id, type = 'exploration') {
   return Boolean(adresses[`${id}_${type}`]);
 }
 
-async function charger(url, teinte) {
+/** Où est le visage dans la 1re image d'une feuille de combat (de profil, tourné vers la gauche). */
+const VISAGE_COMBAT = { x1: 20, x2: 40, y1: 10, y2: 26 };
+
+async function charger(url, teinte, type = 'exploration') {
   try {
     const image = await chargerImage(url);
-    return teinte ? recolorer(image, teinte) : image;
+    return teinte ? recolorer(image, teinte, type === 'combat' ? VISAGE_COMBAT : undefined) : image;
   } catch (erreur) {
     console.warn(erreur);
     return null;
@@ -40,7 +43,7 @@ async function feuille(def, type) {
   const propre = adresses[`${def.id}_${type}`];
   if (propre) return charger(propre, null);
   const url = def.sprite ? adresses[`${def.sprite}_${type}`] : null;
-  return url ? charger(url, def.teinte) : null;
+  return url ? charger(url, def.teinte, type) : null;
 }
 
 /**
@@ -51,7 +54,34 @@ export async function feuilleExploration(def) {
   const vraie = await feuille(def, 'exploration');
   if (vraie) return vraie;
   if (def.apparence) return feuilleHabitant(def.apparence);
+  const combat = await feuille(def, 'combat');
+  if (combat && (def.taille ?? 'normal') === 'normal') return explorationDepuisCombat(combat);
   return feuilleExplorationProvisoire(def);
+}
+
+/**
+ * Feuille d'exploration fabriquée avec la garde de combat (ligne « attente », tournée vers la gauche) :
+ * pour les ennemis qui n'ont qu'une feuille de combat (faux mages, bandits…).
+ * Lignes : bas et gauche = la garde ; droite et haut = la garde en miroir.
+ */
+function explorationDepuisCombat(combat) {
+  const taille = TAILLES_CASE.normal;
+  const toile = document.createElement('canvas');
+  toile.width = taille * FEUILLE_EXPLORATION.colonnes;
+  toile.height = taille * FEUILLE_EXPLORATION.lignes.length;
+  const ctx = toile.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  FEUILLE_EXPLORATION.lignes.forEach((ligne, j) => {
+    const miroir = ligne === 'droite' || ligne === 'haut';
+    for (let i = 0; i < FEUILLE_EXPLORATION.colonnes; i++) {
+      ctx.save();
+      ctx.translate(i * taille + (miroir ? taille : 0), j * taille);
+      if (miroir) ctx.scale(-1, 1);
+      ctx.drawImage(combat, (i % FEUILLE_COMBAT.colonnes) * taille, 0, taille, taille, 0, 0, taille, taille);
+      ctx.restore();
+    }
+  });
+  return toile;
 }
 
 /**
@@ -73,9 +103,57 @@ async function ajouterLigneAffaibli(def, image, taille) {
     ctx.drawImage(affaibli, 0, taille * lignes, toile.width, taille);
   } else {
     const ko = FEUILLE_COMBAT.lignes.indexOf('ko');
-    for (let i = 0; i < colonnes; i++) ctx.drawImage(toile, taille, ko * taille, taille, taille, i * taille, lignes * taille, taille, taille);
+    const boite = cadreOpaque(ctx, taille, ko * taille, taille);
+    // Si la 2e image « ko » est déjà couchée (plus large que haute), on fabrique la pose accroupie :
+    // couché, c'est seulement pour la mort.
+    if (!boite || boite.l > boite.h * 1.2) accroupir(ctx, taille, lignes);
+    else for (let i = 0; i < colonnes; i++) ctx.drawImage(toile, taille, ko * taille, taille, taille, i * taille, lignes * taille, taille, taille);
   }
   return toile;
+}
+
+/** Cadre des pixels visibles d'une case : { x, y, l, h } (ou null si elle est vide). */
+function cadreOpaque(ctx, x0, y0, taille) {
+  const { data } = ctx.getImageData(x0, y0, taille, taille);
+  let x1 = taille;
+  let y1 = taille;
+  let x2 = -1;
+  let y2 = -1;
+  for (let y = 0; y < taille; y++) {
+    for (let x = 0; x < taille; x++) {
+      if (data[(y * taille + x) * 4 + 3] < 20) continue;
+      x1 = Math.min(x1, x);
+      x2 = Math.max(x2, x);
+      y1 = Math.min(y1, y);
+      y2 = Math.max(y2, y);
+    }
+  }
+  return x2 < 0 ? null : { x: x1, y: y1, l: x2 - x1 + 1, h: y2 - y1 + 1 };
+}
+
+/**
+ * Pose « affaibli » fabriquée à partir de la garde (ligne « attente ») : les jambes pliées
+ * (le bas du corps tassé de moitié), le haut du corps qui descend et penche en avant (vers la gauche).
+ */
+function accroupir(ctx, taille, ligne) {
+  const pencher = Math.round(taille / 16);
+  for (let i = 0; i < FEUILLE_COMBAT.colonnes; i++) {
+    const x0 = i * taille;
+    const b = cadreOpaque(ctx, x0, 0, taille);
+    if (!b) continue;
+    const bas = b.y + b.h;
+    const coupe = b.y + Math.round(b.h * 0.58);
+    const jambes = bas - coupe;
+    const plie = Math.max(2, Math.round(jambes * 0.5));
+    const y0 = ligne * taille;
+    // Les jambes, tassées, sous le corps.
+    ctx.drawImage(ctx.canvas, x0, coupe, taille, jambes, x0, y0 + bas - plie, taille, plie);
+    // Le haut du corps, tranche par tranche : plus on monte, plus il penche en avant.
+    for (let y = b.y; y < coupe; y++) {
+      const dec = Math.round((pencher * (coupe - y)) / (coupe - b.y));
+      ctx.drawImage(ctx.canvas, x0 + dec, y, taille - dec, 1, x0, y0 + y + jambes - plie, taille - dec, 1);
+    }
+  }
 }
 
 /**
