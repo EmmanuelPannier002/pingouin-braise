@@ -42,7 +42,22 @@
     ],
     "resistances": {
       "feu": 150
-    }
+    },
+    "attaque": "coup_de_poing",
+    "menus": [
+      {
+        "nom": "Magie",
+        "actions": [
+          "poing_de_feu",
+          "souffle_de_feu"
+        ]
+      },
+      {
+        "nom": "Magie de chasseur de dragon",
+        "actions": [],
+        "aide": "Les techniques secrètes du chasseur de dragon. Pas encore apprises…"
+      }
+    ]
   },
   {
     "id": "grey",
@@ -159,6 +174,86 @@
         "action": "poisson",
         "niveau": 3
       }
+    ],
+    "attaque": "coup_de_patte",
+    "menus": [
+      {
+        "nom": "Compétences",
+        "actions": [
+          "vol",
+          "poisson"
+        ]
+      }
+    ],
+    "resistances": {
+      "foudre": -25
+    },
+    "croissanceResistances": {
+      "feu": 1
+    }
+  },
+  {
+    "id": "lucy",
+    "nom": "Lucy",
+    "niveau": 1,
+    "couleur": "#f2c94c",
+    "cheveux": "#f7dc6f",
+    "stats": {
+      "pv": 90,
+      "pm": 60,
+      "force": 10,
+      "defense": 7,
+      "magie": 20,
+      "esprit": 14,
+      "resistance": 10,
+      "precision": 12,
+      "chance": 10,
+      "vitesse": 13
+    },
+    "croissance": {
+      "pv": 14,
+      "pm": 12,
+      "force": 2,
+      "defense": 1,
+      "magie": 4,
+      "esprit": 3,
+      "resistance": 1,
+      "precision": 1,
+      "chance": 1,
+      "vitesse": 1
+    },
+    "actions": [
+      "coup_de_fouet",
+      "defense"
+    ],
+    "competences": [],
+    "attaque": "coup_de_fouet",
+    "menus": [
+      {
+        "nom": "Invocation",
+        "aide": "Invoquer un esprit céleste avec une clé équipée.",
+        "sous": [
+          {
+            "nom": "Clé d'or",
+            "cles": "or"
+          },
+          {
+            "nom": "Clé d'argent",
+            "cles": "argent"
+          }
+        ]
+      }
+    ],
+    "cles": {
+      "or": 1,
+      "argent": 1,
+      "bonus": {
+        "niveau": 3,
+        "rang": "argent"
+      }
+    },
+    "equipementDepart": [
+      "cle_aquarius"
     ]
   }
 ]

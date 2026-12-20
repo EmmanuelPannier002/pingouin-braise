@@ -43,12 +43,38 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Éléments** : chaque combattant a une **résistance par élément** (en %) : négative = faiblesse
   (-50 : +50 % de dégâts), 0 à 100 = dégâts réduits, 100 = immunisé, **au-delà de 100 l'élément soigne**
   (PV, et la moitié en PM). Natsu commence à 150 en feu : il mange le feu.
+  Éléments : feu, glace, foudre, terre, eau. La glace craint le feu, la foudre craint la terre.
+  Happy : foudre -25, et +1 en feu à chaque niveau gagné (0 au niveau 1).
+- **Menus de combat** : Attaque, le menu propre au héros, Objets, Défense. Natsu : « Magie » (Poing de feu,
+  Souffle de feu) et « Magie de chasseur de dragon » (grisé tant qu'il n'a rien appris) ; Happy : « Compétences »
+  (Vol, Poisson) ; Lucy : « Invocation » › « Clé d'or » / « Clé d'argent ». Défini par `attaque` et `menus`
+  dans `content/fairy/heros.json`. Une commande sans cible possible (ennemi envolé) est grisée.
+- **Lucy** (rejoint l'équipe à la fin de Hargeon) : peu de PV (plus que Happy), beaucoup de PM, Coup de fouet.
+  Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3. L'esprit apparaît
+  derrière elle le temps de l'action. Aquarius (or, de départ, 40 PM) : raz-de-marée d'eau sur **tout le monde**,
+  alliés et Lucy compris. Plue (argent, 2 000 J à Magnolia) : +25 à tous les éléments pour l'équipe, 3 tours.
+  Horologium (argent, 6 000 J à Magnolia) : un allié dans l'horloge 2 tours (ne joue pas, ni blessé ni soigné,
+  +10 % des PV par tour) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat.
+- **Équipement** (`content/fairy/equipements.json`, logique dans `src/progression/equipement.js`) :
+  3 pins (+3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ; +20 PV ; +10 PM ; +2 Vitesse) et
+  2 bracelets (+25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ; runique +6 Magie +10 PM ;
+  vitalité +60 PV), vendus à Hargeon. Onglet « Équipement » du menu.
+- **Bora de Prominens** (boss de Hargeon, futur personnage jouable) : Tapis écarlate (s'envole puis pique),
+  Enfer de la protubérance (un tour de charge, puis un rayon ; les autres prennent 25 %), Fouet de la protubérance
+  (atteint en vol, plus fort contre Happy), Douche écarlate (feu sur tous, faible), Crâne écarlate (feu, très fort).
+  Il ne lance pas de feu sur Natsu. Les deux derniers seulement sous la moitié de ses PV (`iaAffaibli`).
+  Résiste au feu, un peu faible à l'eau. Phase 1 sur le bateau : Natsu a le **mal des transports**
+  (on ne peut pas le viser, il ne joue pas) ; phase 2 dans les ruines du port, avec beaucoup plus de PV.
+- **Faux mages de Fairy Tail** (port de Hargeon) : feu, glace, foudre, terre, plus forts que les bandits.
 - **Esquive** : contre les attaques physiques, selon la vitesse (par rapport à l'attaquant) et la chance, 30 % au plus.
 - **Combats aléatoires** sur la carte du royaume (bandits pour l'instant), jamais près des villes ;
   réglages dans `content/fairy/monde.json` (« rencontres »). Victoire : butin en joyaux et XP, on reprend la route ;
   défaite : retour à la ville.
 - **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (20 PM), Éther plus (60), Éther X (200),
-  vendus par l'apothicaire de la ville ; l'auberge soigne l'équipe. Menu (Échap / M / bouton) : équipe, stats, objets.
+  vendus par l'apothicaire de la ville ; l'auberge soigne l'équipe. Menu (Échap / M / bouton) : équipe, stats, objets,
+  équipement.
+- **Tableau des quêtes** : une seule mission pour l'instant, celle de l'histoire : l'imposteur qui se fait passer
+  pour le Salamandre à Hargeon. Les anciennes missions restent dans `missions.json` (`"affichee": false`) pour les tests.
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
   forêts et montagnes (`content/fairy/monde.json`, coordonnées de la carte de référence). Pour l'instant :
   la ville de la guilde, l'entrée de Hargeon au sud (2e ville, fermée), et un portail vers le hub.
@@ -119,7 +145,7 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
    - ✅ La guilde : grande salle (bar, tables, scène, balcon de l'étage réservé au rang S, escalier barré),
      mages à qui parler, mur de quêtes dont les missions lancent un combat et rapportent des joyaux
      (non sauvegardés tant que l'étape 2 n'est pas faite).
-   - ✅ La ville de la guilde (« Lysbourg », design original) : Grand-Rue, place de la fontaine, marché,
+   - ✅ La ville de la guilde (« Magnolia », design original) : Grand-Rue, place de la fontaine, marché,
      chapelle, canal et ponts, gare (départ des futures missions lointaines), parc, porte vers le hub.
      Habitants originaux dessinés en code à partir d'une « apparence » (voir `content/fairy/ville.json`
      et `src/engine/habitants.js`), pour ne pas réutiliser les mages de l'univers comme passants.

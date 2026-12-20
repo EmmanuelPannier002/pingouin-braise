@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import {
   actionsDisponibles,
+  aUneActionEnAttente,
   atterrir,
   choisirActionIA,
   ciblesObjet,
@@ -19,6 +20,7 @@ import {
   executerAction,
   frise,
   passerTour,
+  tourImpose,
   unite,
   utiliserObjet,
 } from '../combat/index.js';
@@ -30,11 +32,14 @@ import { habillerJauges } from './jauges.js';
 import { SpriteAnime } from './spriteAnime.js';
 import { feuilleCombatProvisoire } from './spritesProvisoires.js';
 
-const COULEURS_ELEMENTS = { feu: 0xff6a2a, glace: 0x9fe3ff, ombre: 0xa45bff };
+const COULEURS_ELEMENTS = { feu: 0xff6a2a, glace: 0x9fe3ff, ombre: 0xa45bff, eau: 0x3fa7ff, foudre: 0xffe14a, terre: 0xb08850 };
 const STATUTS = {
   hate: { texte: 'Hâte !', couleur: 0x7dff9a, classe: 'hate', court: 'Hâte' },
   lenteur: { texte: 'Lenteur…', couleur: 0xc08cff, classe: 'lenteur', court: 'Lent' },
   defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', court: 'Déf.' },
+  plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', court: 'Plue' },
+  horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', court: 'Horloge' },
+  malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', court: 'Malade' },
 };
 const NB_FRISE = 10;
 
@@ -69,6 +74,9 @@ function el(tag, classe, texte) {
 /**
  * @param {import('./jeu.js').Jeu} jeu
  * @param {{ heros, ennemis, actions, textes, intro, construireDecor, retourHub, surFin?, graine?, feuilles? }} options
+ *   textes : { victoire, defaite, retour, recommencer, malade? (« {nom} a le mal des transports… ») }
+ *   Une action avec `invocation: { id, nom, couleur, cheveux }` fait apparaître l'esprit derrière le héros
+ *     (feuille « esprit:<id> » si fournie, sinon sprite provisoire).
  *   `feuilles` : images des feuilles de combat déjà chargées, par « camp:id » (sinon sprites provisoires)
  *   surFin(issue, etat) : appelée à la fin du combat ('victoire' | 'defaite') ; peut renvoyer un texte à afficher,
  *     ou { texte, bilan } où bilan = [{ id, nom, xp, niveau, part, montees: [{ niveau, gains, nouvellesActions: [noms] }] }]
@@ -96,6 +104,7 @@ export function creerSceneCombat(jeu, options) {
   let enCours = false;
   let quitte = false;
   let choixEnAttente = null; // résolveur de la promesse de choix du joueur
+  const esprits = new Set(); // esprits invoqués visibles
   let ciblesCliquables = [];
 
   function preparer() {
@@ -328,20 +337,72 @@ export function creerSceneCombat(jeu, options) {
     });
   }
 
+  /** Une commande qui lance une action (puis le choix de la cible). */
+  function commandeAction(acteur, a, retour) {
+    // Personne à viser (l'ennemi s'est envolé…) : la commande est grisée.
+    const personne = ciblesPossibles(etat, acteur.id, a.id).length === 0;
+    return {
+      nom: a.nom,
+      detail: personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
+      aide: a.description,
+      desactive: !a.utilisable || personne,
+      choisir: () => menuCibles(acteur, a, retour),
+    };
+  }
+
+  /** Toutes les actions rangées dans un menu (et ses sous-menus). */
+  function actionsDesMenus(menus) {
+    return menus.flatMap((m) => (m.sous ? actionsDesMenus(m.sous) : m.actions ?? []));
+  }
+
+  /**
+   * Une commande qui ouvre un menu (« Magie », « Invocation » → « Clé d'or »…).
+   * Un menu sans rien d'utilisable reste visible, grisé (techniques pas encore apprises).
+   */
+  function commandeMenu(acteur, menu, parId, retour) {
+    const contenu = actionsDesMenus([menu]).filter((id) => parId[id]);
+    const ouvrir = () => {
+      const revenir = () => ouvrir();
+      const opts = menu.sous
+        ? menu.sous.map((m) => commandeMenu(acteur, m, parId, revenir))
+        : contenu.map((id) => commandeAction(acteur, parId[id], revenir));
+      boutons(menu.nom, opts, retour);
+    };
+    return {
+      nom: menu.nom,
+      detail: contenu.length ? '›' : '—',
+      aide: contenu.length ? menu.aide ?? '' : menu.aide ?? 'Rien à utiliser pour l\'instant.',
+      desactive: contenu.length === 0,
+      choisir: ouvrir,
+    };
+  }
+
+  /**
+   * Menu principal du tour d'un héros. Avec des menus (données du héros) :
+   * Attaque, ses menus (Magie, Compétences, Invocation…), Objets, Défense.
+   * Sans menus : toutes ses actions à la suite, puis Objets et Défense.
+   */
   function menuActions(acteur) {
     ciblesCliquables = [];
     viser(null);
+    const retour = () => menuActions(acteur);
     const disponibles = actionsDisponibles(etat, acteur.id);
-    const opts = disponibles.map((a) => ({
-      nom: a.nom,
-      detail: a.cout ? `${a.cout} PM` : '',
-      aide: a.description,
-      desactive: !a.utilisable,
-      choisir: () => menuCibles(acteur, a),
-    }));
+    const parId = Object.fromEntries(disponibles.map((a) => [a.id, a]));
+    let opts;
+    if (acteur.menus) {
+      const ranges = new Set([...actionsDesMenus(acteur.menus), acteur.attaque, 'defense']);
+      opts = [
+        ...(parId[acteur.attaque] ? [commandeAction(acteur, { ...parId[acteur.attaque], nom: 'Attaque', description: `${parId[acteur.attaque].nom} : ${parId[acteur.attaque].description}` }, retour)] : []),
+        ...acteur.menus.map((m) => commandeMenu(acteur, m, parId, retour)),
+        ...disponibles.filter((a) => !ranges.has(a.id)).map((a) => commandeAction(acteur, a, retour)),
+        ...(parId.defense ? [commandeAction(acteur, parId.defense, retour)] : []),
+      ];
+    } else {
+      opts = disponibles.map((a) => commandeAction(acteur, a, retour));
+    }
     if (options.objets) {
       const sac = options.objets.liste().filter((o) => o.quantite > 0);
-      const defense = disponibles.findIndex((a) => a.id === 'defense');
+      const defense = opts.findIndex((o) => o.nom === parId.defense?.nom);
       const commande = {
         nom: 'Objets',
         detail: sac.length ? '' : 'vide',
@@ -387,9 +448,9 @@ export function creerSceneCombat(jeu, options) {
     viser(ids[0]);
   }
 
-  function menuCibles(acteur, action) {
+  function menuCibles(acteur, action, retour = () => menuActions(acteur)) {
     const ids = ciblesPossibles(etat, acteur.id, action.id);
-    if (action.cible === 'soi' || action.cible === 'tous_ennemis' || ids.length === 1) {
+    if (['soi', 'tous_ennemis', 'tous_allies', 'tous'].includes(action.cible) || ids.length === 1) {
       // Pas de choix à faire : on lance directement.
       choixEnAttente({ acteurId: acteur.id, actionId: action.id, cibleId: ids[0] });
       return;
@@ -408,7 +469,7 @@ export function creerSceneCombat(jeu, options) {
         choisir: () => choixEnAttente({ acteurId: acteur.id, actionId: action.id, cibleId: id }),
       };
     });
-    boutons(`${action.nom} : sur qui ?`, opts, () => menuActions(acteur));
+    boutons(`${action.nom} : sur qui ?`, opts, retour);
     viser(ids[0]);
   }
 
@@ -444,7 +505,9 @@ export function creerSceneCombat(jeu, options) {
    */
   function poseAuRepos(u) {
     const sprite = visuels[u.id].sprite;
-    if (u.pv / u.pvMax >= SEUIL_AFFAIBLI) sprite.jouer('attente');
+    // Dans l'horloge : à demi transparent. Malade : à moitié à terre.
+    sprite.opacite = u.statuts.horloge > 0 ? 0.55 : 1;
+    if (u.pv / u.pvMax >= SEUIL_AFFAIBLI && !(u.statuts.malade > 0)) sprite.jouer('attente');
     else if (sprite.lignes.includes(LIGNE_AFFAIBLI)) sprite.jouer(LIGNE_AFFAIBLI);
     else sprite.figer('ko', 1);
   }
@@ -480,6 +543,7 @@ export function creerSceneCombat(jeu, options) {
   function couleurEffet(effet) {
     if (effet.type === 'degats') return COULEURS_ELEMENTS[effet.element] ?? 0xffffff;
     if (effet.type === 'soin') return 0x8dffb0;
+    if (effet.type === 'charge') return couleurEffet(effet.puis);
     return STATUTS[effet.statut]?.couleur ?? 0xffffff;
   }
 
@@ -527,6 +591,30 @@ export function creerSceneCombat(jeu, options) {
     v.sprite.opacite = 1;
   }
 
+  /**
+   * Un esprit invoqué (Aquarius, Plue…) apparaît derrière le héros, le temps de l'action.
+   * `invocation` : { id, nom, couleur, cheveux } (sprite provisoire en attendant les vrais).
+   */
+  async function apparaitreEsprit(idActeur, invocation) {
+    const va = visuels[idActeur];
+    const image = options.feuilles?.[`esprit:${invocation.id}`] ?? feuilleCombatProvisoire(invocation, 'heros');
+    const sprite = new SpriteAnime(image, { taille: TAILLES_CASE[invocation.taille ?? 'normal'], colonnes: FEUILLE_COMBAT.colonnes, lignes: FEUILLE_COMBAT.lignes });
+    const sens = va.base.x > 0 ? 1 : -1;
+    sprite.objet.position.copy(va.base).add(new THREE.Vector3(1.3 * sens, 0, -0.4));
+    sprite.opacite = 0;
+    scene.add(sprite.objet);
+    esprits.add(sprite);
+    gerbe(scene, animateur, sprite.objet.position.clone().add(new THREE.Vector3(0, 0.3, 0)), { couleur: 0xfff1a8, nombre: 40, vitesse: 1.8, gravite: -2 });
+    await animateur.interpoler(0.4, (t) => (sprite.opacite = t));
+    sprite.jouer('magie', { redemarrer: true });
+    return async () => {
+      await animateur.interpoler(0.5, (t) => (sprite.opacite = 1 - t));
+      scene.remove(sprite.objet);
+      esprits.delete(sprite);
+      sprite.liberer();
+    };
+  }
+
   /** Anime les conséquences d'une action sur les cibles (dégâts, soins, statuts…). */
   async function animerEffets(suite, { couleur, physique }) {
     const coups = [];
@@ -565,11 +653,31 @@ export function creerSceneCombat(jeu, options) {
           }),
         );
       } else if (evt.type === 'statut') {
-        const info = STATUTS[evt.statut];
+        const info = STATUTS[evt.statut] ?? { texte: evt.statut, classe: '', couleur: 0xffffff };
         popup(evt.cible, info.texte, `statut ${info.classe}`);
         coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.3, 0.1)), { couleur: info.couleur, nombre: 35, vitesse: 2, gravite: 2.5 }));
       } else if (evt.type === 'rate') {
         popup(evt.cible, 'Raté', 'info');
+      } else if (evt.type === 'protege') {
+        popup(evt.cible, 'Protégé', 'info');
+      } else if (evt.type === 'chute') {
+        // Touché en plein vol : il retombe à sa place.
+        popup(evt.cible, 'Touché en vol !', 'info');
+        vc.sprite.objet.visible = true;
+        vc.sprite.objet.position.copy(vc.base);
+        vc.sprite.opacite = 1;
+      } else if (evt.type === 'horloge') {
+        // Horologium le sauve d'un coup fatal (clé équipée).
+        coups.push(
+          animateur.attendre(0.35).then(() => {
+            popup(evt.cible, 'Horologium le protège !', 'statut horloge');
+            vc.sprite.opacite = 0.55;
+            return gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.6, 0.1)), { couleur: 0xffd34a, nombre: 50, vitesse: 2, gravite: -1 });
+          }),
+        );
+      } else if (evt.type === 'liberation') {
+        popup(evt.cible, 'Sort de l\'horloge', 'info');
+        vc.sprite.opacite = 1;
       } else if (evt.type === 'esquive') {
         // Petit pas de côté.
         popup(evt.cible, 'Esquive !', 'esquive');
@@ -600,7 +708,10 @@ export function creerSceneCombat(jeu, options) {
 
   async function finDAction() {
     for (const u of etat.unites) {
-      if (u.pv > 0 && !u.envol) poseAuRepos(u);
+      if (u.pv > 0 && !u.envol) {
+        visuels[u.id].sprite.objet.visible = true;
+        poseAuRepos(u);
+      }
     }
     majEquipe();
     majFrise();
@@ -616,6 +727,19 @@ export function creerSceneCombat(jeu, options) {
     if (act.type === 'passe') {
       message(`${acteur.nom} ne trouve personne à viser…`);
       await animateur.attendre(0.9);
+      return finDAction();
+    }
+
+    if (act.type === 'malade') {
+      message(textes.malade?.replace('{nom}', acteur.nom) ?? `${acteur.nom} ne peut rien faire…`);
+      va.sprite.jouer('degats', { redemarrer: true });
+      await animateur.attendre(1.2);
+      return finDAction();
+    }
+
+    if (act.type === 'tour_horloge') {
+      message(`${acteur.nom} est à l'abri dans l'horloge…`);
+      await animerEffets(suite, { couleur: 0xffd34a, physique: false });
       return finDAction();
     }
 
@@ -642,11 +766,42 @@ export function creerSceneCombat(jeu, options) {
       return finDAction();
     }
 
+    if (act.type === 'declenchement') {
+      // Fin d'une charge (Enfer de la protubérance) : le rayon part.
+      const effet = action.effet.puis;
+      message(`${acteur.nom} : ${action.nom} !`);
+      va.sprite.jouer('magie', { redemarrer: true });
+      const cible = act.cibles[0] ? visuels[act.cibles[0]] : null;
+      if (cible) {
+        const de = va.base.clone().add(new THREE.Vector3(0, va.sprite.hauteur * 0.6, 0.2));
+        const vers = cible.base.clone().add(new THREE.Vector3(0, cible.sprite.hauteur * 0.5, 0.2));
+        for (let k = 0; k <= 6; k++) {
+          gerbe(scene, animateur, de.clone().lerp(vers, k / 6), { couleur: 0xc05bff, nombre: 22, vitesse: 1.2, gravite: 0, taille: 0.35 });
+        }
+      }
+      await animateur.attendre(0.5);
+      await animerEffets(suite, { couleur: couleurEffet(effet), physique: false });
+      return finDAction();
+    }
+
     message(`${acteur.nom} : ${action.nom}`);
     if (action.effet.type === 'envol') {
       await senvoler(act.acteur);
       return finDAction();
     }
+    if (action.effet.type === 'charge') {
+      // Il se concentre : l'attaque partira au prochain tour.
+      message(`${acteur.nom} concentre sa magie… (${action.nom})`);
+      va.sprite.jouer('magie', { redemarrer: true });
+      for (let k = 0; k < 3; k++) {
+        gerbe(scene, animateur, va.base.clone().add(new THREE.Vector3(0, 0.2, 0.1)), { couleur: 0xc05bff, nombre: 30, vitesse: 1.2, gravite: -3 });
+        await animateur.attendre(0.3);
+      }
+      return finDAction();
+    }
+
+    let renvoyerEsprit = null;
+    if (action.invocation) renvoyerEsprit = await apparaitreEsprit(act.acteur, action.invocation);
 
     const physique = action.effet.type === 'degats' && !estMagique(action.effet);
     const couleur = couleurEffet(action.effet);
@@ -676,6 +831,7 @@ export function creerSceneCombat(jeu, options) {
 
     await animerEffets(suite, { couleur, physique });
     if (physique) await avancerVers(act.acteur, act.cibles[0], false);
+    if (renvoyerEsprit) await renvoyerEsprit();
     return finDAction();
   }
 
@@ -690,9 +846,11 @@ export function creerSceneCombat(jeu, options) {
       const acteur = debuterTour(etat);
       majFrise();
       majEquipe();
-      let evts;
-      if (acteur.envol) {
-        // Il s'était envolé : il revient et agit tout de suite.
+      let evts = tourImpose(etat, acteur.id);
+      if (evts) {
+        // Il ne joue pas ce tour-ci (malade, enfermé dans l'horloge).
+      } else if (aUneActionEnAttente(acteur)) {
+        // Il s'était envolé (ou concentré) : il agit tout de suite.
         evts = atterrir(etat, acteur.id);
       } else {
         let choix;
@@ -834,6 +992,7 @@ export function creerSceneCombat(jeu, options) {
     mettreAJour(dt) {
       animateur.mettreAJour(dt);
       for (const v of Object.values(visuels)) v.sprite.mettreAJour(dt);
+      for (const e of esprits) e.mettreAJour(dt);
       decor.mettreAJour?.(dt);
       placerHTML(dt);
     },

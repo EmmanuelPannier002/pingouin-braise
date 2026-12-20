@@ -56,16 +56,17 @@ export async function creerSceneGuilde(jeu, options) {
       a.append(el('span', `affiche-rang ${m.rang}`, `Rang ${m.rang}`));
       if (estAccomplie(m, etat)) a.append(el('span', 'affiche-tampon', T.accomplie));
       a.append(el('h3', '', m.titre), el('div', 'affiche-lieu', `${m.lieu} · ${m.client}`), el('div', 'affiche-desc', m.description));
-      const noms = m.combat.ennemis.map((id) => options.ennemisParId[id]?.nom ?? id);
+      const noms = (m.combat?.ennemis ?? []).map((id) => options.ennemisParId[id]?.nom ?? id);
       const compte = {};
       noms.forEach((n) => (compte[n] = (compte[n] ?? 0) + 1));
       const listeEnnemis = Object.entries(compte)
         .map(([n, k]) => (k > 1 ? `${n} ×${k}` : n))
         .join(', ');
-      a.append(el('div', 'affiche-ligne', `${T.ennemis} : ${listeEnnemis}`));
+      if (listeEnnemis) a.append(el('div', 'affiche-ligne', `${T.ennemis} : ${listeEnnemis}`));
       a.append(el('div', 'affiche-prix', `${T.recompense} : ${formaterJoyaux(m.recompense)} ${T.joyaux}`));
-      const bouton = el('button', 'commande', T.accepter);
-      bouton.disabled = !peutAccepter(m, etat).ok;
+      const enCours = m.histoire && options.histoire?.(m.id) && !estAccomplie(m, etat);
+      const bouton = el('button', 'commande', enCours ? T.enCours ?? 'En cours' : T.accepter);
+      bouton.disabled = !peutAccepter(m, etat).ok || enCours || (m.histoire && estAccomplie(m, etat));
       bouton.addEventListener('click', () => accepter(api, m));
       premier ??= bouton;
       a.append(bouton);
@@ -89,6 +90,13 @@ export async function creerSceneGuilde(jeu, options) {
   }
   function accepter(api, mission) {
     if (!peutAccepter(mission, options.etat()).ok) return;
+    if (mission.histoire) {
+      // Mission de l'histoire : on note qu'elle est acceptée, puis il faut y aller.
+      fermerTableau();
+      options.accepterHistoire(mission);
+      api.ouvrirDialogue([{ qui: T.tableauTitre, texte: mission.histoire.depart }]);
+      return;
+    }
     api.partir(() => lancerMission(mission));
   }
 

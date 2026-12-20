@@ -6,7 +6,7 @@
  *
  * Inventaire : { idObjet: quantité }.
  */
-import { statsAuNiveau } from './progression.js';
+import { statsDuHeros } from './progression.js';
 
 export const QUANTITE_MAX = 99;
 
@@ -37,8 +37,9 @@ export function acheter(inventaire, joyaux, objet, n = 1) {
 }
 
 /** L'objet servirait-il à ce héros (PV ou PM pas au maximum) ? */
-export function objetUtile(objet, def, etat) {
-  const stats = statsAuNiveau(def, etat.niveau);
+export function objetUtile(objet, def, etat, catalogue = {}) {
+  if (!objet.effet) return false;
+  const stats = statsDuHeros(def, etat, catalogue);
   return Boolean((objet.effet.pv && etat.pv < stats.pv) || (objet.effet.pm && etat.pm < (stats.pm ?? 0)));
 }
 
@@ -46,8 +47,8 @@ export function objetUtile(objet, def, etat) {
  * Utilise un objet hors combat sur un héros. Renvoie { etat, pv, pm } (montants réellement rendus).
  * Un héros à 0 PV ne peut pas être soigné ainsi (hors combat, les héros ont toujours au moins 1 PV).
  */
-export function utiliserObjetHorsCombat(objet, def, etat) {
-  const stats = statsAuNiveau(def, etat.niveau);
+export function utiliserObjetHorsCombat(objet, def, etat, catalogue = {}) {
+  const stats = statsDuHeros(def, etat, catalogue);
   const pv = Math.min(stats.pv - etat.pv, objet.effet.pv ?? 0);
   const pm = Math.min((stats.pm ?? 0) - etat.pm, objet.effet.pm ?? 0);
   return { etat: { ...etat, pv: etat.pv + pv, pm: etat.pm + pm }, pv, pm };

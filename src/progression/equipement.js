@@ -1,0 +1,94 @@
+/**
+ * Équipement des héros (logique pure, testée dans Node).
+ *
+ * Format d'un équipement (content/<monde>/equipements.json) :
+ * { id, nom, description, prix,
+ *   type: 'pin' | 'bracelet' | 'cle',
+ *   bonus?: { stat: +n },              ajouté aux statistiques (pv et pm : maximum)
+ *   resistances?: { element: +n },     ajouté aux résistances élémentaires
+ *   rang?: 'or' | 'argent',            pour une clé
+ *   action?: idAction,                 technique donnée par une clé (invocation)
+ *   pour?: [idHeros],                  seuls ces héros peuvent l'équiper
+ *   horlogeAuto?: true }               sauve une fois par combat un allié d'un coup fatal
+ *
+ * État d'un héros : `equipement: [ids]` (un même équipement peut être porté en plusieurs exemplaires).
+ * Les équipements non portés sont dans l'inventaire de la partie ({ id: quantité }).
+ *
+ * Emplacements : 3 pins, 2 bracelets ; les clés selon le héros :
+ *   cles: { or: n, argent: n, bonus?: { niveau, rang } }  (un emplacement de plus à ce niveau)
+ */
+import { ajouterObjet, quantite, retirerObjet } from './inventaire.js';
+
+export const EMPLACEMENTS = { pin: 3, bracelet: 2 };
+
+/** Nom de l'emplacement d'un équipement : 'pin', 'bracelet', 'cle_or', 'cle_argent'. */
+export function typeEmplacement(objet) {
+  return objet.type === 'cle' ? `cle_${objet.rang}` : objet.type;
+}
+
+/** Nombre d'emplacements de chaque sorte pour un héros à un niveau. */
+export function emplacements(def, niveau) {
+  const e = { ...EMPLACEMENTS };
+  if (def.cles) {
+    e.cle_or = def.cles.or ?? 0;
+    e.cle_argent = def.cles.argent ?? 0;
+    const b = def.cles.bonus;
+    if (b && niveau >= b.niveau) e[`cle_${b.rang}`] += 1;
+  }
+  return e;
+}
+
+/** Équipements portés (objets du catalogue). Les identifiants inconnus sont ignorés. */
+export function equipementsPortes(etat, catalogue) {
+  return (etat.equipement ?? []).map((id) => catalogue[id]).filter(Boolean);
+}
+
+/** Total des bonus de l'équipement porté. */
+export function bonusEquipement(etat, catalogue) {
+  const stats = {};
+  const resistances = {};
+  const actions = [];
+  let horlogeAuto = false;
+  for (const o of equipementsPortes(etat, catalogue)) {
+    for (const [cle, n] of Object.entries(o.bonus ?? {})) stats[cle] = (stats[cle] ?? 0) + n;
+    for (const [cle, n] of Object.entries(o.resistances ?? {})) resistances[cle] = (resistances[cle] ?? 0) + n;
+    if (o.action && !actions.includes(o.action)) actions.push(o.action);
+    if (o.horlogeAuto) horlogeAuto = true;
+  }
+  return { stats, resistances, actions, horlogeAuto };
+}
+
+/** Nombre d'emplacements occupés d'une sorte. */
+export function occupes(etat, catalogue, type) {
+  return equipementsPortes(etat, catalogue).filter((o) => typeEmplacement(o) === type).length;
+}
+
+/**
+ * Équipe un objet de l'inventaire. Renvoie { ok, etat, inventaire, raison? }
+ * (raison : 'pour' si ce héros ne peut pas le porter, 'plein' si les emplacements sont pris,
+ * 'manque' s'il n'est pas dans l'inventaire, 'double' pour une clé déjà portée).
+ */
+export function equiper(def, etat, inventaire, objet, catalogue) {
+  const refus = (raison) => ({ ok: false, raison, etat, inventaire });
+  if (objet.pour && !objet.pour.includes(def.id)) return refus('pour');
+  const type = typeEmplacement(objet);
+  const max = emplacements(def, etat.niveau)[type] ?? 0;
+  if (max === 0) return refus('pour');
+  if (quantite(inventaire, objet.id) < 1) return refus('manque');
+  if (objet.type === 'cle' && (etat.equipement ?? []).includes(objet.id)) return refus('double');
+  if (occupes(etat, catalogue, type) >= max) return refus('plein');
+  return {
+    ok: true,
+    etat: { ...etat, equipement: [...(etat.equipement ?? []), objet.id] },
+    inventaire: retirerObjet(inventaire, objet.id),
+  };
+}
+
+/** Retire un équipement porté et le remet dans l'inventaire. */
+export function desequiper(etat, inventaire, id) {
+  const liste = [...(etat.equipement ?? [])];
+  const i = liste.indexOf(id);
+  if (i < 0) return { ok: false, etat, inventaire };
+  liste.splice(i, 1);
+  return { ok: true, etat: { ...etat, equipement: liste }, inventaire: ajouterObjet(inventaire, id) };
+}

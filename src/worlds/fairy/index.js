@@ -29,6 +29,7 @@ import { creerSceneCarte } from './carte.js';
 import { formaterJoyaux, terminerMission } from './missions.js';
 import {
   appliquerAction,
+  avancerHistoire,
   chargerDonnees,
   equipeDeCombat,
   exporterDonnees,
@@ -81,15 +82,31 @@ export async function creerScene(jeu, { retourHub }) {
   // En développement seulement : …&lieu=mission&mission=<id> lance directement un combat.
   if (import.meta.env?.DEV && params.get('lieu') === 'mission') {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
-    const mission = missions.find((m) => m.id === params.get('mission')) ?? missions[0];
-    if (params.has('xp')) for (const id of guilde.equipe) partie.heros[id] = { ...partie.heros[id], xp: Number(params.get('xp')) - 1 };
-    return fabriquer('mission', { mission: mission.id, graine: Date.now() });
+    const mission = missions.find((m) => m.id === params.get('mission')) ?? missions.find((m) => m.combat);
+    // &equipe=natsu,happy,lucy : choisir l'équipe ; &ennemis=bora,faux_mage_glace : choisir les ennemis ;
+    // &cles=cle_plue,cle_horologium : clés de Lucy ; &malade=natsu : mal des transports.
+    if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
+    if (params.get('cles')) partie.heros.lucy = { ...partie.heros.lucy, equipement: params.get('cles').split(',') };
+    if (params.has('xp')) {
+      const { niveauPourXp } = await import('../../progression/progression.js');
+      for (const id of partie.equipe) {
+        const xp = Number(params.get('xp'));
+        partie.heros[id] = { ...partie.heros[id], xp, niveau: niveauPourXp(xp) };
+        partie.heros[id] = { ...partie.heros[id], pv: 9999, pm: 9999 };
+      }
+    }
+    return fabriquer('mission', {
+      mission: mission.id,
+      graine: Date.now(),
+      ennemis: params.get('ennemis')?.split(','),
+      malades: params.get('malade')?.split(','),
+    });
   }
   return ecranParties(jeu, retourHub, local);
 }
 
 function resume(donnees) {
-  const niveaux = guilde.equipe.map((id) => `${H[id].nom} Nv ${donnees.heros?.[id]?.niveau ?? 1}`).join(', ');
+  const niveaux = (donnees.equipe ?? guilde.equipe).map((id) => `${H[id].nom} Nv ${donnees.heros?.[id]?.niveau ?? 1}`).join(', ');
   return `${niveaux} · ${formaterJoyaux(donnees.guilde?.joyaux ?? 0)} J`;
 }
 
@@ -176,7 +193,8 @@ function fabriquer(nom, params) {
 /** Qui je dirige, qui me suit, et le personnage de mon ami (à 2). */
 function joueurs() {
   if (session?.mode !== 'duo') {
-    return { meneur: H[guilde.meneur], suite: guilde.compagnons.map((id) => H[id]) };
+    // Toute l'équipe suit le meneur (Lucy aussi, une fois qu'elle l'a rejointe).
+    return { meneur: H[guilde.meneur], suite: partie.equipe.filter((id) => id !== guilde.meneur).map((id) => H[id]) };
   }
   const moi = session.choix[session.role];
   const ami = session.choix[session.role === 'hote' ? 'invite' : 'hote'];
@@ -340,7 +358,7 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
 function surPnjVille(def, api) {
   const S = ville.services;
   if (def.service === 'boutique') {
-    ouvrirBoutique(api, { titre: def.nom, accueil: S.boutiqueAccueil });
+    ouvrirBoutique(api, { titre: def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles });
     return true;
   }
   if (def.service === 'auberge') {
@@ -401,17 +419,19 @@ function sceneGuilde(jeu, { arrivee }) {
     accueil,
     menu: menuPartie,
     sortir: () => aller('ville', { arrivee: 'guilde' }),
+    histoire: (id) => partie.histoire[id],
+    accepterHistoire: (mission) => avancerHistoire(mission.id, mission.histoire.etape),
     lancerMission: (mission) => aller('mission', { mission: mission.id, graine: Date.now() }),
   });
 }
 
-async function sceneMission(jeu, { mission: idMission, graine }) {
-  retenir('mission', { mission: idMission, graine });
+async function sceneMission(jeu, { mission: idMission, graine, ennemis: idsEnnemis, malades = [] }) {
+  retenir('mission', { mission: idMission, graine, ennemis: idsEnnemis, malades });
   const mission = missions.find((m) => m.id === idMission);
   const T = guilde.textes;
   // Seuls les héros de l'équipe partent (et gagnent de l'expérience), à leur niveau et avec leurs PV actuels.
-  const herosMission = equipeDeCombat();
-  const ennemisMission = mission.combat.ennemis.map((id) => E[id]);
+  const herosMission = equipeDeCombat(undefined, Object.fromEntries(malades.map((id) => [id, { malade: 99 }])));
+  const ennemisMission = (idsEnnemis ?? mission.combat.ennemis).map((id) => E[id]);
   return creerSceneCombat(jeu, {
     heros: herosMission,
     ennemis: ennemisMission,
@@ -425,6 +445,7 @@ async function sceneMission(jeu, { mission: idMission, graine }) {
       defaite: T.defaite,
       retour: T.retourGuilde,
       recommencer: T.recommencer,
+      malade: T.malade,
     },
     construireDecor: construireDecorClairiere,
     ...optionsDuo(() => aller('mission', { mission: idMission, graine: Date.now() })),
@@ -455,7 +476,7 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine }) {
     actions,
     objets: objetsDeCombat,
     intro: R.intro,
-    textes: { victoire: T.victoireCombat, defaite: T.defaite, retour: R.retour, recommencer: T.recommencer },
+    textes: { victoire: T.victoireCombat, defaite: T.defaite, retour: R.retour, recommencer: T.recommencer, malade: T.malade },
     construireDecor: construireDecorClairiere,
     ...optionsDuo(() => aller('rencontre', { ennemis: ids, position, graine: Date.now() })),
     surFin: (issue, etatCombat) => {

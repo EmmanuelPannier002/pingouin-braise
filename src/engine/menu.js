@@ -32,6 +32,10 @@ function jauge(libelle, classe, valeur, max) {
  * @param {() => object[]} o.objets  [{ id, nom, description, quantite, effet }]
  * @param {() => number} o.joyaux
  * @param {(idObjet, idHeros) => { ok, texte }} o.utiliserObjet
+ * @param {() => object[]} [o.equipement]  onglet « Équipement » : [{ id, nom, emplacements: [{ type, nom, max, libre,
+ *                                      portes: [{ id, nom, description }], disponibles: [{ id, nom, description, quantite }] }] }]
+ * @param {(idObjet, idHeros) => { ok, texte }} [o.equiper]
+ * @param {(idObjet, idHeros) => { ok, texte }} [o.desequiper]
  * @param {string} [o.monnaie]  nom de la monnaie (« J »…)
  * @param {() => void} fermer
  */
@@ -42,19 +46,23 @@ export function creerMenu(o, fermer) {
   fond.addEventListener('pointerdown', (e) => e.target === fond && fermer());
   let onglet = 'equipe';
   let note = '';
+  let choix = null; // emplacement ouvert dans l'onglet Équipement : { heros, type }
 
   function dessiner() {
     boite.replaceChildren();
     const haut = el('div', 'menu-haut');
     haut.append(el('h2', '', 'Menu'));
-    for (const [cle, nom] of [
+    const onglets = [
       ['equipe', 'Équipe'],
       ['objets', 'Objets'],
-    ]) {
+    ];
+    if (o.equipement) onglets.push(['equipement', 'Équipement']);
+    for (const [cle, nom] of onglets) {
       const b = el('button', `menu-onglet${onglet === cle ? ' actif' : ''}`, nom);
       b.addEventListener('click', () => {
         onglet = cle;
         note = '';
+        choix = null;
         dessiner();
       });
       haut.append(b);
@@ -65,7 +73,7 @@ export function creerMenu(o, fermer) {
     croix.addEventListener('click', fermer);
     haut.append(croix);
     boite.append(haut);
-    boite.append(onglet === 'equipe' ? pageEquipe() : pageObjets());
+    boite.append(onglet === 'equipe' ? pageEquipe() : onglet === 'objets' ? pageObjets() : pageEquipement());
     boite.append(el('div', 'menu-note', note));
   }
 
@@ -145,6 +153,56 @@ export function creerMenu(o, fermer) {
     return page;
   }
 
+  function pageEquipement() {
+    const page = el('div', 'liste-objets');
+    for (const h of o.equipement()) {
+      page.append(el('h3', 'equip-heros', h.nom));
+      for (const place of h.emplacements) {
+        const ligne = el('div', 'ligne-objet equip-ligne');
+        ligne.append(el('div', 'equip-type', `${place.nom} (${place.portes.length}/${place.max})`));
+        const portes = el('div', 'menu-cibles');
+        for (const objet of place.portes) {
+          const b = el('button', 'menu-action equip-porte', `${objet.nom} ✕`);
+          b.title = `${objet.description}\nCliquer pour retirer.`;
+          b.addEventListener('click', () => {
+            note = o.desequiper(objet.id, h.id).texte;
+            dessiner();
+          });
+          portes.append(b);
+        }
+        const ouvert = choix?.heros === h.id && choix?.type === place.type;
+        if (place.libre) {
+          const plus = el('button', 'menu-action', ouvert ? 'Annuler' : '+ Équiper');
+          plus.disabled = place.disponibles.length === 0;
+          plus.title = plus.disabled ? 'Rien à équiper dans le sac' : 'Choisir dans le sac';
+          plus.addEventListener('click', () => {
+            choix = ouvert ? null : { heros: h.id, type: place.type };
+            dessiner();
+          });
+          portes.append(plus);
+        }
+        ligne.append(portes);
+        page.append(ligne);
+        if (ouvert) {
+          for (const objet of place.disponibles) {
+            const l = el('div', 'ligne-objet equip-choix');
+            const nom = el('div', '', objet.nom);
+            nom.append(el('small', '', objet.description));
+            const b = el('button', 'menu-action', 'Équiper');
+            b.addEventListener('click', () => {
+              note = o.equiper(objet.id, h.id).texte;
+              choix = null;
+              dessiner();
+            });
+            l.append(nom, el('span', 'qte', `× ${objet.quantite}`), b);
+            page.append(l);
+          }
+        }
+      }
+    }
+    return page;
+  }
+
   dessiner();
   return fond;
 }
@@ -154,7 +212,7 @@ export function creerMenu(o, fermer) {
  * @param {object} o
  * @param {string} o.titre
  * @param {string} [o.accueil]
- * @param {() => object[]} o.articles  [{ id, nom, description, prix, possede }]
+ * @param {() => object[]} o.articles  [{ id, nom, description, prix, possede, unique? }] (unique : ne s'achète qu'une fois)
  * @param {() => number} o.joyaux
  * @param {(id) => { ok, texte }} o.acheter
  * @param {string} [o.monnaie]
@@ -179,9 +237,10 @@ export function creerBoutique(o, fermer) {
     for (const a of o.articles()) {
       const ligne = el('div', 'ligne-objet');
       const nom = el('div', '', a.nom);
-      nom.append(el('small', '', `${a.description} (dans le sac : ${a.possede})`));
-      const b = el('button', 'menu-action', 'Acheter');
-      b.disabled = a.prix > o.joyaux();
+      nom.append(el('small', '', a.unique ? a.description : `${a.description} (dans le sac : ${a.possede})`));
+      const deja = a.unique && a.possede > 0;
+      const b = el('button', 'menu-action', deja ? 'Déjà à toi' : 'Acheter');
+      b.disabled = deja || a.prix > o.joyaux();
       b.addEventListener('click', () => {
         note = o.acheter(a.id).texte;
         dessiner();

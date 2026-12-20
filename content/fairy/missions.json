@@ -1,5 +1,19 @@
 [
   {
+    "id": "imposteur_hargeon",
+    "titre": "Un imposteur à Hargeon",
+    "rang": "D",
+    "lieu": "Hargeon (au sud de Magnolia)",
+    "client": "Les habitants du port de Hargeon",
+    "description": "Un mage se fait passer pour « le Salamandre » de Fairy Tail dans le port de Hargeon. Allez voir qui se cache derrière ce nom !",
+    "recompense": 20000,
+    "etage": "rez",
+    "histoire": {
+      "etape": "acceptee",
+      "depart": "Mission acceptée ! Hargeon est au sud de Magnolia : sortez de la ville et suivez la route sur la carte du royaume."
+    }
+  },
+  {
     "id": "bandits_route",
     "titre": "Des bandits sur la route de Magnolia",
     "rang": "D",
@@ -10,8 +24,13 @@
     "etage": "rez",
     "combat": {
       "intro": "Les bandits sortent des fourrés !",
-      "ennemis": ["bandit", "bandit", "bandit"]
-    }
+      "ennemis": [
+        "bandit",
+        "bandit",
+        "bandit"
+      ]
+    },
+    "affichee": false
   },
   {
     "id": "mage_noir_onibus",
@@ -24,8 +43,12 @@
     "etage": "rez",
     "combat": {
       "intro": "Le mage noir vous attend sur le quai, accompagné d'un complice.",
-      "ennemis": ["mage_noir", "bandit"]
-    }
+      "ennemis": [
+        "mage_noir",
+        "bandit"
+      ]
+    },
+    "affichee": false
   },
   {
     "id": "vulcain_hakobe",
@@ -38,8 +61,11 @@
     "etage": "rez",
     "combat": {
       "intro": "Un Vulcain énorme surgit de la neige !",
-      "ennemis": ["vulcain"]
-    }
+      "ennemis": [
+        "vulcain"
+      ]
+    },
+    "affichee": false
   },
   {
     "id": "guilde_noire",
@@ -52,8 +78,13 @@
     "etage": "rez",
     "combat": {
       "intro": "Un Vulcain et deux mages noirs barrent la route !",
-      "ennemis": ["mage_noir", "vulcain", "mage_noir"]
-    }
+      "ennemis": [
+        "mage_noir",
+        "vulcain",
+        "mage_noir"
+      ]
+    },
+    "affichee": false
   },
   {
     "id": "s_ile_galuna",
@@ -64,7 +95,14 @@
     "description": "Les habitants de l'île se transforment chaque nuit. Une quête de rang S.",
     "recompense": 7000000,
     "etage": "etage",
-    "combat": { "intro": "", "ennemis": ["vulcain", "vulcain"] }
+    "combat": {
+      "intro": "",
+      "ennemis": [
+        "vulcain",
+        "vulcain"
+      ]
+    },
+    "affichee": false
   },
   {
     "id": "s_dragon",
@@ -75,6 +113,12 @@
     "description": "Des témoins disent avoir vu un dragon. Réservé aux mages de rang S.",
     "recompense": 10000000,
     "etage": "etage",
-    "combat": { "intro": "", "ennemis": ["vulcain"] }
+    "combat": {
+      "intro": "",
+      "ennemis": [
+        "vulcain"
+      ]
+    },
+    "affichee": false
   }
 ]

@@ -106,20 +106,6 @@
       ]
     },
     {
-      "id": "lucy",
-      "nom": "Lucy",
-      "couleur": "#3d7fd6",
-      "cheveux": "#f5d76e",
-      "position": [
-        -4.0,
-        -4.25
-      ],
-      "dialogue": [
-        "Salut ! Moi c'est Lucy, constellationniste. J'ai besoin de payer mon loyer… une mission bien payée, quelqu'un ?",
-        "Le prix de la quête est écrit en bas de chaque affiche, regarde bien !"
-      ]
-    },
-    {
       "id": "cana",
       "nom": "Cana",
       "couleur": "#6b4a8a",
@@ -172,6 +158,8 @@
     "panneauEtage": "Rang S",
     "victoireCombat": "Victoire !",
     "defaite": "Défaite… Les héros se relèveront.",
-    "recommencer": "Recommencer"
+    "recommencer": "Recommencer",
+    "malade": "{nom} a le mal des transports… Il ne peut rien faire !",
+    "enCours": "En cours"
   }
 }

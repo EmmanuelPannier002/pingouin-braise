@@ -139,6 +139,9 @@ html, body {
 .badge.hate { background: #7dff9a; }
 .badge.lenteur { background: #c08cff; }
 .badge.defense { background: #7db7ff; }
+.badge.plue { background: #fff3c0; }
+.badge.horloge { background: #ffd34a; }
+.badge.malade { background: #9be37d; }
 
 /* ---------- Combat : au-dessus des sprites ---------- */
 .combat-etiquettes, .combat-popups { position: absolute; inset: 0; }
@@ -389,3 +392,10 @@ html, body {
 .bandeau-duo.coupe { color: #ff8a8a; }
 .combat-attente { color: #8fd8ff; }
 .popup.esquive { font-size: 18px; color: #e8f4ff; }
+
+/* Onglet Équipement du menu */
+.equip-heros { margin: 12px 0 2px; color: var(--or); font-size: 15px; }
+.equip-ligne { grid-template-columns: 150px 1fr; }
+.equip-type { opacity: 0.85; }
+.equip-porte { background: rgba(255, 211, 74, 0.15); }
+.equip-choix { margin-left: 24px; background: rgba(255, 211, 74, 0.06); }
