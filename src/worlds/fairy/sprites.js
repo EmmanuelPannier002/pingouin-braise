@@ -4,10 +4,14 @@
  *
  * Un personnage peut emprunter la feuille d'un autre (`"sprite": "lucy"`) et la recolorer
  * (`"teinte": { "rotation": 120, "saturation": 0.8, "luminosite": 1.1 }`) : c'est ainsi
- * qu'on fabrique les passants de la ville.
+ * qu'on peut faire des variantes.
+ *
+ * Les habitants de la ville ont leurs propres designs, dessinés en code à partir d'une
+ * `"apparence"` (voir src/engine/habitants.js).
  */
 import { FEUILLE_COMBAT, TAILLES_CASE } from '../../engine/formatSprites.js';
 import { chargerImage, miroirCases, recolorer } from '../../engine/feuilles.js';
+import { feuilleHabitant } from '../../engine/habitants.js';
 import { feuilleCombatProvisoire, feuilleExplorationProvisoire } from '../../engine/spritesProvisoires.js';
 
 const fichiers = import.meta.glob('../../../assets/sprites/fairy/*.png', { eager: true, query: '?url', import: 'default' });
@@ -20,30 +24,67 @@ export function aUnSprite(id, type = 'exploration') {
   return Boolean(adresses[`${id}_${type}`]);
 }
 
-async function feuille(def, type) {
-  const id = def.sprite ?? def.id;
-  const url = adresses[`${id}_${type}`];
-  if (!url) return null;
+async function charger(url, teinte) {
   try {
     const image = await chargerImage(url);
-    return def.teinte ? recolorer(image, def.teinte) : image;
+    return teinte ? recolorer(image, teinte) : image;
   } catch (erreur) {
     console.warn(erreur);
     return null;
   }
 }
 
-/** Feuille d'exploration (vraie ou provisoire). */
-export async function feuilleExploration(def) {
-  return (await feuille(def, 'exploration')) ?? feuilleExplorationProvisoire(def);
+async function feuille(def, type) {
+  // Sa propre feuille d'abord, puis celle qu'il emprunte (`sprite`).
+  const url = adresses[`${def.id}_${type}`] ?? (def.sprite ? adresses[`${def.sprite}_${type}`] : null);
+  return url ? charger(url, def.teinte) : null;
 }
 
-/** Feuille de combat (vraie ou provisoire). Les vraies feuilles regardent à gauche : miroir pour les ennemis. */
+/**
+ * Feuille d'exploration : vraie feuille (la sienne ou empruntée), sinon habitant dessiné en code
+ * (`apparence`), sinon sprite provisoire.
+ */
+export async function feuilleExploration(def) {
+  const vraie = await feuille(def, 'exploration');
+  if (vraie) return vraie;
+  if (def.apparence) return feuilleHabitant(def.apparence);
+  return feuilleExplorationProvisoire(def);
+}
+
+/**
+ * Ajoute la ligne « affaibli » (6e ligne) sous une feuille de combat :
+ * la feuille <id>_affaibli.png si elle existe, sinon la 2e image de la ligne « ko » répétée.
+ */
+async function ajouterLigneAffaibli(def, image, taille) {
+  const colonnes = FEUILLE_COMBAT.colonnes;
+  const lignes = FEUILLE_COMBAT.lignes.length;
+  const toile = document.createElement('canvas');
+  toile.width = taille * colonnes;
+  toile.height = taille * (lignes + 1);
+  const ctx = toile.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(image, 0, 0, toile.width, taille * lignes);
+  const url = adresses[`${def.id}_affaibli`] ?? (def.sprite ? adresses[`${def.sprite}_affaibli`] : null);
+  const affaibli = url ? await charger(url, def.teinte) : null;
+  if (affaibli) {
+    ctx.drawImage(affaibli, 0, taille * lignes, toile.width, taille);
+  } else {
+    const ko = FEUILLE_COMBAT.lignes.indexOf('ko');
+    for (let i = 0; i < colonnes; i++) ctx.drawImage(toile, taille, ko * taille, taille, taille, i * taille, lignes * taille, taille, taille);
+  }
+  return toile;
+}
+
+/**
+ * Feuille de combat (vraie ou provisoire). Les vraies feuilles regardent à gauche : miroir pour les ennemis.
+ * Les vraies feuilles ont une 6e ligne « affaibli ».
+ */
 export async function feuilleCombat(def, camp) {
   const image = await feuille(def, 'combat');
   if (!image) return feuilleCombatProvisoire(def, camp);
-  if (camp === 'ennemis') return miroirCases(image, TAILLES_CASE[def.taille ?? 'normal']);
-  return image;
+  const taille = TAILLES_CASE[def.taille ?? 'normal'];
+  const complete = await ajouterLigneAffaibli(def, image, taille);
+  return camp === 'ennemis' ? miroirCases(complete, taille) : complete;
 }
 
 /** Charge toutes les feuilles de combat d'un combat : { [id]: image }. */
@@ -62,3 +103,9 @@ export async function feuillesCombat(heros, ennemis) {
 }
 
 export { FEUILLE_COMBAT };
+
+const fichiersTextures = import.meta.glob('../../../assets/textures/fairy/*.png', { eager: true, query: '?url', import: 'default' });
+/** Adresses des textures de décor du monde : { sol_paves: url, … }. */
+export const adressesTextures = Object.fromEntries(
+  Object.entries(fichiersTextures).map(([chemin, url]) => [chemin.split('/').pop().replace('.png', ''), url]),
+);

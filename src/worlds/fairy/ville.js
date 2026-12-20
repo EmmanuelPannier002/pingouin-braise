@@ -5,19 +5,25 @@
 import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { BORNES_VILLE, construireVille, POINTS_VILLE } from './decorVille.js';
-import { feuilleExploration } from './sprites.js';
+import { chargerTextures } from '../../engine/textures.js';
+import { adressesTextures, feuilleExploration } from './sprites.js';
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ ville, guilde, arrivee: 'porte'|'guilde', entrerGuilde(), quitterVille() }} options
+ * @param {{ ville, guilde, herosParId, arrivee: 'porte'|'guilde', entrerGuilde(), quitterVille() }} options
  */
-export async function creerSceneVille(jeu, { ville, guilde, arrivee, entrerGuilde, quitterVille }) {
+export async function creerSceneVille(jeu, options) {
+  const { ville, guilde, arrivee, entrerGuilde, quitterVille } = options;
   const T = ville.textes;
   const scene = new THREE.Scene();
-  const decor = construireVille(scene, { banniere: guilde.banniere });
+  const textures = await chargerTextures(adressesTextures);
+  const decor = construireVille(scene, { banniere: guilde.banniere, textures });
 
-  const [feuilleJoueur, ...feuillesPnj] = await Promise.all([
-    feuilleExploration(guilde.joueur),
+  const meneur = options.herosParId[guilde.meneur];
+  const suite = guilde.compagnons.map((id) => options.herosParId[id]);
+  const [feuilleJoueur, feuillesCompagnons, ...feuillesPnj] = await Promise.all([
+    feuilleExploration(meneur),
+    Promise.all(suite.map((def) => feuilleExploration(def))),
     ...ville.pnj.map((def) => feuilleExploration(def)),
   ]);
 
@@ -25,6 +31,8 @@ export async function creerSceneVille(jeu, { ville, guilde, arrivee, entrerGuild
   const P = POINTS_VILLE;
   return creerSceneExploration(jeu, {
     scene,
+    menu: options.menu,
+    surPnj: options.surPnj,
     carte: decor.carte,
     mettreAJourDecor: (dt, pos) => decor.mettreAJour(dt, pos),
     bornes: BORNES_VILLE,
@@ -34,10 +42,11 @@ export async function creerSceneVille(jeu, { ville, guilde, arrivee, entrerGuild
     flou: [0.45, 3],
     joueur: {
       feuille: feuilleJoueur,
-      nom: guilde.joueur.nom,
+      nom: meneur.nom,
       position: depuisGuilde ? P.devantGuilde : P.arriveePorte,
       direction: depuisGuilde ? 'bas' : 'haut',
     },
+    compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesCompagnons[i] })),
     pnj: ville.pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
     interactifs: [
       {

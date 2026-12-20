@@ -7,11 +7,14 @@
     "stats": {
       "pv": 320,
       "pm": 0,
-      "atk": 34,
-      "mag": 5,
-      "def": 12,
-      "res": 6,
-      "vit": 8
+      "force": 34,
+      "defense": 12,
+      "magie": 5,
+      "esprit": 6,
+      "resistance": 6,
+      "precision": 6,
+      "chance": 5,
+      "vitesse": 8
     },
     "faiblesses": [
       "feu"
@@ -23,7 +26,8 @@
     "ia": {
       "attaque": 1,
       "griffes": 2
-    }
+    },
+    "xp": 180
   },
   {
     "id": "mage_noir",
@@ -33,11 +37,14 @@
     "stats": {
       "pv": 105,
       "pm": 48,
-      "atk": 15,
-      "mag": 25,
-      "def": 6,
-      "res": 10,
-      "vit": 13
+      "force": 15,
+      "defense": 6,
+      "magie": 25,
+      "esprit": 10,
+      "resistance": 6,
+      "precision": 10,
+      "chance": 5,
+      "vitesse": 13
     },
     "faiblesses": [
       "glace"
@@ -52,7 +59,8 @@
       "ombre": 4,
       "chaines_lentes": 1
     },
-    "capuche": true
+    "capuche": true,
+    "xp": 70
   },
   {
     "id": "bandit",
@@ -63,11 +71,14 @@
     "stats": {
       "pv": 80,
       "pm": 0,
-      "atk": 17,
-      "mag": 4,
-      "def": 6,
-      "res": 4,
-      "vit": 10
+      "force": 17,
+      "defense": 6,
+      "magie": 4,
+      "esprit": 4,
+      "resistance": 6,
+      "precision": 6,
+      "chance": 5,
+      "vitesse": 10
     },
     "faiblesses": [],
     "actions": [
@@ -75,6 +86,7 @@
     ],
     "ia": {
       "attaque": 1
-    }
+    },
+    "xp": 35
   }
 ]

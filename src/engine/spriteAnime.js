@@ -87,6 +87,16 @@ export class SpriteAnime {
     });
   }
 
+  /** Affiche une image fixe d'une animation (pose), sans l'animer. */
+  figer(nom, image) {
+    if (!this.lignes.includes(nom)) throw new Error(`Animation inconnue : ${nom}`);
+    this.animation = nom;
+    this.image = Math.min(image, this.colonnes - 1);
+    this.temps = 0;
+    this.finie = true;
+    this.appliquerImage();
+  }
+
   appliquerImage() {
     const ligne = this.lignes.indexOf(this.animation);
     this.texture.offset.set(this.image / this.colonnes, 1 - (ligne + 1) / this.lignes.length);

@@ -1,0 +1,8 @@
+[
+  { "id": "potion", "nom": "Potion", "description": "Rend 50 PV à un allié.", "prix": 300, "effet": { "pv": 50 } },
+  { "id": "super_potion", "nom": "Super potion", "description": "Rend 150 PV à un allié.", "prix": 1100, "effet": { "pv": 150 } },
+  { "id": "giga_potion", "nom": "Giga potion", "description": "Rend 500 PV à un allié.", "prix": 4500, "effet": { "pv": 500 } },
+  { "id": "ether", "nom": "Éther", "description": "Rend 20 PM à un allié.", "prix": 800, "effet": { "pm": 20 } },
+  { "id": "ether_plus", "nom": "Éther plus", "description": "Rend 60 PM à un allié.", "prix": 2600, "effet": { "pm": 60 } },
+  { "id": "ether_x", "nom": "Éther X", "description": "Rend 200 PM à un allié.", "prix": 9000, "effet": { "pm": 200 } }
+]

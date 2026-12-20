@@ -25,7 +25,7 @@ export function estVivant(unite) {
 }
 
 export function vitesseEffective(unite) {
-  let vitesse = unite.stats.vit;
+  let vitesse = unite.stats.vitesse;
   for (const [statut, mult] of Object.entries(MULTIPLICATEURS_VITESSE)) {
     if (unite.statuts[statut] > 0) vitesse *= mult;
   }

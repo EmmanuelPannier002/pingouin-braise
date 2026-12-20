@@ -13,7 +13,7 @@ import { feuilleExploration } from './sprites.js';
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ guilde, missions, ennemisParId, etat: () => object, arrivee: 'porte'|'tableau', accueil: boolean,
+ * @param {{ guilde, missions, ennemisParId, herosParId, etat: () => object, arrivee: 'porte'|'tableau', accueil: boolean,
  *           lancerMission(mission), sortir() }} options
  */
 export async function creerSceneGuilde(jeu, options) {
@@ -30,8 +30,11 @@ export async function creerSceneGuilde(jeu, options) {
     texteEtage: T.panneauEtage,
   });
 
-  const [feuilleJoueur, ...feuillesPnj] = await Promise.all([
-    feuilleExploration(guilde.joueur),
+  const meneur = options.herosParId[guilde.meneur];
+  const suite = guilde.compagnons.map((id) => options.herosParId[id]);
+  const [feuilleJoueur, feuillesCompagnons, ...feuillesPnj] = await Promise.all([
+    feuilleExploration(meneur),
+    Promise.all(suite.map((def) => feuilleExploration(def))),
     ...guilde.pnj.map((def) => feuilleExploration(def)),
   ]);
 
@@ -91,6 +94,8 @@ export async function creerSceneGuilde(jeu, options) {
   const depart = arrivee === 'tableau' ? POINTS.devantTableau : POINTS.entree;
   exploration = creerSceneExploration(jeu, {
     scene,
+    menu: options.menu,
+    surPnj: options.surPnj,
     carte: decor.carte,
     mettreAJourDecor: (dt) => decor.mettreAJour(dt),
     bornes: { x1: HALL.x1 + 0.5, x2: HALL.x2 - 0.5, z1: HALL.z1 + 0.5, z2: POINTS.sortie + 1 },
@@ -98,7 +103,8 @@ export async function creerSceneGuilde(jeu, options) {
     // La caméra ne s'approche pas trop des murs.
     cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -7.5, 7.5), z: Math.min(pos.z, 11) }),
     flou: [0.42, 3.5],
-    joueur: { feuille: feuilleJoueur, nom: guilde.joueur.nom, position: depart, direction: arrivee === 'tableau' ? 'bas' : 'haut' },
+    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: depart, direction: arrivee === 'tableau' ? 'bas' : 'haut' },
+    compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesCompagnons[i] })),
     pnj: guilde.pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
     interactifs: [
       {

@@ -10,7 +10,7 @@ import {
 } from '../../src/combat/frise.js';
 
 function u(id, vit, camp = 'heros', ordre = 0) {
-  return { id, camp, ordre, pv: 10, stats: { vit }, statuts: { hate: 0, lenteur: 0, defense: 0 }, attente: 1000 / vit };
+  return { id, camp, ordre, pv: 10, stats: { vitesse: vit }, statuts: { hate: 0, lenteur: 0, defense: 0 }, attente: 1000 / vit };
 }
 
 describe('frise des tours', () => {

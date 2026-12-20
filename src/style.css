@@ -130,6 +130,9 @@ html, body {
 .jauge-barre { flex: 1; height: 7px; background: #2a2438; border-radius: 3px; overflow: hidden; }
 .jauge-rempli { height: 100%; transition: width 0.35s; }
 .jauge.pv .jauge-rempli { background: linear-gradient(#8cf08c, #3fb34f); }
+.jauge.pv.moyen .jauge-rempli { background: linear-gradient(#ffe27a, #e0a82a); }
+.jauge.pv.critique .jauge-rempli { background: linear-gradient(#ff8a7a, #d83a2a); animation: clignote 0.9s infinite; }
+@keyframes clignote { 50% { opacity: 0.55; } }
 .jauge.pm .jauge-rempli { background: linear-gradient(#8cc8ff, #3f7fd8); }
 .jauge-val { width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .badge { font-size: 10px; padding: 0 4px; border-radius: 3px; font-weight: bold; color: #111; }
@@ -270,3 +273,88 @@ html, body {
 }
 .tableau-pied { margin-top: 14px; display: flex; justify-content: flex-end; }
 .tableau-pied .commande { width: auto; color: #fbf5e6; background: #5a3a20; }
+
+/* Jauges habillées par assets/interface/jauges.png (voir src/engine/jauges.js). */
+.jauges-images .jauge-barre { height: 12px; border-radius: 0; background: var(--jauge-cadre) center / 100% 100% no-repeat; padding: 2px 3px; box-sizing: border-box; image-rendering: pixelated; }
+.jauges-images .jauge-rempli { image-rendering: pixelated; }
+.jauges-images .jauge.pv .jauge-rempli { background: var(--jauge-vert) left / 100% 100% no-repeat; }
+.jauges-images .jauge.pv.moyen .jauge-rempli { background: var(--jauge-jaune) left / 100% 100% no-repeat; }
+.jauges-images .jauge.pv.critique .jauge-rempli { background: var(--jauge-rouge) left / 100% 100% no-repeat; }
+.jauges-images .jauge.pm .jauge-rempli { background: var(--jauge-bleu) left / 100% 100% no-repeat; }
+.jauges-images .mini-jauge { height: 8px; border: 0; background: var(--jauge-cadre-ennemi) center / 100% 100% no-repeat; padding: 1px 2px; box-sizing: border-box; image-rendering: pixelated; }
+.jauges-images .mini-jauge > div { background: var(--jauge-rouge) left / 100% 100% no-repeat; }
+.membre-niveau { font-size: 10px; font-weight: normal; color: var(--or); opacity: 0.85; }
+
+/* ---------- Combat : soins, envol, niveaux ---------- */
+.popup.gain { font-size: 22px; }
+.popup.gain.pv { color: #8dffb0; }
+.popup.gain.pm { color: #7db7ff; margin-top: -24px; }
+.popup.niveau { font-size: 24px; color: #ffd34a; margin-top: -30px; letter-spacing: 1px; }
+.badge.envol { background: #ffe58a; }
+.fin-bilan { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 10px; text-align: left; min-width: 320px; }
+.bilan-tete { display: flex; gap: 8px; align-items: baseline; }
+.bilan-nom { font-weight: bold; }
+.bilan-niveau { font-size: 12px; color: var(--or); }
+.bilan-xp { margin-left: auto; font-size: 13px; color: #b8f0ff; }
+.bilan-barre { height: 7px; margin-top: 3px; background: #2a2438; border: 1px solid #000; }
+.bilan-rempli { height: 100%; background: linear-gradient(90deg, #6fd0ff, #b8f0ff); transition: width 1.2s ease-out; }
+.bilan-montee {
+  margin-top: 5px; padding: 5px 8px; border-radius: 5px; background: rgba(255, 211, 74, 0.14);
+  border: 1px solid rgba(255, 211, 74, 0.6); animation: monteeNiveau 0.9s ease-out both 0.8s;
+}
+.montee-titre { color: #ffd34a; font-weight: bold; text-shadow: 0 0 8px rgba(255, 211, 74, 0.7); }
+.montee-gains { font-size: 12px; margin-top: 2px; }
+.montee-technique { font-size: 13px; margin-top: 3px; color: #ffb36b; font-weight: bold; }
+@keyframes monteeNiveau {
+  0% { opacity: 0; transform: scale(0.7); }
+  60% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- Menu (équipe, objets) et boutique ---------- */
+.bouton-menu {
+  position: absolute; top: 50px; left: 18px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer;
+  color: var(--texte); background: var(--fond); border: 2px solid var(--bord); border-radius: 6px; pointer-events: auto;
+}
+.menu-fond {
+  position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45);
+  pointer-events: auto; animation: apparition 0.2s ease-out;
+}
+.menu {
+  width: min(760px, 94vw); max-height: 88vh; overflow: auto; padding: 14px 18px;
+  background: var(--fond); border: 2px solid var(--bord); border-radius: 8px;
+}
+.menu-haut { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.menu-haut h2 { margin: 0 auto 0 0; font-size: 20px; color: var(--or); }
+.menu-onglet, .menu-fermer, .menu-action {
+  font: inherit; font-size: 14px; padding: 5px 10px; cursor: pointer; color: var(--texte);
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--bord); border-radius: 5px;
+}
+.menu-onglet.actif { background: var(--or); color: #1b1526; font-weight: bold; }
+.menu-action:disabled { opacity: 0.4; cursor: default; }
+.menu-joyaux { color: var(--or); font-size: 14px; }
+.fiche { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 10px; margin-bottom: 10px; border: 1px solid rgba(233, 216, 166, 0.35); border-radius: 6px; }
+.fiche-portrait {
+  width: 96px; height: 96px; border-radius: 6px; border: 2px solid var(--bord); image-rendering: pixelated;
+  background: #241d33 center / cover no-repeat; display: grid; place-items: center; font-size: 34px; font-weight: bold;
+}
+.fiche-nom { font-size: 18px; font-weight: bold; }
+.fiche-nom span { font-size: 13px; color: var(--or); margin-left: 8px; }
+.fiche-xp { font-size: 12px; color: #b8f0ff; margin: 3px 0 6px; }
+.fiche .jauge { margin: 3px 0; }
+.fiche-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px 14px; margin-top: 8px; font-size: 13px; }
+.fiche-stats div { display: flex; justify-content: space-between; border-bottom: 1px dotted rgba(255, 255, 255, 0.15); }
+.fiche-stats b { color: var(--or); }
+.fiche-techniques { margin-top: 8px; font-size: 13px; }
+.fiche-techniques li.bientot { opacity: 0.5; }
+.liste-objets { display: flex; flex-direction: column; gap: 6px; }
+.ligne-objet { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); }
+.ligne-objet small { display: block; opacity: 0.75; }
+.ligne-objet .qte { color: var(--or); }
+.menu-cibles { display: flex; gap: 6px; flex-wrap: wrap; }
+.menu-note { min-height: 20px; margin-top: 10px; font-size: 13px; color: #8dffb0; }
+@media (max-width: 700px) {
+  .fiche { grid-template-columns: 64px 1fr; }
+  .fiche-portrait { width: 64px; height: 64px; font-size: 24px; }
+  .fiche-stats { grid-template-columns: repeat(2, 1fr); }
+}

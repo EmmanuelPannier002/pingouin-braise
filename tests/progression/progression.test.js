@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import {
+  actionsAuNiveau,
+  avancementXp,
+  creerEtatHeros,
+  definitionCombat,
+  gagnerXp,
+  NIVEAU_MAX,
+  niveauPourXp,
+  statsAuNiveau,
+  terminerCombat,
+  XP_NIVEAUX,
+} from '../../src/progression/progression.js';
+import { acheter, objetUtile, retirerObjet, utiliserObjetHorsCombat } from '../../src/progression/inventaire.js';
+import heros from '../../content/fairy/heros.json';
+import objets from '../../content/fairy/objets.json';
+
+const H = Object.fromEntries(heros.map((d) => [d.id, d]));
+const O = Object.fromEntries(objets.map((d) => [d.id, d]));
+
+describe('niveaux et expérience', () => {
+  it('on commence au niveau 1, le niveau maximum est 5', () => {
+    expect(creerEtatHeros(H.natsu)).toMatchObject({ niveau: 1, xp: 0, pv: H.natsu.stats.pv, pm: H.natsu.stats.pm });
+    expect(NIVEAU_MAX).toBe(5);
+    expect(niveauPourXp(0)).toBe(1);
+    expect(niveauPourXp(XP_NIVEAUX[1] - 1)).toBe(1);
+    expect(niveauPourXp(XP_NIVEAUX[1])).toBe(2);
+    expect(niveauPourXp(999999)).toBe(5);
+  });
+
+  it('la courbe est lente : chaque niveau coûte plus que le précédent', () => {
+    for (let i = 2; i < XP_NIVEAUX.length; i++) {
+      expect(XP_NIVEAUX[i] - XP_NIVEAUX[i - 1]).toBeGreaterThan(XP_NIVEAUX[i - 1] - XP_NIVEAUX[i - 2]);
+    }
+  });
+
+  it("gagner un niveau augmente les stats et les PV actuels", () => {
+    const depart = creerEtatHeros(H.natsu);
+    const { etat, montees } = gagnerXp(H.natsu, depart, XP_NIVEAUX[1]);
+    expect(etat.niveau).toBe(2);
+    expect(montees).toHaveLength(1);
+    expect(montees[0].gains.force).toBe(H.natsu.croissance.force);
+    expect(etat.pv).toBe(depart.pv + H.natsu.croissance.pv);
+    expect(depart.niveau).toBe(1); // l'ancien état n'est pas modifié
+  });
+
+  it("on peut gagner plusieurs niveaux d'un coup, sans dépasser le niveau 5", () => {
+    const { etat, montees } = gagnerXp(H.natsu, creerEtatHeros(H.natsu), 1e9);
+    expect(etat.niveau).toBe(5);
+    expect(montees.map((m) => m.niveau)).toEqual([2, 3, 4, 5]);
+    expect(avancementXp(etat).prochain).toBeNull();
+  });
+
+  it('Natsu apprend Souffle de feu au niveau 3, Happy Poisson au niveau 3', () => {
+    expect(actionsAuNiveau(H.natsu, 1)).toEqual(['coup_de_poing', 'poing_de_feu', 'defense']);
+    expect(actionsAuNiveau(H.natsu, 3)).toEqual(['coup_de_poing', 'poing_de_feu', 'souffle_de_feu', 'defense']);
+    expect(actionsAuNiveau(H.happy, 1)).toContain('vol');
+    expect(actionsAuNiveau(H.happy, 2)).not.toContain('poisson');
+    const { montees } = gagnerXp(H.happy, creerEtatHeros(H.happy), XP_NIVEAUX[2]);
+    expect(montees[1].nouvellesActions).toEqual(['poisson']);
+  });
+
+  it('Natsu a plus de force que de défense ; Happy est rapide mais faible', () => {
+    const n = statsAuNiveau(H.natsu, 1);
+    const h = statsAuNiveau(H.happy, 1);
+    expect(n.force).toBeGreaterThan(n.defense);
+    expect(h.vitesse).toBeGreaterThan(n.vitesse);
+    expect(h.force).toBeLessThan(n.force / 2);
+  });
+
+  it('la définition de combat reprend les PV actuels du héros', () => {
+    const etat = { ...creerEtatHeros(H.natsu), pv: 40, pm: 5 };
+    const def = definitionCombat(H.natsu, etat);
+    expect(def).toMatchObject({ pv: 40, pm: 5, niveau: 1 });
+    expect(def.stats.pv).toBe(H.natsu.stats.pv);
+  });
+});
+
+describe('fin de combat', () => {
+  const defs = H;
+  const etats = { natsu: creerEtatHeros(H.natsu), happy: creerEtatHeros(H.happy), grey: creerEtatHeros(H.grey) };
+
+  it("seuls les héros partis en mission et debout gagnent l'expérience", () => {
+    const unites = [
+      { modele: 'natsu', camp: 'heros', pv: 50, pm: 3 },
+      { modele: 'happy', camp: 'heros', pv: 0, pm: 10 },
+      { modele: 'bandit', camp: 'ennemis', pv: 0, pm: 0 },
+    ];
+    const { etats: apres, bilan } = terminerCombat({ defs, etats, unites, xp: 105 });
+    expect(apres.natsu).toMatchObject({ xp: 105, pv: 50, pm: 3 });
+    expect(apres.happy).toMatchObject({ xp: 0, pv: 1 }); // K.O. : se relève avec 1 PV, sans XP
+    expect(apres.grey).toBe(etats.grey); // resté à la guilde
+    expect(bilan.map((b) => [b.id, b.xp])).toEqual([
+      ['natsu', 105],
+      ['happy', 0],
+    ]);
+  });
+});
+
+describe('objets', () => {
+  it('les potions rendent 50, 150 et 500 PV ; les éthers des PM', () => {
+    expect([O.potion, O.super_potion, O.giga_potion].map((o) => o.effet.pv)).toEqual([50, 150, 500]);
+    expect(O.ether.effet.pm).toBeLessThan(O.ether_plus.effet.pm);
+    expect(O.ether_plus.effet.pm).toBeLessThan(O.ether_x.effet.pm);
+  });
+
+  it('une potion ne soigne pas au-delà du maximum', () => {
+    const etat = { ...creerEtatHeros(H.natsu), pv: H.natsu.stats.pv - 20 };
+    const r = utiliserObjetHorsCombat(O.potion, H.natsu, etat);
+    expect(r.pv).toBe(20);
+    expect(r.etat.pv).toBe(H.natsu.stats.pv);
+    expect(objetUtile(O.potion, H.natsu, r.etat)).toBe(false);
+    expect(objetUtile(O.ether, H.natsu, { ...r.etat, pm: 0 })).toBe(true);
+  });
+
+  it("on n'achète pas sans assez de joyaux", () => {
+    expect(acheter({}, 100, O.potion).ok).toBe(false);
+    const r = acheter({ potion: 1 }, 1000, O.potion, 2);
+    expect(r).toMatchObject({ ok: true, joyaux: 1000 - 2 * O.potion.prix, inventaire: { potion: 3 } });
+  });
+
+  it("on ne retire pas un objet qu'on n'a pas", () => {
+    expect(retirerObjet({ potion: 1 }, 'potion')).toEqual({});
+    expect(() => retirerObjet({}, 'potion')).toThrow();
+  });
+});

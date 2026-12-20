@@ -13,7 +13,7 @@
     "parler": "Parler à {nom} (Entrée)",
     "suivant": "Suivant",
     "entrerGuilde": "Entrer dans la guilde",
-    "sortirVille": "Quitter la ville (retour au hub)",
+    "sortirVille": "Quitter la ville (vers la carte du royaume)",
     "chapelle": "Regarder la chapelle (Entrée)",
     "chapelleTexte": "Les cloches de la Chapelle des Lys sonnent chaque matin. On dit que leur son porte chance aux mages qui partent en mission.",
     "gare": "Regarder les horaires (Entrée)",
@@ -26,9 +26,22 @@
     {
       "id": "vendeuse_fruits",
       "nom": "Vendeuse de fruits",
-      "sprite": "mirajane",
-      "teinte": { "rotation": 110, "saturation": 0.9 },
-      "position": [-21.5, -3.4],
+      "sprite": "habitante_pommes",
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#8a3a1a",
+        "coiffure": "chignon",
+        "haut": "#6b8f3f",
+        "tenue": "tablier",
+        "tablier": "#f4efe2",
+        "chaussures": "#4a2a1a",
+        "chapeau": "foulard",
+        "couleurChapeau": "#c8342c"
+      },
+      "position": [
+        -21.5,
+        -3.4
+      ],
       "direction": "bas",
       "dialogue": [
         "Des pommes de la vallée, toutes fraîches ! Trois pour cent joyaux !",
@@ -38,9 +51,23 @@
     {
       "id": "poissonnier",
       "nom": "Poissonnier",
-      "sprite": "grey",
-      "teinte": { "rotation": 160, "saturation": 0.7, "luminosite": 1.2 },
-      "position": [-26.5, -3.4],
+      "apparence": {
+        "peau": "#d9a77a",
+        "cheveux": "#3a2a1a",
+        "coiffure": "court",
+        "haut": "#3f5f8f",
+        "bas": "#2f3a4a",
+        "tenue": "tablier",
+        "tablier": "#c9c2b0",
+        "barbe": true,
+        "carrure": "large",
+        "chapeau": "bonnet",
+        "couleurChapeau": "#2f5f7f"
+      },
+      "position": [
+        -26.5,
+        -3.4
+      ],
       "direction": "bas",
       "dialogue": [
         "Pêché ce matin dans le canal ! Enfin… dans le lac, au bout du canal.",
@@ -50,9 +77,19 @@
     {
       "id": "fleuriste",
       "nom": "Fleuriste",
-      "sprite": "lucy",
-      "teinte": { "rotation": 280, "saturation": 1.1 },
-      "position": [-16.5, 3.6],
+      "apparence": {
+        "peau": "#f6d2b0",
+        "cheveux": "#e0b850",
+        "coiffure": "long",
+        "haut": "#c86bd8",
+        "tenue": "robe",
+        "accessoire": "#f4efe2",
+        "chaussures": "#6b4226"
+      },
+      "position": [
+        -16.5,
+        3.6
+      ],
       "direction": "haut",
       "dialogue": [
         "Des lys, des lys et encore des lys ! C'est la fleur de la ville.",
@@ -62,9 +99,23 @@
     {
       "id": "vieux_sage",
       "nom": "Vieux pêcheur",
-      "sprite": "makarov",
-      "teinte": { "rotation": 200, "saturation": 0.6 },
-      "position": [8.5, 11.2],
+      "sprite": "pecheur",
+      "apparence": {
+        "peau": "#e8b890",
+        "cheveux": "#e8e8ee",
+        "coiffure": "chauve",
+        "barbe": true,
+        "haut": "#6b5a3a",
+        "bas": "#4a3a2a",
+        "tenue": "manteau",
+        "chapeau": "chapeau",
+        "couleurChapeau": "#c9a46a",
+        "accessoire": "#7a3a2a"
+      },
+      "position": [
+        8.5,
+        11.2
+      ],
       "direction": "bas",
       "dialogue": [
         "Quand j'étais jeune, la guilde n'était qu'une petite taverne. Regarde-la maintenant !",
@@ -74,9 +125,21 @@
     {
       "id": "garde",
       "nom": "Garde de la ville",
-      "sprite": "grey",
-      "teinte": { "rotation": 20, "saturation": 0.5, "luminosite": 0.85 },
-      "position": [3.2, 31.5],
+      "apparence": {
+        "peau": "#c68a5a",
+        "cheveux": "#2a1a10",
+        "coiffure": "court",
+        "haut": "#5a6a7a",
+        "bas": "#3a3a48",
+        "accessoire": "#e0b850",
+        "carrure": "large",
+        "chapeau": "casquette",
+        "couleurChapeau": "#3a4a6a"
+      },
+      "position": [
+        3.2,
+        31.5
+      ],
       "direction": "bas",
       "dialogue": [
         "Bienvenue à Lysbourg ! La guilde est tout au bout de la Grand-Rue, en haut.",
@@ -86,9 +149,23 @@
     {
       "id": "chef_gare",
       "nom": "Chef de gare",
-      "sprite": "makarov",
-      "teinte": { "rotation": 230, "saturation": 0.8, "luminosite": 0.9 },
-      "position": [-17.0, 25.0],
+      "sprite": "agent_sifflet",
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#8a8a90",
+        "coiffure": "court",
+        "barbe": true,
+        "haut": "#2f4f3f",
+        "bas": "#2a2a30",
+        "tenue": "manteau",
+        "accessoire": "#e0b850",
+        "chapeau": "casquette",
+        "couleurChapeau": "#2f4f3f"
+      },
+      "position": [
+        -17.0,
+        25.0
+      ],
       "direction": "bas",
       "dialogue": [
         "Les trains ? Ils repartiront bientôt, promis ! On repeint la gare.",
@@ -97,23 +174,49 @@
     },
     {
       "id": "aubergiste",
-      "nom": "Aubergiste",
-      "sprite": "cana",
-      "teinte": { "rotation": 330, "saturation": 0.9 },
-      "position": [-3.8, -20.0],
+      "nom": "Aubergiste (se reposer)",
+      "sprite": "habitante_pommes",
+      "teinte": {
+        "rotation": 200,
+        "saturation": 0.8
+      },
+      "apparence": {
+        "peau": "#e8b890",
+        "cheveux": "#5a2a1a",
+        "coiffure": "queue",
+        "haut": "#8f3f3f",
+        "bas": "#3a2a1a",
+        "tenue": "tablier",
+        "tablier": "#f4efe2",
+        "carrure": "large"
+      },
+      "position": [
+        -3.8,
+        -20.0
+      ],
       "direction": "droite",
       "dialogue": [
         "Mon auberge est la plus calme de la ville… depuis que la guilde a son propre bar.",
         "Si tu cherches du travail, va voir le tableau des quêtes de la guilde, tout là-haut."
-      ]
+      ],
+      "service": "auberge"
     },
     {
       "id": "enfant_1",
       "nom": "Petit garçon",
-      "sprite": "natsu",
-      "teinte": { "rotation": 200, "saturation": 0.8 },
-      "position": [3.0, 3.0],
-      "echelle": 0.78,
+      "sprite": "garcon_baton",
+      "apparence": {
+        "peau": "#f6d2b0",
+        "cheveux": "#c8741a",
+        "coiffure": "herisse",
+        "haut": "#e8a03b",
+        "bas": "#3f5f8f",
+        "chaussures": "#6b2a1a"
+      },
+      "position": [
+        3.0,
+        3.0
+      ],
       "balade": 5,
       "dialogue": [
         "Quand je serai grand, j'entrerai dans la guilde ! Je cracherai du feu !",
@@ -123,10 +226,19 @@
     {
       "id": "enfant_2",
       "nom": "Petite fille",
-      "sprite": "lucy",
-      "teinte": { "rotation": 140, "saturation": 0.9 },
-      "position": [-3.0, 4.0],
-      "echelle": 0.78,
+      "sprite": "fillette_poupee",
+      "apparence": {
+        "peau": "#8a5a3a",
+        "cheveux": "#1a1210",
+        "coiffure": "queue",
+        "haut": "#3fa87a",
+        "tenue": "robe",
+        "chaussures": "#c8342c"
+      },
+      "position": [
+        -3.0,
+        4.0
+      ],
       "balade": 5,
       "dialogue": [
         "On joue à chat autour de la fontaine ! Tu veux jouer ?",
@@ -136,9 +248,19 @@
     {
       "id": "passant_1",
       "nom": "Passant",
-      "sprite": "grey",
-      "teinte": { "rotation": 90, "saturation": 0.8 },
-      "position": [0.5, -14.0],
+      "sprite": "jeune_sacoche",
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#4a3a2a",
+        "coiffure": "court",
+        "haut": "#7a9a5a",
+        "bas": "#5a4a3a",
+        "accessoire": "#3a2a1a"
+      },
+      "position": [
+        0.5,
+        -14.0
+      ],
       "balade": 9,
       "dialogue": [
         "Belle journée, n'est-ce pas ?",
@@ -148,9 +270,21 @@
     {
       "id": "passante_1",
       "nom": "Passante",
-      "sprite": "mirajane",
-      "teinte": { "rotation": 210, "saturation": 0.8, "luminosite": 0.9 },
-      "position": [-9.0, 0.0],
+      "sprite": "villageoise_chale",
+      "apparence": {
+        "peau": "#e8b890",
+        "cheveux": "#2a1a10",
+        "coiffure": "long",
+        "haut": "#3f6f8f",
+        "tenue": "robe",
+        "accessoire": "#f4efe2",
+        "chapeau": "chapeau",
+        "couleurChapeau": "#e8dcc0"
+      },
+      "position": [
+        -9.0,
+        0.0
+      ],
       "balade": 7,
       "dialogue": [
         "Je vais au marché. Les fruits sont meilleurs le matin.",
@@ -160,9 +294,26 @@
     {
       "id": "passant_2",
       "nom": "Marchand ambulant",
-      "sprite": "natsu",
-      "teinte": { "rotation": 60, "saturation": 0.7, "luminosite": 0.95 },
-      "position": [12.0, 21.0],
+      "sprite": "jeune_sacoche",
+      "teinte": {
+        "rotation": 120,
+        "saturation": 0.9
+      },
+      "apparence": {
+        "peau": "#c68a5a",
+        "cheveux": "#1a1210",
+        "coiffure": "court",
+        "haut": "#b08a3a",
+        "bas": "#4a3a2a",
+        "tenue": "manteau",
+        "accessoire": "#5a2a1a",
+        "chapeau": "chapeau",
+        "couleurChapeau": "#5a3a22"
+      },
+      "position": [
+        12.0,
+        21.0
+      ],
       "balade": 10,
       "dialogue": [
         "Des lacrimas de lumière, pas chères ! Enfin… presque pas chères.",
@@ -172,9 +323,23 @@
     {
       "id": "passante_2",
       "nom": "Promeneuse",
-      "sprite": "cana",
-      "teinte": { "rotation": 160, "saturation": 0.8 },
-      "position": [20.0, 27.5],
+      "sprite": "villageoise_chale",
+      "teinte": {
+        "rotation": 150,
+        "saturation": 0.9
+      },
+      "apparence": {
+        "peau": "#f6d2b0",
+        "cheveux": "#c8741a",
+        "coiffure": "chignon",
+        "haut": "#d88aa0",
+        "tenue": "robe",
+        "accessoire": "#8f3f5f"
+      },
+      "position": [
+        20.0,
+        27.5
+      ],
       "balade": 6,
       "dialogue": [
         "Ce parc est mon coin préféré. On entend le canal.",
@@ -184,9 +349,27 @@
     {
       "id": "passant_3",
       "nom": "Vieil homme",
-      "sprite": "makarov",
-      "teinte": { "rotation": 100, "saturation": 0.5 },
-      "position": [10.0, -2.0],
+      "sprite": "pecheur",
+      "teinte": {
+        "rotation": 200,
+        "saturation": 0.7
+      },
+      "apparence": {
+        "peau": "#e8b890",
+        "cheveux": "#d8d8de",
+        "coiffure": "court",
+        "barbe": true,
+        "haut": "#5a5a6a",
+        "bas": "#3a3a40",
+        "tenue": "manteau",
+        "chapeau": "bonnet",
+        "couleurChapeau": "#8f3f3f",
+        "carrure": "fine"
+      },
+      "position": [
+        10.0,
+        -2.0
+      ],
       "balade": 6,
       "dialogue": [
         "Hé hé… la jeunesse court partout. Moi je prends mon temps.",
@@ -196,9 +379,25 @@
     {
       "id": "passante_3",
       "nom": "Couturière",
-      "sprite": "lucy",
-      "teinte": { "rotation": 40, "saturation": 0.8 },
-      "position": [-14.0, 12.0],
+      "sprite": "villageoise_chale",
+      "teinte": {
+        "rotation": 260,
+        "saturation": 0.9
+      },
+      "apparence": {
+        "peau": "#8a5a3a",
+        "cheveux": "#3a2a1a",
+        "coiffure": "chignon",
+        "haut": "#e0b850",
+        "tenue": "robe",
+        "accessoire": "#7a3a2a",
+        "chapeau": "foulard",
+        "couleurChapeau": "#3f8f7a"
+      },
+      "position": [
+        -14.0,
+        12.0
+      ],
       "balade": 8,
       "dialogue": [
         "Les mages abîment leurs vêtements à chaque mission. Ça me fait du travail !",
@@ -208,14 +407,140 @@
     {
       "id": "passant_4",
       "nom": "Apprenti mage",
-      "sprite": "natsu",
-      "teinte": { "rotation": 250, "saturation": 0.9 },
-      "position": [0.0, -33.0],
+      "sprite": "jeune_sacoche",
+      "teinte": {
+        "rotation": 240,
+        "saturation": 0.9
+      },
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#6b3e1f",
+        "coiffure": "herisse",
+        "haut": "#5a3a7a",
+        "bas": "#3a3a48",
+        "tenue": "manteau",
+        "accessoire": "#c9a46a"
+      },
+      "position": [
+        0.0,
+        -33.0
+      ],
       "balade": 6,
       "dialogue": [
         "Je n'ose pas entrer dans la guilde… Ils ont l'air tellement forts.",
         "Il paraît qu'à l'étage, il y a des missions que seuls les rangs S peuvent prendre."
       ]
+    },
+    {
+      "id": "apothicaire",
+      "nom": "Apothicaire (boutique)",
+      "service": "boutique",
+      "sprite": "villageoise_chale",
+      "teinte": {
+        "rotation": 290,
+        "saturation": 0.9
+      },
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#3a2a4a",
+        "coiffure": "chignon",
+        "haut": "#4a3a6a",
+        "bas": "#2a2238",
+        "tenue": "robe",
+        "chaussures": "#2a1a10"
+      },
+      "position": [
+        -12.5,
+        -7.6
+      ],
+      "direction": "bas",
+      "dialogue": [
+        "Des potions pour la route ?"
+      ]
+    },
+    {
+      "id": "garde_guilde",
+      "nom": "Garde du parvis",
+      "sprite": "garde",
+      "teinte": {
+        "rotation": 160,
+        "saturation": 0.85
+      },
+      "apparence": {
+        "peau": "#e8b890",
+        "cheveux": "#6a4a2a",
+        "coiffure": "court",
+        "haut": "#3a6a5a",
+        "bas": "#2a3a38",
+        "carrure": "large"
+      },
+      "position": [
+        7.0,
+        -36.5
+      ],
+      "direction": "bas",
+      "dialogue": [
+        "La guilde ? Toujours en train de faire la fête là-dedans.",
+        "Paraît qu'un mage a encore cassé une table hier. Comme tous les jours."
+      ]
+    },
+    {
+      "id": "pecheuse",
+      "nom": "Pêcheuse",
+      "sprite": "pecheur",
+      "teinte": {
+        "rotation": 40,
+        "saturation": 0.9,
+        "luminosite": 1.05
+      },
+      "apparence": {
+        "peau": "#d9a27a",
+        "cheveux": "#2a1a10",
+        "coiffure": "queue",
+        "haut": "#3a5a8a",
+        "bas": "#3a3a48",
+        "tenue": "manteau"
+      },
+      "position": [
+        14.0,
+        21.6
+      ],
+      "direction": "haut",
+      "dialogue": [
+        "Rien ne mord aujourd'hui… Le chat bleu de la guilde a encore tout mangé ?",
+        "Au sud, par la route de la côte, on arrive au grand port. Ça sent le poisson frais là-bas !"
+      ]
+    },
+    {
+      "id": "ecolier",
+      "nom": "Écolier",
+      "sprite": "garcon_baton",
+      "teinte": {
+        "rotation": 100
+      },
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#c88a3a",
+        "coiffure": "court",
+        "haut": "#8a4a3a",
+        "bas": "#3a3a48"
+      },
+      "position": [
+        0.0,
+        -22.0
+      ],
+      "balade": 7,
+      "direction": "bas",
+      "dialogue": [
+        "Plus tard, je serai mage de feu ! Fwoooosh !"
+      ]
     }
-  ]
+  ],
+  "services": {
+    "boutiqueAccueil": "Potions, éthers… tout ce qu'il faut pour partir en mission !",
+    "prixAuberge": 200,
+    "repose": "Une bonne nuit de sommeil ! Toute l'équipe est en pleine forme. Ça fera {prix} joyaux.",
+    "pasAssez": "Une chambre, c'est {prix} joyaux… Reviens quand tu auras de quoi payer !",
+    "enForme": "Vous avez l'air en pleine forme ! Revenez quand vous serez fatigués."
+  }
 }
