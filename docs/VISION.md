@@ -21,7 +21,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 
 ## Monde Fairy Tail
 
-- **Création de personnage** : apparence, magie de départ, guilde ; inspiré des personnages de l'univers.
+- **Pas d'avatar** (décision de décembre 2026) : on joue directement les mages de l'univers. La partie commence
+  en ville avec Natsu et Happy, niveau 1 ; on dirige Natsu, Happy le suit. D'autres mages rejoindront l'équipe.
 - **Mode histoire** : l'histoire principale, avec les personnages de l'univers. Jouable seul ou en groupe
   (l'avancement du leader fait foi ; tout le monde gagne expérience et argent).
 - **Mode aventure** : se balader librement dans le monde, prendre des missions au tableau de la guilde,

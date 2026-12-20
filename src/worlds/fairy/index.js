@@ -33,6 +33,7 @@ function sceneVille(jeu, { retourHub, arrivee }) {
   return creerSceneVille(jeu, {
     ville,
     guilde,
+    herosParId: H,
     arrivee,
     entrerGuilde: () => jeu.changerScene((j) => sceneGuilde(j, { retourHub, arrivee: 'porte' })),
     quitterVille: retourHub,
@@ -46,6 +47,7 @@ function sceneGuilde(jeu, { retourHub, arrivee }) {
     guilde,
     missions,
     ennemisParId: E,
+    herosParId: H,
     etat: () => etat,
     arrivee,
     accueil,

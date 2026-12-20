@@ -2,6 +2,7 @@
   {
     "id": "natsu",
     "nom": "Natsu",
+    "niveau": 1,
     "couleur": "#e8553d",
     "cheveux": "#f2a0b5",
     "stats": {
@@ -22,6 +23,7 @@
   {
     "id": "grey",
     "nom": "Grey",
+    "niveau": 1,
     "couleur": "#3b5bdb",
     "cheveux": "#1c1f2b",
     "stats": {
@@ -42,6 +44,7 @@
   {
     "id": "wendy",
     "nom": "Wendy",
+    "niveau": 1,
     "couleur": "#5fc8d8",
     "cheveux": "#2b4fa8",
     "stats": {
@@ -63,6 +66,7 @@
   {
     "id": "happy",
     "nom": "Happy",
+    "niveau": 1,
     "couleur": "#5fa8e8",
     "cheveux": "#5fa8e8",
     "stats": {

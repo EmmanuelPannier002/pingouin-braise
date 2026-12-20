@@ -37,7 +37,8 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {(pos) => {x, z}} [o.cadrer]      point que la caméra suit (pour ne pas montrer l'envers du décor)
  * @param {[number, number]} [o.flou]       réglage du flou de profondeur
  * @param {number} [o.limiteChemin]         taille maximale de la recherche de chemin
- * @param {{ feuille, nom, position: [x, z], direction }} o.joueur
+ * @param {{ feuille, nom, position: [x, z], direction }} o.joueur  le personnage qu'on dirige
+ * @param {{ feuille, nom }[]} [o.compagnons]  ceux qui le suivent (Happy…)
  * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade? }
  * @param {object[]} [o.interactifs]        { x, z, portee, invite, objet?, action(api) }
  * @param {object[]} [o.sorties]            { invite, proche(pos), franchie(pos), action() }
@@ -58,6 +59,15 @@ export function creerSceneExploration(jeu, o) {
   joueur.objet.position.set(o.joueur.position[0], 0, o.joueur.position[1]);
   joueur.jouer(o.joueur.direction ?? 'bas');
   scene.add(joueur.objet);
+
+  // Les compagnons suivent le meneur, l'un derrière l'autre, à distance.
+  const compagnons = (o.compagnons ?? []).map((c, i) => {
+    const sprite = nouveauSprite(c.feuille);
+    sprite.objet.position.set(o.joueur.position[0] + 0.9 * (i + 1), 0, o.joueur.position[1] + 0.6 * (i + 1));
+    sprite.jouer(o.joueur.direction ?? 'bas');
+    scene.add(sprite.objet);
+    return { ...c, sprite, distance: 1.1 * (i + 1) };
+  });
 
   const pnj = o.pnj.map(({ def, feuille }) => {
     const sprite = nouveauSprite(feuille);
@@ -242,6 +252,30 @@ export function creerSceneExploration(jeu, o) {
     element.style.visibility = p.devant ? '' : 'hidden';
   }
 
+  // ---------- Compagnons ----------
+  function suivre(dt) {
+    let devant = joueur.objet.position;
+    for (const c of compagnons) {
+      const pos = c.sprite.objet.position;
+      const dir = new THREE.Vector3(devant.x - pos.x, 0, devant.z - pos.z);
+      const ecart = dir.length();
+      let bouge = false;
+      if (ecart > 1.1) {
+        // Plus il est loin, plus il se dépêche.
+        const vitesse = VITESSE * Math.min(1.6, 0.6 + (ecart - 1.1));
+        dir.normalize().multiplyScalar(Math.min(vitesse * dt, ecart - 1.1));
+        pos.x += dir.x;
+        pos.z += dir.z;
+        bouge = true;
+        c.sprite.jouer(versDirection(dir.x, dir.z));
+      }
+      // Trop loin (téléporté, coincé) : il rejoint d'un coup.
+      if (ecart > 8) pos.set(devant.x + 0.8, 0, devant.z + 0.6);
+      c.sprite.mettreAJour(dt, bouge);
+      devant = pos;
+    }
+  }
+
   // ---------- Passants ----------
   function promener(p, dt) {
     const pos = p.sprite.objet.position;
@@ -295,6 +329,10 @@ export function creerSceneExploration(jeu, o) {
       }
       joueur.etiquette = el('div', 'etiquette-joueur', o.joueur.nom);
       ui.append(joueur.etiquette);
+      for (const c of compagnons) {
+        c.etiquette = el('div', 'etiquette-joueur', c.nom);
+        ui.append(c.etiquette);
+      }
       jeu.ui.append(ui);
 
       const c = cadrer(joueur.objet.position);
@@ -348,6 +386,7 @@ export function creerSceneExploration(jeu, o) {
         joueur.jouer(versDirection(dir.x, dir.z));
       }
       joueur.mettreAJour(dt, bouge);
+      suivre(dt);
 
       // Sorties franchies.
       if (!parti) {
@@ -411,6 +450,7 @@ export function creerSceneExploration(jeu, o) {
           p.etiquette.classList.toggle('proche', proche?.pnj === p);
         }
         placer(joueur.etiquette, pos.clone().add(new THREE.Vector3(0, 2.05, 0)));
+        for (const c of compagnons) placer(c.etiquette, c.sprite.objet.position.clone().add(new THREE.Vector3(0, 1.4, 0)));
       }
     },
 
@@ -418,6 +458,7 @@ export function creerSceneExploration(jeu, o) {
       parti = true;
       jeu.rendu.renderer.domElement.removeEventListener('pointerdown', surPointeur);
       joueur.liberer();
+      compagnons.forEach((c) => c.sprite.liberer());
       pnj.forEach((p) => p.sprite.liberer());
       scene.traverse((objet) => objet.geometry?.dispose());
     },

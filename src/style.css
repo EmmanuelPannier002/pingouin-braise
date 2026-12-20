@@ -283,3 +283,4 @@ html, body {
 .jauges-images .jauge.pm .jauge-rempli { background: var(--jauge-bleu) left / 100% 100% no-repeat; }
 .jauges-images .mini-jauge { height: 8px; border: 0; background: var(--jauge-cadre-ennemi) center / 100% 100% no-repeat; padding: 1px 2px; box-sizing: border-box; image-rendering: pixelated; }
 .jauges-images .mini-jauge > div { background: var(--jauge-rouge) left / 100% 100% no-repeat; }
+.membre-niveau { font-size: 10px; font-weight: normal; color: var(--or); opacity: 0.85; }

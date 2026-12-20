@@ -5,25 +5,12 @@
     "texte": "FAIRY TAIL",
     "couleur": "#c8342c"
   },
-  "joueur": {
-    "nom": "Toi",
-    "couleur": "#f0b429",
-    "cheveux": "#6b3e1f",
-    "apparence": {
-      "peau": "#f1c79a",
-      "cheveux": "#6b3e1f",
-      "coiffure": "herisse",
-      "haut": "#c8742a",
-      "bas": "#3a3a48",
-      "tenue": "manteau",
-      "accessoire": "#5a3a22",
-      "chaussures": "#3a2a1a"
-    }
-  },
+  "meneur": "natsu",
+  "compagnons": [
+    "happy"
+  ],
   "equipe": [
     "natsu",
-    "grey",
-    "wendy",
     "happy"
   ],
   "accueil": {
@@ -32,11 +19,11 @@
     "dialogue": [
       {
         "qui": "Mirajane",
-        "texte": "Bienvenue à Fairy Tail ! Fais comme chez toi, ici tout le monde est de la famille."
+        "texte": "Natsu, Happy ! Vous tombez bien, il y a de nouvelles demandes au tableau des quêtes."
       },
       {
         "qui": "Mirajane",
-        "texte": "Les missions sont affichées sur le tableau des quêtes, au fond, à côté du bar. Choisis-en une et va la montrer à Natsu, Grey, Wendy et Happy : ils t'accompagneront."
+        "texte": "Le tableau est au fond, à côté du bar. Choisissez une mission qui vous plaît, et soyez prudents."
       },
       {
         "qui": "Mirajane",
@@ -74,34 +61,6 @@
       "dialogue": [
         "Hé hé ! Un nouveau mage ! Bienvenue dans la famille Fairy Tail.",
         "L'étage ? Seuls les mages de rang S peuvent y prendre des quêtes. Deviens plus fort, et on en reparlera."
-      ]
-    },
-    {
-      "id": "natsu",
-      "nom": "Natsu",
-      "couleur": "#e8553d",
-      "cheveux": "#f2a0b5",
-      "position": [
-        1.5,
-        -4.25
-      ],
-      "dialogue": [
-        "Je suis tout feu tout flamme ! Prends une quête au tableau, on part tout de suite !",
-        "Grey, viens te battre si t'es un homme !"
-      ]
-    },
-    {
-      "id": "happy",
-      "nom": "Happy",
-      "couleur": "#5fa8e8",
-      "cheveux": "#5fa8e8",
-      "position": [
-        0.4,
-        -4.25
-      ],
-      "dialogue": [
-        "On part en mission ? J'espère qu'on nous paiera en poissons !",
-        "Je vole très vite, tu sais. Enfin, quand j'ai bien mangé."
       ]
     },
     {
@@ -197,7 +156,7 @@
     "sortir": "Sortir de la guilde (vers la ville)",
     "etageInterdit": "Une corde barre l'escalier. Un écriteau dit : « Étage réservé aux mages de rang S ».",
     "tableauTitre": "Tableau des quêtes",
-    "tableauAide": "Choisis une mission. L'équipe (Natsu, Grey, Wendy et Happy) part avec toi.",
+    "tableauAide": "Choisis une mission : Natsu et Happy partent ensemble.",
     "tableauS": "Quêtes de rang S (à l'étage)",
     "tableauSVerrou": "Réservé aux mages de rang S",
     "accepter": "Accepter",

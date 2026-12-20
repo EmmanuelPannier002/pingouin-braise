@@ -139,6 +139,8 @@ export function creerSceneCombat(jeu, options) {
       if (u.camp === 'heros') {
         const ligne = el('div', 'membre');
         const nom = el('div', 'membre-nom', u.nom);
+        const niveau = options.heros.find((d) => d.id === u.id)?.niveau;
+        if (niveau) nom.append(el('span', 'membre-niveau', `Nv ${niveau}`));
         const statuts = el('span', 'membre-statuts');
         nom.append(statuts);
         const pv = jauge('PV', 'pv');
