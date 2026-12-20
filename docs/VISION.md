@@ -87,8 +87,11 @@ D'autres mondes pourront s'ajouter comme des modules.
   le bateau (phase 1 : Happy et Lucy contre Bora, Natsu malade) ; le raz-de-marée d'Aquarius projette le bateau
   sur les quais ; les ruines du port (phase 2, équipe soignée) ; la fin : Natsu révèle qu'il est de Fairy Tail
   et invite Lucy, qui **rejoint l'équipe pour de bon**. L'avancée est dans `partie.histoire` (sauvegardée).
-- **Jeu à 2 et Lucy** : avant le combat du bateau, les deux joueurs voient « Moi, je veux la jouer ! » :
-  le premier qui clique dirige Lucy (choix gardé avec la partie). En solo, on dirige tout le monde.
+- **Jeu à 2 et Lucy** : au salon, un clic sur une carte prend le personnage, un 2e clic le laisse (on change
+  facilement). Avant le combat du bateau, la même sélection s'ouvre pour Lucy chez les deux joueurs ; si personne
+  ne la prend, l'hôte la joue (choix gardé avec la partie). En solo, on dirige tout le monde.
+  Les dialogues de l'histoire s'affichent chez les deux joueurs ; ceux des PNJ seulement chez celui qui leur parle.
+- **Phase 2 contre Bora** : il est accompagné d'un faux mage de glace et d'un faux mage de la foudre.
 
 ## Style graphique : HD-2D
 

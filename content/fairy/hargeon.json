@@ -25,15 +25,14 @@
     "titreRuines": "Ruines du port de Hargeon",
     "plusTard": "Le soir venu…",
     "auRestaurant": "Au restaurant du Goéland Doré…",
-    "voteTitre": "Qui joue Lucy ?",
-    "voteTexte": "Lucy rejoint le combat ! Le premier qui clique la joue.",
-    "voteBouton": "Moi, je veux la jouer !",
-    "voteAmi": "Ton ami joue Lucy.",
-    "voteMoi": "Tu joues Lucy !",
     "introBateau": "Le bateau tangue… Natsu est cloué au sol par le mal des transports !",
-    "introRuines": "Bora surgit des ruines du port, furieux !",
+    "introRuines": "Bora surgit des ruines du port, furieux, avec deux de ses faux mages !",
     "victoireFinale": "Mission accomplie ! +{joyaux} joyaux",
-    "retourGuilde": "Rentrer à Magnolia"
+    "retourGuilde": "Rentrer à Magnolia",
+    "choixTitre": "Qui joue Lucy ?",
+    "choixTexte": "Lucy rejoint le combat ! Clique sur sa carte pour la jouer, reclique pour la laisser à ton ami. Si personne ne la prend, c'est l'hôte qui la joue.",
+    "choixCommencer": "▶ Commencer le combat",
+    "choixAttente": "Ton ami va lancer le combat."
   },
   "boutique": {
     "nom": "Marchand du port",
@@ -398,7 +397,7 @@
       },
       {
         "qui": "Bora",
-        "texte": "Impossible ! …Assez ! Prends ça : Douche écarlate !"
+        "texte": "Impossible ! …Mes mages, à moi ! Et prends ça : Douche écarlate !"
       },
       {
         "qui": "Narration",
@@ -621,7 +620,9 @@
     },
     "ruines": {
       "ennemis": [
-        "bora_furieux"
+        "faux_mage_glace",
+        "bora_furieux",
+        "faux_mage_foudre"
       ],
       "malades": [],
       "intro": "introRuines"

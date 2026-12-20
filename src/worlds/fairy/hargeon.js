@@ -2,6 +2,9 @@
  * Hargeon, la ville portuaire : la ville (Lucy, le faux Salamandre, le restaurant) et le port
  * (faux mages de Fairy Tail, coffres, le bateau de Bora, puis les ruines).
  *
+ * Jeu à 2 : les dialogues de l'histoire (o.raconter, o.fondu) s'affichent chez les deux joueurs ;
+ * ceux des PNJ seulement chez celui qui leur parle.
+ *
  * L'avancée de l'histoire est une « étape » (partie.histoire.imposteur_hargeon) :
  *   acceptee → rencontre (Lucy et le faux Salamandre vus sur la place) → enlevement (après le restaurant)
  *   → ruines (bateau détruit, phase 1 gagnée) → terminee (Bora vaincu, Lucy dans l'équipe).
@@ -95,7 +98,7 @@ export async function creerSceneHargeon(jeu, o) {
       invite: T.foule,
       regard: 'haut',
       action: async (api) => {
-        await raconter(api, lignes(H, 'foule'));
+        await (o.raconter ?? raconter)(api, lignes(H, 'foule'));
         o.avancer('rencontre');
         o.recharger('place');
       },
@@ -110,10 +113,10 @@ export async function creerSceneHargeon(jeu, o) {
     regard: 'haut',
     action: async (api) => {
       if (etape !== 'rencontre') return api.ouvrirDialogue([{ qui: T.enseigneRestaurant, texte: T.restaurantFerme }]);
-      await fondu(api, T.auRestaurant, 1.6);
-      await raconter(api, lignes(H, 'restaurant'));
-      await fondu(api, T.plusTard, 2.2);
-      await raconter(api, lignes(H, 'enlevement'));
+      await (o.fondu ?? fondu)(api, T.auRestaurant, 1.6);
+      await (o.raconter ?? raconter)(api, lignes(H, 'restaurant'));
+      await (o.fondu ?? fondu)(api, T.plusTard, 2.2);
+      await (o.raconter ?? raconter)(api, lignes(H, 'enlevement'));
       o.avancer('enlevement');
       o.recharger('place');
     },
@@ -228,7 +231,7 @@ export async function creerScenePort(jeu, o) {
       objet: decor.bateau,
       regard: 'haut',
       action: async (api) => {
-        await raconter(api, lignes(H, 'bateau'));
+        await (o.raconter ?? raconter)(api, lignes(H, 'bateau'));
         o.monterABord(api);
       },
     });
@@ -241,7 +244,7 @@ export async function creerScenePort(jeu, o) {
       invite: T.bora,
       regard: 'haut',
       action: async (api) => {
-        await raconter(api, lignes(H, 'ruines'));
+        await (o.raconter ?? raconter)(api, lignes(H, 'ruines'));
         o.affronterBora(api);
       },
     });
