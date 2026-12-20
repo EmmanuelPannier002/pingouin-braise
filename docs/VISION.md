@@ -81,7 +81,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
   l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite
   dans les combats de l'histoire.
-- **Mana** : après chaque combat, chaque héros retrouve au moins **80 % de ses PM**.
+- **Mana** : après chaque combat, chaque héros retrouve au moins **80 % de ses PM** ; en combat, un héros
+  qui prend des dégâts récupère **5 % des dégâts en PM** (« +X PM » s'affiche).
 - **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
 - **Game over** : on perd **10 % des joyaux** et l'équipe se réveille, soignée, à la **dernière auberge où
   l'on a dormi** (Magnolia par défaut). On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).
@@ -89,7 +90,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   feu sur Natsu…), voient qu'elle ne marche pas, puis évitent cet élément sur lui et l'attaquent avec ce
   qu'ils ont de plus puissant. La mémoire dure le temps du combat.
 - **Décors** : les maisons restent opaques ; un personnage caché derrière un mur apparaît en silhouette colorée.
-- **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (20 PM), Éther plus (60), Éther X (200),
+- **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (50 PM), Éther plus (150), Éther X (200),
   vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
   de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
   équipement.
@@ -105,12 +106,18 @@ D'autres mondes pourront s'ajouter comme des modules.
   la nuit tombe, Natsu et Happy s'endorment à table dans la taverne ; une vieille dame affolée entre les réveiller
   et raconte l'enlèvement ; la nuit, on ne peut plus quitter la ville (« quelque chose de louche se trame ») ;
   le port, de nuit (faux mages visibles, 5 coffres, combats sur les quais de nuit) ;
-  le bateau (phase 1 : Happy et Lucy contre Bora, Natsu malade) ; le raz-de-marée d'Aquarius projette le bateau
+  le bateau : on entre dans la cale (une **lacryma** soigne l'équipe et sert de **point de sauvegarde** :
+  après une défaite, on revient là ; on peut ressortir sur le port), en avançant on arrive face à Bora et Lucy,
+  la scène, puis « Qui joue qui ? » (Natsu compris) et la phase 1 (Happy et Lucy contre Bora, Natsu malade) ; le raz-de-marée d'Aquarius projette le bateau
   sur les quais ; les ruines du port (phase 2, équipe soignée) ; la fin : Natsu révèle qu'il est de Fairy Tail
   et invite Lucy, qui **rejoint l'équipe pour de bon**. L'avancée est dans `partie.histoire` (sauvegardée).
-- **Jeu à 2 et Lucy** : au salon, un clic sur une carte prend le personnage, un 2e clic le laisse (on change
-  facilement). Avant le combat du bateau, la même sélection s'ouvre pour Lucy chez les deux joueurs ; si personne
-  ne la prend, l'hôte la joue (choix gardé avec la partie). En solo, on dirige tout le monde.
+- **Jeu à 2 : qui joue qui ?** Au salon, un clic sur une carte prend le personnage, un 2e clic le laisse.
+  Avant chaque combat de l'histoire (Natsu, Happy et Lucy ; au bateau, Natsu malade passe ses tours mais il est quand même attribué), la même
+  sélection s'ouvre chez les deux joueurs ; ceux que personne ne prend sont joués par l'hôte, qui lance le
+  combat (quel que soit le joueur qui a parlé au bateau ou à Bora). Le choix est gardé pour les combats suivants.
+  Lucy arrive au niveau 1. Les deux navigateurs jouent le même combat : toute donnée qui change avant un
+  combat doit être modifiée avant le changement de lieu (sinon ils se désynchronisent et le jeu se bloque).
+  En solo, on dirige tout le monde.
   Les dialogues de l'histoire s'affichent chez les deux joueurs ; ceux des PNJ seulement chez celui qui leur parle.
 - **Pas de boîte « Narration »** : ce qui se passe se voit (effets, fondus au noir avec un court texte).
   Les scènes de `hargeon.json` mêlent répliques `{ qui, texte }`, fondus `{ fondu }` et effets `{ effet }`.

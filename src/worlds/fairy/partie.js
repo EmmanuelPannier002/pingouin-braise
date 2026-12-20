@@ -17,7 +17,6 @@ import {
   creerEtatHeros,
   definitionCombat,
   NIVEAU_MAX,
-  niveauPourXp,
   recupererPm,
   resistancesDuHeros,
   soignerHeros,
@@ -47,7 +46,7 @@ const portraitsFichiers = import.meta.glob('../../../assets/portraits/fairy/*.pn
 const PORTRAITS = Object.fromEntries(Object.entries(portraitsFichiers).map(([c, url]) => [c.split('/').pop().replace('.png', ''), url]));
 
 /** Version des scènes de Hargeon : on la monte quand l'histoire change trop pour reprendre au milieu. */
-const VERSION_HARGEON = 2;
+const VERSION_HARGEON = 3;
 
 /** Ce qu'on a au début de l'aventure. */
 /** Part des joyaux perdue en cas de game over. */
@@ -94,11 +93,18 @@ export function chargerDonnees(d) {
  */
 function migrerHistoire() {
   const h = partie.histoire;
-  if ((h.version_hargeon ?? 1) >= VERSION_HARGEON) return;
-  if (['rencontre', 'enlevement'].includes(h.imposteur_hargeon)) partie.histoire = { ...h, imposteur_hargeon: 'acceptee' };
+  const version = h.version_hargeon ?? 1;
+  if (version >= VERSION_HARGEON) return;
+  // Version 3 : Lucy n'est plus montée au niveau de Happy ; tant qu'elle n'a pas rejoint l'équipe,
+  // elle repart du niveau 1 (avec son équipement).
+  if (version < 3 && partie.heros.lucy && !partie.equipe.includes('lucy')) {
+    partie.heros.lucy = { ...creerEtatHeros(H.lucy), equipement: [...partie.heros.lucy.equipement] };
+  }
+  // Version 2 (avant : on reprend juste avant la scène de la place).
+  if (version < 2 && ['rencontre', 'enlevement'].includes(h.imposteur_hargeon)) partie.histoire = { ...h, imposteur_hargeon: 'acceptee' };
   partie.histoire = { ...partie.histoire, version_hargeon: VERSION_HARGEON };
   const lucy = partie.heros.lucy;
-  if (lucy && !lucy.equipement.includes('cle_plue') && !(partie.objets.cle_plue > 0)) {
+  if (version < 2 && lucy && !lucy.equipement.includes('cle_plue') && !(partie.objets.cle_plue > 0)) {
     // Sur elle si une place d'argent est libre, sinon dans le sac.
     const argentPris = lucy.equipement.some((id) => E[id]?.rang === 'argent');
     if (argentPris) partie.objets = { ...partie.objets, cle_plue: 1 };
@@ -202,12 +208,8 @@ export function appliquerAction(action) {
     return { ok: true, texte: noms.join(', ') };
   }
   if (action.type === 'preparerLucy') {
-    // Lucy arrive dans l'équipe au niveau de Happy (au moins), en pleine forme.
-    const lucy = partie.heros.lucy;
-    const xp = Math.max(lucy.xp, partie.heros.happy?.xp ?? 0);
-    const etat = { ...lucy, xp, niveau: niveauPourXp(xp) };
-    const st = statsDuHeros(H.lucy, etat, E);
-    partie.heros.lucy = { ...etat, pv: st.pv, pm: st.pm };
+    // Lucy arrive au combat à son niveau (niveau 1 au début), en pleine forme.
+    partie.heros.lucy = soignerHeros(H.lucy, partie.heros.lucy, E);
     return { ok: true, texte: '' };
   }
   if (action.type === 'soigner') {

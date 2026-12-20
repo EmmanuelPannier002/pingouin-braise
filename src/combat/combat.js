@@ -68,6 +68,8 @@ export const ELEMENTS = ['feu', 'glace', 'foudre', 'terre', 'eau'];
 export const BONUS_PLUE = 25;
 /** Part des PV max récupérée à chaque tour passé dans l'horloge. */
 export const SOIN_HORLOGE = 0.1;
+/** Part des dégâts reçus rendue en PM à un héros (« la douleur recharge la magie »). */
+export const PM_PAR_DEGAT = 0.05;
 
 /** Valeurs par défaut des statistiques (et conversion des anciens noms). */
 const STATS_DEFAUT = { pv: 1, pm: 0, force: 5, defense: 5, magie: 5, esprit: 5, resistance: 5, precision: 5, chance: 5, vitesse: 10 };
@@ -316,8 +318,12 @@ function sauverParHorloge(etat, cible, evenements) {
 /** Inflige des dégâts déjà calculés (montant) et gère le K.O. */
 function infliger(etat, cible, montant, details, evenements) {
   const fatal = cible.pv - montant <= 0;
+  const perdus = Math.min(cible.pv, montant);
   cible.pv = Math.max(0, cible.pv - montant);
-  evenements.push({ type: 'degats', cible: cible.id, montant, ...details });
+  // Un héros qui encaisse recharge un tout petit peu ses PM (5 % des dégâts reçus).
+  const pm = cible.camp === 'heros' && cible.pv > 0 ? Math.min(cible.pmMax - cible.pm, Math.round(perdus * PM_PAR_DEGAT)) : 0;
+  if (pm > 0) cible.pm += pm;
+  evenements.push({ type: 'degats', cible: cible.id, montant, ...details, ...(pm > 0 ? { pm } : {}) });
   if (fatal && sauverParHorloge(etat, cible, evenements)) return;
   if (!estVivant(cible)) {
     viderStatuts(cible);

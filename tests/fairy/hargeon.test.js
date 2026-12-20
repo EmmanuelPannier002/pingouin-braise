@@ -35,7 +35,7 @@ describe('Hargeon (contenu)', () => {
   });
 
   it('toutes les scènes de dialogue existent', () => {
-    for (const cle of ['arrivee', 'foule', 'restaurant', 'enlevement', 'port', 'bateau', 'apresBateau', 'ruines', 'fin', 'defaite']) {
+    for (const cle of ['arrivee', 'foule', 'restaurant', 'enlevement', 'port', 'entreeBateau', 'bateau', 'apresBateau', 'ruines', 'fin', 'defaite']) {
       expect(hargeon.scenes[cle]?.length).toBeGreaterThan(0);
     }
   });

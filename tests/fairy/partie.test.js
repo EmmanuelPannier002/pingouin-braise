@@ -36,3 +36,25 @@ describe('Partie : mana après un combat', () => {
     expect(partie.heros.natsu.pm).toBe(pmMax);
   });
 });
+
+describe('Partie : Lucy', () => {
+  it('avant le bateau, Lucy est soignée mais reste à son niveau (niveau 1)', async () => {
+    const { preparerLucy } = await import('../../src/worlds/fairy/partie.js');
+    chargerDonnees(nouvellesDonnees());
+    partie.heros.happy = { ...partie.heros.happy, xp: 5000, niveau: 4 };
+    partie.heros.lucy = { ...partie.heros.lucy, pv: 1 };
+    preparerLucy();
+    expect(partie.heros.lucy.niveau).toBe(1);
+    expect(partie.heros.lucy.pv).toBeGreaterThan(1);
+  });
+
+  it("anciennes sauvegardes : Lucy (pas encore dans l'équipe) repart du niveau 1, l'histoire ne recule pas", () => {
+    const d = nouvellesDonnees();
+    d.histoire = { version_hargeon: 2, imposteur_hargeon: 'enlevement' };
+    d.heros.lucy = { ...d.heros.lucy, niveau: 3, xp: 900 };
+    chargerDonnees(d);
+    expect(partie.heros.lucy.niveau).toBe(1);
+    expect(partie.heros.lucy.equipement).toEqual(d.heros.lucy.equipement);
+    expect(partie.histoire.imposteur_hargeon).toBe('enlevement');
+  });
+});

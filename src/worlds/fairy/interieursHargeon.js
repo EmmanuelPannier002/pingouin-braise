@@ -214,6 +214,78 @@ export function construireRestaurant(scene, { nuit = false } = {}) {
   };
 }
 
+/** Points du bateau de Bora (la cale). */
+export const POINTS_BATEAU = {
+  lacryma: { x: -4.6, z: 2.4 },
+  bora: [0, -4.3],
+  lucy: [1.7, -3.7],
+  // Au-delà (vers le nord), on arrive face à Bora : la scène et le combat se lancent.
+  limiteBora: -1.2,
+};
+
+/** Une lacryma : un cristal qui flotte et brille (sprite définitif plus tard). */
+function lacryma() {
+  const g = new THREE.Group();
+  const socle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.5, 8), plat('#4a3a2a'));
+  socle.position.y = 0.25;
+  const cristal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.38),
+    new THREE.MeshLambertMaterial({ color: '#8fe0ff', emissive: '#2aa8ff', emissiveIntensity: 1.2, transparent: true, opacity: 0.9 }),
+  );
+  cristal.scale.y = 1.5;
+  cristal.position.y = 1.25;
+  const lueur = new THREE.PointLight(0x7fd4ff, 6, 6, 1.6);
+  lueur.position.y = 1.3;
+  g.add(socle, cristal, lueur);
+  g.userData.cristal = cristal;
+  return g;
+}
+
+/** La cale du bateau de Bora, la nuit : planches, tonneaux, caisses, lanternes, et une lacryma. */
+export function construireCaleBateau(scene) {
+  const carte = piece(scene, { mur: 'lambris', teinteMur: '#a88a6a', nuit: true });
+  for (const [x, z] of [
+    [-6, -5],
+    [-5, -5.2],
+    [6, -5],
+    [6.1, -3.9],
+    [6, 3.5],
+  ]) {
+    poser(scene, tonneau(0.9), x, z);
+    carte.obstacles.push({ x, z, r: 0.5 });
+  }
+  for (const [x, z, t] of [
+    [-6, 4.6, 1],
+    [5.6, 1.2, 0.9],
+    [-6.1, -2.6, 0.8],
+  ]) {
+    poser(scene, boite(t, t, t, BOIS), x, z, t / 2);
+    carte.obstacles.push({ x, z, r: t * 0.75 });
+  }
+  // Le mât traverse la cale.
+  poser(scene, new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 5, 10), plat(BOIS_SOMBRE)), -3, 0.6, 2.5);
+  carte.obstacles.push({ x: -3, z: 0.6, r: 0.45 });
+  const L = POINTS_BATEAU.lacryma;
+  const cristal = lacryma();
+  poser(scene, cristal, L.x, L.z);
+  carte.obstacles.push({ x: L.x, z: L.z, r: 0.6 });
+  const poussieres = particulesFlottantes({ nombre: 30, boite: [12, 3, 10], centre: [0, 2, 0], couleur: 0xbfe8ff, taille: 0.05 });
+  scene.add(poussieres.objet ?? poussieres);
+  let temps = 0;
+  return {
+    carte,
+    lacryma: cristal,
+    mettreAJour(dt) {
+      temps += dt;
+      poussieres.mettreAJour?.(dt);
+      cristal.userData.cristal.position.y = 1.25 + Math.sin(temps * 2) * 0.08;
+      cristal.userData.cristal.rotation.y += dt;
+      // La cale tangue doucement.
+      scene.rotation.z = Math.sin(temps * 0.8) * 0.012;
+    },
+  };
+}
+
 /** Magie & Esprits : deux comptoirs (pins à gauche, clés à droite), boule de cristal, lueurs. */
 export function construireMagasinMagie(scene) {
   const carte = piece(scene, { mur: 'brique', teinteMur: '#b8a8d8', ambiance: 0xe0d0ff });
@@ -254,7 +326,7 @@ export function construireMagasinMagie(scene) {
 /**
  * Une scène d'intérieur jouable (le joueur entre par la porte du sud).
  * @param {{ decor, titre, joueurs, pnj: def[], menu, surPnj, sortir(), textes, depart?: [x, z], direction?,
- *           surDemarrer?(api), occupe?() }} o
+ *           surDemarrer?(api), occupe?(), interactifs?, chaqueImage?(api, dt) }} o
  */
 export async function creerSceneInterieur(jeu, o) {
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
@@ -281,14 +353,17 @@ export async function creerSceneInterieur(jeu, o) {
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: o.direction ?? 'haut' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
-    chaqueImage: synchro.chaqueImage,
+    chaqueImage: (api, dt) => {
+      synchro.chaqueImage?.(api, dt);
+      o.chaqueImage?.(api, dt);
+    },
     surQuitter: synchro.surQuitter,
     surDemarrer: (api) => {
       synchro.surDemarrer?.(api);
       o.surDemarrer?.(api);
     },
     pnj: o.pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
-    interactifs: [],
+    interactifs: o.interactifs ?? [],
     sorties: [
       {
         invite: T.sortie,
