@@ -22,3 +22,17 @@ describe('Partie : auberge et game over', () => {
     expect(partie.heros.natsu.pv).toBe(pvMax);
   });
 });
+
+describe('Partie : mana après un combat', () => {
+  it('chaque héros retrouve au moins 80 % de ses PM', async () => {
+    const { finDeCombat } = await import('../../src/worlds/fairy/partie.js');
+    chargerDonnees(nouvellesDonnees());
+    const pmMax = partie.heros.natsu.pm;
+    const etatCombat = { issue: 'victoire', unites: [{ camp: 'heros', modele: 'natsu', pv: 50, pm: 0, statuts: {} }] };
+    finDeCombat(etatCombat, []);
+    expect(partie.heros.natsu.pm).toBe(Math.round(pmMax * 0.8));
+    // Au-dessus de 80 %, on garde ce qu'on a.
+    finDeCombat({ ...etatCombat, unites: [{ ...etatCombat.unites[0], pm: pmMax }] }, []);
+    expect(partie.heros.natsu.pm).toBe(pmMax);
+  });
+});

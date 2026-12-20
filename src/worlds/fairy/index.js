@@ -26,7 +26,7 @@ import { construireMagasinMagie, construireRestaurant, creerSceneInterieur, POIN
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
 import { creerReseau, lienInvitation } from '../../engine/reseau.js';
-import { chargerPartie, creerPartie, enregistrerPartie, listerParties, supprimerPartie } from '../../engine/sauvegardes.js';
+import { chargerPartie, copierPartie, creerPartie, enregistrerPartie, listerParties, supprimerPartie } from '../../engine/sauvegardes.js';
 import { creerSceneCombat } from '../../engine/sceneCombat.js';
 import { construireDecorClairiere, construireDecorPortNuit } from './decorCombat.js';
 import { creerSceneGuilde } from './guilde.js';
@@ -138,6 +138,7 @@ function ecranParties(jeu, retourHub, local) {
     titre: 'Fairy Tail : choisis ta partie',
     parties: () => listerParties(MONDE).map((p) => ({ ...p, resume: resume(p.donnees) })),
     supprimer: supprimerPartie,
+    copier: (id) => copierPartie(id),
     retour: retourHub,
     nouvelle: (mode, nom) => {
       const n = listerParties(MONDE).length + 1;
@@ -801,15 +802,19 @@ async function sceneRestaurant(jeu, { arrivee } = {}) {
     ? [{ ...hargeon.personnages.lucy, id: 'lucy', position: POINTS_REPAS.lucy, direction: 'gauche', dialogue: ['…'] }]
     : [hargeon.taverne.aubergiste, ...(nuit && etape === 'enlevement' ? [vieilleDedans] : [])];
   const aTable = repas || reveil;
+  // À table, chacun s'assoit à sa place (à 2 aussi : pas de décalage, il mettrait l'invité dans la table).
+  const j = joueurs();
+  const place = (id, defaut) => POINTS_REPAS[id] ?? defaut;
+  if (aTable) j.decalage = [0, 0];
   return creerSceneInterieur(jeu, {
     scene,
     decor,
     titre: TH.titreRestaurant,
-    joueurs: joueurs(),
+    joueurs: j,
     pnj,
     menu: menuPartie,
     occupe: () => enCinematique,
-    depart: aTable ? POINTS_REPAS.natsu : undefined,
+    depart: aTable ? place(j.meneur.id, POINTS_REPAS.natsu) : undefined,
     direction: aTable ? 'droite' : 'haut',
     surPnj: (def, api) => {
       if (def.service !== 'auberge') return false;
@@ -821,7 +826,7 @@ async function sceneRestaurant(jeu, { arrivee } = {}) {
     surDemarrer: async (api) => {
       apiScene = api;
       if (!aTable) return;
-      api.placerCompagnon(0, ...POINTS_REPAS.happy, 'droite');
+      j.suite.forEach((def, i) => api.placerCompagnon(i, ...place(def.id, POINTS_REPAS.happy), 'droite'));
       if (!histoire.meneurDeScene) {
         // Jeu à 2 : l'invité voit la scène que l'hôte lance (les dialogues arrivent par le réseau).
         if (reveil) enCinematique = false;

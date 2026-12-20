@@ -68,3 +68,18 @@ export function supprimerPartie(id, stockage = stockageParDefaut()) {
     stockage,
   );
 }
+
+/**
+ * Copie une partie (même monde, même mode, mêmes données) sous un nouveau nom :
+ * « <nom> (copie) » par défaut. Renvoie la copie, ou null si la partie n'existe pas.
+ */
+export function copierPartie(id, nom, stockage = stockageParDefaut()) {
+  const source = chargerPartie(id, stockage);
+  if (!source) return null;
+  const copie = creerPartie(
+    { monde: source.monde, mode: source.mode, nom: nom || `${source.nom} (copie)`, donnees: JSON.parse(JSON.stringify(source.donnees ?? null)) },
+    stockage,
+  );
+  if (source.roles) return enregistrerPartie(copie.id, { roles: { ...source.roles } }, stockage);
+  return copie;
+}
