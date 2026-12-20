@@ -75,6 +75,16 @@ html, body {
   position: relative;
 }
 .jeton.ennemis { border-color: var(--ennemis); border-radius: 6px; }
+.jeton-tete { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; border-radius: inherit; display: block; }
+.jeton.ennemis .jeton-tete { border-radius: 3px; }
+.jeton { overflow: visible; }
+.jeton:has(.jeton-tete) { background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--couleur) 55%, #fff), var(--couleur)); }
+.jeton.heros .jeton-tete { border-radius: 50%; }
+.jeton-lettre {
+  position: absolute; bottom: -5px; right: -5px; min-width: 14px; height: 14px; padding: 0 2px;
+  font-size: 10px; line-height: 14px; text-align: center; border-radius: 3px;
+  background: var(--ennemis); color: #fff; text-shadow: none;
+}
 .jeton.actif { width: 46px; height: 46px; font-size: 15px; box-shadow: 0 0 0 3px var(--or), 0 0 14px var(--or); margin-right: 6px; }
 .jeton.hate::after, .jeton.lenteur::after {
   position: absolute; bottom: -6px; right: -6px; font-size: 11px;

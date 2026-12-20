@@ -29,6 +29,7 @@ import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, TAILLES_CASE } from './formatSprites.js';
 import { habillerJauges } from './jauges.js';
+import { portrait } from './portraits.js';
 import { SpriteAnime } from './spriteAnime.js';
 import { feuilleCombatProvisoire } from './spritesProvisoires.js';
 
@@ -136,7 +137,7 @@ export function creerSceneCombat(jeu, options) {
       sprite.image = Math.floor(Math.random() * 4); // pour qu'ils ne respirent pas tous en même temps
       sprite.maillage.userData.idUnite = u.id;
       scene.add(sprite.objet);
-      visuels[u.id] = { sprite, def, base: sprite.objet.position.clone() };
+      visuels[u.id] = { sprite, def, base: sprite.objet.position.clone(), portrait: portrait(image, image.width / FEUILLE_COMBAT.colonnes) };
     });
     // Pour déboguer depuis la console du navigateur : pingouinDebug.etat
     if (new URLSearchParams(location.search).has('debug')) window.pingouinDebug = { etat, visuels };
@@ -256,7 +257,16 @@ export function creerSceneCombat(jeu, options) {
       const u = unite(etat, id);
       const jeton = el('div', `jeton ${u.camp}${i === 0 && etat.actifId ? ' actif' : ''}`);
       jeton.style.setProperty('--couleur', visuels[id].def.couleur);
-      jeton.append(el('span', 'jeton-initiale', u.nom.slice(0, 2) + (u.nom.match(/ ([A-Z])$/)?.[1] ?? '')));
+      // La tête du personnage ; pour des ennemis du même nom, leur lettre (A, B…) en plus.
+      const tete = visuels[id].portrait;
+      const lettre = u.nom.match(/ ([A-Z])$/)?.[1];
+      if (tete) {
+        const img = el('img', 'jeton-tete');
+        img.src = tete;
+        img.alt = '';
+        jeton.append(img);
+        if (lettre) jeton.append(el('span', 'jeton-lettre', lettre));
+      } else jeton.append(el('span', 'jeton-initiale', u.nom.slice(0, 2) + (lettre ?? '')));
       jeton.title = u.nom;
       if (u.statuts.hate > 0) jeton.classList.add('hate');
       if (u.statuts.lenteur > 0) jeton.classList.add('lenteur');
