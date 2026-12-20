@@ -51,6 +51,10 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {(e: KeyboardEvent) => boolean} [o.surTouche]  touche gérée par le monde
  * @param {{ texte, ouvrir(fermer) => HTMLElement }} [o.menu]  bouton « Menu » (et touche Échap / M) :
  *        ouvrir() construit la fenêtre, fermer() la referme
+ * @param {{ feuille, nom }[]} [o.distants]  personnages dirigés par un autre joueur (jeu à 2) : on les place
+ *        avec api.deplacerDistant(i, { x, z, dir, bouge }), ils glissent en douceur vers ce point
+ * @param {(api, dt) => void} [o.chaqueImage]  appelé à chaque image (envoyer sa position au réseau…)
+ * @param {() => void} [o.surQuitter]
  * @param {(def, api) => boolean} [o.surPnj]  parler à un PNJ « de service » (boutique, auberge…) :
  *        renvoyer vrai pour remplacer son dialogue habituel
  */
@@ -77,6 +81,17 @@ export function creerSceneExploration(jeu, o) {
     scene.add(sprite.objet);
     return { ...c, sprite, distance: 1.1 * (i + 1) };
   });
+
+  // Les personnages des autres joueurs.
+  const distants = (o.distants ?? []).map((d, i) => {
+    const sprite = nouveauSprite(d.feuille);
+    sprite.objet.position.set(o.joueur.position[0] - 1.2 * (i + 1), 0, o.joueur.position[1] + 0.4);
+    sprite.jouer(o.joueur.direction ?? 'bas');
+    scene.add(sprite.objet);
+    return { ...d, sprite, cible: null, bouge: false };
+  });
+  let directionJoueur = o.joueur.direction ?? 'bas';
+  let joueurBouge = false;
 
   const pnj = o.pnj.map(({ def, feuille }) => {
     const sprite = nouveauSprite(feuille);
@@ -196,6 +211,20 @@ export function creerSceneExploration(jeu, o) {
     ouvrirDialogue,
     ouvrirFenetre,
     partir,
+    /** Position et direction du joueur (pour l'envoyer à l'autre joueur). */
+    etatJoueur() {
+      const p = joueur.objet.position;
+      return { x: p.x, z: p.z, dir: directionJoueur, bouge: joueurBouge };
+    },
+    deplacerDistant(i, etat) {
+      const d = distants[i];
+      if (!d) return;
+      // Trop loin (téléportation, changement de lieu) : on le pose directement.
+      if (!d.cible || Math.hypot(etat.x - d.sprite.objet.position.x, etat.z - d.sprite.objet.position.z) > 6) {
+        d.sprite.objet.position.set(etat.x, 0, etat.z);
+      }
+      d.cible = etat;
+    },
     arreter() {
       trajet = [];
       aFaireEnArrivant = null;
@@ -373,6 +402,10 @@ export function creerSceneExploration(jeu, o) {
         c.etiquette = el('div', 'etiquette-joueur', c.nom);
         ui.append(c.etiquette);
       }
+      for (const d of distants) {
+        d.etiquette = el('div', 'etiquette-joueur distant', d.nom);
+        ui.append(d.etiquette);
+      }
       jeu.ui.append(ui);
 
       const c = cadrer(joueur.objet.position);
@@ -423,10 +456,22 @@ export function creerSceneExploration(jeu, o) {
         pos.z = apres.z;
         bouge = Math.hypot(apres.x - avant.x, apres.z - avant.z) > 1e-4;
         if (!bouge && trajet.length) api.arreter();
-        joueur.jouer(versDirection(dir.x, dir.z));
+        directionJoueur = versDirection(dir.x, dir.z);
+        joueur.jouer(directionJoueur);
       }
+      joueurBouge = bouge;
       joueur.mettreAJour(dt, bouge);
       suivre(dt);
+      for (const d of distants) {
+        if (d.cible) {
+          const p = d.sprite.objet.position;
+          p.x += (d.cible.x - p.x) * (1 - Math.exp(-dt * 12));
+          p.z += (d.cible.z - p.z) * (1 - Math.exp(-dt * 12));
+          d.sprite.jouer(d.cible.dir);
+        }
+        d.sprite.mettreAJour(dt, Boolean(d.cible?.bouge));
+      }
+      o.chaqueImage?.(api, dt);
 
       // Sorties franchies.
       if (!parti) {
@@ -491,6 +536,7 @@ export function creerSceneExploration(jeu, o) {
         }
         placer(joueur.etiquette, pos.clone().add(new THREE.Vector3(0, 2.05, 0)));
         for (const c of compagnons) placer(c.etiquette, c.sprite.objet.position.clone().add(new THREE.Vector3(0, 1.4, 0)));
+        for (const d of distants) placer(d.etiquette, d.sprite.objet.position.clone().add(new THREE.Vector3(0, 2.05, 0)));
       }
     },
 
@@ -499,6 +545,8 @@ export function creerSceneExploration(jeu, o) {
       jeu.rendu.renderer.domElement.removeEventListener('pointerdown', surPointeur);
       joueur.liberer();
       compagnons.forEach((c) => c.sprite.liberer());
+      distants.forEach((d) => d.sprite.liberer());
+      o.surQuitter?.();
       pnj.forEach((p) => p.sprite.liberer());
       scene.traverse((objet) => objet.geometry?.dispose());
     },

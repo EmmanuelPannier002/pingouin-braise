@@ -358,3 +358,33 @@ html, body {
   .fiche-portrait { width: 64px; height: 64px; font-size: 24px; }
   .fiche-stats { grid-template-columns: repeat(2, 1fr); }
 }
+.etiquette-joueur.distant { color: #8fd8ff; }
+
+/* ---------- Écrans de partie et salon du jeu à 2 ---------- */
+.menu-fond.ecran { background: transparent; }
+.ecran-parties, .ecran-salon { width: min(640px, 94vw); }
+.parties-nouvelles { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.parties-nom {
+  font: inherit; font-size: 14px; padding: 7px 10px; color: var(--texte);
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--bord); border-radius: 5px;
+}
+.menu-action.gros { font-size: 16px; padding: 10px 14px; }
+.parties-titre { font-size: 15px; color: var(--or); margin: 10px 0 6px; }
+.ecran-parties .ligne-objet { grid-template-columns: 1fr auto auto; }
+.salon-lien { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 14px; }
+.salon-etat { margin: 6px 0; color: #ffb36b; }
+.salon-etat.ok { color: #8dffb0; }
+.salon-heros { display: flex; gap: 12px; justify-content: center; margin: 8px 0 14px; }
+.salon-carte {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 16px; cursor: pointer;
+  font: inherit; color: var(--texte); background: rgba(255, 255, 255, 0.05); border: 2px solid rgba(233, 216, 166, 0.4); border-radius: 8px;
+}
+.salon-carte.choisi { border-color: var(--or); background: rgba(240, 199, 94, 0.18); }
+.salon-carte.pris { opacity: 0.45; }
+.salon-carte:disabled { cursor: default; }
+.bandeau-duo {
+  position: absolute; top: 60px; right: 18px; padding: 5px 10px; font-size: 13px; border-radius: 6px;
+  background: var(--fond); border: 1px solid var(--bord); pointer-events: none;
+}
+.bandeau-duo.coupe { color: #ff8a8a; }
+.combat-attente { color: #8fd8ff; }

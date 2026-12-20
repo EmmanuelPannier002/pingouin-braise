@@ -33,11 +33,80 @@ const PORTRAITS = Object.fromEntries(Object.entries(portraitsFichiers).map(([c, 
 /** Ce qu'on a au début de l'aventure. */
 const DEPART = { joyaux: 1000, objets: { potion: 3, ether: 1 } };
 
-export const partie = {
-  guilde: { ...creerEtatGuilde(), joyaux: DEPART.joyaux },
-  heros: Object.fromEntries(heros.map((d) => [d.id, creerEtatHeros(d)])),
-  objets: { ...DEPART.objets },
-};
+/** Données d'une nouvelle partie (ce qui est sauvegardé). */
+export function nouvellesDonnees() {
+  return {
+    guilde: { ...creerEtatGuilde(), joyaux: DEPART.joyaux },
+    heros: Object.fromEntries(heros.map((d) => [d.id, creerEtatHeros(d)])),
+    objets: { ...DEPART.objets },
+  };
+}
+
+export const partie = nouvellesDonnees();
+
+/** Charge une sauvegarde (les héros ajoutés depuis au contenu partent du niveau de départ). */
+export function chargerDonnees(d) {
+  const neuves = nouvellesDonnees();
+  partie.guilde = { ...neuves.guilde, ...d.guilde };
+  partie.heros = { ...neuves.heros, ...d.heros };
+  partie.objets = { ...d.objets };
+}
+
+export function exporterDonnees() {
+  return JSON.parse(JSON.stringify({ guilde: partie.guilde, heros: partie.heros, objets: partie.objets }));
+}
+
+/**
+ * Actions qui changent la partie hors combat (acheter, utiliser un objet, se reposer).
+ * `surAction` est réglé par la session : l'hôte sauvegarde et prévient l'autre joueur,
+ * l'invité envoie l'action à l'hôte (qui la rejoue chez lui, puis renvoie la partie à jour).
+ */
+let surAction = null;
+export function reglerSurAction(fn) {
+  surAction = fn;
+}
+
+function faire(action) {
+  const r = appliquerAction(action);
+  surAction?.(action);
+  return r;
+}
+
+export function appliquerAction(action) {
+  if (action.type === 'acheter') {
+    const r = acheter(partie.objets, partie.guilde.joyaux, O[action.objet]);
+    if (!r.ok) return { ok: false, texte: r.raison === 'plein' ? 'Ton sac est plein.' : "Tu n'as pas assez de joyaux." };
+    partie.objets = r.inventaire;
+    partie.guilde = { ...partie.guilde, joyaux: r.joyaux };
+    return { ok: true, texte: `Merci ! Tu as acheté : ${O[action.objet].nom}.` };
+  }
+  if (action.type === 'utiliser') {
+    const { objet: idObjet, heros: idHeros } = action;
+    const objet = O[idObjet];
+    if (!objetUtile(objet, H[idHeros], partie.heros[idHeros]) || !partie.objets[idObjet]) {
+      return { ok: false, texte: `${H[idHeros].nom} n'en a pas besoin.` };
+    }
+    const r = utiliserObjetHorsCombat(objet, H[idHeros], partie.heros[idHeros]);
+    partie.heros[idHeros] = r.etat;
+    partie.objets = retirerObjet(partie.objets, idObjet);
+    const gains = [r.pv && `+${r.pv} PV`, r.pm && `+${r.pm} PM`].filter(Boolean).join(', ');
+    return { ok: true, texte: `${objet.nom} : ${H[idHeros].nom} récupère ${gains}.` };
+  }
+  if (action.type === 'reposer') {
+    const { prix, textes } = action;
+    const tousEnForme = guilde.equipe.every((id) => {
+      const e = partie.heros[id];
+      const s = statsAuNiveau(H[id], e.niveau);
+      return e.pv >= s.pv && e.pm >= s.pm;
+    });
+    if (tousEnForme) return { ok: false, texte: textes.enForme };
+    if (partie.guilde.joyaux < prix) return { ok: false, texte: textes.pasAssez.replace('{prix}', formaterJoyaux(prix)) };
+    partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - prix };
+    for (const id of guilde.equipe) partie.heros[id] = soignerHeros(H[id], partie.heros[id]);
+    return { ok: true, texte: textes.repose.replace('{prix}', formaterJoyaux(prix)) };
+  }
+  throw new Error(`Action inconnue : ${action.type}`);
+}
 
 /** Les héros de l'équipe, prêts pour un combat (niveau, stats, PV actuels). */
 export function equipeDeCombat() {
@@ -110,6 +179,11 @@ export async function preparerPortraits() {
   );
 }
 
+/** Portrait d'un héros (image de assets/portraits, sinon la tête de son sprite). */
+export function portrait(id) {
+  return PORTRAITS[id] ?? portraitsProvisoires[id] ?? null;
+}
+
 // ---------- Fenêtres ----------
 function ficheHeros(id) {
   const def = H[id];
@@ -122,7 +196,7 @@ function ficheHeros(id) {
     id,
     nom: def.nom,
     couleur: def.couleur,
-    portrait: PORTRAITS[id] ?? portraitsProvisoires[id] ?? null,
+    portrait: portrait(id),
     niveau: e.niveau,
     niveauMax: NIVEAU_MAX,
     xp: e.xp,
@@ -149,15 +223,7 @@ export const menuPartie = {
         equipe: () => guilde.equipe.map(ficheHeros),
         objets: objetsDeCombat.liste,
         joyaux: () => partie.guilde.joyaux,
-        utiliserObjet: (idObjet, idHeros) => {
-          const objet = O[idObjet];
-          if (!objetUtile(objet, H[idHeros], partie.heros[idHeros])) return { ok: false, texte: `${H[idHeros].nom} n'en a pas besoin.` };
-          const r = utiliserObjetHorsCombat(objet, H[idHeros], partie.heros[idHeros]);
-          partie.heros[idHeros] = r.etat;
-          partie.objets = retirerObjet(partie.objets, idObjet);
-          const gains = [r.pv && `+${r.pv} PV`, r.pm && `+${r.pm} PM`].filter(Boolean).join(', ');
-          return { ok: true, texte: `${objet.nom} : ${H[idHeros].nom} récupère ${gains}.` };
-        },
+        utiliserObjet: (idObjet, idHeros) => faire({ type: 'utiliser', objet: idObjet, heros: idHeros }),
       },
       fermer,
     ),
@@ -172,13 +238,7 @@ export function ouvrirBoutique(api, { titre, accueil }) {
         accueil,
         articles: () => objets.map((o) => ({ ...o, possede: quantite(partie.objets, o.id) })),
         joyaux: () => partie.guilde.joyaux,
-        acheter: (id) => {
-          const r = acheter(partie.objets, partie.guilde.joyaux, O[id]);
-          if (!r.ok) return { ok: false, texte: r.raison === 'plein' ? 'Ton sac est plein.' : "Tu n'as pas assez de joyaux." };
-          partie.objets = r.inventaire;
-          partie.guilde = { ...partie.guilde, joyaux: r.joyaux };
-          return { ok: true, texte: `Merci ! Tu as acheté : ${O[id].nom}.` };
-        },
+        acheter: (id) => faire({ type: 'acheter', objet: id }),
       },
       fermer,
     ),
@@ -187,15 +247,5 @@ export function ouvrirBoutique(api, { titre, accueil }) {
 
 /** Se reposer (auberge) : soigne toute l'équipe contre quelques joyaux. Renvoie le texte à dire. */
 export function seReposer(prix, textes) {
-  const tousEnForme = guilde.equipe.every((id) => {
-    const e = partie.heros[id];
-    const s = statsAuNiveau(H[id], e.niveau);
-    return e.pv >= s.pv && e.pm >= s.pm;
-  });
-  if (tousEnForme) return textes.enForme;
-  if (partie.guilde.joyaux < prix) return textes.pasAssez.replace('{prix}', formaterJoyaux(prix));
-  partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - prix };
-  for (const id of guilde.equipe) partie.heros[id] = soignerHeros(H[id], partie.heros[id]);
-  return textes.repose.replace('{prix}', formaterJoyaux(prix));
+  return faire({ type: 'reposer', prix, textes }).texte;
 }
-

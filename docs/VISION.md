@@ -67,6 +67,15 @@ rendu pour le moins d'effort), puis l'exploration.
   Sauvegarde automatique toutes les quelques secondes ; si plus personne n'est là, la partie
   s'arrête mais tout est sauvegardé.
 - On joue en petit comité, entre amis : pas d'anti-triche poussé.
+- **Fait (décembre 2026) : le jeu à 2 par lien**, dans le monde Fairy Tail. En entrant dans le monde,
+  on choisit sa partie : reprendre une sauvegarde, nouvelle partie solo ou nouvelle partie à 2.
+  Chaque partie a sa propre sauvegarde (on peut avoir une partie avec son frère, une autre avec sa copine…).
+  À 2, l'hôte reçoit un lien ; l'ami l'ouvre et arrive dans le salon, où chacun choisit son personnage
+  (Natsu ou Happy). Ensuite chacun dirige le sien ; les changements de lieu passent par l'hôte
+  (si l'un entre dans la guilde, les deux y vont). En combat, les deux navigateurs jouent le même combat
+  (même graine de hasard) et ne s'envoient que les choix de leurs héros. Si l'ami se déconnecte,
+  l'hôte joue à sa place. La sauvegarde reste chez l'hôte (dans son navigateur, en attendant Supabase).
+  En solo, rien ne change : Happy suit Natsu.
 
 ## Comptes et sauvegardes
 
@@ -82,12 +91,12 @@ rendu pour le moins d'effort), puis l'exploration.
 |---|---|---|
 | Hébergement du jeu | GitHub Pages (dépôt public) | — |
 | Comptes, sauvegardes, liste des parties | Supabase, plan gratuit | 500 Mo de base, 5 Go de trafic/mois, pause après 7 jours sans activité, pas de sauvegarde automatique |
-| Jeu en direct entre joueurs | WebRTC de navigateur à navigateur (ex. PeerJS) | dépend du serveur de mise en relation gratuit |
+| Jeu en direct entre joueurs | WebRTC de navigateur à navigateur avec **PeerJS** (licence MIT) et son serveur de mise en relation gratuit `0.peerjs.com` | service gratuit sans garantie ; certains réseaux (4G, entreprise) bloquent le direct : il faudrait alors un relais TURN |
 | Sauvegarde de la base + maintien actif | tâche GitHub Actions hebdomadaire | gratuit sur dépôt public |
 | Tests, compilation et déploiement | GitHub Actions (`.github/workflows/deploiement.yml`) | gratuit sur dépôt public |
 
 Bibliothèques (toutes libres et gratuites, licence MIT) : **Three.js** (rendu 3D), **Vite** (développement
-et compilation), **Vitest** (tests).
+et compilation), **Vitest** (tests), **PeerJS** (jeu à 2).
 
 ## Droits
 
@@ -111,7 +120,9 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
      et `src/engine/habitants.js`), pour ne pas réutiliser les mages de l'univers comme passants.
    - ✅ Premiers vrais sprites de ChatGPT (Natsu, Grey, Lucy, Mirajane, Makarov, Cana), en exploration et en combat.
    - ✅ Niveaux, stats, objets, boutique, auberge, menu ; kits de Natsu et Happy ; carte du royaume et entrée de Hargeon.
-   - Prochaine étape : **jouer à 2** par lien (choix des personnages, une sauvegarde par partie).
+   - ✅ **Jouer à 2** par lien (choix des personnages, une sauvegarde par partie).
+   - À venir : esquive, résistances par élément, combats aléatoires sur la carte ; plus tard, une jauge
+     de lien entre deux héros qui débloque une attaque spéciale (idée d'Emmanuel, pas pour l'instant).
 4. **Multijoueur** : hub partagé, parties à plusieurs, relais du leader.
 5. **Mode histoire** : premier chapitre, jouable en coop.
 6. Mini-jeux, duels, nouvelles magies et zones, puis les mondes Île et One Piece.

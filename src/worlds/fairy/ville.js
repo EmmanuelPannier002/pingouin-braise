@@ -8,9 +8,11 @@ import { BORNES_VILLE, construireVille, POINTS_VILLE } from './decorVille.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
 
+const decaler = ([x, z], [dx, dz]) => [x + dx, z + dz];
+
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ ville, guilde, herosParId, arrivee: 'porte'|'guilde', entrerGuilde(), quitterVille() }} options
+ * @param {{ ville, guilde, joueurs, arrivee: 'porte'|'guilde', entrerGuilde(), quitterVille() }} options
  */
 export async function creerSceneVille(jeu, options) {
   const { ville, guilde, arrivee, entrerGuilde, quitterVille } = options;
@@ -19,11 +21,12 @@ export async function creerSceneVille(jeu, options) {
   const textures = await chargerTextures(adressesTextures);
   const decor = construireVille(scene, { banniere: guilde.banniere, textures });
 
-  const meneur = options.herosParId[guilde.meneur];
-  const suite = guilde.compagnons.map((id) => options.herosParId[id]);
-  const [feuilleJoueur, feuillesCompagnons, ...feuillesPnj] = await Promise.all([
+  // Qui on dirige, qui nous suit, et (à 2) le personnage de l'autre joueur.
+  const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = options.joueurs;
+  const [feuilleJoueur, feuillesCompagnons, feuillesDistants, ...feuillesPnj] = await Promise.all([
     feuilleExploration(meneur),
     Promise.all(suite.map((def) => feuilleExploration(def))),
+    Promise.all(distants.map((def) => feuilleExploration(def))),
     ...ville.pnj.map((def) => feuilleExploration(def)),
   ]);
 
@@ -43,10 +46,13 @@ export async function creerSceneVille(jeu, options) {
     joueur: {
       feuille: feuilleJoueur,
       nom: meneur.nom,
-      position: depuisGuilde ? P.devantGuilde : P.arriveePorte,
+      position: decaler(depuisGuilde ? P.devantGuilde : P.arriveePorte, decalage),
       direction: depuisGuilde ? 'bas' : 'haut',
     },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesCompagnons[i] })),
+    distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
+    chaqueImage: synchro.chaqueImage,
+    surQuitter: synchro.surQuitter,
     pnj: ville.pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
     interactifs: [
       {
@@ -91,6 +97,7 @@ export async function creerSceneVille(jeu, options) {
         action: quitterVille,
       },
     ],
+    surDemarrer: synchro.surDemarrer,
     textes: { titre: ville.nom, aide: T.aide, parler: T.parler, suivant: T.suivant },
   });
 }

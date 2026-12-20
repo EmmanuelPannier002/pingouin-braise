@@ -73,6 +73,11 @@ function el(tag, classe, texte) {
  *   surFin(issue, etat) : appelée à la fin du combat ('victoire' | 'defaite') ; peut renvoyer un texte à afficher,
  *     ou { texte, bilan } où bilan = [{ id, nom, xp, niveau, part, montees: [{ niveau, gains, nouvellesActions: [noms] }] }]
  *     (expérience gagnée et niveaux, affichés avec une animation de gain de niveau).
+ *   Jeu à 2 (facultatif) : les deux navigateurs jouent le même combat (même graine) ; seul le choix
+ *     des héros passe par le réseau.
+ *     controle(unite) → 'local' | 'distant' ; choixDistant(acteur, etat) → Promise<choix | null>
+ *     (null : l'ami est parti, on joue à sa place) ; envoyerChoix(choix, etat) ; recommencer() remplace
+ *     « Recommencer » (pour que les deux joueurs relancent ensemble).
  *   `objets` (facultatif) : { liste() → [{ id, nom, description, effet, quantite }], utiliser(id) }
  *     pour la commande « Objets » (l'inventaire reste au monde).
  */
@@ -650,8 +655,17 @@ export function creerSceneCombat(jeu, options) {
         evts = atterrir(etat, acteur.id);
       } else {
         let choix;
-        if (acteur.camp === 'heros') {
+        if (acteur.camp === 'heros' && options.controle?.(acteur) === 'distant') {
+          message(`Au tour de ${acteur.nom} (ton ami choisit…)`);
+          ui.message.classList.add('combat-attente');
+          choix = await options.choixDistant(acteur, etat);
+          ui.message.classList.remove('combat-attente');
+          message('');
+          if (choix?.objet) choix = { ...choix, objet: options.objets.liste().find((o) => o.id === choix.objet) };
+          if (!choix) choix = await choixJoueur(acteur);
+        } else if (acteur.camp === 'heros') {
           choix = await choixJoueur(acteur);
+          options.envoyerChoix?.(choix.objet ? { ...choix, objet: choix.objet.id } : choix, etat);
         } else {
           message(`Au tour de ${acteur.nom}…`);
           await animateur.attendre(0.55);
@@ -690,6 +704,7 @@ export function creerSceneCombat(jeu, options) {
     if (!victoire) {
       const rejouer = el('button', 'commande', textes.recommencer);
       rejouer.addEventListener('click', () => {
+        if (options.recommencer) return options.recommencer();
         fin.remove();
         relancer();
       });
