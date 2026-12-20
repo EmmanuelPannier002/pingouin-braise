@@ -4,23 +4,79 @@
     "nom": "Natsu",
     "couleur": "#e8553d",
     "cheveux": "#f2a0b5",
-    "stats": { "pv": 130, "pm": 32, "atk": 22, "mag": 26, "def": 10, "res": 8, "vit": 12 },
-    "actions": ["attaque", "poing_dragon_feu", "defense"]
+    "stats": {
+      "pv": 130,
+      "pm": 32,
+      "atk": 22,
+      "mag": 26,
+      "def": 10,
+      "res": 8,
+      "vit": 12
+    },
+    "actions": [
+      "attaque",
+      "poing_dragon_feu",
+      "defense"
+    ]
   },
   {
     "id": "grey",
     "nom": "Grey",
     "couleur": "#3b5bdb",
     "cheveux": "#1c1f2b",
-    "stats": { "pv": 115, "pm": 40, "atk": 18, "mag": 24, "def": 9, "res": 10, "vit": 11 },
-    "actions": ["attaque", "ice_make_lances", "defense"]
+    "stats": {
+      "pv": 115,
+      "pm": 40,
+      "atk": 18,
+      "mag": 24,
+      "def": 9,
+      "res": 10,
+      "vit": 11
+    },
+    "actions": [
+      "attaque",
+      "ice_make_lances",
+      "defense"
+    ]
   },
   {
     "id": "wendy",
     "nom": "Wendy",
     "couleur": "#5fc8d8",
     "cheveux": "#2b4fa8",
-    "stats": { "pv": 95, "pm": 48, "atk": 11, "mag": 18, "def": 7, "res": 14, "vit": 15 },
-    "actions": ["attaque", "vernier", "vent_contraire", "defense"]
+    "stats": {
+      "pv": 95,
+      "pm": 48,
+      "atk": 11,
+      "mag": 18,
+      "def": 7,
+      "res": 14,
+      "vit": 15
+    },
+    "actions": [
+      "attaque",
+      "vernier",
+      "vent_contraire",
+      "defense"
+    ]
+  },
+  {
+    "id": "happy",
+    "nom": "Happy",
+    "couleur": "#5fa8e8",
+    "cheveux": "#5fa8e8",
+    "stats": {
+      "pv": 80,
+      "pm": 20,
+      "atk": 12,
+      "mag": 10,
+      "def": 6,
+      "res": 8,
+      "vit": 18
+    },
+    "actions": [
+      "attaque",
+      "defense"
+    ]
   }
 ]

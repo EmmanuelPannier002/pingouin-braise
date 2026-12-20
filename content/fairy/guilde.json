@@ -23,7 +23,8 @@
   "equipe": [
     "natsu",
     "grey",
-    "wendy"
+    "wendy",
+    "happy"
   ],
   "accueil": {
     "titre": "Bienvenue à la guilde Fairy Tail !",
@@ -35,7 +36,7 @@
       },
       {
         "qui": "Mirajane",
-        "texte": "Les missions sont affichées sur le tableau des quêtes, au fond, à côté du bar. Choisis-en une et va la montrer à Natsu, Grey et Wendy : ils t'accompagneront."
+        "texte": "Les missions sont affichées sur le tableau des quêtes, au fond, à côté du bar. Choisis-en une et va la montrer à Natsu, Grey, Wendy et Happy : ils t'accompagneront."
       },
       {
         "qui": "Mirajane",
@@ -87,6 +88,20 @@
       "dialogue": [
         "Je suis tout feu tout flamme ! Prends une quête au tableau, on part tout de suite !",
         "Grey, viens te battre si t'es un homme !"
+      ]
+    },
+    {
+      "id": "happy",
+      "nom": "Happy",
+      "couleur": "#5fa8e8",
+      "cheveux": "#5fa8e8",
+      "position": [
+        0.4,
+        -4.25
+      ],
+      "dialogue": [
+        "On part en mission ? J'espère qu'on nous paiera en poissons !",
+        "Je vole très vite, tu sais. Enfin, quand j'ai bien mangé."
       ]
     },
     {
@@ -182,7 +197,7 @@
     "sortir": "Sortir de la guilde (vers la ville)",
     "etageInterdit": "Une corde barre l'escalier. Un écriteau dit : « Étage réservé aux mages de rang S ».",
     "tableauTitre": "Tableau des quêtes",
-    "tableauAide": "Choisis une mission. L'équipe (Natsu, Grey et Wendy) part avec toi.",
+    "tableauAide": "Choisis une mission. L'équipe (Natsu, Grey, Wendy et Happy) part avec toi.",
     "tableauS": "Quêtes de rang S (à l'étage)",
     "tableauSVerrou": "Réservé aux mages de rang S",
     "accepter": "Accepter",

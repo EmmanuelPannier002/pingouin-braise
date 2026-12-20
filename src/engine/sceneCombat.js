@@ -31,10 +31,14 @@ const STATUTS = {
 };
 const NB_FRISE = 10;
 
+/** En dessous de cette part de PV, un combattant est affaibli (jauge rouge, pose à moitié à terre). */
+export const SEUIL_AFFAIBLI = 0.25;
+
 const POSITIONS_HEROS = [
   [2.7, -1.5],
   [3.3, 0.1],
   [3.9, 1.7],
+  [2.1, -3.1],
 ];
 
 function positionsEnnemis(defs) {
@@ -182,6 +186,9 @@ export function creerSceneCombat(jeu, options) {
         const l = ui.lignesEquipe[u.id];
         l.pv.rempli.style.width = `${(100 * u.pv) / u.pvMax}%`;
         l.pv.valeur.textContent = `${u.pv}/${u.pvMax}`;
+        // Jauge verte, puis jaune sous la moitié, rouge quand le héros est affaibli.
+        l.pv.el.classList.toggle('moyen', u.pv / u.pvMax < 0.5 && u.pv / u.pvMax >= SEUIL_AFFAIBLI);
+        l.pv.el.classList.toggle('critique', u.pv > 0 && u.pv / u.pvMax < SEUIL_AFFAIBLI);
         l.pm.rempli.style.width = `${u.pmMax ? (100 * u.pm) / u.pmMax : 0}%`;
         l.pm.valeur.textContent = `${u.pm}/${u.pmMax}`;
         l.ligne.classList.toggle('ko', u.pv <= 0);
@@ -361,6 +368,16 @@ export function creerSceneCombat(jeu, options) {
     }
   }
 
+  /**
+   * Pose au repos : la garde normale, ou, quand les PV sont dans le rouge (moins de 25 %),
+   * le personnage affaibli, à moitié à terre (2e image de la ligne « ko »).
+   */
+  function poseAuRepos(u) {
+    const sprite = visuels[u.id].sprite;
+    if (u.pv / u.pvMax < SEUIL_AFFAIBLI) sprite.figer('ko', 1);
+    else sprite.jouer('attente');
+  }
+
   // ---------- Animations des événements ----------
 
   async function avancerVers(idActeur, idCible, aller = true) {
@@ -456,7 +473,7 @@ export function creerSceneCombat(jeu, options) {
 
     if (physique) await avancerVers(act.acteur, act.cibles[0], false);
     for (const u of etat.unites) {
-      if (u.pv > 0) visuels[u.id].sprite.jouer('attente');
+      if (u.pv > 0) poseAuRepos(u);
     }
     majEquipe();
     majFrise();

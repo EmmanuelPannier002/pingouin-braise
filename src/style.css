@@ -130,6 +130,9 @@ html, body {
 .jauge-barre { flex: 1; height: 7px; background: #2a2438; border-radius: 3px; overflow: hidden; }
 .jauge-rempli { height: 100%; transition: width 0.35s; }
 .jauge.pv .jauge-rempli { background: linear-gradient(#8cf08c, #3fb34f); }
+.jauge.pv.moyen .jauge-rempli { background: linear-gradient(#ffe27a, #e0a82a); }
+.jauge.pv.critique .jauge-rempli { background: linear-gradient(#ff8a7a, #d83a2a); animation: clignote 0.9s infinite; }
+@keyframes clignote { 50% { opacity: 0.55; } }
 .jauge.pm .jauge-rempli { background: linear-gradient(#8cc8ff, #3f7fd8); }
 .jauge-val { width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .badge { font-size: 10px; padding: 0 4px; border-radius: 3px; font-weight: bold; color: #111; }

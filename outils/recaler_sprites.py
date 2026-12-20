@@ -6,7 +6,8 @@ Ce script :
   1. ramène l'image à la taille de la fiche (cases de 64 px), en prenant le pixel du centre
      de chaque bloc (pas de flou) ;
   2. rend la transparence nette (tout ou rien) ;
-  3. recale chaque case : pieds sur la ligne y = 60, et personnage recentré horizontalement
+  3. recale chaque case : pieds sur la ligne y = 60 (sauf si la case est nettement plus haute :
+     personnage qui vole ou qui saute), et personnage recentré horizontalement
      si une case est décalée par rapport aux autres de la même ligne (option --centrer) ;
   4. feuilles de combat, option --respiration : refait la ligne « attente » à partir de sa
      première image (images 2 et 4 : le haut du corps monte d'un pixel). ChatGPT redessine
@@ -61,6 +62,9 @@ def recaler(image, centrer):
             if not b:
                 continue
             dy = PIEDS - b[3]
+            # Un écart de plus de 3 px est voulu (personnage qui vole, qui saute) : on n'y touche pas.
+            if abs(dy) > 3:
+                dy = 0
             dx = 0
             if centrer:
                 dx = round(CASE / 2 - reference)
