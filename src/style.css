@@ -128,7 +128,17 @@ html, body {
 .jauge { display: flex; align-items: center; gap: 6px; font-size: 11px; }
 .jauge-lib { width: 18px; opacity: 0.8; }
 .jauge-barre { flex: 1; height: 7px; background: #2a2438; border-radius: 3px; overflow: hidden; }
-.jauge-rempli { height: 100%; transition: width 0.35s; }
+.jauge-interieur { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.jauge-rempli { position: absolute; left: 0; top: 0; height: 100%; transition: width 0.35s; }
+/* La trace claire reste un instant à l'ancienne valeur : on voit ce que le coup a enlevé. */
+.jauge-trace { position: absolute; left: 0; top: 0; height: 100%; background: #fff4d0; opacity: 0.85; transition: width 0.5s ease-in 0.45s; }
+/* Reflet qui passe sur les jauges pleines. */
+.jauge-rempli::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.45) 50%, transparent 60%) no-repeat;
+  background-size: 250% 100%; animation: reflet 3.2s linear infinite;
+}
+@keyframes reflet { 0% { background-position: 150% 0; } 45%, 100% { background-position: -100% 0; } }
 .jauge.pv .jauge-rempli { background: linear-gradient(#8cf08c, #3fb34f); }
 .jauge.pv.moyen .jauge-rempli { background: linear-gradient(#ffe27a, #e0a82a); }
 .jauge.pv.critique .jauge-rempli { background: linear-gradient(#ff8a7a, #d83a2a); animation: clignote 0.9s infinite; }
@@ -152,7 +162,7 @@ html, body {
 .etiquette-ennemi.ko { display: none; }
 .etiquette-ennemi > div:first-child { display: flex; gap: 4px; justify-content: center; }
 .mini-jauge { width: 70px; height: 5px; margin: 2px auto 0; background: #2a2438; border: 1px solid #000; }
-.mini-jauge > div { height: 100%; background: var(--ennemis); transition: width 0.35s; }
+.mini-jauge .jauge-rempli { background: var(--ennemis); }
 .combat-fleche {
   position: absolute; top: 0; left: 0; font-size: 26px; color: var(--or);
   text-shadow: 2px 2px 0 #000;
@@ -285,7 +295,13 @@ html, body {
 .jauges-images .jauge.pv.critique .jauge-rempli { background: var(--jauge-rouge) left / 100% 100% no-repeat; }
 .jauges-images .jauge.pm .jauge-rempli { background: var(--jauge-bleu) left / 100% 100% no-repeat; }
 .jauges-images .mini-jauge { height: 8px; border: 0; background: var(--jauge-cadre-ennemi) center / 100% 100% no-repeat; padding: 1px 2px; box-sizing: border-box; image-rendering: pixelated; }
-.jauges-images .mini-jauge > div { background: var(--jauge-rouge) left / 100% 100% no-repeat; }
+.jauges-images .mini-jauge .jauge-rempli { background: var(--jauge-rouge) left / 100% 100% no-repeat; }
+/* Le cœur et la goutte remplacent « PV » et « PM ». */
+.jauges-images .jauge-lib { color: transparent; height: 14px; opacity: 1; background: center / contain no-repeat; image-rendering: pixelated; overflow: hidden; }
+.jauges-images .jauge.pv .jauge-lib { background-image: var(--jauge-coeur); }
+.jauges-images .jauge.pm .jauge-lib { background-image: var(--jauge-goutte); }
+.jauges-images .jauge.pv.critique .jauge-lib { animation: battement 0.9s infinite; }
+@keyframes battement { 0%, 60%, 100% { transform: scale(1); } 20% { transform: scale(1.25); } 40% { transform: scale(0.95); } }
 .membre-niveau { font-size: 10px; font-weight: normal; color: var(--or); opacity: 0.85; }
 
 /* ---------- Combat : soins, envol, niveaux ---------- */

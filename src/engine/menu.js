@@ -15,7 +15,9 @@ function jauge(libelle, classe, valeur, max) {
   const barre = el('div', 'jauge-barre');
   const rempli = el('div', 'jauge-rempli');
   rempli.style.width = `${max ? (100 * valeur) / max : 0}%`;
-  barre.append(rempli);
+  const interieur = el('div', 'jauge-interieur');
+  interieur.append(rempli);
+  barre.append(interieur);
   j.append(el('span', 'jauge-lib', libelle), barre, el('span', 'jauge-val', `${valeur}/${max}`));
   if (classe === 'pv') {
     j.classList.toggle('moyen', valeur / max < 0.5 && valeur / max >= 0.25);

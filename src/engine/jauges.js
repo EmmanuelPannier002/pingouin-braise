@@ -2,7 +2,8 @@
  * Habillage des jauges de PV / PM avec assets/interface/jauges.png (fait avec ChatGPT), s'il existe.
  *
  * L'image fait 1024 × 1024 et contient 8 bandes horizontales de 128 px, dans cet ordre :
- *   0 cadre des héros · 1 remplissage vert · 2 jaune · 3 rouge · 4 bleu (PM) · 5 cadre des ennemis · 6-7 icônes.
+ *   0 cadre des héros · 1 remplissage vert · 2 jaune · 3 rouge · 4 bleu (PM) · 5 cadre des ennemis ·
+ *   6 icônes (cœur à gauche, goutte à droite) · 7 vide.
  * Dans chaque bande, on garde seulement la partie dessinée (non transparente).
  * Les morceaux deviennent des variables CSS (--jauge-cadre, --jauge-vert…) ; sans l'image,
  * le style garde ses dégradés (voir style.css).
@@ -14,13 +15,17 @@ const BANDES = ['cadre', 'vert', 'jaune', 'rouge', 'bleu', 'cadre-ennemi'];
 
 let prete = null;
 
-/** Découpe la partie dessinée d'une bande et la renvoie en image (adresse data:). */
-function morceau(image, bande, hauteurBande) {
+/**
+ * Découpe la partie dessinée d'une bande et la renvoie en image (adresse data:).
+ * [debut, fin] : la part de la largeur où chercher (les deux icônes partagent la même bande).
+ */
+function morceau(image, bande, hauteurBande, debut = 0, fin = 1) {
   const toile = document.createElement('canvas');
-  toile.width = image.width;
+  const x0 = Math.round(image.width * debut);
+  toile.width = Math.round(image.width * fin) - x0;
   toile.height = hauteurBande;
   const ctx = toile.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(image, 0, bande * hauteurBande, image.width, hauteurBande, 0, 0, image.width, hauteurBande);
+  ctx.drawImage(image, x0, bande * hauteurBande, toile.width, hauteurBande, 0, 0, toile.width, hauteurBande);
   const { data } = ctx.getImageData(0, 0, toile.width, toile.height);
   let x1 = toile.width;
   let y1 = toile.height;
@@ -44,7 +49,7 @@ function morceau(image, bande, hauteurBande) {
   return sortie.toDataURL();
 }
 
-/** À appeler au démarrage d'un combat : applique l'habillage une seule fois, si l'image existe. */
+/** À appeler au démarrage d'un combat ou à l'ouverture du menu : applique l'habillage une seule fois, si l'image existe. */
 export function habillerJauges() {
   if (!fichier || prete) return prete;
   prete = chargerImage(fichier)
@@ -55,6 +60,11 @@ export function habillerJauges() {
         const url = morceau(image, bande, hauteurBande);
         if (url) racine.setProperty(`--jauge-${nom}`, `url("${url}")`);
       });
+      // Bande 6 : le cœur (PV) à gauche, la goutte (PM) à droite.
+      const coeur = morceau(image, 6, hauteurBande, 0, 0.5);
+      const goutte = morceau(image, 6, hauteurBande, 0.5, 1);
+      if (coeur) racine.setProperty('--jauge-coeur', `url("${coeur}")`);
+      if (goutte) racine.setProperty('--jauge-goutte', `url("${goutte}")`);
       document.documentElement.classList.add('jauges-images');
     })
     .catch((erreur) => console.warn(erreur));
