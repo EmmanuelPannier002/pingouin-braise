@@ -160,6 +160,7 @@
     "defaite": "Défaite… Les héros se relèveront.",
     "recommencer": "Recommencer",
     "malade": "{nom} a le mal des transports… Il ne peut rien faire !",
-    "enCours": "En cours"
+    "enCours": "En cours",
+    "continuer": "Continuer"
   }
 }

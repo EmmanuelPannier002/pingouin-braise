@@ -67,9 +67,12 @@ D'autres mondes pourront s'ajouter comme des modules.
   (on ne peut pas le viser, il ne joue pas) ; phase 2 dans les ruines du port, avec beaucoup plus de PV.
 - **Faux mages de Fairy Tail** (port de Hargeon) : feu, glace, foudre, terre, plus forts que les bandits.
 - **Esquive** : contre les attaques physiques, selon la vitesse (par rapport à l'attaquant) et la chance, 30 % au plus.
-- **Combats aléatoires** sur la carte du royaume (bandits pour l'instant), jamais près des villes ;
-  réglages dans `content/fairy/monde.json` (« rencontres »). Victoire : butin en joyaux et XP, on reprend la route ;
-  défaite : retour à la ville.
+- **Ennemis visibles** (décembre 2026, à la place des combats aléatoires) : sur la carte du royaume (bandits)
+  et au port de Hargeon (faux mages), on voit les ennemis. Ils se baladent, foncent sur un joueur qui passe près
+  d'eux et abandonnent s'ils s'éloignent trop de chez eux : on peut les esquiver. S'ils touchent un des joueurs
+  (à 2, n'importe lequel), le combat se lance. Vaincus, ils disparaissent et reviennent après **2 minutes
+  d'exploration** (le temps des combats ne compte pas). Logique pure dans `src/progression/rodeurs.js`,
+  positions dans `content/fairy/monde.json` (« rodeurs ») et `content/fairy/hargeon.json`.
 - **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (20 PM), Éther plus (60), Éther X (200),
   vendus par l'apothicaire de la ville ; l'auberge soigne l'équipe. Menu (Échap / M / bouton) : équipe, stats, objets,
   équipement.
@@ -77,7 +80,15 @@ D'autres mondes pourront s'ajouter comme des modules.
   pour le Salamandre à Hargeon. Les anciennes missions restent dans `missions.json` (`"affichee": false`) pour les tests.
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
   forêts et montagnes (`content/fairy/monde.json`, coordonnées de la carte de référence). Pour l'instant :
-  la ville de la guilde, l'entrée de Hargeon au sud (2e ville, fermée), et un portail vers le hub.
+  Magnolia, Hargeon au sud (ouverte une fois la mission acceptée), et un portail vers le hub.
+- **Hargeon, 1re mission de l'histoire** (`content/fairy/hargeon.json`, scènes dans `src/worlds/fairy/hargeon.js`) :
+  sur la place, Lucy et des admiratrices autour du faux Salamandre ; Lucy invite Natsu et Happy au restaurant ;
+  ellipse (« Le soir venu… ») ; une habitante raconte l'enlèvement ; le port (faux mages visibles, 5 coffres) ;
+  le bateau (phase 1 : Happy et Lucy contre Bora, Natsu malade) ; le raz-de-marée d'Aquarius projette le bateau
+  sur les quais ; les ruines du port (phase 2, équipe soignée) ; la fin : Natsu révèle qu'il est de Fairy Tail
+  et invite Lucy, qui **rejoint l'équipe pour de bon**. L'avancée est dans `partie.histoire` (sauvegardée).
+- **Jeu à 2 et Lucy** : avant le combat du bateau, les deux joueurs voient « Moi, je veux la jouer ! » :
+  le premier qui clique dirige Lucy (choix gardé avec la partie). En solo, on dirige tout le monde.
 
 ## Style graphique : HD-2D
 
