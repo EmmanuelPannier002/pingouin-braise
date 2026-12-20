@@ -39,13 +39,16 @@
     "nuitBloquee": "Quelque chose de louche se trame ici… On ne peut pas partir maintenant.",
     "nuitBloqueeQui": "Natsu",
     "sortieRestaurant": "Sortir (Entrée)",
-    "nuitTombe": "La nuit tombe… Le ventre plein, Natsu et Happy s'endorment sur un banc de la place.",
+    "nuitTombe": "La nuit tombe… Le ventre plein, Natsu et Happy s'endorment à table, dans la taverne.",
     "enseigneMagie": "Magie & Esprits",
     "magie": "Entrer au magasin de magie (Entrée)",
     "sortieMagie": "Sortir (Entrée)",
     "titreRestaurant": "Le Goéland Doré",
     "titreMagie": "Magie & Esprits",
-    "vieilleNuit": "Le bateau du Salamandre est au bout de la jetée ! Dépêchez-vous, je vous en prie !"
+    "vieilleNuit": "Le bateau du Salamandre est au bout de la jetée ! Dépêchez-vous, je vous en prie !",
+    "pontonGarde": "Des faux mages gardent le ponton : impossible d'approcher du bateau sans s'en débarrasser !",
+    "pontonGardeQui": "Happy",
+    "introPort": "Des faux mages de « Fairy Tail » vous barrent la route !"
   },
   "boutique": {
     "nom": "Marchand du port",
@@ -492,39 +495,65 @@
       "id": "faux_1",
       "x": -6,
       "z": 10,
-      "ennemis": [
-        "faux_mage_feu",
-        "faux_mage_glace"
-      ]
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "min": 2,
+        "max": 3
+      },
+      "nom": "Faux mages"
     },
     {
       "id": "faux_2",
       "x": 8,
       "z": -2,
-      "ennemis": [
-        "faux_mage_foudre",
-        "faux_mage_terre"
-      ]
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "min": 2,
+        "max": 3
+      },
+      "nom": "Faux mages"
     },
     {
       "id": "faux_3",
       "x": -12,
       "z": -18,
-      "ennemis": [
-        "faux_mage_glace",
-        "faux_mage_glace",
-        "faux_mage_feu"
-      ]
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "min": 2,
+        "max": 3
+      },
+      "nom": "Faux mages"
     },
     {
       "id": "faux_4",
       "x": 12,
       "z": -28,
-      "ennemis": [
-        "faux_mage_terre",
-        "faux_mage_foudre",
-        "faux_mage_feu"
-      ]
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "min": 2,
+        "max": 3
+      },
+      "nom": "Faux mages"
     },
     {
       "id": "faux_5",
@@ -534,19 +563,28 @@
       "ennemis": [
         "faux_mage_feu",
         "faux_mage_glace",
-        "faux_mage_foudre",
-        "faux_mage_terre"
-      ]
+        "faux_mage_foudre"
+      ],
+      "unique": true,
+      "drapeau": "ponton_vaincu",
+      "nom": "Faux mages"
     },
     {
       "id": "faux_6",
       "x": -19,
       "z": -46,
       "rayon": 2,
-      "ennemis": [
-        "faux_mage_foudre",
-        "faux_mage_foudre"
-      ]
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "min": 2,
+        "max": 3
+      },
+      "nom": "Faux mages"
     }
   ],
   "coffres": {
@@ -746,7 +784,7 @@
       },
       "position": [
         0,
-        -4.2
+        -3.5
       ],
       "direction": "bas",
       "service": "auberge",

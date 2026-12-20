@@ -29,6 +29,7 @@ export const POINTS_VILLE = {
   devantGuilde: [0, -40.2],
   porteVille: 36.2, // au-delà de ce z, on quitte la ville
   arriveePorte: [0, 34.5],
+  devantAuberge: [-2.2, -20], // reprise de la partie, game over : devant l'aubergiste
   fontaine: { x: 0, z: 0 },
   chapelle: { x: 18.3, z: -3 },
   gare: { x: -17, z: 26.2 },
@@ -689,10 +690,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
       if (!o.isMesh) return;
       // Chaque bâtiment a ses propres matériaux, pour pouvoir s'effacer seul.
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
-      for (const m of [o.material].flat()) {
-        m.transparent = true;
-        materiaux.push(m);
-      }
+      for (const m of [o.material].flat()) materiaux.push(m);
     });
     masquables.push({ objet, materiaux, x1: x - largeurX / 2, x2: x + largeurX / 2, z1: z - profondeurZ / 2, z2: z + profondeurZ / 2, opacite: 1 });
     if (objet.userData.cheminee) cheminees.push(objet.localToWorld(objet.userData.cheminee.clone()));
@@ -1082,17 +1080,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
       // Le soleil (et sa zone d'ombres) suit le joueur.
       soleil.position.set(joueur.x + 14, 30, joueur.z + 16);
       soleil.target.position.set(joueur.x, 0, joueur.z);
-      // Les bâtiments entre la caméra et le joueur s'effacent.
-      for (const b of masquables) {
-        const cache = b.z2 > joueur.z + 0.4 && b.z1 < joueur.z + 13 && b.x2 > joueur.x - 5 && b.x1 < joueur.x + 5;
-        const vise = cache ? 0.25 : 1;
-        if (Math.abs(b.opacite - vise) < 0.01) continue;
-        b.opacite += (vise - b.opacite) * Math.min(1, dt * 8);
-        for (const m of b.materiaux) {
-          m.opacity = b.opacite;
-          m.depthWrite = b.opacite > 0.95;
-        }
-      }
+      // Les bâtiments ne s'effacent plus : les personnages cachés se voient en silhouette (voir SpriteAnime).
     },
   };
 }

@@ -20,7 +20,7 @@ import missions from '../../../content/fairy/missions.json';
 import ville from '../../../content/fairy/ville.json';
 import monde from '../../../content/fairy/monde.json';
 import hargeon from '../../../content/fairy/hargeon.json';
-import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
+import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene } from './hargeon.js';
 import { construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
@@ -28,7 +28,7 @@ import { el } from '../../engine/exploration.js';
 import { creerReseau, lienInvitation } from '../../engine/reseau.js';
 import { chargerPartie, creerPartie, enregistrerPartie, listerParties, supprimerPartie } from '../../engine/sauvegardes.js';
 import { creerSceneCombat } from '../../engine/sceneCombat.js';
-import { construireDecorClairiere } from './decorCombat.js';
+import { construireDecorClairiere, construireDecorPortNuit } from './decorCombat.js';
 import { creerSceneGuilde } from './guilde.js';
 import { creerSceneCarte } from './carte.js';
 import { formaterJoyaux, terminerMission } from './missions.js';
@@ -53,6 +53,8 @@ import {
   preparerPortraits,
   reglerSurAction,
   seReposer,
+  derniereAuberge,
+  subirGameOver,
 } from './partie.js';
 import { feuilleExploration, feuillesCombat } from './sprites.js';
 import { creerSceneVille } from './ville.js';
@@ -92,12 +94,12 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['hargeon', 'port', 'histoire', 'restaurant', 'magie'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
-    if (['restaurant', 'magie'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), {});
+    if (['restaurant', 'magie'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') });
   }
   // En développement seulement : …&lieu=mission&mission=<id> lance directement un combat.
@@ -151,7 +153,7 @@ function lancerPartie(jeu, retourHub, p, local) {
   dejaAccueilli = Boolean(p.donnees.guilde?.accomplies?.length);
   if (p.mode === 'solo') {
     demarrerSession({ jeu, retourHub, id: p.id, mode: 'solo' });
-    return aller('ville', { arrivee: 'porte' });
+    return allerAuberge({ debut: true });
   }
   return jeu.changerScene(() => salonHote(jeu, retourHub, p, local));
 }
@@ -220,7 +222,7 @@ function fabriquer(nom, params) {
 /** Qui je dirige, qui me suit, et le personnage de mon ami (à 2). */
 function joueurs() {
   // L'horloge d'exploration avance dans tous les lieux où l'on marche.
-  const horloge = { chaqueImage: (api, dt) => (session.horloge += dt) };
+  const horloge = { chaqueImage: (api, dt) => !api.occupe?.() && (session.horloge += dt) };
   if (session?.mode !== 'duo') {
     // Toute l'équipe suit le meneur (Lucy aussi, une fois qu'elle l'a rejointe).
     return { meneur: H[guilde.meneur], suite: partie.equipe.filter((id) => id !== guilde.meneur).map((id) => H[id]), synchro: horloge };
@@ -245,8 +247,9 @@ function joueurs() {
 }
 
 /** Nom d'un groupe d'ennemis visible (« Bandits », « Faux mages »…). */
-function nomGroupe(ids) {
+function nomGroupe(ids, nom) {
   const premier = E[ids[0]];
+  if (nom && ids.length > 1) return `${nom} ×${ids.length}`;
   return ids.length > 1 ? `${premier.nom} ×${ids.length}` : premier.nom;
 }
 
@@ -257,24 +260,32 @@ function nomGroupe(ids) {
  */
 async function optionsRodeurs(lieu, defs) {
   const etat = (session.rodeurs[lieu] ??= creerRodeurs(defs));
-  const feuilles = await Promise.all(etat.map((r) => feuilleExploration({ ...E[r.ennemis[0]], id: r.ennemis[0] })));
+  if (import.meta.env?.DEV) window.__rodeurs = session.rodeurs;
+  // Les gardes du ponton, une fois vaincus, ne reviennent plus (même dans une nouvelle session).
+  for (const r of etat) if (r.def.drapeau && partie.histoire[r.def.drapeau]) Object.assign(r, { vivant: false, mortA: Infinity });
+  // Un sprite par sorte d'ennemi possible (les groupes tirés au hasard changent de chef).
+  const sortes = [...new Set(defs.flatMap((d) => d.ennemis ?? d.groupe.parmi))];
+  const feuillesSortes = Object.fromEntries(await Promise.all(sortes.map(async (id) => [id, await feuilleExploration({ ...E[id], id })])));
   const autorite = session.role !== 'invite';
   let attente = 0;
   let arreter = null;
   let touche = false;
-  const placer = (api, liste) => liste.forEach((r, i) => api.placerRodeur(i, r));
+  const nomDe = (i, ennemis) => nomGroupe(ennemis, defs[i]?.nom);
+  const placer = (api, liste) => liste.forEach((r, i) => api.placerRodeur(i, { ...r, chef: r.ennemis[0], nom: nomDe(i, r.ennemis) }));
   return {
-    rodeurs: etat.map((r, i) => ({ feuille: feuilles[i], nom: nomGroupe(r.ennemis) })),
+    rodeurs: etat.map((r, i) => ({ feuille: feuillesSortes[r.ennemis[0]], feuilles: feuillesSortes, chef: r.ennemis[0], nom: nomDe(i, r.ennemis) })),
     surDemarrer(api) {
-      placer(api, etat);
+      placer(api, etatRodeurs(etat));
       if (!autorite) arreter = session.reseau.sur('rodeurs', (d) => d.lieu === lieu && placer(api, d.liste));
     },
     chaqueImage(api, dt, libre) {
       if (!autorite || touche) return;
+      // Menu, boutique ou dialogue ouvert : les ennemis s'arrêtent (à 2, seulement si c'est l'hôte).
+      if (api.occupe()) return;
       const moi = api.etatJoueur();
       const ami = session.posAmi?.lieu === session.scene ? [session.posAmi] : [];
       const r = mettreAJourRodeurs(etat, { dt, maintenant: session.horloge, joueurs: [moi, ...ami], libre, hasard: Math.random });
-      placer(api, etat);
+      placer(api, etatRodeurs(etat));
       if (session.reseau) {
         attente -= dt;
         if (attente <= 0) {
@@ -370,7 +381,7 @@ async function salonHote(jeu, retourHub, p, local) {
     commencer: () => {
       enregistrerPartie(p.id, { roles: { ...session.choix } });
       reseau.envoyer('debut', { choix: session.choix });
-      aller('ville', { arrivee: 'porte' });
+      allerAuberge({ debut: true });
     },
     retour: () => {
       terminerSession();
@@ -467,18 +478,49 @@ function surPnjVille(def, api) {
     return true;
   }
   if (def.service === 'auberge') {
-    reposerALAuberge(api, def.nom, S.prixAuberge, S);
+    reposerALAuberge(api, def.nom, S.prixAuberge, S, 'magnolia');
     return true;
   }
   return false;
 }
 
 /** Auberge : on paie, l'écran devient noir un instant (une nuit de sommeil), puis l'aubergiste parle. */
-async function reposerALAuberge(api, qui, prix, textes) {
-  const r = seReposer(prix, textes);
+async function reposerALAuberge(api, qui, prix, textes, lieu) {
+  const r = seReposer(prix, textes, lieu);
   if (r.ok) await fondu(api, '', 0.9);
   api.ouvrirDialogue([{ qui, texte: r.texte }]);
 }
+
+/**
+ * Aller à la dernière auberge où l'on a dormi (reprise d'une partie, game over).
+ * Sans auberge encore (nouvelle partie) : à l'entrée de Magnolia au début, à l'auberge de Magnolia sinon.
+ */
+function allerAuberge({ debut = false } = {}) {
+  const lieu = derniereAuberge();
+  if (lieu === 'hargeon') return aller('restaurant', {});
+  if (lieu === 'magnolia' || !debut) return aller('ville', { arrivee: 'auberge' });
+  return aller('ville', { arrivee: 'porte' });
+}
+
+/** Game over : -10 % des joyaux (une seule fois, chez l'hôte), l'équipe se réveille soignée. Renvoie le texte. */
+function gameOver() {
+  if (session.role === 'invite') return null;
+  const perte = subirGameOver();
+  return guilde.textes.gameOver.replace('{joyaux}', formaterJoyaux(perte));
+}
+
+/** Textes de fin de combat communs (game over, fuite). */
+const textesCombat = (T, retour) => ({
+  victoire: T.victoireCombat,
+  defaite: T.defaite,
+  retour,
+  retourDefaite: T.retourAuberge,
+  recommencer: T.recommencer,
+  malade: T.malade,
+  fuir: T.fuir,
+  aideFuir: T.aideFuir,
+  fuite: T.fuite,
+});
 
 function retenir(nom, params) {
   session.dernierLieu = params;
@@ -544,6 +586,7 @@ async function sceneMission(jeu, { mission: idMission, graine, ennemis: idsEnnem
   // Seuls les héros de l'équipe partent (et gagnent de l'expérience), à leur niveau et avec leurs PV actuels.
   const herosMission = equipeDeCombat(undefined, Object.fromEntries(malades.map((id) => [id, { malade: 99 }])));
   const ennemisMission = (idsEnnemis ?? mission.combat.ennemis).map((id) => E[id]);
+  let issueFinale = null;
   return creerSceneCombat(jeu, {
     heros: herosMission,
     ennemis: ennemisMission,
@@ -552,23 +595,19 @@ async function sceneMission(jeu, { mission: idMission, graine, ennemis: idsEnnem
     actions,
     objets: objetsDeCombat,
     intro: mission.combat.intro,
-    textes: {
-      victoire: T.victoireCombat,
-      defaite: T.defaite,
-      retour: T.retourGuilde,
-      recommencer: T.recommencer,
-      malade: T.malade,
-    },
+    textes: textesCombat(T, T.retourGuilde),
+    sansRecommencer: true,
     construireDecor: construireDecorClairiere,
     ...optionsDuo(() => aller('mission', { mission: idMission, graine: Date.now() })),
     surFin: (issue, etatCombat) => {
+      issueFinale = issue;
       const bilan = finDeCombat(etatCombat, ennemisMission);
       if (issue === 'victoire') partie.guilde = terminerMission(partie.guilde, mission);
+      const texte = issue === 'victoire' ? T.victoireMission.replace('{joyaux}', formaterJoyaux(mission.recompense)) : gameOver();
       sauvegarder();
-      if (issue !== 'victoire') return { bilan };
-      return { texte: T.victoireMission.replace('{joyaux}', formaterJoyaux(mission.recompense)), bilan };
+      return { texte, bilan };
     },
-    retourHub: () => aller('guilde', { arrivee: 'tableau' }),
+    retourHub: () => (issueFinale === 'victoire' ? aller('guilde', { arrivee: 'tableau' }) : allerAuberge()),
   });
 }
 
@@ -587,17 +626,26 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, ret
     feuilles: await feuillesCombat(herosCombat, ennemisCombat),
     actions,
     objets: objetsDeCombat,
-    intro: R.intro,
-    textes: { victoire: T.victoireCombat, defaite: T.defaite, retour: R.retour, recommencer: T.recommencer, malade: T.malade },
-    construireDecor: construireDecorClairiere,
+    intro: retour?.nom === 'port' ? hargeon.textes.introPort : R.intro,
+    textes: textesCombat(T, R.retour),
+    sansRecommencer: true,
+    // Au port de Hargeon (la nuit), le combat se passe sur les quais.
+    construireDecor: retour?.nom === 'port' ? construireDecorPortNuit : construireDecorClairiere,
     ...optionsDuo(() => aller('rencontre', { ennemis: ids, position, graine: Date.now(), rodeur, retour })),
+    // Fuir : retour là où l'on était ; l'ennemi est repoussé et sonné quelques secondes.
+    fuir: () => (retour ? aller(retour.nom, retour.params) : aller('carte', { arrivee: position })),
     surFin: (issue, etatCombat) => {
       issueFinale = issue;
-      // Un ennemi visible vaincu disparaît (il reviendra) ; sinon il rentre chez lui.
+      // Un ennemi visible vaincu disparaît (il reviendra) ; après une fuite, il est repoussé ;
+      // après une défaite, il rentre chez lui.
       const rodeurs = rodeur && session.rodeurs[rodeur.lieu];
       if (rodeurs) {
         if (issue === 'victoire') vaincreRodeur(rodeurs, rodeur.id, session.horloge);
+        else if (issue === 'fuite') repousserRodeur(rodeurs, rodeur.id, position);
         else renvoyerRodeur(rodeurs, rodeur.id);
+        // Les gardes du ponton vaincus : le chemin du bateau est libre (pour de bon).
+        const def = rodeurs.find((r) => r.id === rodeur.id)?.def;
+        if (issue === 'victoire' && def?.drapeau) avancerHistoire(def.drapeau, true);
       }
       const bilan = finDeCombat(etatCombat, ennemisCombat);
       let texte = null;
@@ -605,18 +653,14 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, ret
         const butin = ennemisCombat.reduce((s, e) => s + (e.joyaux ?? 0), 0);
         partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux + butin };
         if (butin) texte = `Butin : +${formaterJoyaux(butin)} joyaux`;
-      }
+      } else if (issue === 'defaite') texte = gameOver();
       sauvegarder();
       return { texte, bilan };
     },
     retourHub: () => {
       if (issueFinale === 'victoire') return retour ? aller(retour.nom, retour.params) : aller('carte', { arrivee: position });
-      // Défaite au port de Hargeon : on se réveille en ville ; ailleurs, à Magnolia.
-      if (retour?.nom === 'port') {
-        soignerTous(partie.equipe);
-        return aller('hargeon', { arrivee: 'port' });
-      }
-      return aller('ville', { arrivee: 'porte' });
+      // Game over : on se réveille à la dernière auberge.
+      return allerAuberge();
     },
   });
 }
@@ -685,14 +729,24 @@ const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 /**
  * Le Goéland Doré. À l'étape « rencontre » : le repas avec Lucy (Natsu et Happy à table, « Plus tard… »,
- * les assiettes vides, Lucy s'en va), puis la nuit tombe. Sinon : une taverne, le tavernier soigne l'équipe.
+ * les assiettes vides, Lucy s'en va), puis la nuit tombe : Natsu et Happy s'endorment à table.
+ * Au réveil (arrivee 'reveil') : la vieille dame entre les prévenir (Lucy a été enlevée).
+ * Sinon : une taverne, le tavernier soigne l'équipe ; la nuit, la vieille dame y est encore.
  */
-async function sceneRestaurant(jeu) {
-  retenir('restaurant', {});
+async function sceneRestaurant(jeu, { arrivee } = {}) {
+  retenir('restaurant', { arrivee });
   const TH = hargeon.textes;
-  const repas = etapeHargeon() === 'rencontre';
+  const etape = etapeHargeon();
+  const repas = etape === 'rencontre';
+  const reveil = etape === 'enlevement' && arrivee === 'reveil' && !partie.histoire.reveil_hargeon;
+  const nuit = etape === 'enlevement' || etape === 'ruines';
   const scene = new THREE.Scene();
-  const decor = construireRestaurant(scene);
+  const decor = construireRestaurant(scene, { nuit });
+  // La nuit, les assiettes vides du repas sont encore sur la table.
+  if (etape === 'enlevement') {
+    decor.repas.visible = false;
+    decor.piles.visible = true;
+  }
   const histoire = optionsHistoire();
   let apiScene = null;
   const effets = {
@@ -708,8 +762,8 @@ async function sceneRestaurant(jeu) {
         const p = lucy.sprite.objet.position;
         lucy.sprite.jouer('bas');
         const chemin = [
-          [2.6, 0.4],
-          [1.2, 5.6],
+          [-2.4, 3.4],
+          [0.6, 5.6],
         ];
         let etape = 0;
         const pas = setInterval(() => {
@@ -734,10 +788,19 @@ async function sceneRestaurant(jeu) {
       }),
   };
   histoire.enregistrerEffets(effets);
-  let enCinematique = repas;
+  let enCinematique = repas || reveil;
+  const vieille = hargeon.pnj.find((p) => p.id === 'vieille_hargeon');
+  const vieilleDedans = {
+    ...vieille,
+    balade: undefined,
+    position: POINTS_REPAS.vieille,
+    direction: 'gauche',
+    dialogue: [TH.vieilleNuit],
+  };
   const pnj = repas
     ? [{ ...hargeon.personnages.lucy, id: 'lucy', position: POINTS_REPAS.lucy, direction: 'gauche', dialogue: ['…'] }]
-    : [hargeon.taverne.aubergiste];
+    : [hargeon.taverne.aubergiste, ...(nuit && etape === 'enlevement' ? [vieilleDedans] : [])];
+  const aTable = repas || reveil;
   return creerSceneInterieur(jeu, {
     scene,
     decor,
@@ -746,26 +809,38 @@ async function sceneRestaurant(jeu) {
     pnj,
     menu: menuPartie,
     occupe: () => enCinematique,
-    depart: repas ? POINTS_REPAS.natsu : undefined,
-    direction: repas ? 'droite' : 'haut',
+    depart: aTable ? POINTS_REPAS.natsu : undefined,
+    direction: aTable ? 'droite' : 'haut',
     surPnj: (def, api) => {
       if (def.service !== 'auberge') return false;
-      reposerALAuberge(api, def.nom, hargeon.taverne.prix, hargeon.taverne);
+      reposerALAuberge(api, def.nom, hargeon.taverne.prix, hargeon.taverne, 'hargeon');
       return true;
     },
     sortir: () => aller('hargeon', { arrivee: 'restaurant' }),
     textes: { aide: TH.aide, parler: TH.parler, suivant: TH.suivant, sortie: TH.sortieRestaurant },
     surDemarrer: async (api) => {
       apiScene = api;
-      if (!repas) return;
+      if (!aTable) return;
       api.placerCompagnon(0, ...POINTS_REPAS.happy, 'droite');
-      if (!histoire.meneurDeScene) return;
+      if (!histoire.meneurDeScene) {
+        // Jeu à 2 : l'invité voit la scène que l'hôte lance (les dialogues arrivent par le réseau).
+        if (reveil) enCinematique = false;
+        return;
+      }
       await attendre(0.8);
-      await jouerScene(api, hargeon, 'restaurant', histoire);
-      histoire.avancer('enlevement');
-      await histoire.fondu(api, TH.nuitTombe, 2.8);
+      if (repas) {
+        await jouerScene(api, hargeon, 'restaurant', histoire);
+        histoire.avancer('enlevement');
+        // Natsu et Happy ont dormi à la taverne : c'est là qu'on reprendra la partie.
+        avancerHistoire('derniere_auberge', 'hargeon');
+        await histoire.fondu(api, TH.nuitTombe, 2.8);
+        api.partir(() => aller('restaurant', { arrivee: 'reveil' }));
+        return;
+      }
+      // La vieille dame les réveille : Lucy a été emmenée sur le bateau du faux Salamandre.
+      histoire.marquer('reveil_hargeon');
+      await jouerScene(api, hargeon, 'enlevement', histoire);
       enCinematique = false;
-      api.partir(() => aller('hargeon', { arrivee: 'reveil' }));
     },
   });
 }
@@ -836,8 +911,9 @@ async function sceneHistoire(jeu, { combat, graine }) {
     actions,
     objets: objetsDeCombat,
     intro: TH[C.intro],
-    textes: { victoire: T.victoireCombat, defaite: T.defaite, retour: T.continuer ?? 'Continuer', recommencer: T.recommencer, malade: T.malade },
-    construireDecor: construireDecorClairiere,
+    textes: { ...textesCombat(T, T.continuer ?? 'Continuer'), fuir: undefined },
+    sansRecommencer: true,
+    construireDecor: construireDecorPortNuit,
     ...optionsDuo(() => aller('histoire', { combat, graine: Date.now() })),
     surFin: (issue, etatCombat) => {
       issueFinale = issue;
@@ -853,12 +929,14 @@ async function sceneHistoire(jeu, { combat, graine }) {
         partie.guilde = terminerMission(partie.guilde, mission);
         sauvegarder();
         return { texte: TH.victoireFinale.replace('{joyaux}', formaterJoyaux(mission.recompense)), bilan };
-      } else soignerTous(ids);
+      }
+      const texte = issue === 'victoire' ? null : gameOver();
       sauvegarder();
-      return { bilan };
+      return { texte, bilan };
     },
     retourHub: () => {
-      if (issueFinale !== 'victoire') return aller('port', { arrivee: combat === 'bateau' ? 'bateau' : { x: 0, z: -52 }, recit: 'defaite' });
+      // Game over : on se réveille à la dernière auberge (Bora attend toujours au port).
+      if (issueFinale !== 'victoire') return allerAuberge();
       return aller('port', combat === 'bateau' ? { arrivee: { x: 0, z: -46 }, recit: 'apresBateau' } : { arrivee: { x: 0, z: -54 }, recit: 'fin' });
     },
   });

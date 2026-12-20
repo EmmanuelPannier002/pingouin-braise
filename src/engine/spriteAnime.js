@@ -130,6 +130,27 @@ export class SpriteAnime {
     this.appliquerImage();
   }
 
+  /**
+   * Silhouette visible à travers le décor : quand une maison cache le personnage, on voit sa forme
+   * en couleur (elle n'est dessinée que là où quelque chose est devant lui).
+   */
+  activerSilhouette(couleur = 0x9fc4ff) {
+    if (this.silhouette) return;
+    const materiau = new THREE.MeshBasicMaterial({
+      map: this.texture,
+      color: couleur,
+      transparent: true,
+      opacity: 0.6,
+      alphaTest: 0.5,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      depthFunc: THREE.GreaterDepth,
+    });
+    this.silhouette = new THREE.Mesh(this.maillage.geometry, materiau);
+    this.silhouette.renderOrder = 10;
+    this.maillage.add(this.silhouette);
+  }
+
   /** Flash blanc (coup reçu). */
   set eclat(valeur) {
     this.materiau.emissiveIntensity = valeur;
@@ -142,6 +163,7 @@ export class SpriteAnime {
   liberer() {
     this.texture.dispose();
     this.materiau.dispose();
+    this.silhouette?.material.dispose();
     this.maillage.geometry.dispose();
   }
 }

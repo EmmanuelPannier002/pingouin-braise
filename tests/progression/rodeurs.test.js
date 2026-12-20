@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creerRodeurs, mettreAJourRodeurs, REGLAGES, vaincreRodeur } from '../../src/progression/rodeurs.js';
+import { creerRodeurs, mettreAJourRodeurs, REGLAGES, repousserRodeur, tirerGroupe, vaincreRodeur } from '../../src/progression/rodeurs.js';
 import { creerHasard } from '../../src/combat/hasard.js';
 
 const hasard = creerHasard(5);
@@ -43,5 +43,45 @@ describe('Rôdeurs', () => {
     expect(r[0].vivant).toBe(false);
     unPas(r, [{ x: 50, z: 0 }], 131);
     expect(r[0].vivant).toBe(true);
+  });
+
+  it('groupes tirés au hasard : de 2 à 3 ennemis parmi la liste', () => {
+    const def = { id: 'a', x: 0, z: 0, groupe: { parmi: ['faux_mage_feu', 'faux_mage_glace'], min: 2, max: 3 } };
+    const tailles = new Set();
+    for (let i = 0; i < 50; i++) {
+      const g = tirerGroupe(def, hasard);
+      tailles.add(g.length);
+      expect(g.every((id) => def.groupe.parmi.includes(id))).toBe(true);
+    }
+    expect([...tailles].sort()).toEqual([2, 3]);
+  });
+
+  it('un rôdeur unique (les gardes du ponton) ne revient jamais', () => {
+    const r = creerRodeurs([{ id: 'a', x: 0, z: 0, ennemis: ['bandit'], unique: true }]);
+    vaincreRodeur(r, 'a', 0);
+    unPas(r, [{ x: 50, z: 0 }], 10000);
+    expect(r[0].vivant).toBe(false);
+  });
+
+  it('après une fuite : repoussé loin du joueur, sonné 3 secondes, puis il reprend la chasse', () => {
+    const r = creerRodeurs([{ id: 'a', x: 0, z: 0, ennemis: ['bandit'] }]);
+    const joueur = { x: 0.5, z: 0 };
+    repousserRodeur(r, 'a', joueur);
+    let touche = null;
+    for (let i = 0; i < 28; i++) touche = touche ?? unPas(r, [joueur]);
+    expect(touche).toBeNull();
+    expect(r[0].x).toBeLessThan(-3);
+    for (let i = 0; i < 40 && !touche; i++) touche = unPas(r, [joueur]);
+    expect(touche?.id).toBe('a');
+  });
+
+  it('ne marche pas indéfiniment contre un obstacle', () => {
+    // Un tonneau entre lui et tous ses buts à l'est.
+    const libre = (x, z) => !(x > 0.5 && x < 1.5 && Math.abs(z) < 3);
+    const r = creerRodeurs([{ id: 'a', x: 0, z: 0, ennemis: ['bandit'], rayon: 3 }]);
+    r[0].but = { x: 2.5, z: 0 };
+    r[0].pause = 0;
+    for (let i = 0; i < 20; i++) mettreAJourRodeurs(r, { dt: 0.1, maintenant: 0, joueurs: [{ x: 50, z: 50 }], libre, hasard });
+    expect(r[0].but?.x === 2.5 && r[0].but?.z === 0).toBe(false);
   });
 });

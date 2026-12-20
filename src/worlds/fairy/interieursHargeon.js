@@ -20,12 +20,14 @@ const BOIS_SOMBRE = '#4a2c18';
 /** Au-delà de ce z, on sort par la porte. */
 const SORTIE = 6.4;
 
-/** Points de la scène du repas. */
+/** Points de la scène du repas (la table est dans le coin ouest de la salle). */
 export const POINTS_REPAS = {
-  table: { x: 0, z: -1.2 },
-  natsu: [-1.5, -1.4],
-  happy: [-1.3, -0.5],
-  lucy: [1.5, -1.2],
+  table: { x: -4.3, z: 1.4 },
+  natsu: [-5.8, 1.2],
+  happy: [-5.6, 2.1],
+  lucy: [-2.8, 1.4],
+  // La nuit, la vieille dame entre réveiller Natsu et Happy endormis à table.
+  vieille: [-3.4, 3.4],
 };
 
 const plat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur });
@@ -37,7 +39,7 @@ function materiauTexture(type, repetX, repetY, teinte = '#ffffff') {
 }
 
 /** Sol, murs (nord, ouest, est), lumières chaudes ; renvoie la carte de collisions. */
-function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8 }) {
+function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false }) {
   scene.background = new THREE.Color(0x140e0a);
   const l = SALLE.x2 - SALLE.x1;
   const p = SALLE.z2 - SALLE.z1;
@@ -64,8 +66,9 @@ function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2
   seuil.position.set(0, 0.03, SALLE.z2 + 0.4);
   scene.add(seuil);
 
-  scene.add(new THREE.HemisphereLight(ambiance, 0x3a2a20, 1.1));
-  const lampe = new THREE.PointLight(0xffc880, 16, 16, 1.4);
+  // La nuit : lumière bleutée, lampes plus faibles.
+  scene.add(new THREE.HemisphereLight(nuit ? 0x9aa4d8 : ambiance, 0x3a2a20, nuit ? 1.0 : 1.1));
+  const lampe = new THREE.PointLight(0xffc880, nuit ? 10 : 16, 16, 1.4);
   lampe.position.set(0, 4.2, -1);
   lampe.castShadow = true;
   scene.add(lampe);
@@ -137,8 +140,8 @@ function comptoir(scene, carte, x, largeur, couleurs) {
 }
 
 /** Le Goéland Doré : tables, comptoir du tavernier, tonneaux, et la table du repas. */
-export function construireRestaurant(scene) {
-  const carte = piece(scene, { mur: 'brique', teinteMur: '#c8b09a' });
+export function construireRestaurant(scene, { nuit = false } = {}) {
+  const carte = piece(scene, { mur: 'brique', teinteMur: '#c8b09a', nuit });
   comptoir(scene, carte, 0, 5, ['#d9b45a', '#7a3a2a', '#3f6f8f', '#e8e2d4']);
   for (const [x, z] of [
     [-6, -5],
@@ -148,7 +151,7 @@ export function construireRestaurant(scene) {
     poser(scene, tonneau(0.9), x, z);
     carte.obstacles.push({ x, z, r: 0.5 });
   }
-  // La grande table du repas (au centre) et deux petites tables rondes.
+  // La grande table du repas (dans le coin ouest) et deux petites tables rondes.
   const T = POINTS_REPAS.table;
   const table = boite(1.8, 0.1, 1.4, BOIS_CLAIR);
   poser(scene, table, T.x, T.z, 0.8);
@@ -163,7 +166,7 @@ export function construireRestaurant(scene) {
   }
   carte.obstacles.push({ x1: T.x - 0.95, z1: T.z - 0.75, x2: T.x + 0.95, z2: T.z + 0.75 });
   for (const [x, z] of [
-    [-4.6, 2.2],
+    [1.6, 0.6],
     [4.6, 2.2],
   ]) {
     const ronde = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 12), plat(BOIS_CLAIR));
@@ -272,7 +275,7 @@ export async function creerSceneInterieur(jeu, o) {
     mettreAJourDecor: (dt) => o.decor.mettreAJour(dt),
     bornes: { x1: SALLE.x1 + 0.5, x2: SALLE.x2 - 0.5, z1: SALLE.z1 + 0.5, z2: SORTIE + 1 },
     decalageCamera: new THREE.Vector3(0, 6.2, 8.2),
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -2.5, 2.5), z: THREE.MathUtils.clamp(pos.z, -1.5, 4) }),
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -3.4, 3.4), z: THREE.MathUtils.clamp(pos.z, -1.5, 4) }),
     avanceCamera: 0.5,
     flou: [0.45, 2.5],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: o.direction ?? 'haut' },

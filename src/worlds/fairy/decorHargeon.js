@@ -27,13 +27,9 @@ export const POINTS_HARGEON = {
   banc: { x: 4.5, z: -6 }, // Natsu et Happy s'y endorment après le restaurant
 };
 export const BORNES_HARGEON = { x1: -24, x2: 24, z1: -33, z2: 26 };
-const ZONES_HARGEON = [
-  { x1: -4.5, z1: -32, x2: 4.5, z2: 26 }, // grand-rue
-  { x1: -17, z1: -9, x2: 17, z2: 6 }, // place
-  { x1: -24, z1: -32, x2: 24, z2: -25 }, // quai de la ville
-  { x1: 6, z1: -12, x2: 17, z2: -8 }, // devant le restaurant
-  { x1: -17, z1: -11.6, x2: -9, z2: -8 }, // devant le magasin de magie
-];
+// Toute la ville est praticable (herbe comprise) : seuls les maisons, les objets
+// et le quai bloquent, pour éviter les murs invisibles.
+const ZONES_HARGEON = [{ x1: -23.5, z1: -32, x2: 23.5, z2: 25.5 }];
 
 /** Points importants du port. */
 export const POINTS_PORT = {
@@ -443,9 +439,9 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
  * Le port de Hargeon (ou ses ruines, après le combat sur le bateau).
  * @returns {{ carte, bateau, coffres: Record<id, objet>, mettreAJour(dt, joueur) }}
  */
-export function construirePortHargeon(scene, { textes, textures = {}, ruines = false }) {
+export function construirePortHargeon(scene, { textes, textures = {}, ruines = false, nuit = false }) {
   reglerTexturesDecor(textures);
-  const soleil = lumieres(scene, { soir: true, taille: 32 });
+  const soleil = lumieres(scene, { soir: !nuit, nuit, taille: 32 });
   const carte = { zones: ZONES_PORT, obstacles: [] };
   const P = POINTS_PORT;
   const hasard = hasardGraine(ruines ? 99 : 21);
@@ -537,6 +533,11 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   ]) {
     poser(lampadaireMarin(), x, z);
     carte.obstacles.push({ x, z, r: 0.2 });
+    if (nuit) {
+      const lampe = new THREE.PointLight(0xffd8a0, 14, 11, 1.6);
+      lampe.position.set(x, 3, z);
+      scene.add(lampe);
+    }
   }
 
   // Coffres.

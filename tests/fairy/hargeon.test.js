@@ -16,7 +16,7 @@ describe('Hargeon (contenu)', () => {
   });
 
   it('les ennemis visibles (port et carte) existent', () => {
-    for (const r of [...hargeon.rodeursPort, ...monde.rodeurs]) for (const e of r.ennemis) expect(idsEnnemis.has(e)).toBe(true);
+    for (const r of [...hargeon.rodeursPort, ...monde.rodeurs]) for (const e of r.ennemis ?? r.groupe.parmi) expect(idsEnnemis.has(e)).toBe(true);
     for (const c of Object.values(hargeon.combats)) for (const e of c.ennemis) expect(idsEnnemis.has(e)).toBe(true);
   });
 
@@ -24,6 +24,13 @@ describe('Hargeon (contenu)', () => {
     expect(Object.keys(hargeon.coffres).sort()).toEqual(Object.keys(COFFRES_PORT).sort());
     for (const contenu of Object.values(hargeon.coffres)) for (const id of Object.keys(contenu)) expect(articles.has(id)).toBe(true);
     for (const id of hargeon.boutique.articles) expect(articles.has(id)).toBe(true);
+  });
+
+  it('les faux mages du port : groupes de 2 à 3 tirés au hasard ; le ponton, 3 gardes fixes à battre une fois', () => {
+    const ponton = hargeon.rodeursPort.find((r) => r.drapeau === 'ponton_vaincu');
+    expect(ponton.ennemis).toEqual(['faux_mage_feu', 'faux_mage_glace', 'faux_mage_foudre']);
+    expect(ponton.unique).toBe(true);
+    for (const r of hargeon.rodeursPort.filter((x) => x !== ponton)) expect([r.groupe.min, r.groupe.max]).toEqual([2, 3]);
   });
 
   it('toutes les scènes de dialogue existent', () => {

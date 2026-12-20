@@ -177,6 +177,9 @@ export function creerCombat({ heros, ennemis, actions, hasard }) {
     actions,
     hasard,
     gardien: gardien ? { proprietaire: gardien.id, disponible: true } : null,
+    // Ce que chaque camp a appris pendant le combat : les éléments auxquels une cible résiste
+    // (les ennemis ne savent pas que Natsu ne craint pas le feu… avant d'avoir essayé).
+    connaissances: { heros: {}, ennemis: {} },
     actifId: null,
     tour: 0,
     issue: null, // null tant que le combat dure, puis 'victoire' ou 'defaite'
@@ -323,6 +326,17 @@ function infliger(etat, cible, montant, details, evenements) {
 }
 
 /** Applique un effet d'action à une cible et ajoute les événements correspondants. */
+/** Le camp `nomCamp` a vu que `cibleId` résiste à `element`. */
+function apprendreResistance(etat, nomCamp, cibleId, element) {
+  const connu = (etat.connaissances[nomCamp][cibleId] ??= []);
+  if (!connu.includes(element)) connu.push(element);
+}
+
+/** Le camp `nomCamp` sait-il que `cibleId` résiste à `element` ? */
+export function resistanceConnue(etat, nomCamp, cibleId, element) {
+  return Boolean(element && etat.connaissances?.[nomCamp]?.[cibleId]?.includes(element));
+}
+
 function appliquerEffet(etat, acteur, cible, effet, evenements) {
   if (effet.type === 'degats') {
     // Enfermé dans l'horloge : rien ne l'atteint.
@@ -336,6 +350,7 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
       return;
     }
     const { montant, faiblesse, resiste, critique, absorbe, soin } = calculerDegats(acteur, cible, effet, etat.hasard);
+    if ((absorbe || resiste) && effet.element && cible.camp !== acteur.camp) apprendreResistance(etat, acteur.camp, cible.id, effet.element);
     if (absorbe) {
       // L'élément le soigne (au-delà de 100 de résistance) : des PV, et un peu de PM.
       const pv = Math.min(cible.pvMax - cible.pv, soin);
@@ -574,12 +589,9 @@ export function choisirActionIA(etat, acteurId) {
     }
     const effet = a.effet.puis ?? a.effet;
     if (effet.type === 'degats') {
-      // Inutile de viser quelqu'un d'enfermé dans l'horloge, ou que l'élément soignerait
-      // (Bora ne lance pas de feu sur Natsu).
-      cibles = cibles.filter((id) => {
-        const u = unite(etat, id);
-        return !(u.statuts.horloge > 0) && resistance(u, effet.element) < 100;
-      });
+      // Inutile de viser quelqu'un d'enfermé dans l'horloge, ou dont on a vu qu'il résiste
+      // à cet élément (après une première boule de feu sur Natsu, on ne recommence pas).
+      cibles = cibles.filter((id) => !(unite(etat, id).statuts.horloge > 0) && !resistanceConnue(etat, acteur.camp, id, effet.element));
     }
     if (cibles.length === 0) continue;
     ciblesParAction[a.id] = cibles;
@@ -608,6 +620,19 @@ export function choisirActionIA(etat, acteurId) {
       return u.pv / u.stats.pv < 0.35;
     });
     cibleId = affaiblies.length && hasard() < 0.35 ? choisir(hasard, affaiblies) : choisir(hasard, cibles);
+    // Une cible dont on connaît une résistance (Natsu et le feu) : on lui envoie
+    // ce qu'on a de plus puissant parmi ce qui marche sur elle.
+    if (etat.connaissances?.[acteur.camp]?.[cibleId]?.length) {
+      const puissance = (id) => (etat.actions[id].effet.puis ?? etat.actions[id].effet).puissance ?? 0;
+      const fortes = Object.keys(ciblesParAction)
+        .filter((id) => {
+          const a = etat.actions[id];
+          const e = a.effet.puis ?? a.effet;
+          return e.type === 'degats' && (a.cible === 'ennemi' || a.cible === 'tous_ennemis') && ciblesParAction[id].includes(cibleId);
+        })
+        .sort((a, b) => puissance(b) - puissance(a));
+      if (fortes.length) return { acteurId, actionId: fortes[0], cibleId: etat.actions[fortes[0]].cible === 'tous_ennemis' ? ciblesParAction[fortes[0]][0] : cibleId };
+    }
   } else {
     cibleId = choisir(hasard, cibles);
   }

@@ -79,10 +79,10 @@ const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
  * La ville de Hargeon.
  *  - acceptee : la foule autour du faux Salamandre, sur la place (en plein jour) ;
  *  - rencontre : Lucy attend devant le Goéland Doré ; des passants se baladent ;
- *  - enlevement, ruines : la nuit. Natsu et Happy se réveillent sur un banc (la vieille dame),
+ *  - enlevement, ruines : la nuit. Natsu et Happy se réveillent dans la taverne (la vieille dame),
  *    on ne peut plus quitter la ville, le port est ouvert ;
  *  - terminee : de nouveau le jour.
- * @param {{ hargeon, joueurs, arrivee: 'carte'|'port'|'place'|'restaurant'|'magie'|'reveil', etape: () => string,
+ * @param {{ hargeon, joueurs, arrivee: 'carte'|'port'|'place'|'restaurant'|'magie', etape: () => string,
  *           avancer(etape), drapeau(cle) → bool, marquer(cle), menu, surPnj, allerCarte(), allerPort(), recharger(arrivee),
  *           entrerRestaurant(), entrerMagie(), effet(nom), enregistrerEffets(effets), meneurDeScene: boolean }} o
  */
@@ -146,11 +146,9 @@ export async function creerSceneHargeon(jeu, o) {
   } else if (etape === 'rencontre') {
     histoire.push({ ...H.personnages.lucy, position: [P.porteRestaurant.x - 1.8, P.porteRestaurant.z + 0.6], direction: 'droite', action: entrerRestaurant });
   }
-  // La nuit, la vieille dame (affolée) près du banc ; le jour, elle se promène et des passants arrivent.
-  const vieille = H.pnj.find((p) => p.id === 'vieille_hargeon');
-  const habitants = nuit
-    ? H.pnj.filter((p) => !p.balade).concat([{ ...vieille, balade: undefined, position: [P.banc.x + 1.6, P.banc.z + 1.6], direction: 'gauche', dialogue: H.textes.vieilleNuit ? [H.textes.vieilleNuit] : vieille.dialogue }])
-    : H.pnj.concat(etape === 'acceptee' ? [] : H.passants ?? []);
+  // La nuit, seuls les habitants qui ne se promènent pas sont dehors (la vieille dame est dans la taverne) ;
+  // le jour, des passants arrivent.
+  const habitants = nuit ? H.pnj.filter((p) => !p.balade) : H.pnj.concat(etape === 'acceptee' ? [] : H.passants ?? []);
   const pnjDefs = [...habitants, ...histoire];
 
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
@@ -166,10 +164,9 @@ export async function creerSceneHargeon(jeu, o) {
     place: [P.foule.x + 3, P.foule.z + 4],
     restaurant: [P.porteRestaurant.x, P.porteRestaurant.z + 1.2],
     magie: [P.porteMagie.x, P.porteMagie.z + 1.2],
-    reveil: [P.banc.x - 0.4, P.banc.z + 0.9],
   };
   const depart = arrivees[o.arrivee] ?? P.arrivee;
-  const directionDepart = o.arrivee === 'port' || o.arrivee === 'restaurant' || o.arrivee === 'magie' || o.arrivee === 'reveil' ? 'bas' : 'haut';
+  const directionDepart = o.arrivee === 'port' || o.arrivee === 'restaurant' || o.arrivee === 'magie' ? 'bas' : 'haut';
   const portOuvert = nuit || etape === 'terminee';
 
   const interactifs = [];
@@ -257,15 +254,6 @@ export async function creerSceneHargeon(jeu, o) {
         o.marquer('hargeon_arrivee');
         api.ouvrirDialogue(lignes(H, 'arrivee'));
       }
-      // Après le restaurant : la vieille dame réveille Natsu et Happy, endormis sur le banc.
-      if (etape === 'enlevement' && o.arrivee === 'reveil' && !o.drapeau('reveil_hargeon') && o.meneurDeScene !== false) {
-        o.marquer('reveil_hargeon');
-        enCinematique = true;
-        api.placerCompagnon(0, P.banc.x + 0.5, P.banc.z + 0.9, 'bas');
-        await attendre(0.8);
-        await jouerScene(api, H, 'enlevement', histoireCommune);
-        enCinematique = false;
-      }
     },
     pnj: pnjDefs.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
     interactifs,
@@ -286,7 +274,8 @@ export async function creerScenePort(jeu, o) {
   const ruines = etape === 'ruines' || etape === 'terminee';
   const scene = new THREE.Scene();
   const textures = await chargerTextures(adressesTextures);
-  const decor = construirePortHargeon(scene, { textes: T, textures, ruines });
+  const nuit = etape === 'enlevement' || etape === 'ruines';
+  const decor = construirePortHargeon(scene, { textes: T, textures, ruines, nuit });
   const P = POINTS_PORT;
   for (const [id, c] of Object.entries(decor.coffres)) if (o.coffreOuvert(id)) c.userData.ouvrir();
   const flammes = creerFlammes(scene, { couleur: '#a04bff', coeur: '#f0d0ff' });
@@ -340,6 +329,8 @@ export async function creerScenePort(jeu, o) {
       objet: decor.bateau,
       regard: 'haut',
       action: async (api) => {
+        // Les faux mages du ponton gardent le bateau : il faut d'abord les battre.
+        if (!o.drapeau('ponton_vaincu')) return api.ouvrirDialogue([{ qui: T.pontonGardeQui, texte: T.pontonGarde }]);
         await jouerScene(api, H, 'bateau', commun);
         o.monterABord(api);
       },

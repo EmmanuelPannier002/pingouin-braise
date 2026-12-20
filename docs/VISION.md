@@ -74,6 +74,18 @@ D'autres mondes pourront s'ajouter comme des modules.
   (à 2, n'importe lequel), le combat se lance. Vaincus, ils disparaissent et reviennent après **2 minutes
   d'exploration** (le temps des combats ne compte pas). Logique pure dans `src/progression/rodeurs.js`,
   positions dans `content/fairy/monde.json` (« rodeurs ») et `content/fairy/hargeon.json`.
+  Au port, les groupes de faux mages sont **tirés au hasard** (2 à 3) à chaque apparition ; les 3 gardes du
+  ponton (feu, glace, foudre) sont fixes, à battre une fois pour monter à bord. Menu ou dialogue ouvert :
+  les ennemis s'arrêtent. Ils ne s'acharnent plus contre un obstacle (ils changent de but).
+- **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
+  l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite
+  dans les combats de l'histoire.
+- **Game over** : on perd **10 % des joyaux** et l'équipe se réveille, soignée, à la **dernière auberge où
+  l'on a dormi** (Magnolia par défaut). On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).
+- **IA et résistances** : les ennemis ne connaissent pas les résistances des héros. Ils essaient (une boule de
+  feu sur Natsu…), voient qu'elle ne marche pas, puis évitent cet élément sur lui et l'attaquent avec ce
+  qu'ils ont de plus puissant. La mémoire dure le temps du combat.
+- **Décors** : les maisons restent opaques ; un personnage caché derrière un mur apparaît en silhouette colorée.
 - **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (20 PM), Éther plus (60), Éther X (200),
   vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
   de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
@@ -87,8 +99,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   sur la place, Lucy et des admiratrices autour du faux Salamandre (ses flammes violettes, puis tout le monde
   disparaît dans les flammes, sauf Lucy) ; Lucy invite Natsu et Happy au Goéland Doré (le port est fermé :
   « Lucy nous attend ») ; le repas, à l'intérieur (« Plus tard… », les piles d'assiettes vides, Lucy s'en va) ;
-  la nuit tombe, Natsu et Happy s'endorment sur un banc ; une vieille dame affolée les réveille et raconte
-  l'enlèvement ; la nuit, on ne peut plus quitter la ville (« quelque chose de louche se trame ») ; le port (faux mages visibles, 5 coffres) ;
+  la nuit tombe, Natsu et Happy s'endorment à table dans la taverne ; une vieille dame affolée entre les réveiller
+  et raconte l'enlèvement ; la nuit, on ne peut plus quitter la ville (« quelque chose de louche se trame ») ;
+  le port, de nuit (faux mages visibles, 5 coffres, combats sur les quais de nuit) ;
   le bateau (phase 1 : Happy et Lucy contre Bora, Natsu malade) ; le raz-de-marée d'Aquarius projette le bateau
   sur les quais ; les ruines du port (phase 2, équipe soignée) ; la fin : Natsu révèle qu'il est de Fairy Tail
   et invite Lucy, qui **rejoint l'équipe pour de bon**. L'avancée est dans `partie.histoire` (sauvegardée).

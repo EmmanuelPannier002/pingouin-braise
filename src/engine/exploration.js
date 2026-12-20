@@ -71,6 +71,8 @@ export function creerSceneExploration(jeu, o) {
   // ---------- Personnages ----------
   const nouveauSprite = (feuille) => new SpriteAnime(feuille, { taille: TAILLES_CASE.normal, ...FEUILLE_EXPLORATION });
   const joueur = nouveauSprite(o.joueur.feuille);
+  // Les héros (et les ennemis visibles) restent visibles en silhouette derrière les maisons.
+  joueur.activerSilhouette(0x9fc4ff);
   joueur.objet.position.set(o.joueur.position[0], 0, o.joueur.position[1]);
   joueur.jouer(o.joueur.direction ?? 'bas');
   scene.add(joueur.objet);
@@ -78,6 +80,7 @@ export function creerSceneExploration(jeu, o) {
   // Les compagnons suivent le meneur, l'un derrière l'autre, à distance.
   const compagnons = (o.compagnons ?? []).map((c, i) => {
     const sprite = nouveauSprite(c.feuille);
+    sprite.activerSilhouette(0x9fc4ff);
     sprite.objet.position.set(o.joueur.position[0] + 0.9 * (i + 1), 0, o.joueur.position[1] + 0.6 * (i + 1));
     sprite.jouer(o.joueur.direction ?? 'bas');
     scene.add(sprite.objet);
@@ -87,6 +90,7 @@ export function creerSceneExploration(jeu, o) {
   // Les personnages des autres joueurs.
   const distants = (o.distants ?? []).map((d, i) => {
     const sprite = nouveauSprite(d.feuille);
+    sprite.activerSilhouette(0xffd27f);
     sprite.objet.position.set(o.joueur.position[0] - 1.2 * (i + 1), 0, o.joueur.position[1] + 0.4);
     sprite.jouer(o.joueur.direction ?? 'bas');
     scene.add(sprite.objet);
@@ -95,6 +99,7 @@ export function creerSceneExploration(jeu, o) {
   // Les ennemis visibles.
   const rodeurs = (o.rodeurs ?? []).map((d) => {
     const sprite = nouveauSprite(d.feuille);
+    sprite.activerSilhouette(0xff7a6a);
     sprite.objet.visible = false;
     scene.add(sprite.objet);
     return { ...d, sprite, cible: null };
@@ -237,6 +242,8 @@ export function creerSceneExploration(jeu, o) {
     ouvrirDialogue,
     ouvrirFenetre,
     partir,
+    /** Un dialogue, une fenêtre (menu, boutique…) ou une scène est en cours. */
+    occupe,
     /** Position et direction du joueur (pour l'envoyer à l'autre joueur). */
     etatJoueur() {
       const p = joueur.objet.position;
@@ -254,6 +261,23 @@ export function creerSceneExploration(jeu, o) {
     placerRodeur(i, etat) {
       const r = rodeurs[i];
       if (!r) return;
+      // Un autre groupe (tiré au hasard) : son chef a peut-être un autre sprite, et le nom change.
+      if (etat.chef && etat.chef !== r.chef && r.feuilles?.[etat.chef]) {
+        const ancien = r.sprite;
+        r.sprite = nouveauSprite(r.feuilles[etat.chef]);
+        r.sprite.activerSilhouette(0xff7a6a);
+        r.sprite.objet.position.copy(ancien.objet.position);
+        r.sprite.objet.visible = ancien.objet.visible;
+        scene.remove(ancien.objet);
+        ancien.liberer();
+        scene.add(r.sprite.objet);
+        r.chef = etat.chef;
+      }
+      if (etat.nom && etat.nom !== r.nom) {
+        r.nom = etat.nom;
+        if (r.etiquette) r.etiquette.textContent = etat.nom;
+      }
+      r.etiquette?.classList.toggle('etourdi', Boolean(etat.etourdi));
       const p = r.sprite.objet.position;
       if (!r.cible || !r.sprite.objet.visible || Math.hypot(etat.x - p.x, etat.z - p.z) > 4) p.set(etat.x, 0, etat.z);
       r.sprite.objet.visible = etat.vivant !== false;
