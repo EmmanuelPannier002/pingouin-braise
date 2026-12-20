@@ -52,6 +52,9 @@ export class SpriteAnime {
     const plan = new THREE.PlaneGeometry(cote, cote);
     plan.translate(0, cote / 2, 0);
     this.maillage = new THREE.Mesh(plan, this.materiau);
+    // Les personnages se dessinent après les silhouettes (renderOrder 10) : une silhouette n'apparaît
+    // qu'à travers le décor (murs, toits), jamais à travers un autre personnage.
+    this.maillage.renderOrder = 20;
 
     const ombre = new THREE.Mesh(
       new THREE.PlaneGeometry(cote * 0.7, cote * 0.3),
