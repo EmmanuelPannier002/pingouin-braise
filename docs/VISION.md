@@ -199,6 +199,18 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
      Habitants originaux dessinés en code à partir d'une « apparence » (voir `content/fairy/ville.json`
      et `src/engine/habitants.js`), pour ne pas réutiliser les mages de l'univers comme passants.
    - ✅ Premiers vrais sprites de ChatGPT (Natsu, Grey, Lucy, Mirajane, Makarov, Cana), en exploration et en combat.
+   - ✅ **Magnolia en images** (ChatGPT, dans `assets/textures/fairy/`) : sols pavés et herbe, eau du canal,
+     toits (ardoises, tuiles), façades (maisons, guilde, gare, cathédrale), muret des quais, étals du marché,
+     fontaine, arbres (cerisier, saule, grand arbre) et buissons. Les objets en image sont des panneaux face
+     à la caméra (`panneau()` dans `decorVille.js`) : les arbres se balancent, l'eau de la fontaine ondule et
+     éclabousse, les horloges de la gare et de la cathédrale donnent l'heure. La cathédrale regarde désormais
+     la place (parvis au sud) ; la gare, la porte, le kiosque et les maisons au sud d'une rue s'effacent quand
+     on passe derrière (ils cacheraient toute la rue), les autres bâtiments gardent les silhouettes.
+     Pigeons animés (planche `pigeon.png`, 4 × 4 cases de 64 px) : ils picorent, se promènent, regardent
+     autour d'eux et s'envolent quand on approche (place, parc, parvis de la guilde).
+     Sans les images, le décor garde ses volumes dessinés en code.
+   - ✅ Barres de vie et de mana en images (`assets/interface/jauges.png`) : cadre doré, cœur et goutte,
+     trace claire qui montre les dégâts reçus, reflet qui passe sur les jauges.
    - ✅ Niveaux, stats, objets, boutique, auberge, menu ; kits de Natsu et Happy ; carte du royaume et entrée de Hargeon.
    - ✅ **Jouer à 2** par lien (choix des personnages, une sauvegarde par partie).
    - ✅ Esquive, résistances par élément, combats aléatoires sur la carte, flammes du Poing de feu.

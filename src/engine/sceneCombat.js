@@ -180,11 +180,10 @@ export function creerSceneCombat(jeu, options) {
         const statuts = el('span', 'membre-statuts');
         nom.append(statuts);
         const barre = el('div', 'mini-jauge');
-        const rempli = el('div');
-        barre.append(rempli);
+        const { rempli, trace } = interieurJauge(barre);
         bloc.append(nom, barre);
         ui.etiquettes.append(bloc);
-        ui.barresEnnemis[u.id] = { bloc, rempli, statuts };
+        ui.barresEnnemis[u.id] = { bloc, rempli, trace, statuts };
       }
     }
   }
@@ -193,11 +192,26 @@ export function creerSceneCombat(jeu, options) {
     const conteneur = el('div', `jauge ${classe}`);
     const lib = el('span', 'jauge-lib', libelle);
     const barre = el('div', 'jauge-barre');
-    const rempli = el('div', 'jauge-rempli');
-    barre.append(rempli);
+    const { rempli, trace } = interieurJauge(barre);
     const valeur = el('span', 'jauge-val');
     conteneur.append(lib, barre, valeur);
-    return { el: conteneur, rempli, valeur };
+    return { el: conteneur, rempli, trace, valeur };
+  }
+
+  /** Remplissage d'une jauge, avec sa trace claire qui rattrape la valeur un peu après (dégâts visibles). */
+  function interieurJauge(barre) {
+    const interieur = el('div', 'jauge-interieur');
+    const trace = el('div', 'jauge-trace');
+    const rempli = el('div', 'jauge-rempli');
+    interieur.append(trace, rempli);
+    barre.append(interieur);
+    return { rempli, trace };
+  }
+
+  function reglerJauge(j, part) {
+    const largeur = `${Math.max(0, Math.min(1, part)) * 100}%`;
+    j.rempli.style.width = largeur;
+    j.trace.style.width = largeur;
   }
 
   function badgesStatuts(conteneur, u) {
@@ -216,19 +230,19 @@ export function creerSceneCombat(jeu, options) {
     for (const u of etat.unites) {
       if (u.camp === 'heros') {
         const l = ui.lignesEquipe[u.id];
-        l.pv.rempli.style.width = `${(100 * u.pv) / u.pvMax}%`;
+        reglerJauge(l.pv, u.pv / u.pvMax);
         l.pv.valeur.textContent = `${u.pv}/${u.pvMax}`;
         // Jauge verte, puis jaune sous la moitié, rouge quand le héros est affaibli.
         l.pv.el.classList.toggle('moyen', u.pv / u.pvMax < 0.5 && u.pv / u.pvMax >= SEUIL_AFFAIBLI);
         l.pv.el.classList.toggle('critique', u.pv > 0 && u.pv / u.pvMax < SEUIL_AFFAIBLI);
-        l.pm.rempli.style.width = `${u.pmMax ? (100 * u.pm) / u.pmMax : 0}%`;
+        reglerJauge(l.pm, u.pmMax ? u.pm / u.pmMax : 0);
         l.pm.valeur.textContent = `${u.pm}/${u.pmMax}`;
         l.ligne.classList.toggle('ko', u.pv <= 0);
         l.ligne.classList.toggle('actif', etat.actifId === u.id);
         badgesStatuts(l.statuts, u);
       } else {
         const b = ui.barresEnnemis[u.id];
-        b.rempli.style.width = `${(100 * u.pv) / u.pvMax}%`;
+        reglerJauge(b, u.pv / u.pvMax);
         b.bloc.classList.toggle('ko', u.pv <= 0);
         badgesStatuts(b.statuts, u);
       }

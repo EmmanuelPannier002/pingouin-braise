@@ -4,7 +4,7 @@
  * Plan (x vers la droite/l'est, z vers la caméra/le sud) :
  *  - au nord, en haut de la colline, la guilde et son parvis (z ≈ -52 à -29) ;
  *  - la Grand-Rue descend vers la place de la fontaine (z ≈ 0), bordée de maisons à colombages ;
- *  - à l'ouest de la place, la rue du marché et ses étals ; à l'est, la chapelle et son clocher ;
+ *  - à l'ouest de la place, la rue du marché et ses étals ; à l'est, la cathédrale et son parvis ;
  *  - le canal traverse la ville d'ouest en est (z ≈ 14 à 19), avec deux ponts et des barques ;
  *  - au sud du canal : la gare à l'ouest, un parc à l'est, et la porte de la ville (vers le hub).
  *
@@ -31,7 +31,7 @@ export const POINTS_VILLE = {
   arriveePorte: [0, 34.5],
   devantAuberge: [-2.2, -20], // reprise de la partie, game over : devant l'aubergiste
   fontaine: { x: 0, z: 0 },
-  chapelle: { x: 18.3, z: -3 },
+  chapelle: { x: 27, z: 4.4 }, // devant la porte de la cathédrale
   gare: { x: -17, z: 26.2 },
 };
 
@@ -50,6 +50,7 @@ export const ZONES_VILLE = [
   { x1: -4.5, z1: 22.5, x2: 4.5, z2: 37 }, // rue de la porte
   { x1: 7, z1: 22.5, x2: 30, z2: 32 }, // parc
   { x1: -25, z1: 22.5, x2: -7, z2: 27 }, // parvis de la gare
+  { x1: 18, z1: 3.4, x2: 32, z2: 10 }, // parvis de la cathédrale
 ];
 
 const CANAL = { z1: 14, z2: 19 };
@@ -79,6 +80,85 @@ function texturePixel(largeur, hauteur, dessin) {
 }
 
 const plat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur, flatShading: true });
+
+// Temps partagé par les matériaux animés (feuillages qui se balancent, eau de la fontaine).
+const temps = { value: 0 };
+
+/**
+ * Panneau en image (arbre, buisson, étal, fontaine, façade…) debout face à la caméra, posé par le bas.
+ * Renvoie null si l'image n'existe pas (le décor garde alors sa version en volumes).
+ *  - balance : amplitude (en unités) du balancement du haut de l'image, comme sous le vent ;
+ *  - eau : les pixels bleus (l'eau) ondulent et scintillent.
+ */
+function panneau(nom, largeur, { balance = 0, eau = false, ombre = true } = {}) {
+  const tex = T[nom];
+  if (!tex) return null;
+  const hauteur = (largeur * tex.image.height) / tex.image.width;
+  const geo = new THREE.PlaneGeometry(largeur, hauteur);
+  geo.translate(0, hauteur / 2, 0);
+  const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
+  if (balance || eau) {
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTemps = temps;
+      shader.uniforms.uBalance = { value: balance };
+      shader.uniforms.uHauteur = { value: hauteur };
+      const entete = 'uniform float uTemps;\nuniform float uBalance;\nuniform float uHauteur;\n';
+      shader.vertexShader = entete + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        // Le pied reste fixe, le haut se balance ; chaque arbre a son propre rythme (selon sa place).
+        float hBal = clamp(position.y / uHauteur, 0.0, 1.0);
+        float phase = modelMatrix[3].x * 0.37 + modelMatrix[3].z * 0.21;
+        transformed.x += (sin(uTemps * 1.3 + phase) + 0.3 * sin(uTemps * 3.1 + phase * 2.0)) * uBalance * hBal * hBal;`,
+      );
+      if (eau) {
+        shader.fragmentShader = entete + shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          {
+            vec3 c = diffuseColor.rgb;
+            if (c.b - c.r > 0.16 && c.b - c.g > -0.04) {
+              // Grille de gros pixels, pour rester dans le style pixel art.
+              vec2 p = floor(vMapUv * 128.0) / 128.0;
+              // Les jets (en haut) : des reflets qui descendent ; le bassin (en bas) : des rides.
+              float chute = 0.5 + 0.5 * sin(p.y * 95.0 + uTemps * 9.0 + sin(p.x * 30.0) * 2.0);
+              float ride = 0.5 + 0.5 * sin(p.x * 60.0 - uTemps * 2.2 + sin(p.y * 70.0 + uTemps * 1.7) * 2.5);
+              float motif = mix(ride, chute, smoothstep(0.3, 0.42, p.y));
+              diffuseColor.rgb += vec3(0.3, 0.42, 0.5) * pow(motif, 5.0);
+            }
+          }`,
+        );
+      }
+    };
+    mat.customProgramCacheKey = () => `panneau-${balance ? 1 : 0}-${eau ? 1 : 0}`;
+  }
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = ombre;
+  return m;
+}
+
+/** Aiguilles d'horloge (à l'heure du joueur), posées sur une façade en image. */
+function aiguilles(rayon) {
+  const g = new THREE.Group();
+  const matiere = new THREE.MeshBasicMaterial({ color: 0x2a2218 });
+  const aiguille = (longueur, epaisseur) => {
+    const geo = new THREE.PlaneGeometry(epaisseur, longueur);
+    geo.translate(0, longueur / 2 - epaisseur / 2, 0);
+    return new THREE.Mesh(geo, matiere);
+  };
+  const heures = aiguille(rayon * 0.55, rayon * 0.12);
+  const minutes = aiguille(rayon * 0.8, rayon * 0.08);
+  minutes.position.z = 0.005;
+  g.add(heures, minutes);
+  g.userData.mettreAJour = () => {
+    const d = new Date();
+    const m = d.getMinutes() + d.getSeconds() / 60;
+    minutes.rotation.z = -(m / 60) * Math.PI * 2;
+    heures.rotation.z = -(((d.getHours() % 12) + m / 60) / 12) * Math.PI * 2;
+  };
+  g.userData.mettreAJour();
+  return g;
+}
 
 function ombres(objet) {
   objet.traverse((o) => {
@@ -223,7 +303,7 @@ const VOLETS = ['#3f6f8f', '#6b8f3f', '#8f3f3f', '#3f8f7a', '#7a5a9a', '#b08a3a'
  * Une maison posée par le centre de sa base. `face` : côté de la porte ('sud', 'nord', 'est', 'ouest').
  * Renvoie { objet, largeurX, profondeurZ }.
  */
-function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true }) {
+function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true }) {
   const hasard = hasardGraine(graine * 97 + 13);
   const choisir = (liste) => liste[Math.floor(hasard() * liste.length)];
   const mur = couleur ?? choisir(MURS);
@@ -238,14 +318,15 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const arriere = textureFacade(l, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 1 });
   const cote = textureFacade(p, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 2 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
-  const facade = image(['facade_maison_a', 'facade_maison_b', 'facade_maison_c'][graine % 3]);
+  // images: false garde les textures dessinées (maisons en ruine…).
+  const facade = images ? image(['facade_maison_a', 'facade_maison_b', 'facade_maison_c'][graine % 3]) : null;
   const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), [m(cote), m(cote), plat(couleurToit), plat(mur), m(facade ?? avant), m(arriere)]);
   corps.position.y = h / 2;
   g.add(corps);
 
   // Toit.
   const hToit = Math.min(3.2, p * 0.55);
-  const imageToit = image(couleurToit === '#4f6a8f' ? 'toit_ardoise' : 'toit_tuiles_orange', (l + 0.8) / 4, p / 4);
+  const imageToit = images ? image(couleurToit === '#4f6a8f' ? 'toit_ardoise' : 'toit_tuiles_orange', (l + 0.8) / 4, p / 4) : null;
   const matToit = new THREE.MeshLambertMaterial({ map: imageToit ?? textureToit(l + 0.8, p, couleurToit, graine) });
   matToit.map.wrapS = matToit.map.wrapT = THREE.RepeatWrapping;
   const toitMesh = new THREE.Mesh(geometrieToit(l + 0.8, p + 0.9, hToit), [matToit, plat(mur)]);
@@ -288,10 +369,15 @@ function batimentGuilde({ texte, couleur }) {
   const pierre = textureFacade(22, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: true, graine: 77 });
   const pierreCote = textureFacade(10, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: false, graine: 78 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
-  const facade = image('facade_guilde');
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 10), [m(pierreCote), m(pierreCote), plat('#7a3a2a'), plat('#d8cbb0'), m(facade ?? pierre), m(pierre)]);
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 10), [m(pierreCote), m(pierreCote), plat('#7a3a2a'), plat('#d8cbb0'), m(pierre), m(pierre)]);
   corps.position.y = 4.5;
   g.add(corps);
+  // La façade en image (proportions gardées) au centre de la face avant, avec sa bannière et sa porte.
+  const facade = panneau('facade_guilde', 13.5, { ombre: false });
+  if (facade) {
+    facade.position.z = 5.03;
+    g.add(facade);
+  }
   // Ailes plus basses.
   for (const s of [-1, 1]) {
     const aile = boite(0.6, 9.4, 10.4, '#6b4a30');
@@ -350,7 +436,8 @@ function batimentGuilde({ texte, couleur }) {
     g.add(marche);
   }
   // Colonnes et lanternes de part et d'autre.
-  for (const s of [-1, 1]) {
+  // (la façade en image a déjà les siennes)
+  for (const s of facade ? [] : [-1, 1]) {
     const col = boite(0.7, 4, 0.7, '#a59f92');
     col.position.set(s * 2.6, 2, 5.3);
     const lan = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.45, 0.35), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(1.6) }));
@@ -360,23 +447,32 @@ function batimentGuilde({ texte, couleur }) {
   return ombres(g);
 }
 
-/** La chapelle : nef de pierre, rosace colorée, clocher pointu. La porte regarde l'ouest. */
+/** La cathédrale : nef de pierre, rosace colorée, clocher pointu. La porte regarde le sud (la place). */
 function chapelle() {
   const g = new THREE.Group();
   const pierre = '#cfc6b6';
   const texNef = textureFacade(16, 8, { mur: pierre, bois: '#5a3a22', volets: '#6a6a7a', colombages: false, etages: 2, porte: false, graine: 91 });
   const texFace = textureFacade(9, 8, { mur: pierre, bois: '#5a3a22', volets: '#6a6a7a', colombages: false, etages: 2, porte: true, graine: 92 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
-  // Construite porte vers +z (puis tournée vers l'ouest).
-  const facade = image('facade_cathedrale');
-  const nef = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 16), [m(texNef), m(texNef), plat(pierre), plat(pierre), m(facade ?? texFace), m(texFace)]);
-  nef.position.y = 4;
+  // Porte vers +z, face à la caméra. La façade en image (avec son clocher) dépasse au-dessus de la nef.
+  const facade = panneau('facade_cathedrale', 9, { ombre: false });
+  const hNef = facade ? 6 : 8;
+  const nef = new THREE.Mesh(new THREE.BoxGeometry(9, hNef, 16), [m(texNef), m(texNef), plat(pierre), plat(pierre), m(texFace), m(texFace)]);
+  nef.position.y = hNef / 2;
+  if (facade) {
+    facade.position.z = 8.03;
+    // Horloge du clocher : les aiguilles tournent.
+    const horloge = aiguilles(0.62);
+    horloge.position.set(0, 7.62, 8.06);
+    g.add(facade, horloge);
+    g.userData.horloges = [horloge];
+  }
   const toit = new THREE.Mesh(geometrieToit(16.6, 10, 4.5), [
     new THREE.MeshLambertMaterial({ map: image('toit_ardoise', 16.6 / 4, 10 / 4) ?? textureToit(16.6, 10, '#4f5f78', 9) }),
     plat(pierre),
   ]);
   toit.rotation.y = Math.PI / 2;
-  toit.position.y = 8;
+  toit.position.y = hNef;
   g.add(nef, toit);
   // Rosace.
   const rosace = texturePixel(48, 48, (ctx) => {
@@ -426,8 +522,7 @@ function chapelle() {
   croixV.position.set(-3.2, 22.6, 5.5);
   const croixH = boite(0.7, 0.15, 0.15, '#e0b850');
   croixH.position.set(-3.2, 22.8, 5.5);
-  g.add(tour, abatSon, fleche, croixV, croixH);
-  g.rotation.y = -Math.PI / 2; // la porte regarde l'ouest
+  if (!facade) g.add(tour, abatSon, fleche, croixV, croixH);
   return ombres(g);
 }
 
@@ -437,9 +532,21 @@ function gare() {
   const tex = textureFacade(16, 6, { mur: '#e8d3b0', bois: '#5a3a22', volets: '#3f6f5f', colombages: false, etages: 2, porte: true, graine: 61 });
   const texCote = textureFacade(6, 6, { mur: '#e8d3b0', bois: '#5a3a22', volets: '#3f6f5f', colombages: false, etages: 2, porte: false, graine: 62 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
-  const facade = image('facade_gare');
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 6), [m(texCote), m(texCote), plat('#555'), plat('#555'), m(facade ?? tex), m(tex)]);
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 6), [m(texCote), m(texCote), plat('#555'), plat('#555'), m(tex), m(tex)]);
   corps.position.y = 3;
+  // La façade en image des deux côtés : côté parvis (nord) et côté caméra (sud, vers les voies).
+  const facade = panneau('facade_gare', 9, { ombre: false });
+  if (facade) {
+    facade.position.z = 3.03;
+    const dos = facade.clone();
+    dos.position.z = -3.03;
+    dos.rotation.y = Math.PI;
+    const horloge = aiguilles(0.36);
+    horloge.position.set(0, 5.1, -3.06);
+    horloge.rotation.y = Math.PI;
+    g.add(facade, dos, horloge);
+    g.userData.horloges = [horloge];
+  }
   const toit = new THREE.Mesh(geometrieToit(16.6, 7, 2.6), [
     new THREE.MeshLambertMaterial({ map: image('toit_ardoise', 16.6 / 4, 7 / 4) ?? textureToit(16.6, 7, '#3f5a4a', 3) }),
     plat('#e8d3b0'),
@@ -584,8 +691,121 @@ function barque(couleur) {
   return ombres(g);
 }
 
-/** Petite volée de pigeons qui picorent et s'envolent quand on approche. */
+/**
+ * Petite volée de pigeons qui picorent, se promènent et s'envolent quand on approche.
+ * Planche assets/textures/fairy/pigeon.png (4 × 4 cases de 64 px) :
+ *   ligne 0 de face · 1 marche vers la gauche · 2 marche vers la droite ·
+ *   3 picore (2 images, tête à gauche) puis s'envole (2 images, battements d'ailes).
+ * Sans la planche, des pigeons en volumes.
+ */
 function pigeons(nombre, centre, rayon) {
+  if (!T.pigeon) return pigeonsVolumes(nombre, centre, rayon);
+  const g = new THREE.Group();
+  const oiseaux = [];
+  const taille = 0.9;
+  const geo = new THREE.PlaneGeometry(taille, taille);
+  geo.translate(0, taille / 2, 0);
+  const auHasard = (a, b) => a + Math.random() * (b - a);
+  const pointAuHasard = () => {
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * rayon;
+    return new THREE.Vector3(centre[0] + Math.cos(angle) * r, 0, centre[1] + Math.sin(angle) * r);
+  };
+  for (let i = 0; i < nombre; i++) {
+    const tex = T.pigeon.clone();
+    tex.repeat.set(0.25, 0.25);
+    tex.needsUpdate = true;
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide }));
+    mesh.castShadow = true;
+    const pos = pointAuHasard();
+    mesh.position.copy(pos);
+    g.add(mesh);
+    oiseaux.push({ mesh, tex, pos, but: null, etat: 'picore', duree: auHasard(1, 4), horloge: Math.random() * 10, gauche: Math.random() < 0.5, envol: 0, depart: null });
+  }
+  const image = (p, ligne, colonne) => {
+    p.tex.offset.set(colonne * 0.25, 1 - (ligne + 1) * 0.25);
+  };
+  return {
+    objet: g,
+    mettreAJour(dt, joueur) {
+      for (const p of oiseaux) {
+        p.horloge += dt;
+        p.duree -= dt;
+        const proche = joueur && Math.hypot(joueur.x - p.pos.x, joueur.z - p.pos.z) < 2.4;
+        if (proche && p.etat !== 'vole') {
+          // Envol : on file à l'opposé du joueur, vers le haut.
+          p.etat = 'vole';
+          const fuite = new THREE.Vector3(p.pos.x - joueur.x, 0, p.pos.z - joueur.z).normalize();
+          p.depart = { dir: fuite, temps: 0 };
+          p.gauche = fuite.x < 0;
+        }
+        if (p.etat === 'vole') {
+          p.depart.temps += dt;
+          const t = p.depart.temps;
+          p.mesh.position.set(p.pos.x + p.depart.dir.x * t * 3.5, Math.min(7, t * t * 2.2 + t * 1.5), p.pos.z + p.depart.dir.z * t * 3.5);
+          image(p, 3, 2 + (Math.floor(p.horloge * 10) % 2));
+          p.mesh.scale.x = p.gauche ? 1 : -1;
+          // Hors de vue : il revient se poser ailleurs, un peu plus tard, quand le joueur s'est éloigné.
+          if (t > 3 && !(joueur && Math.hypot(joueur.x - centre[0], joueur.z - centre[1]) < rayon + 3)) {
+            p.pos = pointAuHasard();
+            p.etat = 'picore';
+            p.duree = auHasard(2, 5);
+          } else if (t > 3) {
+            p.mesh.visible = false;
+          }
+          continue;
+        }
+        p.mesh.visible = true;
+        if (p.duree <= 0) {
+          // Nouvelle envie : picorer, regarder autour, ou faire quelques pas.
+          const choix = Math.random();
+          if (choix < 0.45) {
+            p.etat = 'picore';
+            p.duree = auHasard(1.5, 4);
+          } else if (choix < 0.65) {
+            p.etat = 'regarde';
+            p.duree = auHasard(1, 2.5);
+          } else {
+            p.etat = 'marche';
+            p.but = pointAuHasard();
+            p.duree = 6;
+          }
+        }
+        if (p.etat === 'marche') {
+          const dx = p.but.x - p.pos.x;
+          const dz = p.but.z - p.pos.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.05) {
+            p.etat = 'picore';
+            p.duree = auHasard(1.5, 3);
+          } else {
+            const pas = Math.min(d, dt * 0.7);
+            p.pos.x += (dx / d) * pas;
+            p.pos.z += (dz / d) * pas;
+            const colonne = Math.floor(p.horloge * 8) % 4;
+            if (Math.abs(dx) > Math.abs(dz) * 0.6) {
+              p.gauche = dx < 0;
+              image(p, p.gauche ? 1 : 2, colonne);
+            } else image(p, 0, colonne);
+            p.mesh.scale.x = 1;
+          }
+        }
+        if (p.etat === 'picore') {
+          image(p, 3, Math.floor(p.horloge * 3.5) % 2);
+          p.mesh.scale.x = p.gauche ? 1 : -1; // la planche picore tête à gauche
+        }
+        if (p.etat === 'regarde') {
+          image(p, p.gauche ? 1 : 2, 0);
+          p.mesh.scale.x = 1;
+        }
+        p.mesh.position.set(p.pos.x, 0, p.pos.z);
+      }
+    },
+  };
+}
+
+/** Pigeons en volumes (sans la planche). */
+function pigeonsVolumes(nombre, centre, rayon) {
   const g = new THREE.Group();
   const oiseaux = [];
   const corps = plat('#8a8f9a');
@@ -674,7 +894,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
 
   const carte = { zones: ZONES_VILLE, obstacles: [] };
   const animes = [];
-  const masquables = []; // bâtiments qui s'effacent quand ils cachent le joueur
+  const masquables = []; // bâtiments (seuls ceux marqués « devant » s'effacent, voir mettreAJour)
   const cheminees = [];
 
   function poser(objet, x, z, y = 0) {
@@ -683,7 +903,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
     return objet;
   }
 
-  function ajouterBatiment(objet, x, z, largeurX, profondeurZ) {
+  function ajouterBatiment(objet, x, z, largeurX, profondeurZ, devant = false) {
     poser(objet, x, z);
     const materiaux = [];
     objet.traverse((o) => {
@@ -692,14 +912,23 @@ export function construireVille(scene, { banniere, textures = {} }) {
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
       for (const m of [o.material].flat()) materiaux.push(m);
     });
-    masquables.push({ objet, materiaux, x1: x - largeurX / 2, x2: x + largeurX / 2, z1: z - profondeurZ / 2, z2: z + profondeurZ / 2, opacite: 1 });
+    masquables.push({ objet, materiaux, devant, x1: x - largeurX / 2, x2: x + largeurX / 2, z1: z - profondeurZ / 2, z2: z + profondeurZ / 2, opacite: 1 });
     if (objet.userData.cheminee) cheminees.push(objet.localToWorld(objet.userData.cheminee.clone()));
   }
 
-  function poserMaison(def, x, z) {
+  /** Arbre ou buisson en image (qui se balance), sinon l'arbre en volumes ; avec son obstacle. */
+  function planter(nom, x, z, largeur, rayon = 0.5) {
+    const p = panneau(nom, largeur, { balance: largeur * (nom.startsWith('buisson') ? 0.02 : 0.035) });
+    const objet = p ?? (nom.startsWith('buisson') ? null : arbre(largeur / 3, '#4a8a40'));
+    if (objet) poser(objet, x, z);
+    if (rayon) carte.obstacles.push({ x, z, r: rayon });
+    return objet;
+  }
+
+  function poserMaison(def, x, z, devant = false) {
     const m = maison(def);
     m.objet.updateMatrixWorld();
-    ajouterBatiment(m.objet, x, z, m.largeurX, m.profondeurZ);
+    ajouterBatiment(m.objet, x, z, m.largeurX, m.profondeurZ, devant);
     m.objet.updateMatrixWorld(true);
     if (m.objet.userData.cheminee) cheminees[cheminees.length - 1] = m.objet.localToWorld(m.objet.userData.cheminee.clone());
   }
@@ -771,7 +1000,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
   const lit = boite(120, 0.1, CANAL.z2 - CANAL.z1, '#2a4a5a');
   poser(lit, 0, (CANAL.z1 + CANAL.z2) / 2, -0.7);
   for (const z of [CANAL.z1, CANAL.z2]) {
-    const bord = image('bord_canal', 120 / 2, 1);
+    const bord = image('bord_canal', 120 / 1.5, 1);
     const quai = boite(120, 0.75, 0.5, bord ? new THREE.MeshLambertMaterial({ map: bord }) : '#9a958a');
     poser(quai, 0, z, -0.3);
     // Petit muret le long de l'eau, sauf aux ponts.
@@ -780,16 +1009,19 @@ export function construireVille(scene, { banniere, textures = {} }) {
       [-17.5, -2.5],
       [2.5, 60],
     ]) {
-      const muret = boite(b - a, 0.55, 0.35, '#b0aa9c');
+      const pierres = image('bord_canal', (b - a) / 1.1, 0.5);
+      const muret = boite(b - a, 0.55, 0.35, pierres ? new THREE.MeshLambertMaterial({ map: pierres }) : '#b0aa9c');
       poser(muret, (a + b) / 2, z + (z === CANAL.z1 ? -0.1 : 0.1), 0.27);
     }
   }
   // Les ponts (en dos d'âne léger) : tablier, parapets, arche.
   for (const xc of [0, -20]) {
-    const tablier = boite(4.6, 0.3, CANAL.z2 - CANAL.z1 + 1, '#b8ae9c');
+    const dalles = image('sol_paves', 4.6 / 4, (CANAL.z2 - CANAL.z1 + 1) / 4);
+    const tablier = boite(4.6, 0.3, CANAL.z2 - CANAL.z1 + 1, dalles ? new THREE.MeshLambertMaterial({ map: dalles }) : '#b8ae9c');
     poser(tablier, xc, (CANAL.z1 + CANAL.z2) / 2, -0.12);
     for (const s of [-1, 1]) {
-      const parapet = boite(0.35, 0.7, CANAL.z2 - CANAL.z1 + 1, '#a39985');
+      const pierres = image('bord_canal', (CANAL.z2 - CANAL.z1 + 1) / 1.1, 0.6);
+      const parapet = boite(0.35, 0.7, CANAL.z2 - CANAL.z1 + 1, pierres ? new THREE.MeshLambertMaterial({ map: pierres }) : '#a39985');
       poser(parapet, xc + s * 2.45, (CANAL.z1 + CANAL.z2) / 2, 0.35);
     }
     for (const s of [-1, 1]) {
@@ -831,7 +1063,17 @@ export function construireVille(scene, { banniere, textures = {} }) {
   // Les marches devant la porte restent franchissables (la porte est la sortie vers la guilde).
   for (const s of [-1, 1]) carte.obstacles.push({ x: s * 2.6, z: -41.7, r: 0.4 });
   // Haies et arbres sur la colline autour de la guilde.
-  for (const x of [-26, -20, -15, 15, 20, 26]) poser(arbre(1.5, '#3f7a3a'), x, -48 + (x % 3));
+  for (const x of [-26, -20, -15, 15, 20, 26]) planter(Math.abs(x) === 20 ? 'arbre_porte_sud' : 'cerisier', x, -48 + (x % 3), 5, 0);
+  // Buissons au bord du parvis et de part et d'autre des marches.
+  for (const [x, z, nom, l] of [
+    [-12.2, -34, 'buisson_rond', 1.6],
+    [12.2, -34, 'buisson_rond', 1.6],
+    [-12.2, -38.5, 'buisson_fleuri', 2.2],
+    [12.2, -38.5, 'buisson_fleuri', 2.2],
+    [-5.4, -41.8, 'buisson_rond', 1.5],
+    [5.4, -41.8, 'buisson_rond', 1.5],
+  ])
+    planter(nom, x, z, l, 0.6);
   for (const x of [-12, -8, 8, 12]) {
     const m = massifFleurs(3, 1.2, x + 50);
     poser(m, x, -31);
@@ -858,49 +1100,80 @@ export function construireVille(scene, { banniere, textures = {} }) {
   poser(enseigne, -5.15, -18.2, 3.2).rotation.y = Math.PI / 2;
 
   // ---------- Place de la fontaine ----------
-  const fontaine = new THREE.Group();
-  const bassin = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.7, 8), plat('#b0aa9c'));
-  bassin.position.y = 0.35;
-  const eauBassin = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.1, 8), new THREE.MeshLambertMaterial({ map: eauTex, emissive: 0x10304a, emissiveIntensity: 0.5 }));
-  eauBassin.position.y = 0.62;
-  const colonne = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 2.2, 8), plat('#c8c0b0'));
-  colonne.position.y = 1.5;
-  const vasque = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.4, 0.4, 8), plat('#c8c0b0'));
-  vasque.position.y = 2.6;
-  fontaine.add(bassin, eauBassin, colonne, vasque);
-  // Le lys au sommet : six pétales blancs autour d'un cœur doré.
-  for (let i = 0; i < 6; i++) {
-    const petale = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.9, 5), plat('#f4f1ea'));
-    const a = (i / 6) * Math.PI * 2;
-    petale.position.set(Math.cos(a) * 0.25, 3.25, Math.sin(a) * 0.25);
-    petale.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
-    fontaine.add(petale);
+  // La fontaine en image, dont l'eau ondule (voir panneau) ; sinon la fontaine en volumes.
+  let fontaine = panneau('fontaine', 6.4, { eau: true });
+  if (fontaine) {
+    poser(fontaine, 0, 0);
+    carte.obstacles.push({ x: 0, z: 0, r: 2.8 });
+    // Éclaboussures là où les jets retombent dans le bassin.
+    const chutes = [-1.65, -1.0, 1.0, 1.7];
+    const nEclats = 64;
+    const eclats = new Float32Array(nEclats * 3);
+    const viesEclats = Array.from({ length: nEclats }, () => Math.random());
+    const geoEclats = new THREE.BufferGeometry();
+    geoEclats.setAttribute('position', new THREE.BufferAttribute(eclats, 3));
+    const nuage = new THREE.Points(geoEclats, new THREE.PointsMaterial({ color: 0xe8f8ff, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false }));
+    scene.add(nuage);
+    const ecarts = Array.from({ length: nEclats }, () => (Math.random() - 0.5) * 0.9);
+    animes.push((dt) => {
+      for (let i = 0; i < nEclats; i++) {
+        viesEclats[i] = (viesEclats[i] + dt * 1.6) % 1;
+        const t = viesEclats[i];
+        eclats[i * 3] = chutes[i % chutes.length] + ecarts[i] * t;
+        eclats[i * 3 + 1] = 1.95 + t * 0.9 - t * t * 1.1;
+        eclats[i * 3 + 2] = 0.08;
+      }
+      geoEclats.attributes.position.needsUpdate = true;
+    });
+  } else {
+    fontaine = construireFontaineVolumes();
   }
-  const coeur = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd860 }));
-  coeur.position.y = 3.2;
-  fontaine.add(coeur);
-  poser(ombres(fontaine), 0, 0);
-  carte.obstacles.push({ x: 0, z: 0, r: 2.8 });
-  // Jets d'eau.
-  const nGouttes = 120;
-  const gouttes = new Float32Array(nGouttes * 3);
-  const viesGouttes = Array.from({ length: nGouttes }, () => Math.random());
-  const geoGouttes = new THREE.BufferGeometry();
-  geoGouttes.setAttribute('position', new THREE.BufferAttribute(gouttes, 3));
-  const jets = new THREE.Points(geoGouttes, new THREE.PointsMaterial({ color: 0xd8f0ff, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false }));
-  scene.add(jets);
-  animes.push((dt) => {
-    for (let i = 0; i < nGouttes; i++) {
-      viesGouttes[i] = (viesGouttes[i] + dt * 0.8) % 1;
-      const t = viesGouttes[i];
-      const a = (i / nGouttes) * Math.PI * 2 * 7;
-      const r = 0.3 + t * 1.6;
-      gouttes[i * 3] = Math.cos(a) * r;
-      gouttes[i * 3 + 1] = 3.0 + t * 1.2 - t * t * 3.4;
-      gouttes[i * 3 + 2] = Math.sin(a) * r;
+  function construireFontaineVolumes() {
+    const fontaine = new THREE.Group();
+    const bassin = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.7, 8), plat('#b0aa9c'));
+    bassin.position.y = 0.35;
+    const eauBassin = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.1, 8), new THREE.MeshLambertMaterial({ map: eauTex, emissive: 0x10304a, emissiveIntensity: 0.5 }));
+    eauBassin.position.y = 0.62;
+    const colonne = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 2.2, 8), plat('#c8c0b0'));
+    colonne.position.y = 1.5;
+    const vasque = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.4, 0.4, 8), plat('#c8c0b0'));
+    vasque.position.y = 2.6;
+    fontaine.add(bassin, eauBassin, colonne, vasque);
+    // Le lys au sommet : six pétales blancs autour d'un cœur doré.
+    for (let i = 0; i < 6; i++) {
+      const petale = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.9, 5), plat('#f4f1ea'));
+      const a = (i / 6) * Math.PI * 2;
+      petale.position.set(Math.cos(a) * 0.25, 3.25, Math.sin(a) * 0.25);
+      petale.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
+      fontaine.add(petale);
     }
-    geoGouttes.attributes.position.needsUpdate = true;
-  });
+    const coeur = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd860 }));
+    coeur.position.y = 3.2;
+    fontaine.add(coeur);
+    poser(ombres(fontaine), 0, 0);
+    carte.obstacles.push({ x: 0, z: 0, r: 2.8 });
+    // Jets d'eau.
+    const nGouttes = 120;
+    const gouttes = new Float32Array(nGouttes * 3);
+    const viesGouttes = Array.from({ length: nGouttes }, () => Math.random());
+    const geoGouttes = new THREE.BufferGeometry();
+    geoGouttes.setAttribute('position', new THREE.BufferAttribute(gouttes, 3));
+    const jets = new THREE.Points(geoGouttes, new THREE.PointsMaterial({ color: 0xd8f0ff, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false }));
+    scene.add(jets);
+    animes.push((dt) => {
+      for (let i = 0; i < nGouttes; i++) {
+        viesGouttes[i] = (viesGouttes[i] + dt * 0.8) % 1;
+        const t = viesGouttes[i];
+        const a = (i / nGouttes) * Math.PI * 2 * 7;
+        const r = 0.3 + t * 1.6;
+        gouttes[i * 3] = Math.cos(a) * r;
+        gouttes[i * 3 + 1] = 3.0 + t * 1.2 - t * t * 3.4;
+        gouttes[i * 3 + 2] = Math.sin(a) * r;
+      }
+      geoGouttes.attributes.position.needsUpdate = true;
+    });
+    return fontaine;
+  }
   // Bancs, réverbères, arbres et massifs autour de la place.
   for (const [x, z, rot] of [
     [-7, -6.5, 0],
@@ -924,13 +1197,10 @@ export function construireVille(scene, { banniere, textures = {} }) {
     poser(reverbere(), x, z);
     carte.obstacles.push({ x, z, r: 0.2 });
   }
-  for (const [x, z] of [
-    [-13, -6.5],
-    [13, -6.5],
-  ]) {
-    poser(arbre(1.3, '#4a8a40'), x, z);
-    carte.obstacles.push({ x, z, r: 0.5 });
-  }
+  planter('cerisier', -15.6, -5, 4.2);
+  planter('cerisier', 15.6, -5, 4.2);
+  planter('buisson_baies', -16.3, 6.6, 2.2, 0.7);
+  planter('buisson_fleuri', 17.6, 6.4, 2.2, 0.7);
   // Massifs fleuris au sud de la place (le passage vers le canal se fait par la Grand-Rue).
   for (const [x1, x2] of [
     [-17, -5],
@@ -939,22 +1209,32 @@ export function construireVille(scene, { banniere, textures = {} }) {
     const m = massifFleurs(x2 - x1 - 0.4, 1, Math.round(x1 * 7));
     poser(m, (x1 + x2) / 2, 9.4);
   }
-  const pigeonsPlace = pigeons(9, [-3.5, -4], 2.5);
+  const pigeonsPlace = pigeons(9, [-7.5, -2], 2.2);
+  const pigeonsParvis = pigeons(5, [-5, -35], 2);
+  scene.add(pigeonsParvis.objet);
   scene.add(pigeonsPlace.objet);
   const petales = particulesFlottantes({ nombre: 70, boite: [36, 6, 22], centre: [0, 3, 0], couleur: 0xffd0e0, taille: 0.1 });
   scene.add(petales.objet);
 
   // ---------- Rue du marché ----------
+  // Les étals en image (fruits, légumes, armes, magie, jouets), sinon en volumes.
   const etals = [
-    [-28.5, -5.6, '#c8342c', '#f4efe2', ['#4a8a40', '#e8553d', '#f2d14b']],
-    [-23.5, -5.6, '#3f6f8f', '#f4efe2', ['#e85d75', '#f2a03b', '#c86bd8']],
-    [-18.5, -5.6, '#3f8a3a', '#f4efe2', ['#8ac8e8', '#d8d8e0', '#5a7a9a']],
-    [-19.5, 5.9, '#c86bd8', '#f4efe2', ['#f5f5f5', '#e85d75', '#f2d14b']],
-    [-26, 5.9, '#e0b850', '#7a4e2c', ['#c88a4a', '#a8683a', '#e8c890']],
+    [-28.5, -5.6, 'etal_marche', '#c8342c', '#f4efe2', ['#4a8a40', '#e8553d', '#f2d14b']],
+    [-23.5, -5.6, 'etal_legumes', '#3f6f8f', '#f4efe2', ['#e85d75', '#f2a03b', '#c86bd8']],
+    [-18.5, -5.6, 'etal_armes', '#3f8a3a', '#f4efe2', ['#8ac8e8', '#d8d8e0', '#5a7a9a']],
+    [-19.5, 5.9, 'etal_magie', '#c86bd8', '#f4efe2', ['#f5f5f5', '#e85d75', '#f2d14b']],
+    [-26, 5.9, 'etal_goodies', '#e0b850', '#7a4e2c', ['#c88a4a', '#a8683a', '#e8c890']],
+    // Deux étals de plus sur la place, de part et d'autre de la fontaine.
+    [-11.8, 4.6, 'etal_legumes'],
+    [11.8, 3.2, 'etal_goodies'],
   ];
-  for (const [x, z, c1, c2, marchandise] of etals) {
-    const e = etal(c1, c2, marchandise);
-    if (z > 0) e.rotation.y = Math.PI;
+  for (const [x, z, nom, c1, c2, marchandise] of etals) {
+    let e = panneau(nom, 3.6, { ombre: true });
+    if (!e && c1) {
+      e = etal(c1, c2, marchandise);
+      if (z > 0) e.rotation.y = Math.PI;
+    }
+    if (!e) continue;
     poser(e, x, z);
     carte.obstacles.push({ x1: x - 1.7, z1: z - 0.8, x2: x + 1.7, z2: z + 0.8 });
   }
@@ -974,17 +1254,31 @@ export function construireVille(scene, { banniere, textures = {} }) {
   rangee(-24, 'sud', [], 0, 0);
   poserMaison({ l: 7, p: 6, etages: 2, face: 'sud', graine: graine++ }, -28, -11);
   poserMaison({ l: 6, p: 6, etages: 3, face: 'sud', graine: graine++ }, -21, -11);
-  poserMaison({ l: 9, p: 4, etages: 2, face: 'nord', graine: graine++, cheminee: false }, -24, 9.9 - 2.6);
+  // Côté canal : des buissons plutôt qu'une maison, pour que l'on voie le marché.
+  for (const [x, nom, l] of [
+    [-30, 'buisson_rond', 1.6],
+    [-28.6, 'buisson_baies', 2.2],
+    [-23, 'buisson_fleuri', 2.2],
+    [-17.2, 'buisson_rond', 1.6],
+  ])
+    planter(nom, x, 8.2, l, 0.6);
 
-  // ---------- Chapelle ----------
+  // ---------- Cathédrale ----------
   const ch = chapelle();
-  ajouterBatiment(ch, 27, -3, 16, 9);
-  carte.obstacles.push({ x1: 19, z1: -12, x2: 35, z2: 6 });
-  poserMaison({ l: 8, p: 7, etages: 2, face: 'ouest', graine: graine++ }, 24, 6.8);
+  ajouterBatiment(ch, 27, -5, 9, 16);
+  carte.obstacles.push({ x1: 22.3, z1: -13.2, x2: 31.7, z2: 3.2 });
+  for (const hor of ch.userData.horloges ?? []) animes.push(hor.userData.mettreAJour);
+  // Son parvis, entre deux buissons et deux cerisiers.
+  planter('buisson_rond', 21.2, 4.2, 1.6, 0.6);
+  planter('buisson_rond', 32.6, 4.2, 1.6, 0.6);
+  planter('cerisier', 19.6, -2.5, 4.4, 0.5);
+  planter('cerisier', 34.5, -1.5, 4.6, 0.5);
 
   // ---------- Au sud du canal ----------
   const g = gare();
-  ajouterBatiment(g, -17, 30.5, 16, 6);
+  // La gare borde le sud de son parvis : elle s'efface quand on y marche, sinon elle le cacherait en entier.
+  ajouterBatiment(g, -17, 30.5, 16, 6, true);
+  for (const hor of g.userData.horloges ?? []) animes.push(hor.userData.mettreAJour);
   carte.obstacles.push({ x1: -25.2, z1: 27.3, x2: -8.8, z2: 34 });
   // Rails derrière la gare.
   for (const dz of [-0.6, 0.6]) {
@@ -994,20 +1288,32 @@ export function construireVille(scene, { banniere, textures = {} }) {
   for (let x = -60; x < 20; x += 1.2) poser(boite(0.3, 0.06, 1.8, '#5a3a22'), x, 36, 0.02);
   // Maisons du quartier sud.
   poserMaison({ l: 6, p: 6, etages: 2, face: 'nord', graine: graine++ }, -29, 28);
-  poserMaison({ l: 7, p: 6, etages: 3, face: 'est', graine: graine++ }, -8.5, 32);
-  poserMaison({ l: 7, p: 6, etages: 2, face: 'ouest', graine: graine++ }, 8.5, 35);
+  poserMaison({ l: 7, p: 6, etages: 3, face: 'est', graine: graine++ }, -8.5, 32, true);
+  poserMaison({ l: 7, p: 6, etages: 2, face: 'ouest', graine: graine++ }, 8.5, 35, true);
   // Le parc : arbres, bancs, massifs, kiosque.
-  for (const [x, z, e] of [
-    [10, 24.5, 1.2],
-    [14, 30.5, 1.4],
-    [22, 24.3, 1.3],
-    [27.5, 30, 1.5],
-    [29, 24.5, 1.1],
-    [18, 31, 1.2],
-  ]) {
-    poser(arbre(e, '#4a8a40'), x, z);
-    carte.obstacles.push({ x, z, r: 0.5 * e });
-  }
+  // Les grands arbres au nord du parc (ceux du sud cacheraient les promeneurs), les buissons au sud.
+  for (const [x, z, e, nom] of [
+    [9.6, 24.2, 1.2, 'saule_pleureur'],
+    [15, 23.6, 1.1, 'arbre_porte_sud'],
+    [24.5, 24, 1.3, 'cerisier'],
+    [29.4, 25.5, 1.2, 'saule_pleureur'],
+  ])
+    planter(nom, x, z, e * 3.6, 0.5 * e);
+  for (const [x, z, nom, l] of [
+    [8, 29.5, 'buisson_fleuri', 2.2],
+    [27.5, 30.4, 'buisson_baies', 2.2],
+    [11.5, 31.4, 'buisson_rond', 1.6],
+    [17, 31.4, 'buisson_fleuri', 2.2],
+    [22.5, 31.4, 'buisson_rond', 1.6],
+    [29.6, 28, 'buisson_rond', 1.5],
+  ])
+    planter(nom, x, z, l, 0.6);
+  // Saules au bord du canal, aux deux bouts des quais.
+  planter('saule_pleureur', -29.6, 12.9, 5, 0.6);
+  planter('saule_pleureur', 29.8, 21.9, 5, 0.6);
+  // Les deux grands arbres qui accueillent les voyageurs à la porte sud.
+  planter('arbre_porte_sud', -6.4, 24.9, 4.6, 0.6);
+  planter('arbre_porte_sud', 6.1, 25.6, 4.6, 0.6);
   for (const [x, z] of [
     [13, 25],
     [24, 29.5],
@@ -1028,7 +1334,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
   const toitKiosque = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.6, 8), plat('#5a8a6a'));
   toitKiosque.position.y = 3.8;
   kiosque.add(toitKiosque);
-  poser(ombres(kiosque), 20, 27.2);
+  ajouterBatiment(ombres(kiosque), 20, 27.2, 5, 5, true);
   carte.obstacles.push({ x: 20, z: 27.2, r: 2.4 });
   const pigeonsParc = pigeons(6, [16, 26.5], 1.8);
   scene.add(pigeonsParc.objet);
@@ -1052,14 +1358,21 @@ export function construireVille(scene, { banniere, textures = {} }) {
   const fanion = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshLambertMaterial({ color: banniere.couleur, side: THREE.DoubleSide }));
   fanion.position.set(0, 4.5, 0.75);
   porteVille.add(fanion);
-  ajouterBatiment(ombres(porteVille), 0, 38, 40, 1.4);
+  ajouterBatiment(ombres(porteVille), 0, 38, 40, 1.4, true);
 
   // ---------- Arbres en bordure, au loin ----------
   const hasard = hasardGraine(42);
   for (let i = 0; i < 46; i++) {
     const angle = hasard() * Math.PI * 2;
     const r = 46 + hasard() * 18;
-    poser(arbre(1.2 + hasard() * 1.2, hasard() < 0.5 ? '#3f7a3a' : '#2f6b3a'), Math.cos(angle) * r, Math.sin(angle) * r * 0.9 - 6);
+    const taille = 1.2 + hasard() * 1.2;
+    const teinte = hasard() < 0.5 ? '#3f7a3a' : '#2f6b3a';
+    const nom = ['cerisier', 'arbre_porte_sud', 'saule_pleureur'][Math.floor(hasard() * 3)];
+    const z = Math.sin(angle) * r * 0.9 - 6;
+    const x = Math.cos(angle) * r;
+    if (z > -46 && Math.abs(x) < 38) continue; // dans la ville (ou devant la caméra), ils cacheraient les rues
+    const loin = panneau(nom, taille * 3.4, { balance: taille * 0.08, ombre: false }) ?? arbre(taille, teinte);
+    poser(loin, x, z);
   }
 
   const fumee = fumees(cheminees.filter((_, i) => i % 2 === 0).slice(0, 8));
@@ -1071,16 +1384,32 @@ export function construireVille(scene, { banniere, textures = {} }) {
     chapelle: ch,
     gare: g,
     mettreAJour(dt, joueur) {
+      temps.value += dt;
       for (const a of animes) a(dt);
       petales.mettreAJour(dt);
       fumee.mettreAJour(dt);
       pigeonsPlace.mettreAJour(dt, joueur);
       pigeonsParc.mettreAJour(dt, joueur);
+      pigeonsParvis.mettreAJour(dt, joueur);
       if (!joueur) return;
       // Le soleil (et sa zone d'ombres) suit le joueur.
       soleil.position.set(joueur.x + 14, 30, joueur.z + 16);
       soleil.target.position.set(joueur.x, 0, joueur.z);
-      // Les bâtiments ne s'effacent plus : les personnages cachés se voient en silhouette (voir SpriteAnime).
+      // Les personnages cachés se voient en silhouette (voir SpriteAnime). Seuls les bâtiments marqués
+      // « devant » (au sud d'une zone de marche, qu'ils cacheraient en entier) s'effacent.
+      for (const m of masquables) {
+        if (!m.devant) continue;
+        const cache = joueur.z < m.z1 && joueur.z > m.z1 - 8 && joueur.x > m.x1 - 4 && joueur.x < m.x2 + 4;
+        const cible = cache ? 0.22 : 1;
+        if (m.opacite === cible) continue;
+        m.opacite = cible > m.opacite ? Math.min(cible, m.opacite + dt * 3) : Math.max(cible, m.opacite - dt * 3);
+        for (const mat of m.materiaux) {
+          mat.transparent = m.opacite < 1;
+          mat.opacity = m.opacite;
+          mat.depthWrite = m.opacite >= 1;
+          mat.needsUpdate = true;
+        }
+      }
     },
   };
 }

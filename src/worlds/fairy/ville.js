@@ -70,7 +70,7 @@ export async function creerSceneVille(jeu, options) {
         portee: 2.2,
         invite: T.chapelle,
         objet: decor.chapelle,
-        regard: 'droite',
+        regard: 'haut',
         action: (api) => api.ouvrirDialogue([{ qui: ville.lieux.chapelle, texte: T.chapelleTexte }]),
       },
       {

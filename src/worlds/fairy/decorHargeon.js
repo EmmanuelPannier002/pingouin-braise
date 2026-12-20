@@ -478,7 +478,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     [22, 16, 'ouest'],
     [22, -14, 'ouest'],
   ]) {
-    const m = maison({ l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: ruines ? '#5a4a40' : '#7c4a3a', cheminee: false });
+    const m = maison({ l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: ruines ? '#5a4a40' : '#7c4a3a', cheminee: false, images: !ruines });
     poser(m.objet, x, z);
     carte.obstacles.push({ x1: x - m.largeurX / 2, z1: z - m.profondeurZ / 2, x2: x + m.largeurX / 2, z2: z + m.profondeurZ / 2 });
   }
