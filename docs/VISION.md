@@ -52,13 +52,14 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Lucy** (rejoint l'équipe à la fin de Hargeon) : peu de PV (plus que Happy), beaucoup de PM, Coup de fouet.
   Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3. L'esprit apparaît
   derrière elle le temps de l'action. Aquarius (or, de départ, 40 PM) : raz-de-marée d'eau sur **tout le monde**,
-  alliés et Lucy compris. Plue (argent, 2 000 J à Magnolia) : +25 à tous les éléments pour l'équipe, 3 tours.
-  Horologium (argent, 6 000 J à Magnolia) : un allié dans l'horloge 2 tours (ne joue pas, ni blessé ni soigné,
+  alliés et Lucy compris. Plue (argent, Lucy l'a dès le départ) : +25 à tous les éléments (eau comprise) pour l'équipe, 3 tours.
+  Horologium (argent, 6 000 J au magasin de magie de Hargeon) : un allié dans l'horloge 2 tours (ne joue pas, ni blessé ni soigné,
   +10 % des PV par tour) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat.
 - **Équipement** (`content/fairy/equipements.json`, logique dans `src/progression/equipement.js`) :
   3 pins (+3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ; +20 PV ; +10 PM ; +2 Vitesse) et
   2 bracelets (+25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ; runique +6 Magie +10 PM ;
-  vitalité +60 PV), vendus à Hargeon. Onglet « Équipement » du menu.
+  vitalité +60 PV). Les pins se vendent au magasin de magie de Hargeon (les bracelets ne sont plus en vente
+  pour l'instant). Onglet « Équipement » du menu.
 - **Bora de Prominens** (boss de Hargeon, futur personnage jouable) : Tapis écarlate (s'envole puis pique),
   Enfer de la protubérance (un tour de charge, puis un rayon ; les autres prennent 25 %), Fouet de la protubérance
   (atteint en vol, plus fort contre Happy), Douche écarlate (feu sur tous, faible), Crâne écarlate (feu, très fort).
@@ -74,7 +75,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   d'exploration** (le temps des combats ne compte pas). Logique pure dans `src/progression/rodeurs.js`,
   positions dans `content/fairy/monde.json` (« rodeurs ») et `content/fairy/hargeon.json`.
 - **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (20 PM), Éther plus (60), Éther X (200),
-  vendus par l'apothicaire de la ville ; l'auberge soigne l'équipe. Menu (Échap / M / bouton) : équipe, stats, objets,
+  vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
+  de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
   équipement.
 - **Tableau des quêtes** : une seule mission pour l'instant, celle de l'histoire : l'imposteur qui se fait passer
   pour le Salamandre à Hargeon. Les anciennes missions restent dans `missions.json` (`"affichee": false`) pour les tests.
@@ -82,8 +84,11 @@ D'autres mondes pourront s'ajouter comme des modules.
   forêts et montagnes (`content/fairy/monde.json`, coordonnées de la carte de référence). Pour l'instant :
   Magnolia, Hargeon au sud (ouverte une fois la mission acceptée), et un portail vers le hub.
 - **Hargeon, 1re mission de l'histoire** (`content/fairy/hargeon.json`, scènes dans `src/worlds/fairy/hargeon.js`) :
-  sur la place, Lucy et des admiratrices autour du faux Salamandre ; Lucy invite Natsu et Happy au restaurant ;
-  ellipse (« Le soir venu… ») ; une habitante raconte l'enlèvement ; le port (faux mages visibles, 5 coffres) ;
+  sur la place, Lucy et des admiratrices autour du faux Salamandre (ses flammes violettes, puis tout le monde
+  disparaît dans les flammes, sauf Lucy) ; Lucy invite Natsu et Happy au Goéland Doré (le port est fermé :
+  « Lucy nous attend ») ; le repas, à l'intérieur (« Plus tard… », les piles d'assiettes vides, Lucy s'en va) ;
+  la nuit tombe, Natsu et Happy s'endorment sur un banc ; une vieille dame affolée les réveille et raconte
+  l'enlèvement ; la nuit, on ne peut plus quitter la ville (« quelque chose de louche se trame ») ; le port (faux mages visibles, 5 coffres) ;
   le bateau (phase 1 : Happy et Lucy contre Bora, Natsu malade) ; le raz-de-marée d'Aquarius projette le bateau
   sur les quais ; les ruines du port (phase 2, équipe soignée) ; la fin : Natsu révèle qu'il est de Fairy Tail
   et invite Lucy, qui **rejoint l'équipe pour de bon**. L'avancée est dans `partie.histoire` (sauvegardée).
@@ -91,6 +96,13 @@ D'autres mondes pourront s'ajouter comme des modules.
   facilement). Avant le combat du bateau, la même sélection s'ouvre pour Lucy chez les deux joueurs ; si personne
   ne la prend, l'hôte la joue (choix gardé avec la partie). En solo, on dirige tout le monde.
   Les dialogues de l'histoire s'affichent chez les deux joueurs ; ceux des PNJ seulement chez celui qui leur parle.
+- **Pas de boîte « Narration »** : ce qui se passe se voit (effets, fondus au noir avec un court texte).
+  Les scènes de `hargeon.json` mêlent répliques `{ qui, texte }`, fondus `{ fondu }` et effets `{ effet }`.
+- **Hargeon, en ville** : après la scène de la place, des passants se baladent (comme à Magnolia) ;
+  le Goéland Doré devient une taverne ; le magasin de magie « Magie & Esprits » a deux vendeurs
+  (pins ; clés : Horologium) ; le marchand du port ne vend que des objets.
+- **Sauvegardes** : `partie.histoire.version_hargeon` ; une sauvegarde plus ancienne arrêtée entre la place et
+  le port reprend juste avant la scène de la place.
 - **Phase 2 contre Bora** : il est accompagné d'un faux mage de glace et d'un faux mage de la foudre.
 
 ## Style graphique : HD-2D

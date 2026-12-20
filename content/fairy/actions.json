@@ -210,7 +210,7 @@
   },
   "plue": {
     "nom": "Plue",
-    "description": "Invoque Plue (clé d'argent) : toute l'équipe gagne +25 de résistance à tous les éléments pendant 3 tours.",
+    "description": "Invoque Plue (clé d'argent) : toute l'équipe gagne +25 de résistance à tous les éléments (feu, glace, foudre, terre, eau) pendant 3 tours.",
     "cible": "tous_allies",
     "cout": 12,
     "rang": 1,

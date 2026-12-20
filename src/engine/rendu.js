@@ -14,6 +14,9 @@ import { HorizontalTiltShiftShader } from 'three/examples/jsm/shaders/Horizontal
 import { VerticalTiltShiftShader } from 'three/examples/jsm/shaders/VerticalTiltShiftShader.js';
 import { VignetteShader } from 'three/examples/jsm/shaders/VignetteShader.js';
 
+/** Part du flou de profondeur gardée (1 = flou d'origine). */
+const ATTENUATION_FLOU = 0.5;
+
 export class Rendu {
   constructor(conteneur) {
     this.conteneur = conteneur;
@@ -47,10 +50,10 @@ export class Rendu {
     this.redimensionner();
   }
 
-  /** Ligne nette (0 = bas de l'écran, 1 = haut) et force du flou. */
+  /** Ligne nette (0 = bas de l'écran, 1 = haut) et force du flou (atténuée partout : l'image doit rester nette). */
   reglerFlou(ligneNette = 0.5, force = 5) {
     this.ligneNette = ligneNette;
-    this.forceFlou = force;
+    this.forceFlou = force * ATTENUATION_FLOU;
     this.flouH.uniforms.r.value = ligneNette;
     this.flouV.uniforms.r.value = ligneNette;
     this.appliquerTailleFlou();

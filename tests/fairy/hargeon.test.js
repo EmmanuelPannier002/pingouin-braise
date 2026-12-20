@@ -31,4 +31,24 @@ describe('Hargeon (contenu)', () => {
       expect(hargeon.scenes[cle]?.length).toBeGreaterThan(0);
     }
   });
+
+  it("pas de boîte « Narration » : les scènes n'ont que des répliques, des fondus et des effets connus", () => {
+    const effets = new Set(['flammesMain', 'disparition', 'assiettes', 'departLucy', 'flammesNatsu']);
+    for (const lignes of Object.values(hargeon.scenes)) {
+      for (const l of lignes) {
+        expect(l.qui).not.toBe('Narration');
+        expect(Boolean(l.qui && l.texte) || Boolean(l.fondu) || effets.has(l.effet)).toBe(true);
+      }
+    }
+  });
+
+  it('le marchand ne vend que des objets ; le magasin de magie, des pins et Horologium', () => {
+    const idsObjets = new Set(objets.map((o) => o.id));
+    for (const id of hargeon.boutique.articles) expect(idsObjets.has(id)).toBe(true);
+    const [pins, cles] = hargeon.magasinMagie.vendeurs;
+    const E = Object.fromEntries(equipements.map((e) => [e.id, e]));
+    for (const id of pins.articles) expect(E[id]?.type).toBe('pin');
+    expect(cles.articles).toEqual(['cle_horologium']);
+    expect(hargeon.taverne.prix).toBe(100);
+  });
 });

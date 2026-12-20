@@ -3,17 +3,17 @@
   "sousTitre": "La ville portuaire",
   "mission": "imposteur_hargeon",
   "textes": {
-    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser : Entrée ou toucher.",
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser / sortir : Entrée ou toucher.",
     "parler": "Parler à {nom} (Entrée)",
     "suivant": "Suivant",
     "enseigneRestaurant": "Le Goéland Doré",
     "enseignePort": "Port de Hargeon",
-    "sortieCarte": "Quitter Hargeon (vers la carte du royaume)",
-    "sortiePort": "Aller au port",
+    "sortieCarte": "Quitter Hargeon, vers la carte du royaume (Entrée)",
+    "sortiePort": "Aller au port (Entrée)",
     "portFerme": "Rien à faire au port pour l'instant. Le Salamandre est sûrement en ville…",
     "retourVille": "Retourner en ville",
     "foule": "Voir ce qui se passe (Entrée)",
-    "restaurant": "Entrer au restaurant (Entrée)",
+    "restaurant": "Entrer au Goéland Doré (Entrée)",
     "restaurantFerme": "Le Goéland Doré. Ça sent bon le poisson grillé… mais on n'a pas un joyau en poche.",
     "bateau": "Monter sur le bateau (Entrée)",
     "bora": "Affronter Bora (Entrée)",
@@ -23,8 +23,8 @@
     "coffreQui": "Coffre",
     "titrePort": "Port de Hargeon",
     "titreRuines": "Ruines du port de Hargeon",
-    "plusTard": "Le soir venu…",
-    "auRestaurant": "Au restaurant du Goéland Doré…",
+    "plusTard": "Plus tard…",
+    "auRestaurant": "Au Goéland Doré…",
     "introBateau": "Le bateau tangue… Natsu est cloué au sol par le mal des transports !",
     "introRuines": "Bora surgit des ruines du port, furieux, avec deux de ses faux mages !",
     "victoireFinale": "Mission accomplie ! +{joyaux} joyaux",
@@ -32,30 +32,29 @@
     "choixTitre": "Qui joue Lucy ?",
     "choixTexte": "Lucy rejoint le combat ! Clique sur sa carte pour la jouer, reclique pour la laisser à ton ami. Si personne ne la prend, c'est l'hôte qui la joue.",
     "choixCommencer": "▶ Commencer le combat",
-    "choixAttente": "Ton ami va lancer le combat."
+    "choixAttente": "Ton ami va lancer le combat.",
+    "portLucy": "Natsu ! Lucy nous attend au restaurant ! Il y aura du poisson !",
+    "portLucyQui": "Happy",
+    "nuitSortie": "Quitter Hargeon (Entrée)",
+    "nuitBloquee": "Quelque chose de louche se trame ici… On ne peut pas partir maintenant.",
+    "nuitBloqueeQui": "Natsu",
+    "sortieRestaurant": "Sortir (Entrée)",
+    "nuitTombe": "La nuit tombe… Le ventre plein, Natsu et Happy s'endorment sur un banc de la place.",
+    "enseigneMagie": "Magie & Esprits",
+    "magie": "Entrer au magasin de magie (Entrée)",
+    "sortieMagie": "Sortir (Entrée)",
+    "titreRestaurant": "Le Goéland Doré",
+    "titreMagie": "Magie & Esprits",
+    "vieilleNuit": "Le bateau du Salamandre est au bout de la jetée ! Dépêchez-vous, je vous en prie !"
   },
   "boutique": {
     "nom": "Marchand du port",
-    "accueil": "Pins, bracelets… de quoi rendre un mage plus fort ! Et quelques potions, au cas où.",
+    "accueil": "Potions, éthers… de quoi tenir le coup ! Pour la magie, va voir la boutique à côté.",
     "articles": [
       "potion",
       "super_potion",
       "ether",
-      "pin_force",
-      "pin_garde",
-      "pin_esprit",
-      "pin_concentration",
-      "pin_trefle",
-      "pin_endurance",
-      "pin_mana",
-      "pin_eclair",
-      "bracelet_ignifuge",
-      "bracelet_isolant",
-      "bracelet_givre",
-      "bracelet_pierre",
-      "bracelet_guerrier",
-      "bracelet_runique",
-      "bracelet_vitalite"
+      "ether_plus"
     ]
   },
   "pnj": [
@@ -97,8 +96,8 @@
       "nom": "Vieille dame",
       "sprite": "villageoise_chale",
       "position": [
-        6.5,
-        18
+        2.5,
+        16
       ],
       "direction": "gauche",
       "balade": true,
@@ -152,12 +151,11 @@
         "texte": "Allons, allons, mesdemoiselles… Un peu de calme. Admirez plutôt."
       },
       {
-        "qui": "Narration",
-        "texte": "Il claque des doigts : de petites flammes violettes dansent au-dessus de sa main."
+        "effet": "flammesMain"
       },
       {
         "qui": "Filles",
-        "texte": "Ooooh ! C'est le grand Salamandre de Fairy Tail !"
+        "texte": "Ooooh ! Des flammes violettes ! C'est le grand Salamandre de Fairy Tail !"
       },
       {
         "qui": "Lucy",
@@ -185,11 +183,14 @@
       },
       {
         "qui": "Salamandre ?",
-        "texte": "Toi, la blonde… toi tout particulièrement. Une constellationniste aurait sa place à Fairy Tail, tu sais ?"
+        "texte": "Toi, la blonde… toi tout particulièrement. Une constellationniste aurait sa place à Fairy Tail, tu sais ? À ce soir !"
       },
       {
-        "qui": "Narration",
-        "texte": "Il s'envole sur un tapis de flammes violettes. Les filles le suivent en courant."
+        "effet": "disparition"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Ils ont tous disparu dans les flammes ! Ce feu-là… il pue."
       },
       {
         "qui": "Lucy",
@@ -218,8 +219,23 @@
     ],
     "restaurant": [
       {
-        "qui": "Narration",
-        "texte": "Natsu et Happy dévorent tout ce qui passe. Les assiettes s'empilent."
+        "qui": "Lucy",
+        "texte": "Commandez ce que vous voulez, c'est moi qui invite !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Tout ! On prend tout !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Et du poisson ! Beaucoup de poisson !"
+      },
+      {
+        "fondu": "plusTard",
+        "duree": 1.8
+      },
+      {
+        "effet": "assiettes"
       },
       {
         "qui": "Lucy",
@@ -228,6 +244,10 @@
       {
         "qui": "Lucy",
         "texte": "Regardez : la clé d'or d'Aquarius. Elle est très forte… mais elle n'obéit qu'à moitié. Et elle mouille tout le monde."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Et voici Plue, mon petit chien d'argent. Il ne se bat pas, mais il protège toute l'équipe des éléments."
       },
       {
         "qui": "Happy",
@@ -254,6 +274,9 @@
         "texte": "Bon, je file me préparer ! Merci de m'avoir tenu compagnie, vous deux !"
       },
       {
+        "effet": "departLucy"
+      },
+      {
         "qui": "Natsu",
         "texte": "Merci pour le repas, Lucy !"
       },
@@ -264,19 +287,27 @@
     ],
     "enlevement": [
       {
-        "qui": "Habitante",
-        "texte": "Vous ! Vous étiez avec la jeune fille blonde, cet après-midi ?"
+        "qui": "Vieille dame",
+        "texte": "Réveillez-vous ! Réveillez-vous, vous deux !"
       },
       {
-        "qui": "Habitante",
-        "texte": "On l'a vue monter sur le bateau du Salamandre ! Toutes les filles avaient l'air ensorcelées… droguées, même !"
+        "qui": "Natsu",
+        "texte": "Hein… Quoi ? Il fait nuit ?"
       },
       {
-        "qui": "Habitante",
+        "qui": "Vieille dame",
+        "texte": "Vous étiez avec la jeune fille blonde, cet après-midi ? On l'a vue monter sur le bateau du Salamandre !"
+      },
+      {
+        "qui": "Vieille dame",
+        "texte": "Toutes les filles avaient l'air ensorcelées… droguées, même !"
+      },
+      {
+        "qui": "Vieille dame",
         "texte": "On dit que ce n'est pas un mage de Fairy Tail : c'est Bora de Prominens, un mage chassé de sa guilde. Un trafiquant !"
       },
       {
-        "qui": "Habitante",
+        "qui": "Vieille dame",
         "texte": "Il va les emmener loin d'ici pour les vendre comme esclaves !"
       },
       {
@@ -312,8 +343,8 @@
         "texte": "Le voilà, le bateau ! On monte !"
       },
       {
-        "qui": "Narration",
-        "texte": "Le pont tangue doucement…"
+        "fondu": "Le pont tangue doucement…",
+        "duree": 1.6
       },
       {
         "qui": "Natsu",
@@ -350,8 +381,8 @@
         "texte": "Ouvre-toi, porte du Verseau ! …Aquarius, balaie-moi ce bateau !"
       },
       {
-        "qui": "Narration",
-        "texte": "Un raz-de-marée gigantesque soulève le navire et le projette contre les quais, dans un fracas terrible."
+        "fondu": "Un raz-de-marée gigantesque projette le navire contre les quais…",
+        "duree": 2.4
       },
       {
         "qui": "Lucy",
@@ -400,8 +431,7 @@
         "texte": "Impossible ! …Mes mages, à moi ! Et prends ça : Douche écarlate !"
       },
       {
-        "qui": "Narration",
-        "texte": "Les flammes violettes s'abattent sur Natsu… qui les avale d'un coup."
+        "effet": "flammesNatsu"
       },
       {
         "qui": "Natsu",
@@ -446,8 +476,8 @@
         "texte": "Aye ! Bienvenue dans l'équipe, Lucy !"
       },
       {
-        "qui": "Narration",
-        "texte": "Lucy rejoint l'équipe !"
+        "fondu": "Lucy rejoint l'équipe !",
+        "duree": 1.8
       }
     ],
     "defaite": [
@@ -627,5 +657,200 @@
       "malades": [],
       "intro": "introRuines"
     }
-  }
+  },
+  "magasinMagie": {
+    "vendeurs": [
+      {
+        "id": "vendeur_pins",
+        "nom": "Apprenti mage (pins)",
+        "sprite": "apprenti_mage",
+        "apparence": {
+          "peau": "#f1c79a",
+          "cheveux": "#2a4a7a",
+          "coiffure": "herisse",
+          "haut": "#4a3a8a",
+          "bas": "#2a2238",
+          "tenue": "manteau",
+          "accessoire": "#f0c850",
+          "chapeau": "chapeau",
+          "couleurChapeau": "#3a2a6a"
+        },
+        "position": [
+          -3.2,
+          -3.6
+        ],
+        "direction": "bas",
+        "service": "boutique",
+        "titre": "Pins magiques",
+        "accueil": "Des pins enchantés ! Un peu de force, un peu de chance… Épinglez, et c'est parti !",
+        "dialogue": [
+          "Des pins enchantés !"
+        ],
+        "articles": [
+          "pin_force",
+          "pin_garde",
+          "pin_esprit",
+          "pin_concentration",
+          "pin_trefle",
+          "pin_endurance",
+          "pin_mana",
+          "pin_eclair"
+        ]
+      },
+      {
+        "id": "vendeuse_cles",
+        "nom": "Vendeuse de clés",
+        "sprite": "villageoise_chale",
+        "apparence": {
+          "peau": "#e8b890",
+          "cheveux": "#d8d0e8",
+          "coiffure": "chignon",
+          "haut": "#2a5a6a",
+          "bas": "#1a2a38",
+          "tenue": "robe",
+          "accessoire": "#e0b850",
+          "chaussures": "#2a1a10"
+        },
+        "position": [
+          3.2,
+          -3.6
+        ],
+        "direction": "bas",
+        "service": "boutique",
+        "titre": "Clés célestes",
+        "accueil": "Des clés d'esprits célestes… Une seule en rayon aujourd'hui, mais quelle clé !",
+        "dialogue": [
+          "Des clés célestes…"
+        ],
+        "articles": [
+          "cle_horologium"
+        ]
+      }
+    ]
+  },
+  "taverne": {
+    "aubergiste": {
+      "id": "tavernier_hargeon",
+      "nom": "Tavernier (se reposer)",
+      "sprite": "habitante_pommes",
+      "apparence": {
+        "peau": "#e8b890",
+        "cheveux": "#3a2a1a",
+        "coiffure": "court",
+        "barbe": true,
+        "haut": "#7a5a3a",
+        "bas": "#3a2a1a",
+        "tenue": "tablier",
+        "tablier": "#f4efe2",
+        "carrure": "large"
+      },
+      "position": [
+        0,
+        -4.2
+      ],
+      "direction": "bas",
+      "service": "auberge",
+      "dialogue": [
+        "Bienvenue au Goéland Doré !"
+      ]
+    },
+    "prix": 100,
+    "repose": "Une bonne sieste au Goéland Doré ! Toute l'équipe est en pleine forme. Ça fera {prix} joyaux.",
+    "pasAssez": "Une chambre, c'est {prix} joyaux… Reviens quand tu auras de quoi payer !",
+    "enForme": "Vous avez l'air en pleine forme ! Asseyez-vous, prenez un verre d'eau."
+  },
+  "passants": [
+    {
+      "id": "passant_hargeon_1",
+      "nom": "Marin",
+      "sprite": "pecheur",
+      "apparence": {
+        "peau": "#c68a5a",
+        "cheveux": "#1a1210",
+        "coiffure": "court",
+        "haut": "#f4efe2",
+        "bas": "#2a3a5a",
+        "accessoire": "#3f6f8f",
+        "chapeau": "bonnet",
+        "couleurChapeau": "#3f6f8f"
+      },
+      "position": [
+        -1.5,
+        12
+      ],
+      "balade": 8,
+      "dialogue": [
+        "Le Salamandre est parti ? Tant mieux, ma fille ne parlait que de lui.",
+        "Le port, c'est tout droit au nord. Ça sent la marée !"
+      ]
+    },
+    {
+      "id": "passante_hargeon_1",
+      "nom": "Passante",
+      "sprite": "villageoise_chale",
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#8a4a2a",
+        "coiffure": "long",
+        "haut": "#c8342c",
+        "tenue": "robe",
+        "accessoire": "#f4efe2"
+      },
+      "position": [
+        8,
+        0
+      ],
+      "balade": 7,
+      "dialogue": [
+        "Quelle histoire, ces flammes violettes ! J'en ai encore la chair de poule.",
+        "Le poisson du Goéland Doré est le meilleur de la côte."
+      ]
+    },
+    {
+      "id": "passant_hargeon_2",
+      "nom": "Docker",
+      "sprite": "jeune_sacoche",
+      "apparence": {
+        "peau": "#e8b890",
+        "cheveux": "#5a3a22",
+        "coiffure": "court",
+        "haut": "#7a6a4a",
+        "bas": "#3a2a1a",
+        "carrure": "large",
+        "barbe": true
+      },
+      "position": [
+        -10,
+        -27
+      ],
+      "balade": 7,
+      "dialogue": [
+        "Des caisses, toujours des caisses… Et ce gros bateau violet qui ne charge rien. Bizarre.",
+        "Pas le temps de discuter, petit !"
+      ]
+    },
+    {
+      "id": "passante_hargeon_2",
+      "nom": "Marchande de poissons",
+      "sprite": "fleuriste",
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#2a1a10",
+        "coiffure": "queue",
+        "haut": "#3f6f8f",
+        "bas": "#4a3a2a",
+        "tenue": "tablier",
+        "tablier": "#e8e2d4"
+      },
+      "position": [
+        10,
+        -26.5
+      ],
+      "balade": 5,
+      "dialogue": [
+        "Poisson frais ! Tout frais ! Enfin… frais de ce matin.",
+        "Ton chat bleu louche sur mes sardines."
+      ]
+    }
+  ]
 }

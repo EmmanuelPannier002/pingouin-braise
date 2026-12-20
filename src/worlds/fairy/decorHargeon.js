@@ -22,6 +22,9 @@ export const POINTS_HARGEON = {
   restaurant: { x: 11.5, z: -15 },
   porteRestaurant: { x: 11.5, z: -10.6 },
   boutique: { x: -12, z: -2 },
+  magie: { x: -13, z: -14 },
+  porteMagie: { x: -13, z: -10.9 },
+  banc: { x: 4.5, z: -6 }, // Natsu et Happy s'y endorment après le restaurant
 };
 export const BORNES_HARGEON = { x1: -24, x2: 24, z1: -33, z2: 26 };
 const ZONES_HARGEON = [
@@ -29,6 +32,7 @@ const ZONES_HARGEON = [
   { x1: -17, z1: -9, x2: 17, z2: 6 }, // place
   { x1: -24, z1: -32, x2: 24, z2: -25 }, // quai de la ville
   { x1: 6, z1: -12, x2: 17, z2: -8 }, // devant le restaurant
+  { x1: -17, z1: -11.6, x2: -9, z2: -8 }, // devant le magasin de magie
 ];
 
 /** Points importants du port. */
@@ -56,12 +60,13 @@ export const COFFRES_PORT = {
   coffre_jetee: { x: 2, z: -66 },
 };
 
-function lumieres(scene, { soir = false, taille = 30 } = {}) {
-  const ciel = soir ? 0xf3c4a0 : 0xa8d8f0;
+function lumieres(scene, { soir = false, nuit = false, taille = 30 } = {}) {
+  // La nuit reste lisible : un bleu profond éclairé par la lune et les réverbères.
+  const ciel = nuit ? 0x1c2448 : soir ? 0xf3c4a0 : 0xa8d8f0;
   scene.background = new THREE.Color(ciel);
-  scene.fog = new THREE.Fog(ciel, 45, 110);
-  scene.add(new THREE.HemisphereLight(soir ? 0xffe6d0 : 0xd8ecff, 0x5a5048, soir ? 1.6 : 1.2));
-  const soleil = new THREE.DirectionalLight(soir ? 0xffc890 : 0xfff0d0, soir ? 2.2 : 2.1);
+  scene.fog = new THREE.Fog(ciel, 40, 100);
+  scene.add(new THREE.HemisphereLight(nuit ? 0x9aa8e0 : soir ? 0xffe6d0 : 0xd8ecff, nuit ? 0x2a2a40 : 0x5a5048, nuit ? 1.35 : soir ? 1.6 : 1.2));
+  const soleil = new THREE.DirectionalLight(nuit ? 0xb8c8ff : soir ? 0xffc890 : 0xfff0d0, nuit ? 1.2 : soir ? 2.2 : 2.1);
   soleil.castShadow = true;
   soleil.shadow.mapSize.set(2048, 2048);
   Object.assign(soleil.shadow.camera, { left: -taille, right: taille, top: taille, bottom: -taille, near: 1, far: 90 });
@@ -255,9 +260,9 @@ function bordure(scene, carte, x1, z1, x2, z2) {
  * La ville de Hargeon.
  * @returns {{ carte, restaurant, foule, mettreAJour(dt, joueur) }}
  */
-export function construireHargeon(scene, { textes, textures = {}, soir = false }) {
+export function construireHargeon(scene, { textes, textures = {}, soir = false, nuit = false }) {
   reglerTexturesDecor(textures);
-  const soleil = lumieres(scene, { soir, taille: 28 });
+  const soleil = lumieres(scene, { soir, nuit, taille: 28 });
   const carte = { zones: ZONES_HARGEON, obstacles: [] };
   const P = POINTS_HARGEON;
   const cheminees = [];
@@ -292,7 +297,13 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false }
     poserMaison({ l: 6, p: 5, etages: 2, face: 'est', graine: graine++, toit: toits[graine % 4] }, -8, z);
     poserMaison({ l: 6, p: 5, etages: 2, face: 'ouest', graine: graine++, toit: toits[graine % 4] }, 8, z);
   }
-  for (const x of [-21, -13]) poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: graine++, toit: toits[graine % 4] }, x, -14);
+  poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: graine++, toit: toits[graine % 4] }, -21, -14);
+  graine++;
+  // Le magasin de magie (Magie & Esprits) : toit violet et enseigne.
+  const magie = poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: 91, couleur: '#e4dcf0', toit: '#5a3a9a' }, P.magie.x, P.magie.z);
+  const panneauMagie = enseigne(textes.enseigneMagie, '#e8dcff');
+  panneauMagie.position.set(P.magie.x, 3.4, P.magie.z + 2.56);
+  scene.add(panneauMagie);
   poserMaison({ l: 6, p: 5, etages: 3, face: 'est', graine: graine++, toit: '#4f6a8f' }, -8, -20);
   poserMaison({ l: 6, p: 5, etages: 2, face: 'ouest', graine: graine++, toit: '#b4523a' }, 8, -21);
   for (const x of [-21, 21]) poserMaison({ l: 6, p: 5, etages: 2, face: 'nord', graine: graine++ }, x, 12);
@@ -338,7 +349,7 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false }
   poser(boutique, P.boutique.x, P.boutique.z - 1.2);
   carte.obstacles.push({ x1: P.boutique.x - 1.7, z1: P.boutique.z - 2, x2: P.boutique.x + 1.7, z2: P.boutique.z - 0.4 });
   for (const [x, z] of [
-    [12, 4],
+    [P.banc.x, P.banc.z],
     [-12, 5],
   ]) {
     poser(banc(), x, z);
@@ -354,6 +365,11 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false }
   ]) {
     poser(lampadaireMarin(), x, z);
     carte.obstacles.push({ x, z, r: 0.2 });
+    if (nuit) {
+      const lampe = new THREE.PointLight(0xffd8a0, 14, 11, 1.6);
+      lampe.position.set(x, 3, z);
+      scene.add(lampe);
+    }
   }
   // Quai : caisses, tonneaux, barques sur l'eau, mouettes… et le phare au loin.
   for (const [x, z, t] of [
@@ -403,6 +419,7 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false }
   return {
     carte,
     restaurant: resto.objet,
+    magie: magie.objet,
     boutique,
     ancre,
     mettreAJour(dt, joueur) {

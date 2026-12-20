@@ -294,11 +294,7 @@
     {
       "id": "passant_2",
       "nom": "Marchand ambulant",
-      "sprite": "jeune_sacoche",
-      "teinte": {
-        "rotation": 120,
-        "saturation": 0.9
-      },
+      "sprite": "colporteur",
       "apparence": {
         "peau": "#c68a5a",
         "cheveux": "#1a1210",
@@ -461,9 +457,7 @@
         "potion",
         "super_potion",
         "ether",
-        "ether_plus",
-        "cle_plue",
-        "cle_horologium"
+        "ether_plus"
       ]
     },
     {
@@ -546,7 +540,7 @@
   ],
   "services": {
     "boutiqueAccueil": "Potions, éthers… tout ce qu'il faut pour partir en mission !",
-    "prixAuberge": 200,
+    "prixAuberge": 100,
     "repose": "Une bonne nuit de sommeil ! Toute l'équipe est en pleine forme. Ça fera {prix} joyaux.",
     "pasAssez": "Une chambre, c'est {prix} joyaux… Reviens quand tu auras de quoi payer !",
     "enForme": "Vous avez l'air en pleine forme ! Revenez quand vous serez fatigués."

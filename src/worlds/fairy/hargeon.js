@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import { bloque } from '../../engine/collisions.js';
+import { creerFlammes } from '../../engine/effets.js';
 import { creerSceneExploration, el } from '../../engine/exploration.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { BORNES_HARGEON, BORNES_PORT, construireHargeon, construirePortHargeon, COFFRES_PORT, POINTS_HARGEON, POINTS_PORT } from './decorHargeon.js';
@@ -39,43 +40,101 @@ export function raconter(api, lignes) {
   return new Promise((resoudre) => api.ouvrirDialogue(lignes, resoudre));
 }
 
-/** Les lignes d'une scène, avec les noms des personnages pour les « qui ». */
+/** Les lignes de dialogue d'une scène (sans ses effets ni ses fondus). */
 function lignes(H, cle) {
-  return H.scenes[cle].map((l) => ({ qui: l.qui, texte: l.texte }));
+  return H.scenes[cle].filter((l) => l.qui).map((l) => ({ qui: l.qui, texte: l.texte }));
 }
 
 /**
+ * Joue une scène de l'histoire (content/fairy/hargeon.json) : des répliques, des fondus au noir
+ * ({ fondu: texte ou clé de textes, duree }) et des effets ({ effet: nom }, joués par la scène).
+ * Les répliques qui se suivent s'affichent dans une seule boîte de dialogue.
+ * @param {{ raconter?, fondu?, effet?(nom) → Promise|void, textes }} o
+ */
+export async function jouerScene(api, H, cle, o = {}) {
+  const raconterIci = o.raconter ?? raconter;
+  const fonduIci = o.fondu ?? fondu;
+  let paquet = [];
+  const vider = async () => {
+    if (!paquet.length) return;
+    const p = paquet;
+    paquet = [];
+    await raconterIci(api, p);
+  };
+  for (const l of H.scenes[cle]) {
+    if (l.qui) {
+      paquet.push({ qui: l.qui, texte: l.texte });
+      continue;
+    }
+    await vider();
+    if (l.fondu) await fonduIci(api, H.textes[l.fondu] ?? l.fondu, l.duree ?? 2);
+    if (l.effet) await o.effet?.(l.effet);
+  }
+  await vider();
+}
+
+const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
+
+/**
  * La ville de Hargeon.
- * @param {{ hargeon, joueurs, arrivee: 'carte'|'port'|'place', etape: () => string, avancer(etape), drapeau(cle) → bool,
- *           marquer(cle), menu, surPnj, allerCarte(), allerPort(), recharger() }} o
+ *  - acceptee : la foule autour du faux Salamandre, sur la place (en plein jour) ;
+ *  - rencontre : Lucy attend devant le Goéland Doré ; des passants se baladent ;
+ *  - enlevement, ruines : la nuit. Natsu et Happy se réveillent sur un banc (la vieille dame),
+ *    on ne peut plus quitter la ville, le port est ouvert ;
+ *  - terminee : de nouveau le jour.
+ * @param {{ hargeon, joueurs, arrivee: 'carte'|'port'|'place'|'restaurant'|'magie'|'reveil', etape: () => string,
+ *           avancer(etape), drapeau(cle) → bool, marquer(cle), menu, surPnj, allerCarte(), allerPort(), recharger(arrivee),
+ *           entrerRestaurant(), entrerMagie(), effet(nom), enregistrerEffets(effets), meneurDeScene: boolean }} o
  */
 export async function creerSceneHargeon(jeu, o) {
   const H = o.hargeon;
   const T = H.textes;
   const etape = o.etape();
-  const soir = etape !== 'acceptee' && etape !== 'rencontre';
+  const nuit = etape === 'enlevement' || etape === 'ruines';
   const scene = new THREE.Scene();
   const textures = await chargerTextures(adressesTextures);
-  const decor = construireHargeon(scene, { textes: T, textures, soir });
+  const decor = construireHargeon(scene, { textes: T, textures, nuit });
   const P = POINTS_HARGEON;
+  const flammes = creerFlammes(scene, { couleur: '#a04bff', coeur: '#f0d0ff' });
+  const histoireCommune = { raconter: o.raconter, fondu: o.fondu, effet: (nom) => o.effet?.(nom) };
 
-  // Les scènes de l'histoire : on les lance en parlant à la foule ou à ses personnages, ou en entrant au restaurant.
+  // La scène de la place : le faux Salamandre, ses flammes violettes, et tout le monde disparaît.
+  let apiScene = null;
+  const effets = {
+    flammesMain: async () => {
+      const b = apiScene?.pnjParId('bora');
+      if (!b) return;
+      const p = b.sprite.objet.position;
+      await flammes.allumer(p.x + 0.3, p.z + 0.2, { taille: 0.5, duree: 1.6, hauteur: 1.1 });
+    },
+    disparition: async () => {
+      const ids = ['bora', ...H.personnages.fans.map((f) => f.id)];
+      const fins = ids.map(async (id, k) => {
+        const f = apiScene?.pnjParId(id);
+        if (!f) return;
+        await attendre(k * 0.15);
+        const p = f.sprite.objet.position;
+        const brule = flammes.allumer(p.x, p.z, { taille: 1.1, duree: 1.4 });
+        await attendre(0.7);
+        apiScene.cacherPnj(id);
+        await brule;
+      });
+      await Promise.all(fins);
+    },
+  };
+  o.enregistrerEffets?.(effets);
+
   const voirFoule = async (api) => {
-    await (o.raconter ?? raconter)(api, lignes(H, 'foule'));
+    await jouerScene(api, H, 'foule', histoireCommune);
     o.avancer('rencontre');
     o.recharger('place');
   };
-  const entrerRestaurant = async (api) => {
-    if (etape !== 'rencontre') return api.ouvrirDialogue([{ qui: T.enseigneRestaurant, texte: T.restaurantFerme }]);
-    await (o.fondu ?? fondu)(api, T.auRestaurant, 1.6);
-    await (o.raconter ?? raconter)(api, lignes(H, 'restaurant'));
-    await (o.fondu ?? fondu)(api, T.plusTard, 2.2);
-    await (o.raconter ?? raconter)(api, lignes(H, 'enlevement'));
-    o.avancer('enlevement');
-    o.recharger('place');
+  const entrerRestaurant = (api) => {
+    if (etape === 'acceptee') return api.ouvrirDialogue([{ qui: T.enseigneRestaurant, texte: T.restaurantFerme }]);
+    api.partir(o.entrerRestaurant);
   };
 
-  // Les personnages de l'histoire présents selon l'étape.
+  // Les personnages présents selon l'étape.
   const histoire = [];
   if (etape === 'acceptee') {
     histoire.push({ ...H.personnages.salamandre, position: [P.foule.x, P.foule.z - 1.4], direction: 'bas', action: voirFoule });
@@ -85,14 +144,14 @@ export async function creerSceneHargeon(jeu, o) {
     });
     histoire.push({ ...H.personnages.lucy, position: [P.foule.x + 2.6, P.foule.z + 1], direction: 'haut', action: voirFoule });
   } else if (etape === 'rencontre') {
-    histoire.push({
-      ...H.personnages.lucy,
-      position: [P.porteRestaurant.x - 1.8, P.porteRestaurant.z + 0.6],
-      direction: 'droite',
-      action: entrerRestaurant,
-    });
+    histoire.push({ ...H.personnages.lucy, position: [P.porteRestaurant.x - 1.8, P.porteRestaurant.z + 0.6], direction: 'droite', action: entrerRestaurant });
   }
-  const pnjDefs = [...H.pnj, ...histoire];
+  // La nuit, la vieille dame (affolée) près du banc ; le jour, elle se promène et des passants arrivent.
+  const vieille = H.pnj.find((p) => p.id === 'vieille_hargeon');
+  const habitants = nuit
+    ? H.pnj.filter((p) => !p.balade).concat([{ ...vieille, balade: undefined, position: [P.banc.x + 1.6, P.banc.z + 1.6], direction: 'gauche', dialogue: H.textes.vieilleNuit ? [H.textes.vieilleNuit] : vieille.dialogue }])
+    : H.pnj.concat(etape === 'acceptee' ? [] : H.passants ?? []);
+  const pnjDefs = [...habitants, ...histoire];
 
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
   const [feuilleJoueur, feuillesSuite, feuillesDistants, ...feuillesPnj] = await Promise.all([
@@ -102,19 +161,20 @@ export async function creerSceneHargeon(jeu, o) {
     ...pnjDefs.map((d) => feuilleExploration(d)),
   ]);
 
-  const depart = o.arrivee === 'port' ? P.depuisPort : o.arrivee === 'place' ? [P.foule.x + 3, P.foule.z + 4] : P.arrivee;
-  const portOuvert = soir;
+  const arrivees = {
+    port: P.depuisPort,
+    place: [P.foule.x + 3, P.foule.z + 4],
+    restaurant: [P.porteRestaurant.x, P.porteRestaurant.z + 1.2],
+    magie: [P.porteMagie.x, P.porteMagie.z + 1.2],
+    reveil: [P.banc.x - 0.4, P.banc.z + 0.9],
+  };
+  const depart = arrivees[o.arrivee] ?? P.arrivee;
+  const directionDepart = o.arrivee === 'port' || o.arrivee === 'restaurant' || o.arrivee === 'magie' || o.arrivee === 'reveil' ? 'bas' : 'haut';
+  const portOuvert = nuit || etape === 'terminee';
 
   const interactifs = [];
   if (etape === 'acceptee') {
-    interactifs.push({
-      x: P.foule.x,
-      z: P.foule.z + 2.2,
-      portee: 3.2,
-      invite: T.foule,
-      regard: 'haut',
-      action: voirFoule,
-    });
+    interactifs.push({ x: P.foule.x, z: P.foule.z + 2.2, portee: 3.2, invite: T.foule, regard: 'haut', action: voirFoule });
   }
   interactifs.push({
     x: P.porteRestaurant.x,
@@ -125,56 +185,86 @@ export async function creerSceneHargeon(jeu, o) {
     regard: 'haut',
     action: entrerRestaurant,
   });
+  interactifs.push({
+    x: P.porteMagie.x,
+    z: P.porteMagie.z,
+    portee: 1.8,
+    invite: T.magie,
+    objet: decor.magie,
+    regard: 'haut',
+    action: (api) => api.partir(o.entrerMagie),
+  });
   if (!portOuvert) {
-    interactifs.push({
-      x: 0,
-      z: -30,
-      portee: 2.5,
-      invite: T.sortiePort,
-      regard: 'haut',
-      action: (api) => api.ouvrirDialogue([{ qui: H.nom, texte: T.portFerme }]),
-    });
+    // Le port est fermé : avant le restaurant, Happy rappelle que Lucy nous attend.
+    const message = etape === 'rencontre' ? { qui: T.portLucyQui, texte: T.portLucy } : { qui: H.nom, texte: T.portFerme };
+    interactifs.push({ x: 0, z: -30, portee: 2.5, invite: T.sortiePort, regard: 'haut', action: (api) => api.ouvrirDialogue([message]) });
+  }
+  if (nuit) {
+    // La nuit, on ne quitte pas la ville : quelque chose de louche se trame.
+    interactifs.push({ x: 0, z: 23.5, portee: 2.6, invite: T.nuitSortie, regard: 'bas', action: (api) => api.ouvrirDialogue([{ qui: T.nuitBloqueeQui, texte: T.nuitBloquee }]) });
   }
 
-  const sorties = [
-    {
+  const sorties = [];
+  if (!nuit) {
+    sorties.push({
       invite: T.sortieCarte,
       proche: (pos) => pos.z > P.sortieCarte - 2,
       franchie: (pos) => pos.z > P.sortieCarte,
       action: o.allerCarte,
-    },
-  ];
+    });
+  }
   if (portOuvert) {
     sorties.push({
       invite: T.sortiePort,
-      proche: (pos) => pos.z < P.sortiePort + 2 && Math.abs(pos.x) < 5,
-      franchie: (pos) => pos.z < P.sortiePort && Math.abs(pos.x) < 5,
+      proche: (pos) => pos.z < P.sortiePort + 2.5 && Math.abs(pos.x) < 6,
+      franchie: (pos) => pos.z < P.sortiePort && Math.abs(pos.x) < 6,
       action: o.allerPort,
     });
   }
 
+  let enCinematique = false;
   return creerSceneExploration(jeu, {
     scene,
     menu: o.menu,
     surPnj: o.surPnj,
+    occupe: () => enCinematique,
     carte: decor.carte,
-    mettreAJourDecor: (dt, pos) => decor.mettreAJour(dt, pos),
-    bornes: BORNES_HARGEON,
+    mettreAJourDecor: (dt, pos) => {
+      decor.mettreAJour(dt, pos);
+      flammes.mettreAJour(dt);
+    },
+    bornes: nuit ? { ...BORNES_HARGEON, z2: P.sortieCarte - 0.5 } : BORNES_HARGEON,
     limiteChemin: 30000,
     decalageCamera: new THREE.Vector3(0, 9.5, 12.5),
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -16, 16), z: Math.min(pos.z, 20) }),
+    // Au sud de la place, la caméra reste au-dessus de la grand-rue (sinon elle passerait dans les maisons).
+    cadrer: (pos) => {
+      const limite = THREE.MathUtils.clamp(THREE.MathUtils.mapLinear(pos.z, -8, -3, 16, 3), 3, 16);
+      return { x: THREE.MathUtils.clamp(pos.x, -limite, limite), z: Math.min(pos.z, 20) };
+    },
     flou: [0.45, 3],
-    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: o.arrivee === 'port' ? 'bas' : 'haut' },
+    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: directionDepart },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
     chaqueImage: synchro.chaqueImage,
-    surQuitter: synchro.surQuitter,
-    surDemarrer: (api) => {
+    surQuitter: () => {
+      synchro.surQuitter?.();
+    },
+    surDemarrer: async (api) => {
+      apiScene = api;
       synchro.surDemarrer?.(api);
       // Première arrivée : Natsu et Happy découvrent la ville.
       if (etape === 'acceptee' && !o.drapeau('hargeon_arrivee')) {
         o.marquer('hargeon_arrivee');
         api.ouvrirDialogue(lignes(H, 'arrivee'));
+      }
+      // Après le restaurant : la vieille dame réveille Natsu et Happy, endormis sur le banc.
+      if (etape === 'enlevement' && o.arrivee === 'reveil' && !o.drapeau('reveil_hargeon') && o.meneurDeScene !== false) {
+        o.marquer('reveil_hargeon');
+        enCinematique = true;
+        api.placerCompagnon(0, P.banc.x + 0.5, P.banc.z + 0.9, 'bas');
+        await attendre(0.8);
+        await jouerScene(api, H, 'enlevement', histoireCommune);
+        enCinematique = false;
       }
     },
     pnj: pnjDefs.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
@@ -199,10 +289,21 @@ export async function creerScenePort(jeu, o) {
   const decor = construirePortHargeon(scene, { textes: T, textures, ruines });
   const P = POINTS_PORT;
   for (const [id, c] of Object.entries(decor.coffres)) if (o.coffreOuvert(id)) c.userData.ouvrir();
+  const flammes = creerFlammes(scene, { couleur: '#a04bff', coeur: '#f0d0ff' });
+  let apiScene = null;
+  const effets = {
+    // Les flammes violettes de Bora s'abattent sur Natsu… qui les avale.
+    flammesNatsu: async () => {
+      const p = apiScene?.joueur.objet.position;
+      if (p) await flammes.allumer(p.x, p.z, { taille: 1.2, duree: 1.6 });
+    },
+  };
+  o.enregistrerEffets?.(effets);
+  const commun = { raconter: o.raconter, fondu: o.fondu, effet: (nom) => (o.effet ? o.effet(nom) : effets[nom]?.()) };
 
   // Bora attend dans les ruines : lui parler (ou s'approcher) lance la 2e phase.
   const affronterBora = async (api) => {
-    await (o.raconter ?? raconter)(api, lignes(H, 'ruines'));
+    await jouerScene(api, H, 'ruines', commun);
     o.affronterBora(api);
   };
   const pnjDefs = etape === 'ruines' ? [{ ...H.personnages.bora, position: [P.bora.x, P.bora.z], direction: 'bas', action: affronterBora }] : [];
@@ -239,7 +340,7 @@ export async function creerScenePort(jeu, o) {
       objet: decor.bateau,
       regard: 'haut',
       action: async (api) => {
-        await (o.raconter ?? raconter)(api, lignes(H, 'bateau'));
+        await jouerScene(api, H, 'bateau', commun);
         o.monterABord(api);
       },
     });
@@ -259,7 +360,10 @@ export async function creerScenePort(jeu, o) {
     scene,
     menu: o.menu,
     carte: decor.carte,
-    mettreAJourDecor: (dt, pos) => decor.mettreAJour(dt, pos),
+    mettreAJourDecor: (dt, pos) => {
+      decor.mettreAJour(dt, pos);
+      flammes.mettreAJour(dt);
+    },
     bornes: BORNES_PORT,
     limiteChemin: 40000,
     vitesse: 5,
@@ -279,10 +383,12 @@ export async function creerScenePort(jeu, o) {
       rodeurs?.surQuitter();
     },
     surDemarrer: async (api) => {
+      apiScene = api;
       synchro.surDemarrer?.(api);
       rodeurs?.surDemarrer(api);
       if (o.recit) {
-        await raconter(api, lignes(H, o.recit));
+        // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
+        await jouerScene(api, H, o.recit, { effet: (nom) => effets[nom]?.() });
         o.apresRecit?.(api, o.recit);
       } else if (etape === 'enlevement' && !o.drapeau('port_arrivee')) {
         o.marquer('port_arrivee');

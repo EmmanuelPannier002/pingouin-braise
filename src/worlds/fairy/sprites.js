@@ -35,8 +35,10 @@ async function charger(url, teinte) {
 }
 
 async function feuille(def, type) {
-  // Sa propre feuille d'abord, puis celle qu'il emprunte (`sprite`).
-  const url = adresses[`${def.id}_${type}`] ?? (def.sprite ? adresses[`${def.sprite}_${type}`] : null);
+  // Sa propre feuille d'abord (telle quelle), puis celle qu'il emprunte (`sprite`, recolorée par `teinte`).
+  const propre = adresses[`${def.id}_${type}`];
+  if (propre) return charger(propre, null);
+  const url = def.sprite ? adresses[`${def.sprite}_${type}`] : null;
   return url ? charger(url, def.teinte) : null;
 }
 
