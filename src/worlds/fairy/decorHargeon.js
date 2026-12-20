@@ -10,7 +10,23 @@ import * as THREE from 'three';
 import { arbre } from '../../engine/decor.js';
 import { briques, reglerTexturesDecor } from './decorVille.js';
 
-const { maison, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine } = briques;
+const { maison, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, avancerTemps } =
+  briques;
+
+/**
+ * Le style de Magnolia, en version port : les façades bleues du port (facade_port_a/b) quand elles
+ * existent, sinon celles de Magnolia (surtout celle aux volets bleus), légèrement bleuies.
+ */
+function styleFacades(textures) {
+  const port = ['facade_port_a', 'facade_port_b'].filter((nom) => textures[nom]);
+  if (port.length) return { facades: port };
+  return { facades: ['facade_maison_a', 'facade_maison_c', 'facade_maison_a', 'facade_maison_b'], teinteFacade: '#d4e2ff' };
+}
+
+/** Sol en image (pavés, herbe…) s'il existe, sinon la texture dessinée en code. */
+function texSol(nom, defaut) {
+  return image(nom) ?? defaut;
+}
 
 /** Points importants de la ville. */
 export const POINTS_HARGEON = {
@@ -111,7 +127,7 @@ function textureBois() {
 }
 
 function mer(scene, x1, z1, x2, z2) {
-  const tex = textureEau();
+  const tex = image('eau_canal') ?? textureEau();
   sol(scene, tex, x1, z1, x2, z2, '#ffffff', -0.35);
   return tex;
 }
@@ -268,8 +284,9 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
     scene.add(objet);
     return objet;
   };
+  const style = styleFacades(textures);
   const poserMaison = (def, x, z) => {
-    const m = maison(def);
+    const m = maison({ ...style, ...def });
     poser(m.objet, x, z);
     m.objet.updateMatrixWorld(true);
     if (m.objet.userData.cheminee) cheminees.push(m.objet.localToWorld(m.objet.userData.cheminee.clone()));
@@ -278,11 +295,13 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
   };
 
   // Sols : herbe, pavés de la ville, quai de pierre, mer au nord.
-  sol(scene, textureSol('herbe', 64, 5), -60, -32, 60, 60);
-  sol(scene, textureSol('pave', 64, 3), -5, -32, 5, 30, '#efe6d8', 0.01);
-  sol(scene, textureSol('pave', 64, 4), -18, -10, 18, 7, '#efe6d8', 0.01);
-  sol(scene, textureSol('pave', 64, 6), 5, -13, 18, -7, '#efe6d8', 0.012);
-  sol(scene, textureSol('pave', 64, 8), -26, -34, 26, -24.5, '#d8d4cc', 0.012);
+  const paves = (graine) => texSol('sol_paves', textureSol('pave', 64, graine));
+  const teintePave = (c) => (image('sol_paves') ? '#ffffff' : c);
+  sol(scene, texSol('sol_herbe', textureSol('herbe', 64, 5)), -60, -32, 60, 60);
+  sol(scene, paves(3), -5, -32, 5, 30, teintePave('#efe6d8'), 0.01);
+  sol(scene, paves(4), -18, -10, 18, 7, teintePave('#efe6d8'), 0.01);
+  sol(scene, paves(6), 5, -13, 18, -7, teintePave('#efe6d8'), 0.012);
+  sol(scene, paves(8), -26, -34, 26, -24.5, teintePave('#d8d4cc'), 0.012);
   const eau = mer(scene, -80, -90, 80, -34);
   bordure(scene, carte, -26, -34.4, 26, -33.8);
 
@@ -341,7 +360,7 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
   poser(ombres(ancre), -6, 3.5);
   carte.obstacles.push({ x: -6, z: 3.5, r: 2.1 });
 
-  const boutique = etal('#3f6f8f', '#f4efe2', ['#f0c850', '#c8342c', '#9fe3ff', '#7a3fb0']);
+  const boutique = panneauImage('etal_armes', 3.6) ?? etal('#3f6f8f', '#f4efe2', ['#f0c850', '#c8342c', '#9fe3ff', '#7a3fb0']);
   poser(boutique, P.boutique.x, P.boutique.z - 1.2);
   carte.obstacles.push({ x1: P.boutique.x - 1.7, z1: P.boutique.z - 2, x2: P.boutique.x + 1.7, z2: P.boutique.z - 0.4 });
   for (const [x, z] of [
@@ -402,12 +421,30 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
     [-24, 4],
     [24, -2],
   ]) {
-    const a = arbre?.(1.2);
+    const nom = x < 0 ? 'saule_pleureur' : 'cerisier';
+    const a = panneauImage(nom, 4.4, { balance: 0.15 }) ?? arbre?.(1.2);
     if (a) {
       poser(a, x, z);
       carte.obstacles.push({ x, z, r: 0.6 });
     }
   }
+  // Buissons au pied des maisons et pigeons sur la place.
+  for (const [x, z, nom, l] of [
+    [-4.4, 12.6, 'buisson_rond', 1.4],
+    [4.4, 8.4, 'buisson_fleuri', 2],
+    [-4.4, -18.6, 'buisson_baies', 2],
+    [4.4, -18, 'buisson_rond', 1.4],
+    [-17.2, 6.2, 'buisson_fleuri', 2],
+    [17.2, 6.2, 'buisson_rond', 1.4],
+  ]) {
+    const b = panneauImage(nom, l, { balance: l * 0.02 });
+    if (!b) continue;
+    poser(b, x, z);
+    carte.obstacles.push({ x, z, r: 0.55 });
+  }
+  const pigeonsPlace = pigeons(7, [2.5, 1], 2);
+  scene.add(pigeonsPlace.objet);
+
   const fumee = fumees(cheminees);
   scene.add(fumee.objet);
 
@@ -420,6 +457,8 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
     ancre,
     mettreAJour(dt, joueur) {
       temps += dt;
+      avancerTemps(dt);
+      pigeonsPlace.mettreAJour(dt, joueur);
       eau.offset.set((temps * 0.02) % 1, (temps * 0.01) % 1);
       barques.forEach((b, k) => {
         b.position.y = -0.3 + Math.sin(temps * 1.6 + k) * 0.05;
@@ -453,7 +492,8 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
 
   // Sols : quais de pierre, pontons et jetée en bois, la mer autour.
   const eau = mer(scene, -120, -140, 120, 60);
-  sol(scene, textureSol('pave', 64, 12), -26, -41, 26, 32, ruines ? '#b8b0a4' : '#d8d4cc', 0.01);
+  const quai = image('sol_paves');
+  sol(scene, quai ?? textureSol('pave', 64, 12), -26, -41, 26, 32, ruines ? '#b8b0a4' : quai ? '#ffffff' : '#d8d4cc', 0.01);
   sol(scene, textureBois(), -3.2, -77, 3.2, -40, '#ffffff', 0.02);
   sol(scene, textureBois(), -25, -53, -14.5, -40, '#ffffff', 0.02);
   sol(scene, textureBois(), 14.5, -53, 25, -40, '#ffffff', 0.02);
@@ -478,7 +518,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     [22, 16, 'ouest'],
     [22, -14, 'ouest'],
   ]) {
-    const m = maison({ l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: ruines ? '#5a4a40' : '#7c4a3a', cheminee: false, images: !ruines });
+    const m = maison({ ...styleFacades(textures), l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: ruines ? '#5a4a40' : '#4f6a8f', cheminee: false, images: !ruines });
     poser(m.objet, x, z);
     carte.obstacles.push({ x1: x - m.largeurX / 2, z1: z - m.profondeurZ / 2, x2: x + m.largeurX / 2, z2: z + m.profondeurZ / 2 });
   }

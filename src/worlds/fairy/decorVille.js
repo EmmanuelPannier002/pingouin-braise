@@ -81,6 +81,8 @@ function texturePixel(largeur, hauteur, dessin) {
 
 const plat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur, flatShading: true });
 
+const FACADES_MAISONS = ['facade_maison_a', 'facade_maison_b', 'facade_maison_c'];
+
 // Temps partagé par les matériaux animés (feuillages qui se balancent, eau de la fontaine).
 const temps = { value: 0 };
 
@@ -303,7 +305,7 @@ const VOLETS = ['#3f6f8f', '#6b8f3f', '#8f3f3f', '#3f8f7a', '#7a5a9a', '#b08a3a'
  * Une maison posée par le centre de sa base. `face` : côté de la porte ('sud', 'nord', 'est', 'ouest').
  * Renvoie { objet, largeurX, profondeurZ }.
  */
-function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true }) {
+function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true, facades = FACADES_MAISONS, teinteFacade }) {
   const hasard = hasardGraine(graine * 97 + 13);
   const choisir = (liste) => liste[Math.floor(hasard() * liste.length)];
   const mur = couleur ?? choisir(MURS);
@@ -319,8 +321,11 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const cote = textureFacade(p, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 2 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
   // images: false garde les textures dessinées (maisons en ruine…).
-  const facade = images ? image(['facade_maison_a', 'facade_maison_b', 'facade_maison_c'][graine % 3]) : null;
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), [m(cote), m(cote), plat(couleurToit), plat(mur), m(facade ?? avant), m(arriere)]);
+  // facades : les images possibles (on prend celles qui existent) ; teinteFacade : couleur qui les teinte.
+  const possibles = facades.filter((nom) => T[nom]);
+  const facade = images && possibles.length ? image(possibles[graine % possibles.length]) : null;
+  const matFacade = facade ? new THREE.MeshLambertMaterial({ map: facade, color: teinteFacade ?? '#ffffff' }) : m(avant);
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), [m(cote), m(cote), plat(couleurToit), plat(mur), matFacade, m(arriere)]);
   corps.position.y = h / 2;
   g.add(corps);
 
@@ -1415,7 +1420,28 @@ export function construireVille(scene, { banniere, textures = {} }) {
 }
 
 /** Briques de décor réutilisées par les autres lieux du monde (Hargeon…). */
-export const briques = { maison, etal, banc, reverbere, barque, fumees, massifFleurs, texturePixel, textureSol, plat, ombres, boite, hasardGraine };
+export const briques = {
+  maison,
+  etal,
+  banc,
+  reverbere,
+  barque,
+  fumees,
+  massifFleurs,
+  texturePixel,
+  textureSol,
+  plat,
+  ombres,
+  boite,
+  hasardGraine,
+  image,
+  panneau,
+  pigeons,
+  /** À appeler à chaque image : fait avancer les animations des panneaux (balancement, eau). */
+  avancerTemps: (dt) => {
+    temps.value += dt;
+  },
+};
 
 /** Textures du dossier assets/ pour les briques (façades, toits…), à régler avant de construire. */
 export function reglerTexturesDecor(textures) {

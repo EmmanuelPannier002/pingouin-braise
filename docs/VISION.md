@@ -209,6 +209,14 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
      Pigeons animés (planche `pigeon.png`, 4 × 4 cases de 64 px) : ils picorent, se promènent, regardent
      autour d'eux et s'envolent quand on approche (place, parc, parvis de la guilde).
      Sans les images, le décor garde ses volumes dessinés en code.
+   - ✅ Ordre des tours avec la tête des personnages (découpée dans la 1re image de leur feuille de combat,
+     `src/engine/portraits.js`) ; les ennemis du même nom gardent leur lettre (A, B…) en pastille.
+   - ✅ Hargeon au style de Magnolia : pavés, herbe et mer en images, façades (en attendant les façades bleues
+     du port `facade_port_a/b`, celles de Magnolia légèrement bleuies), toits d'ardoise sur les entrepôts,
+     étal en image, arbres et buissons qui se balancent, pigeons sur la place.
+   - À venir (prompts donnés le 20/12) : bandit, faux mage (une feuille rouge recolorée par élément, faux logo
+     de guilde), Bora (combat et exploration), Aquarius, Plue, fonds de combat peints (port de nuit, clairière)
+     derrière le sol 3D, façades bleues du port, planche de 16 objets du port (caisses, tonneaux, coffres, barques…).
    - ✅ Barres de vie et de mana en images (`assets/interface/jauges.png`) : cadre doré, cœur et goutte,
      trace claire qui montre les dégâts reçus, reflet qui passe sur les jauges.
    - ✅ Niveaux, stats, objets, boutique, auberge, menu ; kits de Natsu et Happy ; carte du royaume et entrée de Hargeon.
