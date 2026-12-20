@@ -59,6 +59,8 @@ docs/          VISION.md, décisions, fiche des sprites
 
 - Avancer par petites étapes jouables (voir « Étapes » dans `docs/VISION.md`).
 - Une branche par tâche, puis une pull request vers `main`. Messages de commit en français.
+- Après chaque fusion d'une pull request, donner à Emmanuel le lien du jeu en ligne :
+  https://emmanuelpannier002.github.io/pingouin-braise/
 - Tester avant de livrer : tests unitaires (Vitest) pour la logique, et vérification du jeu
   dans un navigateur (`npm run dev`).
 - Les sprites de ChatGPT arrivent souvent mal alignés : passer par l'outil de découpage
