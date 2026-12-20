@@ -1096,3 +1096,11 @@ export function construireVille(scene, { banniere, textures = {} }) {
     },
   };
 }
+
+/** Briques de décor réutilisées par les autres lieux du monde (Hargeon…). */
+export const briques = { maison, etal, banc, reverbere, barque, fumees, massifFleurs, texturePixel, textureSol, plat, ombres, boite, hasardGraine };
+
+/** Textures du dossier assets/ pour les briques (façades, toits…), à régler avant de construire. */
+export function reglerTexturesDecor(textures) {
+  T = textures;
+}

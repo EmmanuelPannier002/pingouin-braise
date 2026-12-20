@@ -1,0 +1,631 @@
+{
+  "nom": "Hargeon",
+  "sousTitre": "La ville portuaire",
+  "mission": "imposteur_hargeon",
+  "textes": {
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser : Entrée ou toucher.",
+    "parler": "Parler à {nom} (Entrée)",
+    "suivant": "Suivant",
+    "enseigneRestaurant": "Le Goéland Doré",
+    "enseignePort": "Port de Hargeon",
+    "sortieCarte": "Quitter Hargeon (vers la carte du royaume)",
+    "sortiePort": "Aller au port",
+    "portFerme": "Rien à faire au port pour l'instant. Le Salamandre est sûrement en ville…",
+    "retourVille": "Retourner en ville",
+    "foule": "Voir ce qui se passe (Entrée)",
+    "restaurant": "Entrer au restaurant (Entrée)",
+    "restaurantFerme": "Le Goéland Doré. Ça sent bon le poisson grillé… mais on n'a pas un joyau en poche.",
+    "bateau": "Monter sur le bateau (Entrée)",
+    "bora": "Affronter Bora (Entrée)",
+    "coffre": "Ouvrir le coffre (Entrée)",
+    "coffreVide": "Le coffre est vide.",
+    "coffreTrouve": "Trouvé : {objets} !",
+    "coffreQui": "Coffre",
+    "titrePort": "Port de Hargeon",
+    "titreRuines": "Ruines du port de Hargeon",
+    "plusTard": "Le soir venu…",
+    "auRestaurant": "Au restaurant du Goéland Doré…",
+    "introBateau": "Le bateau tangue… Natsu est cloué au sol par le mal des transports !",
+    "introRuines": "Bora surgit des ruines du port, furieux, avec deux de ses faux mages !",
+    "victoireFinale": "Mission accomplie ! +{joyaux} joyaux",
+    "retourGuilde": "Rentrer à Magnolia",
+    "choixTitre": "Qui joue Lucy ?",
+    "choixTexte": "Lucy rejoint le combat ! Clique sur sa carte pour la jouer, reclique pour la laisser à ton ami. Si personne ne la prend, c'est l'hôte qui la joue.",
+    "choixCommencer": "▶ Commencer le combat",
+    "choixAttente": "Ton ami va lancer le combat."
+  },
+  "boutique": {
+    "nom": "Marchand du port",
+    "accueil": "Pins, bracelets… de quoi rendre un mage plus fort ! Et quelques potions, au cas où.",
+    "articles": [
+      "potion",
+      "super_potion",
+      "ether",
+      "pin_force",
+      "pin_garde",
+      "pin_esprit",
+      "pin_concentration",
+      "pin_trefle",
+      "pin_endurance",
+      "pin_mana",
+      "pin_eclair",
+      "bracelet_ignifuge",
+      "bracelet_isolant",
+      "bracelet_givre",
+      "bracelet_pierre",
+      "bracelet_guerrier",
+      "bracelet_runique",
+      "bracelet_vitalite"
+    ]
+  },
+  "pnj": [
+    {
+      "id": "marchand_port",
+      "nom": "Marchand du port",
+      "service": "boutique",
+      "sprite": "poissonnier",
+      "teinte": {
+        "rotation": 40,
+        "saturation": 0.9,
+        "luminosite": 1
+      },
+      "position": [
+        -12,
+        -0.6
+      ],
+      "direction": "bas",
+      "dialogue": [
+        "Bienvenue !"
+      ]
+    },
+    {
+      "id": "pecheur_hargeon",
+      "nom": "Pêcheur",
+      "sprite": "pecheur",
+      "position": [
+        -14,
+        -26.5
+      ],
+      "direction": "haut",
+      "dialogue": [
+        "Depuis que ce « Salamandre » est en ville, les filles ne parlent que de lui.",
+        "Moi, je trouve qu'il a une drôle de tête pour un mage de Fairy Tail."
+      ]
+    },
+    {
+      "id": "vieille_hargeon",
+      "nom": "Vieille dame",
+      "sprite": "villageoise_chale",
+      "position": [
+        6.5,
+        18
+      ],
+      "direction": "gauche",
+      "balade": true,
+      "dialogue": [
+        "Hargeon, c'est le plus grand port de l'est du royaume, mon petit.",
+        "Ici, les mages sont rares. Alors un mage célèbre… tout le monde s'emballe !"
+      ]
+    },
+    {
+      "id": "gamin_hargeon",
+      "nom": "Gamin",
+      "sprite": "garcon_baton",
+      "position": [
+        -2.5,
+        8
+      ],
+      "direction": "droite",
+      "balade": true,
+      "dialogue": [
+        "Il paraît que le Salamandre crache du feu ! Trop fort !",
+        "Toi aussi tu craches du feu ? Mais non, tu racontes n'importe quoi."
+      ]
+    }
+  ],
+  "scenes": {
+    "arrivee": [
+      {
+        "qui": "Happy",
+        "texte": "On y est, Natsu ! Hargeon, la ville portuaire !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Un type qui se fait appeler « le Salamandre »… C'est moi, le Salamandre !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! On va voir qui c'est. Il y a du monde sur la place, là-bas."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "…Et ça sent le poisson grillé. J'ai faim."
+      }
+    ],
+    "foule": [
+      {
+        "qui": "Filles",
+        "texte": "Kyaaa ! Salamandre ! Salamandre !"
+      },
+      {
+        "qui": "Salamandre ?",
+        "texte": "Allons, allons, mesdemoiselles… Un peu de calme. Admirez plutôt."
+      },
+      {
+        "qui": "Narration",
+        "texte": "Il claque des doigts : de petites flammes violettes dansent au-dessus de sa main."
+      },
+      {
+        "qui": "Filles",
+        "texte": "Ooooh ! C'est le grand Salamandre de Fairy Tail !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "(Le Salamandre… de Fairy Tail ? Mon cœur bat drôlement vite… Pourquoi je n'arrive pas à détourner les yeux ?)"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Salamandre ! …Hein ? C'est qui, ce type ?"
+      },
+      {
+        "qui": "Happy",
+        "texte": "C'est pas toi, Natsu. Il est tout violet."
+      },
+      {
+        "qui": "Filles",
+        "texte": "Quel malpoli ! Dégage, le paysan !"
+      },
+      {
+        "qui": "Filles",
+        "texte": "Et le chat, là, qui parle ? Retournez à la ferme, tous les deux !"
+      },
+      {
+        "qui": "Salamandre ?",
+        "texte": "Ha ha… Laissez, mesdemoiselles. Ce soir, je donne une fête sur mon bateau, au bout du port. Vous êtes toutes invitées."
+      },
+      {
+        "qui": "Salamandre ?",
+        "texte": "Toi, la blonde… toi tout particulièrement. Une constellationniste aurait sa place à Fairy Tail, tu sais ?"
+      },
+      {
+        "qui": "Narration",
+        "texte": "Il s'envole sur un tapis de flammes violettes. Les filles le suivent en courant."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "…Ouf. Qu'est-ce qui m'a pris ? On aurait dit un sort de charme…"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Hé, vous deux ! Merci, en fait : quand vous l'avez bousculé, j'ai repris mes esprits."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Vous avez l'air un peu perdus… Venez, je vous invite au restaurant ! Moi, c'est Lucy."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "À manger ?! T'es trop sympa, toi !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Du poisson !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Le restaurant, c'est le Goéland Doré, sur la place. Je vous attends devant !"
+      }
+    ],
+    "restaurant": [
+      {
+        "qui": "Narration",
+        "texte": "Natsu et Happy dévorent tout ce qui passe. Les assiettes s'empilent."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "D-doucement ! …Bon. Moi, je suis constellationniste. J'invoque des esprits célestes avec des clés."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Regardez : la clé d'or d'Aquarius. Elle est très forte… mais elle n'obéit qu'à moitié. Et elle mouille tout le monde."
+      },
+      {
+        "qui": "Happy",
+        "texte": "Mmh… ch'est trop bien…"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Mon rêve, c'est d'entrer à Fairy Tail. La guilde la plus célèbre du royaume ! Les mages les plus forts, les plus fous…"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Mmmh mmh."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Ce Salamandre a dit qu'il pourrait me faire entrer dans la guilde… si je venais à sa fête ce soir. C'est peut-être ma chance !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "(Il est pas de Fairy Tail, ce type…)"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Bon, je file me préparer ! Merci de m'avoir tenu compagnie, vous deux !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Merci pour le repas, Lucy !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Merchi !"
+      }
+    ],
+    "enlevement": [
+      {
+        "qui": "Habitante",
+        "texte": "Vous ! Vous étiez avec la jeune fille blonde, cet après-midi ?"
+      },
+      {
+        "qui": "Habitante",
+        "texte": "On l'a vue monter sur le bateau du Salamandre ! Toutes les filles avaient l'air ensorcelées… droguées, même !"
+      },
+      {
+        "qui": "Habitante",
+        "texte": "On dit que ce n'est pas un mage de Fairy Tail : c'est Bora de Prominens, un mage chassé de sa guilde. Un trafiquant !"
+      },
+      {
+        "qui": "Habitante",
+        "texte": "Il va les emmener loin d'ici pour les vendre comme esclaves !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Un faux Salamandre… qui enlève des filles… en se faisant passer pour Fairy Tail ?!"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Happy ! On va au port !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye, sir ! Le bateau est au bout de la jetée. Mais attention : il y a des types qui se disent mages de Fairy Tail partout sur les quais !"
+      }
+    ],
+    "port": [
+      {
+        "qui": "Happy",
+        "texte": "Natsu, regarde ! Ils portent tous un faux symbole de Fairy Tail !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Des faux mages pour le faux Salamandre. On va leur montrer ce que c'est, un vrai mage de Fairy Tail !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Et il y a peut-être des trucs dans les coffres…"
+      }
+    ],
+    "bateau": [
+      {
+        "qui": "Natsu",
+        "texte": "Le voilà, le bateau ! On monte !"
+      },
+      {
+        "qui": "Narration",
+        "texte": "Le pont tangue doucement…"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Ugh… Ça… ça bouge… Happy… je crois que je vais…"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Oh non ! Natsu a le mal des transports !"
+      },
+      {
+        "qui": "Bora",
+        "texte": "Tiens, tiens. Des invités surprise ?"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Toi ! Tu m'as droguée ! Tu n'es pas de Fairy Tail, menteur !"
+      },
+      {
+        "qui": "Bora",
+        "texte": "Mon vrai nom ? Bora de Prominens. Et toutes ces jolies filles feront de beaux esclaves. Toi aussi, la blonde."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Jamais ! Happy, on se bat ensemble ! Natsu… euh… reste couché, d'accord ?"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Je m'occupe de lui !"
+      }
+    ],
+    "apresBateau": [
+      {
+        "qui": "Lucy",
+        "texte": "Ouvre-toi, porte du Verseau ! …Aquarius, balaie-moi ce bateau !"
+      },
+      {
+        "qui": "Narration",
+        "texte": "Un raz-de-marée gigantesque soulève le navire et le projette contre les quais, dans un fracas terrible."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Pfff… J'ai encore pris la vague, moi aussi…"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "…La terre ferme ! Je revis !"
+      },
+      {
+        "qui": "Bora",
+        "texte": "Sales gamins… Vous avez détruit mon bateau ! Je vous attends sur les quais… et cette fois, je ne retiendrai pas mes flammes !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Les filles sont sauves ! Elles se sont enfuies. Natsu, Lucy… tout le monde est soigné ?"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Oui… Les gens du port nous ont donné des potions. Allons-y, finissons-en avec lui !"
+      }
+    ],
+    "ruines": [
+      {
+        "qui": "Bora",
+        "texte": "Gamin… Tu oses te mêler des affaires du grand Salamandre de Fairy Tail ?"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Le Salamandre de Fairy Tail ? Alors regarde bien."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Moi, c'est Natsu. Natsu de Fairy Tail ! Et ce symbole sur mon épaule, il est vrai, lui !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Quoi ?! Tu es de Fairy Tail, toi ?!"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Et c'est lui, le vrai Salamandre !"
+      },
+      {
+        "qui": "Bora",
+        "texte": "Impossible ! …Mes mages, à moi ! Et prends ça : Douche écarlate !"
+      },
+      {
+        "qui": "Narration",
+        "texte": "Les flammes violettes s'abattent sur Natsu… qui les avale d'un coup."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Beurk. Ton feu a un goût de vieille chaussette. Mais merci pour le repas : maintenant, je suis tout feu tout flamme !"
+      }
+    ],
+    "fin": [
+      {
+        "qui": "Bora",
+        "texte": "Im… possible…"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Et voilà ! Le faux Salamandre est cuit."
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Bien grillé !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Vous avez sauvé toutes les filles… Merci, Natsu. Merci, Happy."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Hé, Lucy. Tu voulais entrer à Fairy Tail, non ?"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "…Oui ?"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Alors viens avec nous ! On rentre à Magnolia !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "…Oui ! Oui, oui, OUI !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Bienvenue dans l'équipe, Lucy !"
+      },
+      {
+        "qui": "Narration",
+        "texte": "Lucy rejoint l'équipe !"
+      }
+    ],
+    "defaite": [
+      {
+        "qui": "Happy",
+        "texte": "On s'est fait avoir… On se soigne et on retente le coup !"
+      }
+    ]
+  },
+  "rodeursPort": [
+    {
+      "id": "faux_1",
+      "x": -6,
+      "z": 10,
+      "ennemis": [
+        "faux_mage_feu",
+        "faux_mage_glace"
+      ]
+    },
+    {
+      "id": "faux_2",
+      "x": 8,
+      "z": -2,
+      "ennemis": [
+        "faux_mage_foudre",
+        "faux_mage_terre"
+      ]
+    },
+    {
+      "id": "faux_3",
+      "x": -12,
+      "z": -18,
+      "ennemis": [
+        "faux_mage_glace",
+        "faux_mage_glace",
+        "faux_mage_feu"
+      ]
+    },
+    {
+      "id": "faux_4",
+      "x": 12,
+      "z": -28,
+      "ennemis": [
+        "faux_mage_terre",
+        "faux_mage_foudre",
+        "faux_mage_feu"
+      ]
+    },
+    {
+      "id": "faux_5",
+      "x": 0,
+      "z": -50,
+      "rayon": 1.5,
+      "ennemis": [
+        "faux_mage_feu",
+        "faux_mage_glace",
+        "faux_mage_foudre",
+        "faux_mage_terre"
+      ]
+    },
+    {
+      "id": "faux_6",
+      "x": -19,
+      "z": -46,
+      "rayon": 2,
+      "ennemis": [
+        "faux_mage_foudre",
+        "faux_mage_foudre"
+      ]
+    }
+  ],
+  "coffres": {
+    "coffre_entrepot": {
+      "potion": 2
+    },
+    "coffre_caisses": {
+      "ether": 1,
+      "potion": 1
+    },
+    "coffre_ponton_ouest": {
+      "super_potion": 1
+    },
+    "coffre_ponton_est": {
+      "pin_trefle": 1
+    },
+    "coffre_jetee": {
+      "ether_plus": 1,
+      "super_potion": 1
+    }
+  },
+  "personnages": {
+    "salamandre": {
+      "id": "bora",
+      "nom": "Salamandre ?",
+      "couleur": "#6a3fb0",
+      "cheveux": "#2a1a3a"
+    },
+    "bora": {
+      "id": "bora",
+      "nom": "Bora",
+      "couleur": "#6a3fb0",
+      "cheveux": "#2a1a3a"
+    },
+    "lucy": {
+      "id": "lucy",
+      "nom": "Lucy"
+    },
+    "habitante": {
+      "id": "habitante_hargeon",
+      "nom": "Habitante",
+      "sprite": "habitante_pommes",
+      "teinte": {
+        "rotation": 200,
+        "saturation": 0.9,
+        "luminosite": 1
+      }
+    },
+    "fans": [
+      {
+        "id": "fan_1",
+        "nom": "Admiratrice",
+        "sprite": "fleuriste",
+        "teinte": {
+          "rotation": 300,
+          "saturation": 1,
+          "luminosite": 1.05
+        }
+      },
+      {
+        "id": "fan_2",
+        "nom": "Admiratrice",
+        "sprite": "villageoise_chale",
+        "teinte": {
+          "rotation": 90,
+          "saturation": 1,
+          "luminosite": 1.1
+        }
+      },
+      {
+        "id": "fan_3",
+        "nom": "Admiratrice",
+        "sprite": "fleuriste",
+        "teinte": {
+          "rotation": 160,
+          "saturation": 1,
+          "luminosite": 1
+        }
+      },
+      {
+        "id": "fan_4",
+        "nom": "Admiratrice",
+        "sprite": "habitante_pommes",
+        "teinte": {
+          "rotation": 30,
+          "saturation": 1,
+          "luminosite": 1.1
+        }
+      }
+    ]
+  },
+  "combats": {
+    "bateau": {
+      "ennemis": [
+        "bora"
+      ],
+      "malades": [
+        "natsu"
+      ],
+      "intro": "introBateau"
+    },
+    "ruines": {
+      "ennemis": [
+        "faux_mage_glace",
+        "bora_furieux",
+        "faux_mage_foudre"
+      ],
+      "malades": [],
+      "intro": "introRuines"
+    }
+  }
+}

@@ -53,6 +53,8 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  *        ouvrir() construit la fenêtre, fermer() la referme
  * @param {{ feuille, nom }[]} [o.distants]  personnages dirigés par un autre joueur (jeu à 2) : on les place
  *        avec api.deplacerDistant(i, { x, z, dir, bouge }), ils glissent en douceur vers ce point
+ * @param {{ feuille, nom }[]} [o.rodeurs]  ennemis visibles (le monde les fait bouger) : on les place avec
+ *        api.placerRodeur(i, { x, z, dir, bouge, vivant }) ; vivant: false les cache
  * @param {(api, dt) => void} [o.chaqueImage]  appelé à chaque image (envoyer sa position au réseau…)
  * @param {() => void} [o.surQuitter]
  * @param {(def, api) => boolean} [o.surPnj]  parler à un PNJ « de service » (boutique, auberge…) :
@@ -89,6 +91,13 @@ export function creerSceneExploration(jeu, o) {
     sprite.jouer(o.joueur.direction ?? 'bas');
     scene.add(sprite.objet);
     return { ...d, sprite, cible: null, bouge: false };
+  });
+  // Les ennemis visibles.
+  const rodeurs = (o.rodeurs ?? []).map((d) => {
+    const sprite = nouveauSprite(d.feuille);
+    sprite.objet.visible = false;
+    scene.add(sprite.objet);
+    return { ...d, sprite, cible: null };
   });
   let directionJoueur = o.joueur.direction ?? 'bas';
   let joueurBouge = false;
@@ -224,6 +233,14 @@ export function creerSceneExploration(jeu, o) {
         d.sprite.objet.position.set(etat.x, 0, etat.z);
       }
       d.cible = etat;
+    },
+    placerRodeur(i, etat) {
+      const r = rodeurs[i];
+      if (!r) return;
+      const p = r.sprite.objet.position;
+      if (!r.cible || !r.sprite.objet.visible || Math.hypot(etat.x - p.x, etat.z - p.z) > 4) p.set(etat.x, 0, etat.z);
+      r.sprite.objet.visible = etat.vivant !== false;
+      r.cible = etat;
     },
     arreter() {
       trajet = [];
@@ -406,6 +423,10 @@ export function creerSceneExploration(jeu, o) {
         d.etiquette = el('div', 'etiquette-joueur distant', d.nom);
         ui.append(d.etiquette);
       }
+      for (const r of rodeurs) {
+        r.etiquette = el('div', 'etiquette-joueur rodeur', r.nom);
+        ui.append(r.etiquette);
+      }
       jeu.ui.append(ui);
 
       const c = cadrer(joueur.objet.position);
@@ -470,6 +491,15 @@ export function creerSceneExploration(jeu, o) {
           d.sprite.jouer(d.cible.dir);
         }
         d.sprite.mettreAJour(dt, Boolean(d.cible?.bouge));
+      }
+      for (const r of rodeurs) {
+        if (r.cible) {
+          const p = r.sprite.objet.position;
+          p.x += (r.cible.x - p.x) * (1 - Math.exp(-dt * 15));
+          p.z += (r.cible.z - p.z) * (1 - Math.exp(-dt * 15));
+          r.sprite.jouer(r.cible.dir ?? 'bas');
+        }
+        r.sprite.mettreAJour(dt, Boolean(r.cible?.bouge));
       }
       o.chaqueImage?.(api, dt);
 
@@ -537,6 +567,10 @@ export function creerSceneExploration(jeu, o) {
         placer(joueur.etiquette, pos.clone().add(new THREE.Vector3(0, 2.05, 0)));
         for (const c of compagnons) placer(c.etiquette, c.sprite.objet.position.clone().add(new THREE.Vector3(0, 1.4, 0)));
         for (const d of distants) placer(d.etiquette, d.sprite.objet.position.clone().add(new THREE.Vector3(0, 2.05, 0)));
+        for (const r of rodeurs) {
+          r.etiquette.hidden = !r.sprite.objet.visible;
+          if (r.sprite.objet.visible) placer(r.etiquette, r.sprite.objet.position.clone().add(new THREE.Vector3(0, 2.05, 0)));
+        }
       }
     },
 
@@ -546,6 +580,7 @@ export function creerSceneExploration(jeu, o) {
       joueur.liberer();
       compagnons.forEach((c) => c.sprite.liberer());
       distants.forEach((d) => d.sprite.liberer());
+      rodeurs.forEach((r) => r.sprite.liberer());
       o.surQuitter?.();
       pnj.forEach((p) => p.sprite.liberer());
       scene.traverse((objet) => objet.geometry?.dispose());

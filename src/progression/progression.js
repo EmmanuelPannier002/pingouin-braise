@@ -7,10 +7,18 @@
  *   croissance   gain de chaque statistique à chaque niveau
  *   actions      actions connues dès le départ
  *   competences  [{ action, niveau }] : actions apprises en atteignant ce niveau
+ *   resistances  résistances élémentaires au niveau 1
+ *   croissanceResistances  gain de résistance à chaque niveau (Happy : feu +1)
+ *   attaque, menus  commandes de combat (voir src/engine/sceneCombat.js) ; un sous-menu
+ *                { nom, cles: 'or' | 'argent' } liste les invocations des clés de ce rang portées
+ *   equipementDepart  équipement porté en début de partie (clé d'Aquarius de Lucy)
  *
- * État d'un héros pendant la partie : { id, niveau, xp, pv, pm } (pv/pm actuels, pour garder
- * les blessures d'un combat à l'autre).
+ * État d'un héros pendant la partie : { id, niveau, xp, pv, pm, equipement } (pv/pm actuels, pour
+ * garder les blessures d'un combat à l'autre ; equipement : ids portés, voir equipement.js).
+ *
+ * Les fonctions qui prennent un `catalogue` (équipements par id) comptent l'équipement porté.
  */
+import { bonusEquipement } from './equipement.js';
 
 export const NIVEAU_MAX = 5;
 
@@ -37,6 +45,24 @@ export function statsAuNiveau(def, niveau) {
   return stats;
 }
 
+/** Statistiques d'un héros avec son niveau et son équipement. */
+export function statsDuHeros(def, etat, catalogue = {}) {
+  const stats = statsAuNiveau(def, etat.niveau);
+  for (const [cle, n] of Object.entries(bonusEquipement(etat, catalogue).stats)) {
+    stats[cle] = Math.max(cle === 'pv' ? 1 : 0, (stats[cle] ?? 0) + n);
+  }
+  return stats;
+}
+
+/** Résistances élémentaires d'un héros : de base, gagnées avec les niveaux, et données par l'équipement. */
+export function resistancesDuHeros(def, etat, catalogue = {}) {
+  const r = { ...(def.resistances ?? {}) };
+  for (const [el, gain] of Object.entries(def.croissanceResistances ?? {})) r[el] = (r[el] ?? 0) + gain * (etat.niveau - 1);
+  for (const [el, n] of Object.entries(bonusEquipement(etat, catalogue).resistances)) r[el] = (r[el] ?? 0) + n;
+  for (const el of Object.keys(r)) if (r[el] === 0) delete r[el];
+  return r;
+}
+
 /** Actions connues à un niveau donné (la défense reste en dernier dans le menu). */
 export function actionsAuNiveau(def, niveau) {
   const apprises = (def.competences ?? []).filter((c) => c.niveau <= niveau).map((c) => c.action);
@@ -48,7 +74,7 @@ export function actionsAuNiveau(def, niveau) {
 export function creerEtatHeros(def) {
   const niveau = Math.min(NIVEAU_MAX, def.niveau ?? 1);
   const stats = statsAuNiveau(def, niveau);
-  return { id: def.id, niveau, xp: XP_NIVEAUX[niveau - 1], pv: stats.pv, pm: stats.pm ?? 0 };
+  return { id: def.id, niveau, xp: XP_NIVEAUX[niveau - 1], pv: stats.pv, pm: stats.pm ?? 0, equipement: [...(def.equipementDepart ?? [])] };
 }
 
 /** Expérience restante avant le niveau suivant, et progression dans le niveau (0 à 1). */
@@ -59,14 +85,28 @@ export function avancementXp(etat) {
   return { restant: prochain - etat.xp, part: (etat.xp - debut) / (prochain - debut), prochain };
 }
 
-/** Définition prête pour creerCombat : stats et actions du niveau, PV et PM actuels. */
-export function definitionCombat(def, etat) {
-  const stats = statsAuNiveau(def, etat.niveau);
+/**
+ * Définition prête pour creerCombat : stats, résistances et actions du niveau et de l'équipement,
+ * PV et PM actuels, menus de commandes (les sous-menus de clés reçoivent les invocations portées).
+ */
+export function definitionCombat(def, etat, catalogue = {}) {
+  const stats = statsDuHeros(def, etat, catalogue);
+  const bonus = bonusEquipement(etat, catalogue);
+  const connues = actionsAuNiveau(def, etat.niveau);
+  const actions = [...connues.filter((a) => a !== 'defense'), ...bonus.actions.filter((a) => !connues.includes(a))];
+  if (connues.includes('defense')) actions.push('defense');
+  const invocations = (rang) =>
+    (etat.equipement ?? []).map((id) => catalogue[id]).filter((o) => o?.type === 'cle' && o.rang === rang && o.action).map((o) => o.action);
+  const resoudre = (m) =>
+    m.sous ? { ...m, sous: m.sous.map(resoudre) } : m.cles ? { nom: m.nom, aide: m.aide, actions: invocations(m.cles) } : m;
   return {
     ...def,
     niveau: etat.niveau,
     stats,
-    actions: actionsAuNiveau(def, etat.niveau),
+    resistances: resistancesDuHeros(def, etat, catalogue),
+    actions,
+    menus: def.menus ? def.menus.map(resoudre) : undefined,
+    horlogeAuto: bonus.horlogeAuto,
     pv: Math.min(stats.pv, Math.max(1, etat.pv)),
     pm: Math.min(stats.pm ?? 0, etat.pm),
   };
@@ -129,7 +169,7 @@ export function terminerCombat({ defs, etats, unites, xp }) {
 }
 
 /** Soigne complètement un héros (repos à l'auberge…). */
-export function soignerHeros(def, etat) {
-  const stats = statsAuNiveau(def, etat.niveau);
+export function soignerHeros(def, etat, catalogue = {}) {
+  const stats = statsDuHeros(def, etat, catalogue);
   return { ...etat, pv: stats.pv, pm: stats.pm ?? 0 };
 }

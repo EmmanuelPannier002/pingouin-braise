@@ -53,9 +53,12 @@ describe('missions de guilde', () => {
       ids.add(mission.id);
       expect(['D', 'C', 'B', 'A', 'S']).toContain(mission.rang);
       expect(mission.recompense).toBeGreaterThan(0);
+      // Une mission de l'histoire n'a pas de combat direct : on part en voyage.
+      if (mission.histoire) continue;
       expect(mission.combat.ennemis.length).toBeGreaterThan(0);
       for (const e of mission.combat.ennemis) expect(idsEnnemis.has(e)).toBe(true);
     }
-    expect(missionsDuTableau(missions, 'rez').length).toBeGreaterThan(0);
+    // Un seul avis au tableau : l'imposteur de Hargeon.
+    expect(missionsDuTableau(missions, 'rez').map((m) => m.id)).toEqual(['imposteur_hargeon']);
   });
 });

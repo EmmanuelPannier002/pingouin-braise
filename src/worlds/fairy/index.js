@@ -18,7 +18,10 @@ import guilde from '../../../content/fairy/guilde.json';
 import missions from '../../../content/fairy/missions.json';
 import ville from '../../../content/fairy/ville.json';
 import monde from '../../../content/fairy/monde.json';
-import { creerEcranParties, creerSalon } from '../../engine/ecrans.js';
+import hargeon from '../../../content/fairy/hargeon.json';
+import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
+import { creerSceneHargeon, creerScenePort, fondu } from './hargeon.js';
+import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
 import { creerReseau, lienInvitation } from '../../engine/reseau.js';
 import { chargerPartie, creerPartie, enregistrerPartie, listerParties, supprimerPartie } from '../../engine/sauvegardes.js';
@@ -29,7 +32,13 @@ import { creerSceneCarte } from './carte.js';
 import { formaterJoyaux, terminerMission } from './missions.js';
 import {
   appliquerAction,
+  avancerHistoire,
   chargerDonnees,
+  coffreOuvert,
+  ouvrirCoffre,
+  preparerLucy,
+  rejoindreEquipe,
+  soignerTous,
   equipeDeCombat,
   exporterDonnees,
   finDeCombat,
@@ -43,7 +52,7 @@ import {
   reglerSurAction,
   seReposer,
 } from './partie.js';
-import { feuillesCombat } from './sprites.js';
+import { feuilleExploration, feuillesCombat } from './sprites.js';
 import { creerSceneVille } from './ville.js';
 
 const MONDE = 'fairy';
@@ -63,6 +72,8 @@ let session = null;
 // ---------- Entrée dans le monde ----------
 
 export async function creerScene(jeu, { retourHub }) {
+  // En développement seulement : accès à la partie depuis la console (tests).
+  if (import.meta.env?.DEV) window.__partie = partie;
   await preparerPortraits();
   terminerSession();
   const params = new URLSearchParams(location.search);
@@ -78,18 +89,42 @@ export async function creerScene(jeu, { retourHub }) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
+  // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
+  if (import.meta.env?.DEV && ['hargeon', 'port', 'histoire'].includes(params.get('lieu'))) {
+    demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
+    partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
+    if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
+    if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
+    return fabriquer(params.get('lieu'), { arrivee: params.get('lieu') === 'port' ? 'ville' : 'carte' });
+  }
   // En développement seulement : …&lieu=mission&mission=<id> lance directement un combat.
   if (import.meta.env?.DEV && params.get('lieu') === 'mission') {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
-    const mission = missions.find((m) => m.id === params.get('mission')) ?? missions[0];
-    if (params.has('xp')) for (const id of guilde.equipe) partie.heros[id] = { ...partie.heros[id], xp: Number(params.get('xp')) - 1 };
-    return fabriquer('mission', { mission: mission.id, graine: Date.now() });
+    const mission = missions.find((m) => m.id === params.get('mission')) ?? missions.find((m) => m.combat);
+    // &equipe=natsu,happy,lucy : choisir l'équipe ; &ennemis=bora,faux_mage_glace : choisir les ennemis ;
+    // &cles=cle_plue,cle_horologium : clés de Lucy ; &malade=natsu : mal des transports.
+    if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
+    if (params.get('cles')) partie.heros.lucy = { ...partie.heros.lucy, equipement: params.get('cles').split(',') };
+    if (params.has('xp')) {
+      const { niveauPourXp } = await import('../../progression/progression.js');
+      for (const id of partie.equipe) {
+        const xp = Number(params.get('xp'));
+        partie.heros[id] = { ...partie.heros[id], xp, niveau: niveauPourXp(xp) };
+        partie.heros[id] = { ...partie.heros[id], pv: 9999, pm: 9999 };
+      }
+    }
+    return fabriquer('mission', {
+      mission: mission.id,
+      graine: Date.now(),
+      ennemis: params.get('ennemis')?.split(','),
+      malades: params.get('malade')?.split(','),
+    });
   }
   return ecranParties(jeu, retourHub, local);
 }
 
 function resume(donnees) {
-  const niveaux = guilde.equipe.map((id) => `${H[id].nom} Nv ${donnees.heros?.[id]?.niveau ?? 1}`).join(', ');
+  const niveaux = (donnees.equipe ?? guilde.equipe).map((id) => `${H[id].nom} Nv ${donnees.heros?.[id]?.niveau ?? 1}`).join(', ');
   return `${niveaux} · ${formaterJoyaux(donnees.guilde?.joyaux ?? 0)} J`;
 }
 
@@ -121,7 +156,8 @@ function lancerPartie(jeu, retourHub, p, local) {
 // ---------- Session et déplacements ----------
 
 function demarrerSession(s) {
-  session = { role: null, reseau: null, choix: { hote: guilde.meneur, invite: null }, ...s };
+  // horloge : temps passé en exploration (s'arrête pendant les combats), pour la réapparition des ennemis.
+  session = { role: null, reseau: null, choix: { hote: guilde.meneur, invite: null }, horloge: 0, rodeurs: {}, posAmi: null, ...s };
   reglerSurAction((action) => {
     if (session?.role === 'invite') session.reseau.envoyer('action', action);
     else {
@@ -170,22 +206,94 @@ function fabriquer(nom, params) {
   if (nom === 'carte') return sceneCarte(jeu, params);
   if (nom === 'mission') return sceneMission(jeu, params);
   if (nom === 'rencontre') return sceneRencontre(jeu, params);
+  if (nom === 'hargeon') return sceneHargeon(jeu, params);
+  if (nom === 'port') return scenePort(jeu, params);
+  if (nom === 'histoire') return sceneHistoire(jeu, params);
   throw new Error(`Lieu inconnu : ${nom}`);
 }
 
 /** Qui je dirige, qui me suit, et le personnage de mon ami (à 2). */
 function joueurs() {
+  // L'horloge d'exploration avance dans tous les lieux où l'on marche.
+  const horloge = { chaqueImage: (api, dt) => (session.horloge += dt) };
   if (session?.mode !== 'duo') {
-    return { meneur: H[guilde.meneur], suite: guilde.compagnons.map((id) => H[id]) };
+    // Toute l'équipe suit le meneur (Lucy aussi, une fois qu'elle l'a rejointe).
+    return { meneur: H[guilde.meneur], suite: partie.equipe.filter((id) => id !== guilde.meneur).map((id) => H[id]), synchro: horloge };
   }
   const moi = session.choix[session.role];
   const ami = session.choix[session.role === 'hote' ? 'invite' : 'hote'];
+  const synchro = synchroPositions();
   return {
     meneur: H[moi],
-    suite: [],
+    // Les héros qui ne sont dirigés par personne (Lucy) suivent l'hôte.
+    suite: session.role === 'hote' ? partie.equipe.filter((id) => id !== moi && id !== ami).map((id) => H[id]) : [],
     distants: [H[ami]],
     decalage: session.role === 'invite' ? [1.2, 0.4] : [0, 0],
-    synchro: synchroPositions(),
+    synchro: {
+      ...synchro,
+      chaqueImage: (api, dt) => {
+        horloge.chaqueImage(api, dt);
+        synchro.chaqueImage(api, dt);
+      },
+    },
+  };
+}
+
+/** Nom d'un groupe d'ennemis visible (« Bandits », « Faux mages »…). */
+function nomGroupe(ids) {
+  const premier = E[ids[0]];
+  return ids.length > 1 ? `${premier.nom} ×${ids.length}` : premier.nom;
+}
+
+/**
+ * Ennemis visibles d'un lieu : ils viennent vers les joueurs ; s'ils touchent l'un des deux, le combat se lance.
+ * L'hôte (ou le joueur seul) les fait bouger et envoie leurs positions à l'autre.
+ * Leur état (qui est vaincu, depuis quand) dure toute la session.
+ */
+async function optionsRodeurs(lieu, defs) {
+  const etat = (session.rodeurs[lieu] ??= creerRodeurs(defs));
+  const feuilles = await Promise.all(etat.map((r) => feuilleExploration({ ...E[r.ennemis[0]], id: r.ennemis[0] })));
+  const autorite = session.role !== 'invite';
+  let attente = 0;
+  let arreter = null;
+  let touche = false;
+  const placer = (api, liste) => liste.forEach((r, i) => api.placerRodeur(i, r));
+  return {
+    rodeurs: etat.map((r, i) => ({ feuille: feuilles[i], nom: nomGroupe(r.ennemis) })),
+    surDemarrer(api) {
+      placer(api, etat);
+      if (!autorite) arreter = session.reseau.sur('rodeurs', (d) => d.lieu === lieu && placer(api, d.liste));
+    },
+    chaqueImage(api, dt, libre) {
+      if (!autorite || touche) return;
+      const moi = api.etatJoueur();
+      const ami = session.posAmi?.lieu === session.scene ? [session.posAmi] : [];
+      const r = mettreAJourRodeurs(etat, { dt, maintenant: session.horloge, joueurs: [moi, ...ami], libre, hasard: Math.random });
+      placer(api, etat);
+      if (session.reseau) {
+        attente -= dt;
+        if (attente <= 0) {
+          attente = 0.1;
+          session.reseau.envoyer('rodeurs', { lieu, liste: etatRodeurs(etat) });
+        }
+      }
+      if (r) {
+        touche = true;
+        const position = { x: moi.x, z: moi.z };
+        api.partir(() =>
+          aller('rencontre', {
+            ennemis: r.ennemis,
+            position,
+            graine: Date.now(),
+            rodeur: { lieu, id: r.id },
+            retour: { nom: session.scene, params: { ...(session.dernierLieu ?? {}), arrivee: position, recit: undefined } },
+          }),
+        );
+      }
+    },
+    surQuitter() {
+      arreter?.();
+    },
   };
 }
 
@@ -199,7 +307,11 @@ function synchroPositions() {
   let arreterEtat = null;
   return {
     surDemarrer(api) {
-      arreter = reseau.sur('pos', (p) => p.lieu === lieu && api.deplacerDistant(0, p));
+      session.api = api;
+      arreter = reseau.sur('pos', (p) => {
+        session.posAmi = p;
+        if (p.lieu === lieu) api.deplacerDistant(0, p);
+      });
       bandeau = el('div', 'bandeau-duo');
       const maj = (etat) => {
         bandeau.textContent = etat.connecte ? '👥 À 2' : '👥 Ton ami s\'est déconnecté…';
@@ -218,6 +330,7 @@ function synchroPositions() {
     surQuitter() {
       arreter?.();
       arreterEtat?.();
+      if (session) session.api = null;
     },
   };
 }
@@ -225,14 +338,16 @@ function synchroPositions() {
 // ---------- Jeu à 2 : salon ----------
 
 function herosDuSalon() {
-  return guilde.equipe.map((id) => ({ id, nom: H[id].nom, couleur: H[id].couleur, portrait: portrait(id) }));
+  return partie.equipe.map((id) => ({ id, nom: H[id].nom, couleur: H[id].couleur, portrait: portrait(id) }));
 }
 
 async function salonHote(jeu, retourHub, p, local) {
   const reseau = await creerReseau({ role: 'hote', idPartie: p.id, local });
   demarrerSession({ jeu, retourHub, id: p.id, mode: 'duo', role: 'hote', reseau });
   // On reprend les personnages choisis la dernière fois.
-  session.choix = { hote: p.roles?.hote ?? guilde.meneur, invite: null };
+  session.choix = { hote: p.roles?.hote ?? guilde.meneur, invite: null, lucy: p.roles?.lucy ?? null };
+  ecouterVoteLucy(reseau);
+  ecouterRecits(reseau);
   let message = null;
   const etat = () => ({ connecte: reseau.connecte, choix: session.choix, message });
   const salon = creerSalon(jeu, {
@@ -241,9 +356,10 @@ async function salonHote(jeu, retourHub, p, local) {
     lien: lienInvitation(MONDE, p.id, { local }),
     heros: herosDuSalon(),
     etat,
+    // Un clic prend le personnage, un 2e clic le laisse (pour changer facilement).
     choisir: (id) => {
       if (id === session.choix.invite) return;
-      session.choix.hote = id;
+      session.choix.hote = session.choix.hote === id ? null : id;
       envoyerSalon();
     },
     commencer: () => {
@@ -266,7 +382,7 @@ async function salonHote(jeu, retourHub, p, local) {
     if (quoi === 'connecte') {
       message = null;
       // L'ami arrive : il prend le personnage libre (s'il en choisit un autre, il le dira).
-      if (!session.choix.invite) session.choix.invite = guilde.equipe.find((id) => id !== session.choix.hote) ?? null;
+      if (!session.choix.invite) session.choix.invite = partie.equipe.find((id) => id !== session.choix.hote) ?? null;
       reseau.envoyer('partie', exporterDonnees());
       if (session.scene) {
         // Il revient en cours de partie (page rechargée…) : on le remet dans le même lieu.
@@ -278,7 +394,7 @@ async function salonHote(jeu, retourHub, p, local) {
   });
   reseau.sur('choisir', (id) => {
     if (session.scene || id === session.choix.hote) return envoyerSalon();
-    session.choix.invite = id;
+    session.choix.invite = session.choix.invite === id ? null : id;
     envoyerSalon();
   });
   // Pendant la partie : ce que demande l'invité.
@@ -311,6 +427,8 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
     },
   });
   session.choix = { hote: null, invite: null };
+  ecouterVoteLucy(reseau);
+  ecouterRecits(reseau);
   reseau.surEtat((e, quoi) => {
     if (!session) return;
     if (quoi === 'erreur') message = e.erreur === 'peer-unavailable' ? 'La partie n\'est pas ouverte : ton ami doit lancer le salon.' : `⚠ Problème de connexion (${e.erreur}).`;
@@ -340,7 +458,7 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
 function surPnjVille(def, api) {
   const S = ville.services;
   if (def.service === 'boutique') {
-    ouvrirBoutique(api, { titre: def.nom, accueil: S.boutiqueAccueil });
+    ouvrirBoutique(api, { titre: def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles });
     return true;
   }
   if (def.service === 'auberge') {
@@ -380,10 +498,10 @@ function sceneCarte(jeu, { arrivee }) {
     menu: menuPartie,
     entrerVille: () => aller('ville', { arrivee: 'porte' }),
     retourHub: () => aller('hub'),
-    // Les combats aléatoires sont décidés par l'hôte (ou en solo).
-    ...(session.role !== 'invite' && {
-      rencontre: (ennemis, position) => aller('rencontre', { ennemis, position, graine: Date.now() }),
-    }),
+    // Ennemis visibles (à la place des combats aléatoires).
+    rodeurs: (defs) => optionsRodeurs('carte', defs),
+    hargeonOuvert: Boolean(partie.histoire[hargeon.mission]),
+    entrerHargeon: () => aller('hargeon', { arrivee: 'carte' }),
   });
 }
 
@@ -401,17 +519,19 @@ function sceneGuilde(jeu, { arrivee }) {
     accueil,
     menu: menuPartie,
     sortir: () => aller('ville', { arrivee: 'guilde' }),
+    histoire: (id) => partie.histoire[id],
+    accepterHistoire: (mission) => avancerHistoire(mission.id, mission.histoire.etape),
     lancerMission: (mission) => aller('mission', { mission: mission.id, graine: Date.now() }),
   });
 }
 
-async function sceneMission(jeu, { mission: idMission, graine }) {
-  retenir('mission', { mission: idMission, graine });
+async function sceneMission(jeu, { mission: idMission, graine, ennemis: idsEnnemis, malades = [] }) {
+  retenir('mission', { mission: idMission, graine, ennemis: idsEnnemis, malades });
   const mission = missions.find((m) => m.id === idMission);
   const T = guilde.textes;
   // Seuls les héros de l'équipe partent (et gagnent de l'expérience), à leur niveau et avec leurs PV actuels.
-  const herosMission = equipeDeCombat();
-  const ennemisMission = mission.combat.ennemis.map((id) => E[id]);
+  const herosMission = equipeDeCombat(undefined, Object.fromEntries(malades.map((id) => [id, { malade: 99 }])));
+  const ennemisMission = (idsEnnemis ?? mission.combat.ennemis).map((id) => E[id]);
   return creerSceneCombat(jeu, {
     heros: herosMission,
     ennemis: ennemisMission,
@@ -425,6 +545,7 @@ async function sceneMission(jeu, { mission: idMission, graine }) {
       defaite: T.defaite,
       retour: T.retourGuilde,
       recommencer: T.recommencer,
+      malade: T.malade,
     },
     construireDecor: construireDecorClairiere,
     ...optionsDuo(() => aller('mission', { mission: idMission, graine: Date.now() })),
@@ -440,8 +561,8 @@ async function sceneMission(jeu, { mission: idMission, graine }) {
 }
 
 /** Combat aléatoire sur la carte : on reprend la route au même endroit ; en cas de défaite, retour en ville. */
-async function sceneRencontre(jeu, { ennemis: ids, position, graine }) {
-  retenir('rencontre', { ennemis: ids, position, graine });
+async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, retour }) {
+  retenir('rencontre', { ennemis: ids, position, graine, rodeur, retour });
   const R = monde.rencontres;
   const T = guilde.textes;
   const herosCombat = equipeDeCombat();
@@ -455,11 +576,17 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine }) {
     actions,
     objets: objetsDeCombat,
     intro: R.intro,
-    textes: { victoire: T.victoireCombat, defaite: T.defaite, retour: R.retour, recommencer: T.recommencer },
+    textes: { victoire: T.victoireCombat, defaite: T.defaite, retour: R.retour, recommencer: T.recommencer, malade: T.malade },
     construireDecor: construireDecorClairiere,
-    ...optionsDuo(() => aller('rencontre', { ennemis: ids, position, graine: Date.now() })),
+    ...optionsDuo(() => aller('rencontre', { ennemis: ids, position, graine: Date.now(), rodeur, retour })),
     surFin: (issue, etatCombat) => {
       issueFinale = issue;
+      // Un ennemi visible vaincu disparaît (il reviendra) ; sinon il rentre chez lui.
+      const rodeurs = rodeur && session.rodeurs[rodeur.lieu];
+      if (rodeurs) {
+        if (issue === 'victoire') vaincreRodeur(rodeurs, rodeur.id, session.horloge);
+        else renvoyerRodeur(rodeurs, rodeur.id);
+      }
       const bilan = finDeCombat(etatCombat, ennemisCombat);
       let texte = null;
       if (issue === 'victoire') {
@@ -470,8 +597,198 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine }) {
       sauvegarder();
       return { texte, bilan };
     },
-    retourHub: () => (issueFinale === 'victoire' ? aller('carte', { arrivee: position }) : aller('ville', { arrivee: 'porte' })),
+    retourHub: () => {
+      if (issueFinale === 'victoire') return retour ? aller(retour.nom, retour.params) : aller('carte', { arrivee: position });
+      // Défaite au port de Hargeon : on se réveille en ville ; ailleurs, à Magnolia.
+      if (retour?.nom === 'port') {
+        soignerTous(partie.equipe);
+        return aller('hargeon', { arrivee: 'port' });
+      }
+      return aller('ville', { arrivee: 'porte' });
+    },
   });
+}
+
+
+// ---------- Hargeon (mission de l'imposteur) ----------
+
+const etapeHargeon = () => partie.histoire[hargeon.mission];
+/** Jeu à 2 : un dialogue ou une ellipse de l'histoire s'affiche aussi chez l'autre joueur. */
+function raconterPartage(api, lignes) {
+  session.reseau?.envoyer('recit', { lignes });
+  return new Promise((resoudre) => api.ouvrirDialogue(lignes, resoudre));
+}
+function fonduPartage(api, texte, duree) {
+  session.reseau?.envoyer('fondu', { texte, duree });
+  return fondu(api, texte, duree);
+}
+function ecouterRecits(reseau) {
+  reseau.sur('recit', ({ lignes }) => session?.api?.ouvrirDialogue(lignes));
+  reseau.sur('fondu', ({ texte, duree }) => session?.api && fondu(session.api, texte, duree));
+}
+
+const optionsHistoire = () => ({
+  hargeon,
+  raconter: raconterPartage,
+  fondu: fonduPartage,
+  etape: etapeHargeon,
+  avancer: (etape) => avancerHistoire(hargeon.mission, etape),
+  drapeau: (cle) => Boolean(partie.histoire[cle]),
+  marquer: (cle) => avancerHistoire(cle, true),
+  menu: menuPartie,
+});
+
+function sceneHargeon(jeu, { arrivee }) {
+  retenir('hargeon', { arrivee });
+  return creerSceneHargeon(jeu, {
+    ...optionsHistoire(),
+    joueurs: joueurs(),
+    arrivee,
+    surPnj: (def, api) => {
+      if (def.service !== 'boutique') return false;
+      ouvrirBoutique(api, { titre: hargeon.boutique.nom, accueil: hargeon.boutique.accueil, articles: hargeon.boutique.articles });
+      return true;
+    },
+    allerCarte: () => aller('carte', { arrivee: 'hargeon' }),
+    allerPort: () => aller('port', { arrivee: 'ville' }),
+    recharger: (ou) => aller('hargeon', { arrivee: ou }),
+  });
+}
+
+function scenePort(jeu, { arrivee, recit }) {
+  retenir('port', { arrivee, recit });
+  const j = joueurs();
+  // Dans les ruines, Lucy accompagne déjà Natsu et Happy (elle rejoint l'équipe pour de bon à la fin).
+  if (etapeHargeon() === 'ruines' && !partie.equipe.includes('lucy') && session.role !== 'invite') j.suite = [...j.suite, H.lucy];
+  return creerScenePort(jeu, {
+    ...optionsHistoire(),
+    joueurs: j,
+    arrivee,
+    recit,
+    rodeurs: (defs) => optionsRodeurs('port', defs),
+    coffreOuvert,
+    ouvrirCoffre: (id) => hargeon.textes.coffreTrouve.replace('{objets}', ouvrirCoffre(id, hargeon.coffres[id])),
+    allerVille: () => aller('hargeon', { arrivee: 'port' }),
+    monterABord: () => choisirJoueurLucy().then((lancer) => lancer && aller('histoire', { combat: 'bateau', graine: Date.now() })),
+    affronterBora: () => aller('histoire', { combat: 'ruines', graine: Date.now() }),
+    // Après la fin : retour à la guilde de Magnolia, avec Lucy.
+    apresRecit: (api, recit) => {
+      if (recit === 'fin') api.partir(() => aller('guilde', { arrivee: 'porte' }));
+    },
+  });
+}
+
+/** Combats de l'histoire : sur le bateau (Natsu malade), puis dans les ruines du port. */
+async function sceneHistoire(jeu, { combat, graine }) {
+  retenir('histoire', { combat, graine });
+  const C = hargeon.combats[combat];
+  const T = guilde.textes;
+  const TH = hargeon.textes;
+  const mission = missions.find((m) => m.id === hargeon.mission);
+  if (session.role !== 'invite' && combat === 'bateau') preparerLucy();
+  const ids = ['natsu', 'happy', 'lucy'];
+  const herosCombat = equipeDeCombat(ids, Object.fromEntries(C.malades.map((id) => [id, { malade: 99 }])));
+  const ennemisCombat = C.ennemis.map((id) => E[id]);
+  let issueFinale = null;
+  return creerSceneCombat(jeu, {
+    heros: herosCombat,
+    ennemis: ennemisCombat,
+    graine,
+    feuilles: await feuillesCombat(herosCombat, ennemisCombat),
+    actions,
+    objets: objetsDeCombat,
+    intro: TH[C.intro],
+    textes: { victoire: T.victoireCombat, defaite: T.defaite, retour: T.continuer ?? 'Continuer', recommencer: T.recommencer, malade: T.malade },
+    construireDecor: construireDecorClairiere,
+    ...optionsDuo(() => aller('histoire', { combat, graine: Date.now() })),
+    surFin: (issue, etatCombat) => {
+      issueFinale = issue;
+      const bilan = finDeCombat(etatCombat, ennemisCombat);
+      if (session.role === 'invite') return { bilan };
+      if (issue === 'victoire' && combat === 'bateau') {
+        // Le bateau est détruit ; les gens du port soignent l'équipe.
+        avancerHistoire(hargeon.mission, 'ruines');
+        soignerTous(ids);
+      } else if (issue === 'victoire') {
+        avancerHistoire(hargeon.mission, 'terminee');
+        rejoindreEquipe('lucy');
+        partie.guilde = terminerMission(partie.guilde, mission);
+        sauvegarder();
+        return { texte: TH.victoireFinale.replace('{joyaux}', formaterJoyaux(mission.recompense)), bilan };
+      } else soignerTous(ids);
+      sauvegarder();
+      return { bilan };
+    },
+    retourHub: () => {
+      if (issueFinale !== 'victoire') return aller('port', { arrivee: combat === 'bateau' ? 'bateau' : { x: 0, z: -52 }, recit: 'defaite' });
+      return aller('port', combat === 'bateau' ? { arrivee: { x: 0, z: -46 }, recit: 'apresBateau' } : { arrivee: { x: 0, z: -54 }, recit: 'fin' });
+    },
+  });
+}
+
+/**
+ * Jeu à 2 : qui joue Lucy ? La même sélection qu'au salon : un clic sur sa carte la prend, un 2e clic
+ * la laisse. L'hôte lance le combat (si personne ne l'a prise, c'est lui qui la joue).
+ * Renvoie une promesse : vrai si c'est à ce navigateur de lancer le combat (solo ou hôte).
+ */
+function choisirJoueurLucy() {
+  if (session.mode !== 'duo') return Promise.resolve(true);
+  if (session.choixLucy) return session.choixLucy;
+  const TH = hargeon.textes;
+  const { reseau } = session;
+  const autre = session.role === 'hote' ? 'invite' : 'hote';
+  session.choixLucy = new Promise((resoudre) => {
+    let fenetre = null;
+    const finir = (lancer) => {
+      fenetre.fermer();
+      arreter();
+      session.choixLucy = null;
+      if (session.role === 'hote' && session.id) enregistrerPartie(session.id, { roles: { ...session.choix } });
+      resoudre(lancer);
+    };
+    fenetre = creerChoixHeros({
+      titre: TH.choixTitre,
+      texte: TH.choixTexte,
+      heros: [{ id: 'lucy', nom: H.lucy.nom, couleur: H.lucy.couleur, portrait: portrait('lucy') }],
+      role: session.role,
+      attente: TH.choixAttente,
+      etat: () => ({ proprietaire: () => (session.choix.lucy === session.role ? 'moi' : session.choix.lucy === autre ? 'ami' : null) }),
+      choisir: () => {
+        if (session.role === 'hote') basculer('hote');
+        else reseau.envoyer('lucy', { basculer: 'invite' });
+      },
+      commencer: {
+        texte: TH.choixCommencer,
+        action: () => {
+          reseau.envoyer('lucy', { fermer: true, choix: session.choix.lucy });
+          finir(true);
+        },
+      },
+    });
+    // Hôte : prendre ou laisser Lucy, puis prévenir l'autre.
+    const basculer = (role) => {
+      if (session.choix.lucy && session.choix.lucy !== role) return;
+      session.choix.lucy = session.choix.lucy === role ? null : role;
+      reseau.envoyer('lucy', { choix: session.choix.lucy ?? 'personne' });
+      fenetre.rafraichir();
+    };
+    const arreter = reseau.sur('lucy', (d) => {
+      if (d.basculer && session.role === 'hote') basculer(d.basculer);
+      if (d.choix && session.role === 'invite') {
+        session.choix.lucy = d.choix === 'personne' ? null : d.choix;
+        fenetre.rafraichir();
+      }
+      if (d.fermer && session.role === 'invite') finir(false);
+    });
+    session.jeu.ui.append(fenetre.element);
+    reseau.envoyer('lucy', { ouvrir: true });
+  });
+  return session.choixLucy;
+}
+
+/** Jeu à 2 : quand l'autre ouvre le choix de Lucy, on l'ouvre aussi. */
+function ecouterVoteLucy(reseau) {
+  reseau.sur('lucy', (d) => d.ouvrir && session && choisirJoueurLucy());
 }
 
 /** Options de combat pour le jeu à 2 (rien en solo). */
@@ -479,7 +796,13 @@ function optionsDuo(recommencer) {
   if (session.mode !== 'duo') return {};
   const moi = session.choix[session.role];
   return {
-    controle: (u) => (u.modele === moi ? 'local' : 'distant'),
+    // Lucy est jouée par celui qui l'a choisie (l'hôte, si personne).
+    controle: (u) => {
+      if (u.modele === moi) return 'local';
+      const autre = session.choix[session.role === 'hote' ? 'invite' : 'hote'];
+      if (u.modele === autre) return 'distant';
+      return (session.choix.lucy ?? 'hote') === session.role ? 'local' : 'distant';
+    },
     envoyerChoix: (choix, etat) => session.reseau.envoyer('choix', { tour: etat.tour, choix }),
     choixDistant: (acteur, etat) => attendreChoixDistant(etat.tour),
     recommencer,

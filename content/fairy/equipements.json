@@ -1,0 +1,191 @@
+[
+  {
+    "id": "pin_force",
+    "nom": "Pin de force",
+    "type": "pin",
+    "bonus": {
+      "force": 3
+    },
+    "prix": 1200,
+    "description": "Force +3."
+  },
+  {
+    "id": "pin_garde",
+    "nom": "Pin de garde",
+    "type": "pin",
+    "bonus": {
+      "defense": 3
+    },
+    "prix": 1200,
+    "description": "Défense +3."
+  },
+  {
+    "id": "pin_esprit",
+    "nom": "Pin d'esprit",
+    "type": "pin",
+    "bonus": {
+      "esprit": 3
+    },
+    "prix": 1200,
+    "description": "Esprit +3."
+  },
+  {
+    "id": "pin_concentration",
+    "nom": "Pin de concentration",
+    "type": "pin",
+    "bonus": {
+      "precision": 3
+    },
+    "prix": 1000,
+    "description": "Précision +3."
+  },
+  {
+    "id": "pin_trefle",
+    "nom": "Pin trèfle",
+    "type": "pin",
+    "bonus": {
+      "chance": 4
+    },
+    "prix": 1500,
+    "description": "Chance +4."
+  },
+  {
+    "id": "pin_endurance",
+    "nom": "Pin d'endurance",
+    "type": "pin",
+    "bonus": {
+      "pv": 20
+    },
+    "prix": 1500,
+    "description": "PV max +20."
+  },
+  {
+    "id": "pin_mana",
+    "nom": "Pin de mana",
+    "type": "pin",
+    "bonus": {
+      "pm": 10
+    },
+    "prix": 1500,
+    "description": "PM max +10."
+  },
+  {
+    "id": "pin_eclair",
+    "nom": "Pin éclair",
+    "type": "pin",
+    "bonus": {
+      "vitesse": 2
+    },
+    "prix": 2000,
+    "description": "Vitesse +2."
+  },
+  {
+    "id": "bracelet_ignifuge",
+    "nom": "Bracelet ignifuge",
+    "type": "bracelet",
+    "resistances": {
+      "feu": 25
+    },
+    "prix": 3000,
+    "description": "Résistance au feu +25."
+  },
+  {
+    "id": "bracelet_isolant",
+    "nom": "Bracelet isolant",
+    "type": "bracelet",
+    "resistances": {
+      "foudre": 25
+    },
+    "prix": 3000,
+    "description": "Résistance à la foudre +25."
+  },
+  {
+    "id": "bracelet_givre",
+    "nom": "Bracelet givré",
+    "type": "bracelet",
+    "resistances": {
+      "glace": 25
+    },
+    "prix": 3000,
+    "description": "Résistance à la glace +25."
+  },
+  {
+    "id": "bracelet_pierre",
+    "nom": "Bracelet de pierre",
+    "type": "bracelet",
+    "resistances": {
+      "terre": 25
+    },
+    "prix": 3000,
+    "description": "Résistance à la terre +25."
+  },
+  {
+    "id": "bracelet_guerrier",
+    "nom": "Bracelet du guerrier",
+    "type": "bracelet",
+    "bonus": {
+      "force": 6,
+      "defense": -2
+    },
+    "prix": 4000,
+    "description": "Force +6, Défense -2."
+  },
+  {
+    "id": "bracelet_runique",
+    "nom": "Bracelet runique",
+    "type": "bracelet",
+    "bonus": {
+      "magie": 6,
+      "pm": 10
+    },
+    "prix": 4500,
+    "description": "Magie +6, PM max +10."
+  },
+  {
+    "id": "bracelet_vitalite",
+    "nom": "Bracelet de vitalité",
+    "type": "bracelet",
+    "bonus": {
+      "pv": 60
+    },
+    "prix": 5000,
+    "description": "PV max +60."
+  },
+  {
+    "id": "cle_aquarius",
+    "nom": "Clé d'Aquarius",
+    "type": "cle",
+    "rang": "or",
+    "action": "aquarius",
+    "pour": [
+      "lucy"
+    ],
+    "prix": 0,
+    "description": "Clé d'or. Aquarius : raz-de-marée d'eau sur tout le monde, alliés compris."
+  },
+  {
+    "id": "cle_plue",
+    "nom": "Clé de Plue",
+    "type": "cle",
+    "rang": "argent",
+    "action": "plue",
+    "pour": [
+      "lucy"
+    ],
+    "prix": 2000,
+    "description": "Clé d'argent. Plue : +25 de résistance à tous les éléments pour l'équipe, 3 tours."
+  },
+  {
+    "id": "cle_horologium",
+    "nom": "Clé d'Horologium",
+    "type": "cle",
+    "rang": "argent",
+    "action": "horologium",
+    "pour": [
+      "lucy"
+    ],
+    "horlogeAuto": true,
+    "prix": 6000,
+    "description": "Clé d'argent. Horologium : met un allié à l'abri 2 tours. Équipée, elle sauve aussi une fois par combat un allié d'un coup fatal."
+  }
+]

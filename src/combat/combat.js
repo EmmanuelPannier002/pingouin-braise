@@ -14,8 +14,23 @@
  *   | { type: 'statut', statut: 'hate' | 'lenteur' | 'defense', duree }
  *   | { type: 'envol', puis: <effet joué au retour> }   l'acteur s'envole (on ne peut plus le viser)
  *        et agit au début de son tour suivant : puis = { type: 'degats', … } ou { type: 'soin', puissance, bonusSoi? }
+ *   | { type: 'charge', puis: <effet> }                 l'acteur se concentre (il reste visible) et lâche
+ *        l'effet au début de son tour suivant ; puis.eclaboussure (0 à 1) : part des dégâts reçue aussi
+ *        par les autres membres du camp visé (Enfer de la protubérance de Bora)
  *   | { type: 'soin', puissance, bonusSoi? }            soin = puissance + magie (× bonusSoi si l'acteur se soigne)
+ *   Options d'un effet de dégâts : bonusContre: { idModele: multiplicateur } (Fouet contre Happy).
+ *   Options d'une action : atteintEnVol (peut viser une unité envolée, qui retombe),
+ *   invocation (id de l'esprit invoqué, pour l'affichage).
  * }
+ *
+ * Cibles : 'ennemi' | 'tous_ennemis' | 'allie' | 'tous_allies' | 'soi'
+ *   | 'tous' (tout le monde, alliés et lanceur compris : Aquarius n'est pas contrôlable).
+ *
+ * Statuts particuliers (en plus de hâte, lenteur, défense) :
+ *   plue     +25 de résistance à tous les éléments (dure `duree` tours de l'unité)
+ *   horloge  enfermé dans l'horloge (Horologium) : ne joue pas, ne peut être ni blessé ni soigné,
+ *            et récupère 10 % de ses PV max à chacun de ses tours sautés (`duree` tours)
+ *   malade   mal des transports (Natsu sur un bateau) : ne joue pas, et on ne peut pas le viser
  *
  * Statistiques d'un combattant :
  *   pv, pm      points de vie et de magie
@@ -47,6 +62,13 @@ export const ESQUIVE_MAX = 0.3;
 export const REDUCTION_DEFENSE = 0.5;
 export const BONUS_CRITIQUE = 1.5;
 
+/** Éléments du jeu. */
+export const ELEMENTS = ['feu', 'glace', 'foudre', 'terre', 'eau'];
+/** Bonus de résistance à tous les éléments donné par Plue. */
+export const BONUS_PLUE = 25;
+/** Part des PV max récupérée à chaque tour passé dans l'horloge. */
+export const SOIN_HORLOGE = 0.1;
+
 /** Valeurs par défaut des statistiques (et conversion des anciens noms). */
 const STATS_DEFAUT = { pv: 1, pm: 0, force: 5, defense: 5, magie: 5, esprit: 5, resistance: 5, precision: 5, chance: 5, vitesse: 10 };
 const ANCIENS_NOMS = { atk: 'force', mag: 'magie', def: 'defense', res: 'esprit', vit: 'vitesse' };
@@ -72,7 +94,13 @@ export function chanceEsquive(attaquant, cible) {
 
 /** Résistance d'une unité à un élément (0 si aucun élément). */
 export function resistance(unite, element) {
-  return element ? (unite.resistances[element] ?? 0) : 0;
+  if (!element) return 0;
+  return (unite.resistances[element] ?? 0) + (unite.statuts.plue > 0 ? BONUS_PLUE : 0);
+}
+
+/** Une unité qu'on peut viser : vivante, pas envolée, pas clouée par le mal des transports. */
+export function estCiblable(unite) {
+  return estVivant(unite) && !unite.envol && !(unite.statuts.malade > 0);
 }
 
 /** Probabilité qu'une altération (lenteur…) prenne, selon la précision de l'acteur et la résistance de la cible. */
@@ -97,8 +125,14 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     // Anciennes données : « faiblesses: ['feu'] » vaut une résistance de -50.
     resistances: { ...Object.fromEntries((def.faiblesses ?? []).map((e) => [e, -50])), ...(def.resistances ?? {}) },
     envol: null,
+    charge: null,
     ia: def.ia ? { ...def.ia } : null,
-    statuts: { hate: 0, lenteur: 0, defense: 0 },
+    // IA quand il reste moins de la moitié des PV (Bora devient plus dangereux).
+    iaAffaibli: def.iaAffaibli ? { ...def.iaAffaibli } : null,
+    // Menus de commandes du héros (« Magie », « Invocation »…) et attaque de base.
+    menus: def.menus ?? null,
+    attaque: def.attaque ?? null,
+    statuts: { hate: 0, lenteur: 0, defense: 0, plue: 0, horloge: 0, malade: 0, ...(def.statuts ?? {}) },
     attente: 0,
   };
 }
@@ -136,10 +170,13 @@ export function creerCombat({ heros, ennemis, actions, hasard }) {
     // pour que deux combats ne se ressemblent pas tout à fait.
     u.attente = delai(u) * (0.85 + hasard() * 0.3);
   }
+  // Clé d'Horologium équipée : une fois par combat, l'horloge sauve un héros d'un coup fatal.
+  const gardien = unites.find((u, i) => u.camp === 'heros' && heros[i].horlogeAuto);
   return {
     unites,
     actions,
     hasard,
+    gardien: gardien ? { proprietaire: gardien.id, disponible: true } : null,
     actifId: null,
     tour: 0,
     issue: null, // null tant que le combat dure, puis 'victoire' ou 'defaite'
@@ -164,6 +201,7 @@ export function debuterTour(etat) {
   const u = avancerJusquAuProchain(etat.unites);
   if (!u) return null;
   debuterTourUnite(u);
+  if (u.statuts.plue > 0) u.statuts.plue -= 1;
   etat.actifId = u.id;
   etat.tour += 1;
   return u;
@@ -190,14 +228,17 @@ export function ciblesPossibles(etat, acteurId, idAction) {
     case 'soi':
       return [acteur.id];
     case 'allie':
+    case 'tous_allies':
       return camp(etat, acteur.camp)
-        .filter((u) => estVivant(u) && (!u.envol || u.id === acteur.id))
+        .filter((u) => u.id === acteur.id || estCiblable(u))
         .map((u) => u.id);
+    case 'tous':
+      return etat.unites.filter((u) => u.id === acteur.id || estCiblable(u)).map((u) => u.id);
     case 'ennemi':
     case 'tous_ennemis':
-      // On ne peut pas viser quelqu'un qui s'est envolé.
+      // On ne peut pas viser quelqu'un qui s'est envolé (sauf avec une attaque qui atteint en vol).
       return camp(etat, campAdverse(acteur.camp))
-        .filter((u) => estVivant(u) && !u.envol)
+        .filter((u) => estCiblable(u) || (action.atteintEnVol && estVivant(u) && u.envol))
         .map((u) => u.id);
     default:
       throw new Error(`Type de cible inconnu : ${action.cible}`);
@@ -213,7 +254,8 @@ export function calculerDegats(acteur, cible, effet, hasard) {
   const magique = estMagique(effet);
   const attaque = magique ? acteur.stats.magie : acteur.stats.force;
   const protection = magique ? cible.stats.esprit : cible.stats.defense;
-  let degats = attaque * effet.puissance - protection * 0.5;
+  const bonus = effet.bonusContre?.[cible.modele] ?? 1;
+  let degats = attaque * effet.puissance * bonus - protection * 0.5;
   degats *= 0.9 + hasard() * 0.2;
   const critique = hasard() < chanceCritique(acteur.stats.chance);
   if (critique) degats *= BONUS_CRITIQUE;
@@ -238,13 +280,56 @@ export function calculerSoin(acteur, cible, effet) {
 
 function verifierIssue(etat) {
   if (camp(etat, 'ennemis').every((u) => !estVivant(u))) etat.issue = 'victoire';
-  else if (camp(etat, 'heros').every((u) => !estVivant(u))) etat.issue = 'defaite';
+  // Défaite quand plus personne ne peut se battre (un héros malade ne compte pas).
+  else if (camp(etat, 'heros').every((u) => !estVivant(u) || u.statuts.malade > 0)) etat.issue = 'defaite';
   return etat.issue;
+}
+
+function viderStatuts(u) {
+  for (const cle of Object.keys(u.statuts)) if (cle !== 'malade') u.statuts[cle] = 0;
+  u.envol = null;
+  u.charge = null;
+}
+
+/**
+ * Un héros va tomber : si la clé d'Horologium est équipée (et pas encore servie), l'horloge
+ * le sauve avec 1 PV et l'enferme 2 tours. Il faut que la constellationniste tienne debout
+ * (ou que ce soit elle qui tombe).
+ */
+function sauverParHorloge(etat, cible, evenements) {
+  const g = etat.gardien;
+  if (!g?.disponible || cible.camp !== 'heros') return false;
+  const proprietaire = unite(etat, g.proprietaire);
+  if (proprietaire !== cible && !estVivant(proprietaire)) return false;
+  g.disponible = false;
+  cible.pv = 1;
+  cible.envol = null;
+  cible.charge = null;
+  cible.statuts.horloge = 2;
+  evenements.push({ type: 'horloge', cible: cible.id, automatique: true, duree: 2 });
+  return true;
+}
+
+/** Inflige des dégâts déjà calculés (montant) et gère le K.O. */
+function infliger(etat, cible, montant, details, evenements) {
+  const fatal = cible.pv - montant <= 0;
+  cible.pv = Math.max(0, cible.pv - montant);
+  evenements.push({ type: 'degats', cible: cible.id, montant, ...details });
+  if (fatal && sauverParHorloge(etat, cible, evenements)) return;
+  if (!estVivant(cible)) {
+    viderStatuts(cible);
+    evenements.push({ type: 'ko', cible: cible.id });
+  }
 }
 
 /** Applique un effet d'action à une cible et ajoute les événements correspondants. */
 function appliquerEffet(etat, acteur, cible, effet, evenements) {
   if (effet.type === 'degats') {
+    // Enfermé dans l'horloge : rien ne l'atteint.
+    if (cible.statuts.horloge > 0) {
+      evenements.push({ type: 'protege', cible: cible.id });
+      return;
+    }
     // Esquive (attaques physiques seulement).
     if (!estMagique(effet) && cible.camp !== acteur.camp && etat.hasard() < chanceEsquive(acteur, cible)) {
       evenements.push({ type: 'esquive', cible: cible.id });
@@ -260,15 +345,26 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
       evenements.push({ type: 'absorbe', cible: cible.id, element: effet.element, pv, pm });
       return;
     }
-    cible.pv = Math.max(0, cible.pv - montant);
-    evenements.push({ type: 'degats', cible: cible.id, montant, faiblesse, resiste, critique });
-    if (!estVivant(cible)) {
-      cible.statuts = { hate: 0, lenteur: 0, defense: 0 };
+    // Touché en plein vol : il retombe et perd son attaque.
+    if (cible.envol) {
       cible.envol = null;
-      evenements.push({ type: 'ko', cible: cible.id });
-      return;
+      evenements.push({ type: 'chute', cible: cible.id });
+    }
+    infliger(etat, cible, montant, { faiblesse, resiste, critique }, evenements);
+    if (effet.eclaboussure && montant > 0) {
+      // Une partie des dégâts touche aussi les autres membres de son camp.
+      const eclat = Math.max(1, Math.round(montant * effet.eclaboussure));
+      for (const autre of camp(etat, cible.camp).filter((u) => u !== cible && estCiblable(u))) {
+        const r = resistance(autre, effet.element);
+        if (autre.statuts.horloge > 0) evenements.push({ type: 'protege', cible: autre.id });
+        else if (r < 100) infliger(etat, autre, Math.max(1, Math.round(eclat * (1 - r / 100))), { eclaboussure: true }, evenements);
+      }
     }
   } else if (effet.type === 'soin') {
+    if (cible.statuts.horloge > 0) {
+      evenements.push({ type: 'protege', cible: cible.id });
+      return;
+    }
     const montant = Math.min(cible.pvMax - cible.pv, calculerSoin(acteur, cible, effet));
     cible.pv += montant;
     evenements.push({ type: 'soin', cible: cible.id, montant });
@@ -280,6 +376,10 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
     }
     if (effet.statut in MULTIPLICATEURS_VITESSE) appliquerStatutVitesse(cible, effet.statut, effet.duree);
     else cible.statuts[effet.statut] = effet.duree ?? 1;
+    if (effet.statut === 'horloge') {
+      cible.envol = null;
+      cible.charge = null;
+    }
     evenements.push({ type: 'statut', cible: cible.id, statut: effet.statut, duree: effet.duree });
   } else {
     throw new Error(`Effet inconnu : ${effet.type}`);
@@ -287,23 +387,58 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
 }
 
 /**
- * Retour d'une unité envolée, au début de son tour : elle joue l'effet prévu (`puis`) sur sa cible,
- * ou sur une autre si la cible n'est plus là. Renvoie les événements, comme executerAction.
+ * Retour d'une unité envolée (ou fin d'une charge), au début de son tour : elle joue l'effet prévu
+ * (`puis`) sur sa cible, ou sur une autre si la cible n'est plus là. Renvoie les événements,
+ * comme executerAction ({ type: 'atterrissage' } ou { type: 'declenchement' } en premier).
  */
 export function atterrir(etat, acteurId) {
   const acteur = unite(etat, acteurId);
-  if (!acteur.envol) throw new Error(`${acteur.nom} ne vole pas`);
-  const { actionId, cibleId } = acteur.envol;
+  const differe = acteur.envol ?? acteur.charge;
+  if (!differe) throw new Error(`${acteur.nom} n'a rien en attente`);
+  const type = acteur.envol ? 'atterrissage' : 'declenchement';
+  const { actionId, cibleId } = differe;
   acteur.envol = null;
+  acteur.charge = null;
   const action = etat.actions[actionId];
   const effet = action.effet.puis;
   const allies = effet.type === 'soin';
-  const candidats = camp(etat, allies ? acteur.camp : campAdverse(acteur.camp)).filter((u) => estVivant(u) && !u.envol);
+  const candidats = camp(etat, allies ? acteur.camp : campAdverse(acteur.camp)).filter(estCiblable);
   let cible = candidats.find((u) => u.id === cibleId);
   if (!cible && allies) cible = acteur; // l'allié est tombé : il se soigne lui-même
   if (!cible) cible = candidats.length ? choisir(etat.hasard, candidats) : null;
-  const evenements = [{ type: 'atterrissage', acteur: acteur.id, action: actionId, cibles: cible ? [cible.id] : [] }];
+  const evenements = [{ type, acteur: acteur.id, action: actionId, cibles: cible ? [cible.id] : [] }];
   if (cible) appliquerEffet(etat, acteur, cible, effet, evenements);
+  replacerApresAction(acteur, 1);
+  etat.actifId = null;
+  if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
+  return evenements;
+}
+
+/** Vrai si l'unité a une action en attente (envol, charge) à jouer au début de son tour. */
+export function aUneActionEnAttente(u) {
+  return Boolean(u.envol || u.charge);
+}
+
+/**
+ * Tour imposé : l'unité ne choisit rien ce tour-ci. Renvoie les événements, ou null si elle joue normalement.
+ *  - malade : { type: 'malade', acteur }
+ *  - dans l'horloge : { type: 'tour_horloge', acteur, cibles }, puis { type: 'soin', … } (10 % des PV max)
+ *    et { type: 'liberation', cible } quand l'horloge s'ouvre.
+ */
+export function tourImpose(etat, acteurId) {
+  const acteur = unite(etat, acteurId);
+  let evenements = null;
+  if (acteur.statuts.horloge > 0) {
+    evenements = [{ type: 'tour_horloge', acteur: acteur.id, cibles: [acteur.id] }];
+    const montant = Math.min(acteur.pvMax - acteur.pv, Math.max(1, Math.round(acteur.pvMax * SOIN_HORLOGE)));
+    acteur.pv += montant;
+    evenements.push({ type: 'soin', cible: acteur.id, montant });
+    acteur.statuts.horloge -= 1;
+    if (acteur.statuts.horloge === 0) evenements.push({ type: 'liberation', cible: acteur.id });
+  } else if (acteur.statuts.malade > 0) {
+    evenements = [{ type: 'malade', acteur: acteur.id, cibles: [] }];
+  }
+  if (!evenements) return null;
   replacerApresAction(acteur, 1);
   etat.actifId = null;
   if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
@@ -343,7 +478,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
 
   const possibles = ciblesPossibles(etat, acteurId, actionId);
   let cibles;
-  if (action.cible === 'tous_ennemis') cibles = possibles;
+  if (action.cible === 'tous_ennemis' || action.cible === 'tous_allies' || action.cible === 'tous') cibles = possibles;
   else if (action.cible === 'soi') cibles = [acteur.id];
   else {
     if (!possibles.includes(cibleId)) throw new Error(`Cible invalide : ${cibleId}`);
@@ -358,6 +493,10 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     // L'acteur disparaît jusqu'à son prochain tour ; il agira en revenant.
     acteur.envol = { actionId, cibleId: cibles[0] };
     evenements.push({ type: 'envol', acteur: acteur.id });
+  } else if (effet.type === 'charge') {
+    // L'acteur se concentre : l'attaque partira à son prochain tour.
+    acteur.charge = { actionId, cibleId: cibles[0] };
+    evenements.push({ type: 'charge', acteur: acteur.id, cible: cibles[0] });
   } else {
     for (const idCible of cibles) appliquerEffet(etat, acteur, unite(etat, idCible), effet, evenements);
   }
@@ -377,7 +516,7 @@ export function utiliserObjet(etat, { acteurId, objet, cibleId }) {
   if (acteurId !== etat.actifId) throw new Error(`Ce n'est pas le tour de ${acteurId}`);
   const acteur = unite(etat, acteurId);
   const cible = unite(etat, cibleId);
-  if (!cible || cible.camp !== acteur.camp || !estVivant(cible) || (cible.envol && cible.id !== acteur.id)) {
+  if (!cible || cible.camp !== acteur.camp || !ciblesObjet(etat, acteurId).includes(cible.id)) {
     throw new Error(`Cible invalide : ${cibleId}`);
   }
   const evenements = [{ type: 'objet', acteur: acteur.id, objet: objet.id, nom: objet.nom, cibles: [cible.id] }];
@@ -396,11 +535,11 @@ export function utiliserObjet(etat, { acteurId, objet, cibleId }) {
   return evenements;
 }
 
-/** Cibles possibles d'un objet : les alliés vivants (pas ceux qui sont envolés). */
+/** Cibles possibles d'un objet : les alliés vivants (pas ceux qui sont envolés ni dans l'horloge). */
 export function ciblesObjet(etat, acteurId) {
   const acteur = unite(etat, acteurId);
   return camp(etat, acteur.camp)
-    .filter((u) => estVivant(u) && (!u.envol || u.id === acteur.id))
+    .filter((u) => (u.id === acteur.id || estCiblable(u)) && !(u.statuts.horloge > 0))
     .map((u) => u.id);
 }
 
@@ -423,16 +562,28 @@ export function choisirActionIA(etat, acteurId) {
   const acteur = unite(etat, acteurId);
   const options = {};
   const ciblesParAction = {};
+  // Sous la moitié des PV, certains changent de tactique (iaAffaibli).
+  const poids = acteur.iaAffaibli && acteur.pv < acteur.pvMax / 2 ? acteur.iaAffaibli : acteur.ia;
 
   for (const a of actionsDisponibles(etat, acteurId)) {
     if (!a.utilisable) continue;
+    if ((poids?.[a.id] ?? 1) <= 0) continue; // poids 0 : jamais (Bora garde ses gros sorts pour plus tard)
     let cibles = ciblesPossibles(etat, acteurId, a.id);
     if (a.effet.type === 'statut') {
       cibles = cibles.filter((id) => !(unite(etat, id).statuts[a.effet.statut] > 0));
     }
+    const effet = a.effet.puis ?? a.effet;
+    if (effet.type === 'degats') {
+      // Inutile de viser quelqu'un d'enfermé dans l'horloge, ou que l'élément soignerait
+      // (Bora ne lance pas de feu sur Natsu).
+      cibles = cibles.filter((id) => {
+        const u = unite(etat, id);
+        return !(u.statuts.horloge > 0) && resistance(u, effet.element) < 100;
+      });
+    }
     if (cibles.length === 0) continue;
     ciblesParAction[a.id] = cibles;
-    options[a.id] = acteur.ia?.[a.id] ?? 1;
+    options[a.id] = poids?.[a.id] ?? 1;
   }
 
   const ids = Object.keys(options);
@@ -443,12 +594,12 @@ export function choisirActionIA(etat, acteurId) {
   const cibles = ciblesParAction[actionId];
 
   let cibleId;
-  if (action.cible === 'tous_ennemis' || action.cible === 'soi') {
+  if (action.cible === 'tous_ennemis' || action.cible === 'soi' || action.cible === 'tous' || action.cible === 'tous_allies') {
     cibleId = cibles[0];
   } else if (action.effet.type === 'statut' && action.effet.statut === 'lenteur') {
     // Ralentir la cible la plus rapide.
     cibleId = [...cibles].sort((a, b) => unite(etat, b).stats.vitesse - unite(etat, a).stats.vitesse)[0];
-  } else if (action.effet.type === 'degats') {
+  } else if ((action.effet.puis ?? action.effet).type === 'degats') {
     // On achève parfois une cible vraiment affaiblie (moins de 35 % de ses PV) ;
     // sinon on vise au hasard, pour que toute l'équipe soit menacée.
     // (Avant, on visait souvent la cible qui avait le moins de PV : toujours la même.)

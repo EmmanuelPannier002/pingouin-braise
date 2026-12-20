@@ -3,7 +3,10 @@
  *
  * Format d'une mission (content/fairy/missions.json) :
  * { id, titre, rang: 'D'|'C'|'B'|'A'|'S', lieu, client, description, recompense (joyaux),
- *   etage: 'rez' | 'etage', combat: { intro, ennemis: [ids] } }
+ *   etage: 'rez' | 'etage', combat: { intro, ennemis: [ids] },
+ *   affichee?: false        (pas sur le tableau : anciennes missions, gardées pour les tests)
+ *   histoire?: { etape, depart }   mission de l'histoire : pas de combat tout de suite, on part
+ *                           en voyage (l'avancée est dans partie.histoire[id]) }
  *
  * État du mage dans la guilde : { rang, joyaux, accomplies: [ids] }.
  */
@@ -17,7 +20,7 @@ export function creerEtatGuilde() {
 /** Missions affichées sur un tableau (« rez » : le mur de quêtes, « etage » : rang S), de la plus facile à la plus dure. */
 export function missionsDuTableau(missions, tableau) {
   return missions
-    .filter((m) => (m.etage ?? 'rez') === tableau)
+    .filter((m) => (m.etage ?? 'rez') === tableau && m.affichee !== false)
     .sort((a, b) => RANGS.indexOf(a.rang) - RANGS.indexOf(b.rang) || a.recompense - b.recompense);
 }
 

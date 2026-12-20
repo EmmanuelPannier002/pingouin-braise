@@ -1,0 +1,599 @@
+/**
+ * Décors de Hargeon, la ville portuaire : la ville (rue principale, place, restaurant) et le port
+ * (quais, entrepôts, caisses, longue jetée et le bateau de Bora). Le port existe aussi « en ruines »
+ * (après le combat sur le bateau : débris, fumées, épave).
+ *
+ * Tout est dessiné en code, avec les briques de la ville de la guilde (decorVille.js).
+ * Les noms et textes sont dans content/fairy/hargeon.json.
+ */
+import * as THREE from 'three';
+import { arbre } from '../../engine/decor.js';
+import { briques, reglerTexturesDecor } from './decorVille.js';
+
+const { maison, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine } = briques;
+
+/** Points importants de la ville. */
+export const POINTS_HARGEON = {
+  arrivee: [0, 22], // en venant de la carte
+  depuisPort: [0, -27],
+  sortieCarte: 24.5, // au-delà de ce z, on retourne sur la carte
+  sortiePort: -31, // en deçà, on va au port
+  foule: { x: 0, z: -4 },
+  restaurant: { x: 11.5, z: -15 },
+  porteRestaurant: { x: 11.5, z: -10.6 },
+  boutique: { x: -12, z: -2 },
+};
+export const BORNES_HARGEON = { x1: -24, x2: 24, z1: -33, z2: 26 };
+const ZONES_HARGEON = [
+  { x1: -4.5, z1: -32, x2: 4.5, z2: 26 }, // grand-rue
+  { x1: -17, z1: -9, x2: 17, z2: 6 }, // place
+  { x1: -24, z1: -32, x2: 24, z2: -25 }, // quai de la ville
+  { x1: 6, z1: -12, x2: 17, z2: -8 }, // devant le restaurant
+];
+
+/** Points importants du port. */
+export const POINTS_PORT = {
+  arrivee: [0, 26],
+  sortieVille: 28.5,
+  bateau: { x: 0, z: -84 },
+  devantBateau: { x: 0, z: -72 },
+  bora: { x: 0, z: -58 }, // dans les ruines, Bora attend au bout du quai
+};
+export const BORNES_PORT = { x1: -26, x2: 26, z1: -76, z2: 30 };
+const ZONES_PORT = [
+  { x1: -24, z1: -40, x2: 24, z2: 30 }, // les grands quais
+  { x1: -3, z1: -76, x2: 3, z2: -39 }, // la jetée
+  { x1: -24, z1: -52, x2: -15, z2: -39 }, // ponton ouest
+  { x1: 15, z1: -52, x2: 24, z2: -39 }, // ponton est
+];
+
+/** Coffres du port (ce qu'ils contiennent est dans content/fairy/hargeon.json). */
+export const COFFRES_PORT = {
+  coffre_entrepot: { x: -20, z: 8 },
+  coffre_caisses: { x: 19, z: -6 },
+  coffre_ponton_ouest: { x: -21, z: -49 },
+  coffre_ponton_est: { x: 21, z: -49 },
+  coffre_jetee: { x: 2, z: -66 },
+};
+
+function lumieres(scene, { soir = false, taille = 30 } = {}) {
+  const ciel = soir ? 0xf3c4a0 : 0xa8d8f0;
+  scene.background = new THREE.Color(ciel);
+  scene.fog = new THREE.Fog(ciel, 45, 110);
+  scene.add(new THREE.HemisphereLight(soir ? 0xffe6d0 : 0xd8ecff, 0x5a5048, soir ? 1.6 : 1.2));
+  const soleil = new THREE.DirectionalLight(soir ? 0xffc890 : 0xfff0d0, soir ? 2.2 : 2.1);
+  soleil.castShadow = true;
+  soleil.shadow.mapSize.set(2048, 2048);
+  Object.assign(soleil.shadow.camera, { left: -taille, right: taille, top: taille, bottom: -taille, near: 1, far: 90 });
+  soleil.shadow.bias = -0.0006;
+  scene.add(soleil, soleil.target);
+  return soleil;
+}
+
+function sol(scene, tex, x1, z1, x2, z2, couleur = '#ffffff', y = 0) {
+  tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: couleur }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+  m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+
+function textureEau() {
+  const hasard = hasardGraine(11);
+  const tex = texturePixel(64, 64, (ctx, W, H) => {
+    ctx.fillStyle = '#2f78a8';
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 110; i++) {
+      ctx.fillStyle = hasard() < 0.5 ? '#4b93c4' : '#9fd2f0';
+      ctx.fillRect(Math.floor(hasard() * W), Math.floor(hasard() * H), 3 + Math.floor(hasard() * 5), 1);
+    }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function textureBois() {
+  const hasard = hasardGraine(7);
+  const tex = texturePixel(32, 32, (ctx, W, H) => {
+    for (let y = 0; y < H; y += 4) {
+      ctx.fillStyle = ['#8a5a34', '#7a4e2c', '#94643c'][Math.floor(hasard() * 3)];
+      ctx.fillRect(0, y, W, 4);
+      ctx.fillStyle = '#5a3a22';
+      ctx.fillRect(0, y + 3, W, 1);
+      ctx.fillRect(Math.floor(hasard() * W), y, 1, 3);
+    }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function mer(scene, x1, z1, x2, z2) {
+  const tex = textureEau();
+  sol(scene, tex, x1, z1, x2, z2, '#ffffff', -0.35);
+  return tex;
+}
+
+function caisse(taille = 1, couleur = '#9a6a3c') {
+  const g = new THREE.Group();
+  const c = boite(taille, taille, taille, couleur);
+  c.position.y = taille / 2;
+  const bande = boite(taille + 0.04, 0.12, taille + 0.04, '#5a3a22');
+  bande.position.y = taille * 0.75;
+  g.add(c, bande);
+  return ombres(g);
+}
+
+function tonneau() {
+  const g = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1, 10), plat('#8a5a34'));
+  t.position.y = 0.5;
+  for (const y of [0.2, 0.8]) {
+    const cercle = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.07, 10), plat('#3a3a40'));
+    cercle.position.y = y;
+    g.add(cercle);
+  }
+  g.add(t);
+  return ombres(g);
+}
+
+/** Coffre fermé (ou ouvert : couvercle relevé). */
+export function coffre() {
+  const g = new THREE.Group();
+  const corps = boite(1, 0.6, 0.7, '#8a4a24');
+  corps.position.y = 0.3;
+  const couvercle = new THREE.Group();
+  const dessus = boite(1.02, 0.25, 0.72, '#9a5a2c');
+  dessus.position.set(0, 0.12, 0.36);
+  couvercle.add(dessus);
+  couvercle.position.set(0, 0.6, -0.36);
+  const serrure = boite(0.16, 0.2, 0.05, '#f0c850');
+  serrure.position.set(0, 0.55, 0.37);
+  const bandes = boite(1.04, 0.08, 0.74, '#f0c850');
+  bandes.position.y = 0.45;
+  g.add(corps, couvercle, serrure, bandes);
+  g.userData.ouvrir = () => (couvercle.rotation.x = -1.2);
+  return ombres(g);
+}
+
+function lampadaireMarin() {
+  const r = reverbere();
+  r.scale.setScalar(0.9);
+  return r;
+}
+
+/** Le grand bateau de Bora (ou son épave). */
+function bateau({ epave = false } = {}) {
+  const g = new THREE.Group();
+  const bois = new THREE.MeshLambertMaterial({ map: textureBois() });
+  bois.map.repeat.set(4, 1);
+  const coque = new THREE.Mesh(new THREE.BoxGeometry(7, 2.6, 18), bois);
+  coque.position.y = 0.8;
+  const proue = new THREE.Mesh(new THREE.ConeGeometry(3.5, 5, 4), bois);
+  proue.rotation.x = -Math.PI / 2;
+  proue.rotation.y = Math.PI / 4;
+  proue.scale.set(1, 1, 0.55);
+  proue.position.set(0, 0.8, -11.4);
+  const pont = boite(6.6, 0.15, 17.6, '#c9a46a');
+  pont.position.y = 2.1;
+  const bord = boite(7.2, 0.5, 0.3, '#5a3a22');
+  bord.position.set(0, 2.4, 8.9);
+  g.add(coque, proue, pont, bord);
+  if (!epave) {
+    // Mâts, voiles violettes (les couleurs de Bora), lanternes de fête.
+    for (const [z, h] of [
+      [-4, 11],
+      [4, 9],
+    ]) {
+      const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, h, 8), plat('#5a3a22'));
+      mat.position.set(0, 2 + h / 2, z);
+      const voile = new THREE.Mesh(new THREE.PlaneGeometry(5.5, h * 0.55), new THREE.MeshLambertMaterial({ color: '#7a3fb0', side: THREE.DoubleSide }));
+      voile.position.set(0, 2 + h * 0.6, z + 0.25);
+      g.add(mat, voile);
+    }
+    for (let k = 0; k < 8; k++) {
+      const lanterne = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 4), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xff7ad0 : 0xffd060 }));
+      lanterne.position.set(k % 2 ? 3.2 : -3.2, 3.2, -7 + k * 2);
+      g.add(lanterne);
+    }
+    const cabine = boite(4, 2.2, 4, '#6a3a5a');
+    cabine.position.set(0, 3.2, 6);
+    g.add(cabine);
+  } else {
+    // Épave : coque penchée, mât cassé, planches.
+    g.rotation.z = 0.25;
+    g.rotation.x = -0.08;
+    const tronçon = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 4, 8), plat('#3a2a1a'));
+    tronçon.position.set(0, 4, -2);
+    tronçon.rotation.z = 0.7;
+    g.add(tronçon);
+  }
+  return ombres(g);
+}
+
+function phare() {
+  const g = new THREE.Group();
+  const tour = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 9, 10), plat('#f2efe8'));
+  tour.position.y = 4.5;
+  const bande = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 1.4, 10), plat('#c8342c'));
+  bande.position.y = 5.5;
+  const feu = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0xfff0a0, emissive: 0xffd050, emissiveIntensity: 1.6 }));
+  feu.position.y = 9.6;
+  const toit = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.4, 8), plat('#c8342c'));
+  toit.position.y = 10.9;
+  g.add(tour, bande, feu, toit);
+  g.userData.feu = feu;
+  return ombres(g);
+}
+
+function enseigne(texte, couleur = '#f4e7c8') {
+  const tex = texturePixel(128, 32, (ctx, W, H) => {
+    ctx.fillStyle = '#5a3a22';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = couleur;
+    ctx.fillRect(3, 3, W - 6, H - 6);
+    ctx.fillStyle = '#3a2412';
+    ctx.font = 'bold 15px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texte, W / 2, H / 2 + 1);
+  });
+  tex.magFilter = THREE.LinearFilter;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: tex }));
+  return m;
+}
+
+/** Murs bas de quai (bord de l'eau). */
+function bordure(scene, carte, x1, z1, x2, z2) {
+  const b = boite(x2 - x1, 0.5, z2 - z1, '#8f8a80');
+  b.position.set((x1 + x2) / 2, 0.25, (z1 + z2) / 2);
+  scene.add(ombres(b));
+}
+
+/**
+ * La ville de Hargeon.
+ * @returns {{ carte, restaurant, foule, mettreAJour(dt, joueur) }}
+ */
+export function construireHargeon(scene, { textes, textures = {}, soir = false }) {
+  reglerTexturesDecor(textures);
+  const soleil = lumieres(scene, { soir, taille: 28 });
+  const carte = { zones: ZONES_HARGEON, obstacles: [] };
+  const P = POINTS_HARGEON;
+  const cheminees = [];
+
+  const poser = (objet, x, z, y = 0) => {
+    objet.position.set(x, y, z);
+    scene.add(objet);
+    return objet;
+  };
+  const poserMaison = (def, x, z) => {
+    const m = maison(def);
+    poser(m.objet, x, z);
+    m.objet.updateMatrixWorld(true);
+    if (m.objet.userData.cheminee) cheminees.push(m.objet.localToWorld(m.objet.userData.cheminee.clone()));
+    carte.obstacles.push({ x1: x - m.largeurX / 2, z1: z - m.profondeurZ / 2, x2: x + m.largeurX / 2, z2: z + m.profondeurZ / 2 });
+    return m;
+  };
+
+  // Sols : herbe, pavés de la ville, quai de pierre, mer au nord.
+  sol(scene, textureSol('herbe', 64, 5), -60, -32, 60, 60);
+  sol(scene, textureSol('pave', 64, 3), -5, -32, 5, 30, '#efe6d8', 0.01);
+  sol(scene, textureSol('pave', 64, 4), -18, -10, 18, 7, '#efe6d8', 0.01);
+  sol(scene, textureSol('pave', 64, 6), 5, -13, 18, -7, '#efe6d8', 0.012);
+  sol(scene, textureSol('pave', 64, 8), -26, -34, 26, -24.5, '#d8d4cc', 0.012);
+  const eau = mer(scene, -80, -90, 80, -34);
+  bordure(scene, carte, -26, -34.4, 26, -33.8);
+
+  // Maisons le long de la grand-rue (toits bleus et ocre de bord de mer).
+  const toits = ['#4f6a8f', '#b4523a', '#4f6a8f', '#c0663f'];
+  let graine = 40;
+  for (const z of [17, 10]) {
+    poserMaison({ l: 6, p: 5, etages: 2, face: 'est', graine: graine++, toit: toits[graine % 4] }, -8, z);
+    poserMaison({ l: 6, p: 5, etages: 2, face: 'ouest', graine: graine++, toit: toits[graine % 4] }, 8, z);
+  }
+  for (const x of [-21, -13]) poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: graine++, toit: toits[graine % 4] }, x, -14);
+  poserMaison({ l: 6, p: 5, etages: 3, face: 'est', graine: graine++, toit: '#4f6a8f' }, -8, -20);
+  poserMaison({ l: 6, p: 5, etages: 2, face: 'ouest', graine: graine++, toit: '#b4523a' }, 8, -21);
+  for (const x of [-21, 21]) poserMaison({ l: 6, p: 5, etages: 2, face: 'nord', graine: graine++ }, x, 12);
+  poserMaison({ l: 7, p: 5, etages: 2, face: 'nord', graine: graine++, toit: '#c0663f' }, 13, 12);
+  poserMaison({ l: 7, p: 5, etages: 2, face: 'nord', graine: graine++, toit: '#4f6a8f' }, -13, 12);
+
+  // Le restaurant : grande maison à enseigne, terrasse.
+  const resto = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 77, couleur: '#f3d9b1', toit: '#a8452f' }, P.restaurant.x, P.restaurant.z);
+  const panneau = enseigne(textes.enseigneRestaurant);
+  panneau.position.set(P.restaurant.x, 3.6, P.restaurant.z + 3.06);
+  scene.add(panneau);
+  for (const dx of [-3, 3]) {
+    const table = new THREE.Group();
+    const plateau = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.08, 10), plat('#f4efe2'));
+    plateau.position.y = 0.8;
+    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), plat('#3a3a40'));
+    pied.position.y = 0.4;
+    const parasol = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.6, 8), plat(dx < 0 ? '#c8342c' : '#3f6f8f'));
+    parasol.position.y = 2.3;
+    const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 5), plat('#5a3a22'));
+    mat.position.y = 1.2;
+    table.add(plateau, pied, parasol, mat);
+    poser(ombres(table), P.restaurant.x + dx, -9.6);
+    carte.obstacles.push({ x: P.restaurant.x + dx, z: -9.6, r: 0.7 });
+  }
+
+  // Place : fontaine-ancre, étal du marchand d'équipement, bancs, réverbères.
+  const ancre = new THREE.Group();
+  const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2, 0.6, 12), plat('#b8b2a6'));
+  socle.position.y = 0.3;
+  const tige = boite(0.35, 2.6, 0.35, '#3a3a48');
+  tige.position.y = 1.9;
+  const barre = boite(1.6, 0.3, 0.3, '#3a3a48');
+  barre.position.y = 2.9;
+  const bras = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.16, 6, 12, Math.PI), plat('#3a3a48'));
+  bras.rotation.z = Math.PI;
+  bras.position.y = 1.2;
+  ancre.add(socle, tige, barre, bras);
+  poser(ombres(ancre), -6, 3.5);
+  carte.obstacles.push({ x: -6, z: 3.5, r: 2.1 });
+
+  const boutique = etal('#3f6f8f', '#f4efe2', ['#f0c850', '#c8342c', '#9fe3ff', '#7a3fb0']);
+  poser(boutique, P.boutique.x, P.boutique.z - 1.2);
+  carte.obstacles.push({ x1: P.boutique.x - 1.7, z1: P.boutique.z - 2, x2: P.boutique.x + 1.7, z2: P.boutique.z - 0.4 });
+  for (const [x, z] of [
+    [12, 4],
+    [-12, 5],
+  ]) {
+    poser(banc(), x, z);
+    carte.obstacles.push({ x1: x - 0.95, z1: z - 0.35, x2: x + 0.95, z2: z + 0.3 });
+  }
+  for (const [x, z] of [
+    [-5, 20],
+    [5, 14],
+    [-5, -16],
+    [5, -24],
+    [16, -6],
+    [-16, -6],
+  ]) {
+    poser(lampadaireMarin(), x, z);
+    carte.obstacles.push({ x, z, r: 0.2 });
+  }
+  // Quai : caisses, tonneaux, barques sur l'eau, mouettes… et le phare au loin.
+  for (const [x, z, t] of [
+    [-20, -27, 1.1],
+    [-18.8, -27.2, 0.8],
+    [18, -27, 1],
+    [21, -28.5, 1.2],
+  ]) {
+    poser(caisse(t), x, z);
+    carte.obstacles.push({ x, z, r: t * 0.75 });
+  }
+  for (const [x, z] of [
+    [-15, -28],
+    [14.6, -28.4],
+  ]) {
+    poser(tonneau(), x, z);
+    carte.obstacles.push({ x, z, r: 0.45 });
+  }
+  const barques = [];
+  for (const [x, z, c] of [
+    [-12, -38, '#c8342c'],
+    [9, -40, '#3f6f8f'],
+    [22, -37, '#e0b850'],
+  ]) {
+    const b = barque(c);
+    poser(b, x, z, -0.3);
+    barques.push(b);
+  }
+  const tour = phare();
+  poser(tour, 30, -48);
+  for (const [x, z] of [
+    [-20, 22],
+    [20, 22],
+    [-24, 4],
+    [24, -2],
+  ]) {
+    const a = arbre?.(1.2);
+    if (a) {
+      poser(a, x, z);
+      carte.obstacles.push({ x, z, r: 0.6 });
+    }
+  }
+  const fumee = fumees(cheminees);
+  scene.add(fumee.objet);
+
+  let temps = 0;
+  return {
+    carte,
+    restaurant: resto.objet,
+    boutique,
+    ancre,
+    mettreAJour(dt, joueur) {
+      temps += dt;
+      eau.offset.set((temps * 0.02) % 1, (temps * 0.01) % 1);
+      barques.forEach((b, k) => {
+        b.position.y = -0.3 + Math.sin(temps * 1.6 + k) * 0.05;
+        b.rotation.z = Math.sin(temps * 1.2 + k) * 0.05;
+      });
+      tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
+      fumee.mettreAJour(dt);
+      if (joueur) {
+        soleil.position.set(joueur.x + 14, 30, joueur.z + 12);
+        soleil.target.position.set(joueur.x, 0, joueur.z);
+      }
+    },
+  };
+}
+
+/**
+ * Le port de Hargeon (ou ses ruines, après le combat sur le bateau).
+ * @returns {{ carte, bateau, coffres: Record<id, objet>, mettreAJour(dt, joueur) }}
+ */
+export function construirePortHargeon(scene, { textes, textures = {}, ruines = false }) {
+  reglerTexturesDecor(textures);
+  const soleil = lumieres(scene, { soir: true, taille: 32 });
+  const carte = { zones: ZONES_PORT, obstacles: [] };
+  const P = POINTS_PORT;
+  const hasard = hasardGraine(ruines ? 99 : 21);
+  const poser = (objet, x, z, y = 0) => {
+    objet.position.set(x, y, z);
+    scene.add(objet);
+    return objet;
+  };
+
+  // Sols : quais de pierre, pontons et jetée en bois, la mer autour.
+  const eau = mer(scene, -120, -140, 120, 60);
+  sol(scene, textureSol('pave', 64, 12), -26, -41, 26, 32, ruines ? '#b8b0a4' : '#d8d4cc', 0.01);
+  sol(scene, textureBois(), -3.2, -77, 3.2, -40, '#ffffff', 0.02);
+  sol(scene, textureBois(), -25, -53, -14.5, -40, '#ffffff', 0.02);
+  sol(scene, textureBois(), 14.5, -53, 25, -40, '#ffffff', 0.02);
+  // Piliers de la jetée.
+  for (let z = -76; z <= -42; z += 4) {
+    for (const x of [-3, 3]) {
+      const pilier = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.4, 6), plat('#4a3020'));
+      poser(pilier, x, z, -0.5);
+    }
+  }
+  // Bordures de quai.
+  bordure(scene, carte, -26, -41.4, -14.5, -40.8);
+  bordure(scene, carte, -3.2, -41.4, 3.2, -40.8);
+  bordure(scene, carte, 14.5, -41.4, 26, -40.8);
+
+  // Entrepôts sur les côtés.
+  let graine = 120;
+  for (const [x, z, face] of [
+    [-22, 18, 'est'],
+    [-22, 2, 'est'],
+    [-22, -16, 'est'],
+    [22, 16, 'ouest'],
+    [22, -14, 'ouest'],
+  ]) {
+    const m = maison({ l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: ruines ? '#5a4a40' : '#7c4a3a', cheminee: false });
+    poser(m.objet, x, z);
+    carte.obstacles.push({ x1: x - m.largeurX / 2, z1: z - m.profondeurZ / 2, x2: x + m.largeurX / 2, z2: z + m.profondeurZ / 2 });
+  }
+  const panneau = enseigne(textes.enseignePort, '#dfe6d3');
+  panneau.position.set(0, 3.2, 28.5);
+  scene.add(panneau);
+  for (const x of [-2.4, 2.4]) {
+    const poteau = boite(0.2, 3.5, 0.2, '#5a3a22');
+    poser(poteau, x, 28.5);
+    poteau.position.y = 1.75;
+  }
+
+  // Caisses et tonneaux (des allées pour slalomer entre les faux mages).
+  const tas = [
+    [-8, 14],
+    [-6.8, 14.4],
+    [7, 18],
+    [9, 6],
+    [10.2, 5.6],
+    [-10, -2],
+    [-11, -3.2],
+    [6, -8],
+    [12, -20],
+    [-7, -24],
+    [-8.2, -24.6],
+    [9, -30],
+    [-14, -32],
+    [16, -33],
+  ];
+  for (const [x, z] of tas) {
+    const t = 0.8 + hasard() * 0.6;
+    const c = caisse(t, ruines && hasard() < 0.5 ? '#5a4030' : '#9a6a3c');
+    c.rotation.y = hasard() * 0.6;
+    if (ruines && hasard() < 0.4) c.rotation.z = 0.5;
+    poser(c, x, z);
+    carte.obstacles.push({ x, z, r: t * 0.72 });
+  }
+  for (let k = 0; k < 10; k++) {
+    const x = (hasard() < 0.5 ? -1 : 1) * (6 + hasard() * 12);
+    const z = 24 - hasard() * 58;
+    if (carte.obstacles.some((o) => 'r' in o && Math.hypot(o.x - x, o.z - z) < 2)) continue;
+    poser(tonneau(), x, z);
+    carte.obstacles.push({ x, z, r: 0.45 });
+  }
+  for (const [x, z] of [
+    [-4, 24],
+    [4, 24],
+    [-4, -38],
+    [4, -38],
+    [-4, 0],
+    [4, -16],
+  ]) {
+    poser(lampadaireMarin(), x, z);
+    carte.obstacles.push({ x, z, r: 0.2 });
+  }
+
+  // Coffres.
+  const coffres = {};
+  for (const [id, p] of Object.entries(COFFRES_PORT)) {
+    const c = coffre();
+    poser(c, p.x, p.z);
+    coffres[id] = c;
+    carte.obstacles.push({ x: p.x, z: p.z, r: 0.55 });
+  }
+
+  // Le bateau au bout de la jetée (ou son épave, échouée près du quai).
+  const navire = bateau({ epave: ruines });
+  if (ruines) {
+    poser(navire, 14, -62, -0.6);
+    navire.rotation.y = 0.8;
+  } else poser(navire, P.bateau.x, P.bateau.z);
+  carte.obstacles.push({ x1: -4, z1: -96, x2: 4, z2: -74.5 });
+  const tour = phare();
+  poser(tour, -32, -60);
+
+  // Ruines : débris, flaques, fumées et petites flammes violettes.
+  const fumeesRuines = ruines
+    ? fumees([
+        new THREE.Vector3(14, 2, -62),
+        new THREE.Vector3(-9, 0.5, -10),
+        new THREE.Vector3(11, 0.5, 2),
+        new THREE.Vector3(-3, 0.5, -48),
+      ])
+    : null;
+  const flammes = [];
+  if (ruines) {
+    scene.add(fumeesRuines.objet);
+    for (let k = 0; k < 22; k++) {
+      const x = -18 + hasard() * 36;
+      const z = 22 - hasard() * 60;
+      if (Math.abs(x) < 3.5) continue;
+      if (carte.obstacles.some((o) => ('r' in o ? Math.hypot(o.x - x, o.z - z) < o.r + 1 : false))) continue;
+      const planche = boite(1.2 + hasard() * 1.4, 0.12, 0.3, hasard() < 0.5 ? '#5a3a22' : '#3a2a1a');
+      planche.rotation.y = hasard() * Math.PI;
+      poser(ombres(planche), x, z, 0.06);
+    }
+    for (const [x, z] of [
+      [-9, -10],
+      [11, 2],
+      [-3.8, -48],
+      [8, -36],
+    ]) {
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1, 6), new THREE.MeshBasicMaterial({ color: 0xb05bff, transparent: true, opacity: 0.85 }));
+      poser(f, x, z, 0.5);
+      flammes.push(f);
+      carte.obstacles.push({ x, z, r: 0.5 });
+    }
+  }
+
+  let temps = 0;
+  return {
+    carte,
+    bateau: navire,
+    coffres,
+    mettreAJour(dt, joueur) {
+      temps += dt;
+      eau.offset.set((temps * 0.02) % 1, (temps * 0.01) % 1);
+      if (!ruines) navire.rotation.z = Math.sin(temps * 0.9) * 0.02;
+      tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
+      fumeesRuines?.mettreAJour(dt);
+      flammes.forEach((f, k) => {
+        f.scale.y = 1 + Math.sin(temps * 9 + k) * 0.25;
+        f.material.opacity = 0.7 + Math.sin(temps * 13 + k * 2) * 0.15;
+      });
+      if (joueur) {
+        soleil.position.set(joueur.x + 14, 30, joueur.z + 12);
+        soleil.target.position.set(joueur.x, 0, joueur.z);
+      }
+    },
+  };
+}

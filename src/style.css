@@ -139,6 +139,9 @@ html, body {
 .badge.hate { background: #7dff9a; }
 .badge.lenteur { background: #c08cff; }
 .badge.defense { background: #7db7ff; }
+.badge.plue { background: #fff3c0; }
+.badge.horloge { background: #ffd34a; }
+.badge.malade { background: #9be37d; }
 
 /* ---------- Combat : au-dessus des sprites ---------- */
 .combat-etiquettes, .combat-popups { position: absolute; inset: 0; }
@@ -389,3 +392,20 @@ html, body {
 .bandeau-duo.coupe { color: #ff8a8a; }
 .combat-attente { color: #8fd8ff; }
 .popup.esquive { font-size: 18px; color: #e8f4ff; }
+
+/* Onglet Équipement du menu */
+.equip-heros { margin: 12px 0 2px; color: var(--or); font-size: 15px; }
+.equip-ligne { grid-template-columns: 150px 1fr; }
+.equip-type { opacity: 0.85; }
+.equip-porte { background: rgba(255, 211, 74, 0.15); }
+.equip-choix { margin-left: 24px; background: rgba(255, 211, 74, 0.06); }
+.etiquette-joueur.rodeur { color: #ff9a8a; }
+
+/* Ellipse de l'histoire (« Le soir venu… ») */
+.fondu-noir { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 0.6s; display: flex; align-items: center; justify-content: center; z-index: 30; pointer-events: auto; }
+.fondu-noir.visible { opacity: 1; }
+.fondu-texte { color: #f4e7c8; font-size: 26px; font-style: italic; letter-spacing: 1px; }
+
+/* Choix de qui joue Lucy (jeu à 2) */
+.vote-lucy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); z-index: 25; }
+.vote-lucy .fin-boite { text-align: center; }

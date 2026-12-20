@@ -8,6 +8,7 @@
 import heros from '../../../content/fairy/heros.json';
 import actions from '../../../content/fairy/actions.json';
 import objets from '../../../content/fairy/objets.json';
+import equipements from '../../../content/fairy/equipements.json';
 import guilde from '../../../content/fairy/guilde.json';
 import { creerBoutique, creerMenu } from '../../engine/menu.js';
 import {
@@ -16,17 +17,31 @@ import {
   creerEtatHeros,
   definitionCombat,
   NIVEAU_MAX,
+  niveauPourXp,
+  resistancesDuHeros,
   soignerHeros,
-  statsAuNiveau,
+  statsDuHeros,
   terminerCombat,
   xpDesEnnemis,
 } from '../../progression/progression.js';
-import { acheter, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
+import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
+import { desequiper, emplacements, equiper, equipementsPortes, occupes, typeEmplacement } from '../../progression/equipement.js';
 import { creerEtatGuilde, formaterJoyaux } from './missions.js';
 import { feuilleExploration } from './sprites.js';
 
 const H = Object.fromEntries(heros.map((d) => [d.id, d]));
 const O = Object.fromEntries(objets.map((d) => [d.id, d]));
+/** Catalogue des équipements (pins, bracelets, clés). */
+export const E = Object.fromEntries(equipements.map((d) => [d.id, d]));
+/** Tout ce qui peut s'acheter. */
+const ARTICLES = { ...O, ...E };
+const NOMS_EMPLACEMENTS = { pin: 'Pins', bracelet: 'Bracelets', cle_or: "Clés d'or", cle_argent: "Clés d'argent" };
+const REFUS = {
+  pour: "{heros} ne peut pas porter ça.",
+  plein: "{heros} n'a plus d'emplacement libre pour ça.",
+  manque: "Tu n'en as plus dans le sac.",
+  double: '{heros} porte déjà cette clé.',
+};
 const portraitsFichiers = import.meta.glob('../../../assets/portraits/fairy/*.png', { eager: true, query: '?url', import: 'default' });
 const PORTRAITS = Object.fromEntries(Object.entries(portraitsFichiers).map(([c, url]) => [c.split('/').pop().replace('.png', ''), url]));
 
@@ -39,7 +54,16 @@ export function nouvellesDonnees() {
     guilde: { ...creerEtatGuilde(), joyaux: DEPART.joyaux },
     heros: Object.fromEntries(heros.map((d) => [d.id, creerEtatHeros(d)])),
     objets: { ...DEPART.objets },
+    // Héros qui partent en mission (Lucy les rejoint après Hargeon).
+    equipe: [...guilde.equipe],
+    // Avancée de l'histoire (missions de l'histoire, étapes franchies…).
+    histoire: {},
   };
+}
+
+/** Les héros de l'équipe (ids). */
+export function equipe() {
+  return partie.equipe;
 }
 
 export const partie = nouvellesDonnees();
@@ -50,10 +74,16 @@ export function chargerDonnees(d) {
   partie.guilde = { ...neuves.guilde, ...d.guilde };
   partie.heros = { ...neuves.heros, ...d.heros };
   partie.objets = { ...d.objets };
+  partie.equipe = d.equipe ? [...d.equipe] : neuves.equipe;
+  partie.histoire = { ...neuves.histoire, ...d.histoire };
+  // Anciennes sauvegardes : l'équipement de départ (clé d'Aquarius de Lucy).
+  for (const [id, e] of Object.entries(partie.heros)) if (!e.equipement) partie.heros[id] = { ...e, equipement: [...(H[id]?.equipementDepart ?? [])] };
 }
 
 export function exporterDonnees() {
-  return JSON.parse(JSON.stringify({ guilde: partie.guilde, heros: partie.heros, objets: partie.objets }));
+  return JSON.parse(
+    JSON.stringify({ guilde: partie.guilde, heros: partie.heros, objets: partie.objets, equipe: partie.equipe, histoire: partie.histoire }),
+  );
 }
 
 /**
@@ -74,19 +104,37 @@ function faire(action) {
 
 export function appliquerAction(action) {
   if (action.type === 'acheter') {
-    const r = acheter(partie.objets, partie.guilde.joyaux, O[action.objet]);
+    const article = ARTICLES[action.objet];
+    const r = acheter(partie.objets, partie.guilde.joyaux, article);
     if (!r.ok) return { ok: false, texte: r.raison === 'plein' ? 'Ton sac est plein.' : "Tu n'as pas assez de joyaux." };
     partie.objets = r.inventaire;
     partie.guilde = { ...partie.guilde, joyaux: r.joyaux };
-    return { ok: true, texte: `Merci ! Tu as acheté : ${O[action.objet].nom}.` };
+    const suite = E[action.objet] ? ' (à équiper depuis le menu, onglet Équipement)' : '';
+    return { ok: true, texte: `Merci ! Tu as acheté : ${article.nom}.${suite}` };
+  }
+  if (action.type === 'equiper') {
+    const { heros: idHeros, objet: idObjet } = action;
+    const r = equiper(H[idHeros], partie.heros[idHeros], partie.objets, E[idObjet], E);
+    if (!r.ok) return { ok: false, texte: REFUS[r.raison].replace('{heros}', H[idHeros].nom) };
+    partie.heros[idHeros] = bornerPvPm(idHeros, r.etat);
+    partie.objets = r.inventaire;
+    return { ok: true, texte: `${H[idHeros].nom} équipe : ${E[idObjet].nom}.` };
+  }
+  if (action.type === 'desequiper') {
+    const { heros: idHeros, objet: idObjet } = action;
+    const r = desequiper(partie.heros[idHeros], partie.objets, idObjet);
+    if (!r.ok) return { ok: false, texte: '' };
+    partie.heros[idHeros] = bornerPvPm(idHeros, r.etat);
+    partie.objets = r.inventaire;
+    return { ok: true, texte: `${H[idHeros].nom} retire : ${E[idObjet].nom}.` };
   }
   if (action.type === 'utiliser') {
     const { objet: idObjet, heros: idHeros } = action;
     const objet = O[idObjet];
-    if (!objetUtile(objet, H[idHeros], partie.heros[idHeros]) || !partie.objets[idObjet]) {
+    if (!objetUtile(objet, H[idHeros], partie.heros[idHeros], E) || !partie.objets[idObjet]) {
       return { ok: false, texte: `${H[idHeros].nom} n'en a pas besoin.` };
     }
-    const r = utiliserObjetHorsCombat(objet, H[idHeros], partie.heros[idHeros]);
+    const r = utiliserObjetHorsCombat(objet, H[idHeros], partie.heros[idHeros], E);
     partie.heros[idHeros] = r.etat;
     partie.objets = retirerObjet(partie.objets, idObjet);
     const gains = [r.pv && `+${r.pv} PV`, r.pm && `+${r.pm} PM`].filter(Boolean).join(', ');
@@ -94,23 +142,65 @@ export function appliquerAction(action) {
   }
   if (action.type === 'reposer') {
     const { prix, textes } = action;
-    const tousEnForme = guilde.equipe.every((id) => {
+    const tousEnForme = partie.equipe.every((id) => {
       const e = partie.heros[id];
-      const s = statsAuNiveau(H[id], e.niveau);
+      const s = statsDuHeros(H[id], e, E);
       return e.pv >= s.pv && e.pm >= s.pm;
     });
     if (tousEnForme) return { ok: false, texte: textes.enForme };
     if (partie.guilde.joyaux < prix) return { ok: false, texte: textes.pasAssez.replace('{prix}', formaterJoyaux(prix)) };
     partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - prix };
-    for (const id of guilde.equipe) partie.heros[id] = soignerHeros(H[id], partie.heros[id]);
+    for (const id of partie.equipe) partie.heros[id] = soignerHeros(H[id], partie.heros[id], E);
     return { ok: true, texte: textes.repose.replace('{prix}', formaterJoyaux(prix)) };
+  }
+  if (action.type === 'histoire') {
+    partie.histoire = { ...partie.histoire, [action.cle]: action.valeur };
+    return { ok: true, texte: '' };
+  }
+  if (action.type === 'coffre') {
+    // Un coffre ne s'ouvre qu'une fois par partie.
+    const cle = `coffre:${action.id}`;
+    if (partie.histoire[cle]) return { ok: false, texte: '' };
+    partie.histoire = { ...partie.histoire, [cle]: true };
+    for (const [id, n] of Object.entries(action.contenu)) partie.objets = ajouterObjet(partie.objets, id, n);
+    const noms = Object.entries(action.contenu).map(([id, n]) => `${ARTICLES[id]?.nom ?? id}${n > 1 ? ` ×${n}` : ''}`);
+    return { ok: true, texte: noms.join(', ') };
+  }
+  if (action.type === 'preparerLucy') {
+    // Lucy arrive dans l'équipe au niveau de Happy (au moins), en pleine forme.
+    const lucy = partie.heros.lucy;
+    const xp = Math.max(lucy.xp, partie.heros.happy?.xp ?? 0);
+    const etat = { ...lucy, xp, niveau: niveauPourXp(xp) };
+    const st = statsDuHeros(H.lucy, etat, E);
+    partie.heros.lucy = { ...etat, pv: st.pv, pm: st.pm };
+    return { ok: true, texte: '' };
+  }
+  if (action.type === 'soigner') {
+    for (const id of action.heros) partie.heros[id] = soignerHeros(H[id], partie.heros[id], E);
+    return { ok: true, texte: '' };
+  }
+  if (action.type === 'rejoindre') {
+    if (!partie.equipe.includes(action.heros)) partie.equipe = [...partie.equipe, action.heros];
+    return { ok: true, texte: '' };
   }
   throw new Error(`Action inconnue : ${action.type}`);
 }
 
-/** Les héros de l'équipe, prêts pour un combat (niveau, stats, PV actuels). */
-export function equipeDeCombat() {
-  return guilde.equipe.map((id) => definitionCombat(H[id], partie.heros[id]));
+/** Les PV et PM actuels ne dépassent pas le maximum (après avoir retiré un Pin d'endurance…). */
+function bornerPvPm(id, e) {
+  const s = statsDuHeros(H[id], e, E);
+  return { ...e, pv: Math.min(e.pv, s.pv), pm: Math.min(e.pm, s.pm ?? 0) };
+}
+
+/**
+ * Les héros de l'équipe, prêts pour un combat (niveau, stats, équipement, PV actuels).
+ * `ids` : pour choisir qui se bat (Natsu malade sur le bateau…) ; `statuts` : { id: { statut: durée } }.
+ */
+export function equipeDeCombat(ids = partie.equipe, statuts = {}) {
+  return ids.map((id) => {
+    const d = definitionCombat(H[id], partie.heros[id], E);
+    return statuts[id] ? { ...d, statuts: statuts[id] } : d;
+  });
 }
 
 /**
@@ -122,7 +212,8 @@ export function finDeCombat(etatCombat, ennemis) {
   const { etats, bilan } = terminerCombat({
     defs: H,
     etats: partie.heros,
-    unites: etatCombat.unites,
+    // Un héros malade (mal des transports) n'a rien fait : pas d'expérience.
+    unites: etatCombat.unites.filter((u) => !(u.statuts.malade > 0)),
     xp: victoire ? xpDesEnnemis(ennemis) : 0,
   });
   partie.heros = etats;
@@ -149,7 +240,8 @@ const portraitsProvisoires = {};
 /** Prépare un portrait pour chaque héros sans image : la tête de son sprite d'exploration. */
 export async function preparerPortraits() {
   await Promise.all(
-    guilde.equipe
+    heros
+      .map((d) => d.id)
       .filter((id) => !PORTRAITS[id] && !portraitsProvisoires[id])
       .map(async (id) => {
         const feuille = await feuilleExploration(H[id]);
@@ -188,9 +280,9 @@ export function portrait(id) {
 function ficheHeros(id) {
   const def = H[id];
   const e = partie.heros[id];
-  const stats = statsAuNiveau(def, e.niveau);
+  const stats = statsDuHeros(def, e, E);
   const av = avancementXp(e);
-  const connues = actionsAuNiveau(def, e.niveau).filter((a) => a !== 'defense');
+  const connues = definitionCombat(def, e, E).actions.filter((a) => a !== 'defense');
   const futures = (def.competences ?? []).filter((c) => c.niveau > e.niveau);
   return {
     id,
@@ -207,11 +299,35 @@ function ficheHeros(id) {
     pm: e.pm,
     pmMax: stats.pm,
     stats,
-    resistances: def.resistances ?? {},
+    resistances: resistancesDuHeros(def, e, E),
     techniques: [
       ...connues.map((a) => ({ nom: actions[a].nom, description: actions[a].description, acquise: true })),
       ...futures.map((c) => ({ nom: actions[c.action].nom, description: actions[c.action].description, niveau: c.niveau, acquise: false })),
     ],
+  };
+}
+
+/** Équipement d'un héros pour l'onglet « Équipement » du menu. */
+function ficheEquipement(id) {
+  const def = H[id];
+  const e = partie.heros[id];
+  const places = emplacements(def, e.niveau);
+  return {
+    id,
+    nom: def.nom,
+    emplacements: Object.entries(places)
+      .filter(([, max]) => max > 0)
+      .map(([type, max]) => ({
+        type,
+        nom: NOMS_EMPLACEMENTS[type] ?? type,
+        max,
+        portes: equipementsPortes(e, E).filter((o) => typeEmplacement(o) === type),
+        libre: occupes(e, E, type) < max,
+        // Ce qu'on peut mettre dans cet emplacement (dans le sac, et que ce héros peut porter).
+        disponibles: equipements
+          .filter((o) => typeEmplacement(o) === type && quantite(partie.objets, o.id) > 0 && (!o.pour || o.pour.includes(id)))
+          .map((o) => ({ ...o, quantite: quantite(partie.objets, o.id) })),
+      })),
   };
 }
 
@@ -221,8 +337,11 @@ export const menuPartie = {
   ouvrir: (fermer) =>
     creerMenu(
       {
-        equipe: () => guilde.equipe.map(ficheHeros),
+        equipe: () => partie.equipe.map(ficheHeros),
         objets: objetsDeCombat.liste,
+        equipement: () => partie.equipe.map(ficheEquipement),
+        equiper: (idObjet, idHeros) => faire({ type: 'equiper', objet: idObjet, heros: idHeros }),
+        desequiper: (idObjet, idHeros) => faire({ type: 'desequiper', objet: idObjet, heros: idHeros }),
         joyaux: () => partie.guilde.joyaux,
         utiliserObjet: (idObjet, idHeros) => faire({ type: 'utiliser', objet: idObjet, heros: idHeros }),
       },
@@ -230,20 +349,55 @@ export const menuPartie = {
     ),
 };
 
-/** Boutique d'objets (un PNJ marchand). */
-export function ouvrirBoutique(api, { titre, accueil }) {
+/** Boutique (un PNJ marchand). `articles` : ids vendus (par défaut, les objets de soin). */
+export function ouvrirBoutique(api, { titre, accueil, articles }) {
+  const vendus = (articles ?? objets.map((o) => o.id)).map((id) => ARTICLES[id]).filter(Boolean);
   api.ouvrirFenetre((fermer) =>
     creerBoutique(
       {
         titre,
         accueil,
-        articles: () => objets.map((o) => ({ ...o, possede: quantite(partie.objets, o.id) })),
+        articles: () =>
+          vendus.map((o) => {
+            // Une clé ne s'achète qu'une fois (dans le sac ou déjà portée).
+            const portee = Object.values(partie.heros).some((h) => (h.equipement ?? []).includes(o.id));
+            return { ...o, possede: quantite(partie.objets, o.id) + (portee ? 1 : 0), unique: o.type === 'cle' };
+          }),
         joyaux: () => partie.guilde.joyaux,
         acheter: (id) => faire({ type: 'acheter', objet: id }),
       },
       fermer,
     ),
   );
+}
+
+/** Avance l'histoire (partagé avec l'autre joueur, sauvegardé). */
+export function avancerHistoire(cle, valeur) {
+  faire({ type: 'histoire', cle, valeur });
+}
+
+/** Ouvre un coffre (une seule fois) et met son contenu dans le sac. Renvoie la liste des objets trouvés. */
+export function ouvrirCoffre(id, contenu) {
+  return faire({ type: 'coffre', id, contenu }).texte;
+}
+
+export function coffreOuvert(id) {
+  return Boolean(partie.histoire[`coffre:${id}`]);
+}
+
+/** Lucy au niveau de l'équipe, en pleine forme (avant son premier combat). */
+export function preparerLucy() {
+  faire({ type: 'preparerLucy' });
+}
+
+/** Soigne complètement ces héros (après le bateau, après une défaite de l'histoire). */
+export function soignerTous(heros) {
+  faire({ type: 'soigner', heros });
+}
+
+/** Un héros rejoint l'équipe pour de bon (Lucy après Hargeon). */
+export function rejoindreEquipe(id) {
+  faire({ type: 'rejoindre', heros: id });
 }
 
 /** Se reposer (auberge) : soigne toute l'équipe contre quelques joyaux. Renvoie le texte à dire. */

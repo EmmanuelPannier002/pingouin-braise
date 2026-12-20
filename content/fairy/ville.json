@@ -1,10 +1,10 @@
 {
-  "nom": "Lysbourg",
+  "nom": "Magnolia",
   "sousTitre": "La ville de la guilde, au bord de son canal",
   "lieux": {
     "guilde": "Guilde Fairy Tail",
     "chapelle": "Chapelle des Lys",
-    "gare": "Gare de Lysbourg",
+    "gare": "Gare de Magnolia",
     "marche": "Marché du Canal",
     "fontaine": "Fontaine aux Lys"
   },
@@ -142,7 +142,7 @@
       ],
       "direction": "bas",
       "dialogue": [
-        "Bienvenue à Lysbourg ! La guilde est tout au bout de la Grand-Rue, en haut.",
+        "Bienvenue à Magnolia ! La guilde est tout au bout de la Grand-Rue, en haut.",
         "Pas de bagarre dans les rues ! Bon… sauf si c'est des mages de la guilde. On a l'habitude."
       ]
     },
@@ -456,6 +456,14 @@
       "direction": "bas",
       "dialogue": [
         "Des potions pour la route ?"
+      ],
+      "articles": [
+        "potion",
+        "super_potion",
+        "ether",
+        "ether_plus",
+        "cle_plue",
+        "cle_horologium"
       ]
     },
     {

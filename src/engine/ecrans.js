@@ -103,6 +103,49 @@ export function creerEcranParties(jeu, o) {
 }
 
 /**
+ * Cartes de personnages à choisir (jeu à 2) : un clic prend le personnage, un 2e clic le laisse.
+ * `proprietaire(id)` → 'moi' | 'ami' | null. Une carte prise par l'ami est grisée.
+ */
+export function cartesHeros(heros, proprietaire, { actif = true, choisir }) {
+  const cartes = el('div', 'salon-heros');
+  for (const h of heros) {
+    const qui = proprietaire(h.id);
+    const carte = el('button', `salon-carte${qui === 'moi' ? ' choisi' : ''}${qui === 'ami' ? ' pris' : ''}`);
+    const portrait = el('div', 'fiche-portrait');
+    if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
+    carte.append(portrait, el('div', 'fiche-nom', h.nom));
+    carte.append(el('small', '', qui === 'moi' ? 'Toi (reclique pour la laisser)' : qui === 'ami' ? 'Ton ami' : 'Libre'));
+    carte.disabled = qui === 'ami' || !actif;
+    carte.addEventListener('click', () => choisir(h.id));
+    cartes.append(carte);
+  }
+  return cartes;
+}
+
+/**
+ * Fenêtre de choix de personnages en cours de partie (jeu à 2), par-dessus le jeu.
+ * @param {{ titre, texte, heros, etat: () => { proprietaire(id), pret? }, choisir(id), role, commencer?, attente }} o
+ * @returns {{ element, rafraichir(), fermer() }}
+ */
+export function creerChoixHeros(o) {
+  const element = el('div', 'vote-lucy');
+  function rafraichir() {
+    const e = o.etat();
+    const boite = el('div', 'fin-boite');
+    boite.append(el('h2', '', o.titre), el('p', 'fin-detail', o.texte));
+    boite.append(cartesHeros(o.heros, e.proprietaire, { choisir: o.choisir }));
+    if (o.role === 'hote') {
+      const go = el('button', 'commande', o.commencer.texte);
+      go.addEventListener('click', o.commencer.action);
+      boite.append(go);
+    } else boite.append(el('p', 'menu-note', o.attente));
+    element.replaceChildren(boite);
+  }
+  rafraichir();
+  return { element, rafraichir, fermer: () => element.remove() };
+}
+
+/**
  * Salon du jeu à 2 : l'hôte voit le lien à envoyer ; chacun choisit son personnage.
  * @param {object} o
  * @param {'hote'|'invite'} o.role
@@ -158,20 +201,13 @@ export function creerSalon(jeu, o) {
       ),
     );
 
-    boite.append(el('h3', 'parties-titre', 'Choisis ton personnage'));
-    const cartes = el('div', 'salon-heros');
+    boite.append(el('h3', 'parties-titre', 'Choisis ton personnage (reclique pour le laisser)'));
     const moi = e.choix[o.role];
     const autre = e.choix[o.role === 'hote' ? 'invite' : 'hote'];
-    for (const h of o.heros) {
-      const carte = el('button', `salon-carte${moi === h.id ? ' choisi' : ''}${autre === h.id ? ' pris' : ''}`);
-      const portrait = el('div', 'fiche-portrait');
-      if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
-      carte.append(portrait, el('div', 'fiche-nom', h.nom));
-      carte.append(el('small', '', moi === h.id ? 'Toi' : autre === h.id ? 'Ton ami' : 'Libre'));
-      carte.disabled = autre === h.id || !e.connecte;
-      carte.addEventListener('click', () => o.choisir(h.id));
-      cartes.append(carte);
-    }
+    const cartes = cartesHeros(o.heros, (id) => (id === moi ? 'moi' : id === autre ? 'ami' : null), {
+      actif: e.connecte,
+      choisir: o.choisir,
+    });
     boite.append(cartes);
 
     if (o.role === 'hote') {
