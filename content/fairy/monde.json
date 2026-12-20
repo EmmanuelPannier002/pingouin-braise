@@ -443,6 +443,27 @@
   },
   "rodeurs": [
     {
+      "id": "route_sud_1",
+      "position": [
+        672,
+        853
+      ],
+      "ennemis": [
+        "bandit"
+      ]
+    },
+    {
+      "id": "route_sud_2",
+      "position": [
+        709,
+        851
+      ],
+      "ennemis": [
+        "bandit",
+        "bandit"
+      ]
+    },
+    {
       "id": "route_ouest_1",
       "position": [
         620,

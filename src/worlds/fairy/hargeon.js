@@ -59,21 +59,37 @@ export async function creerSceneHargeon(jeu, o) {
   const decor = construireHargeon(scene, { textes: T, textures, soir });
   const P = POINTS_HARGEON;
 
+  // Les scènes de l'histoire : on les lance en parlant à la foule ou à ses personnages, ou en entrant au restaurant.
+  const voirFoule = async (api) => {
+    await (o.raconter ?? raconter)(api, lignes(H, 'foule'));
+    o.avancer('rencontre');
+    o.recharger('place');
+  };
+  const entrerRestaurant = async (api) => {
+    if (etape !== 'rencontre') return api.ouvrirDialogue([{ qui: T.enseigneRestaurant, texte: T.restaurantFerme }]);
+    await (o.fondu ?? fondu)(api, T.auRestaurant, 1.6);
+    await (o.raconter ?? raconter)(api, lignes(H, 'restaurant'));
+    await (o.fondu ?? fondu)(api, T.plusTard, 2.2);
+    await (o.raconter ?? raconter)(api, lignes(H, 'enlevement'));
+    o.avancer('enlevement');
+    o.recharger('place');
+  };
+
   // Les personnages de l'histoire présents selon l'étape.
   const histoire = [];
   if (etape === 'acceptee') {
-    histoire.push({ ...H.personnages.salamandre, position: [P.foule.x, P.foule.z - 1.4], direction: 'bas', dialogue: ['…'] });
+    histoire.push({ ...H.personnages.salamandre, position: [P.foule.x, P.foule.z - 1.4], direction: 'bas', action: voirFoule });
     H.personnages.fans.forEach((f, i) => {
       const a = (i / H.personnages.fans.length) * Math.PI * 1.2 + Math.PI * 0.9;
-      histoire.push({ ...f, position: [P.foule.x + Math.cos(a) * 2.2, P.foule.z - 1.4 - Math.sin(a) * 1.8], direction: 'haut', dialogue: ['Kyaaa ! Salamandre !'] });
+      histoire.push({ ...f, position: [P.foule.x + Math.cos(a) * 2.2, P.foule.z - 1.4 - Math.sin(a) * 1.8], direction: 'haut', action: voirFoule });
     });
-    histoire.push({ ...H.personnages.lucy, position: [P.foule.x + 2.6, P.foule.z + 1], direction: 'haut', dialogue: ['(Le Salamandre… de Fairy Tail ?)'] });
+    histoire.push({ ...H.personnages.lucy, position: [P.foule.x + 2.6, P.foule.z + 1], direction: 'haut', action: voirFoule });
   } else if (etape === 'rencontre') {
     histoire.push({
       ...H.personnages.lucy,
       position: [P.porteRestaurant.x - 1.8, P.porteRestaurant.z + 0.6],
       direction: 'droite',
-      dialogue: ['Vous voilà ! Allez, entrez, c\'est moi qui invite !'],
+      action: entrerRestaurant,
     });
   }
   const pnjDefs = [...H.pnj, ...histoire];
@@ -97,11 +113,7 @@ export async function creerSceneHargeon(jeu, o) {
       portee: 3.2,
       invite: T.foule,
       regard: 'haut',
-      action: async (api) => {
-        await (o.raconter ?? raconter)(api, lignes(H, 'foule'));
-        o.avancer('rencontre');
-        o.recharger('place');
-      },
+      action: voirFoule,
     });
   }
   interactifs.push({
@@ -111,15 +123,7 @@ export async function creerSceneHargeon(jeu, o) {
     invite: T.restaurant,
     objet: decor.restaurant,
     regard: 'haut',
-    action: async (api) => {
-      if (etape !== 'rencontre') return api.ouvrirDialogue([{ qui: T.enseigneRestaurant, texte: T.restaurantFerme }]);
-      await (o.fondu ?? fondu)(api, T.auRestaurant, 1.6);
-      await (o.raconter ?? raconter)(api, lignes(H, 'restaurant'));
-      await (o.fondu ?? fondu)(api, T.plusTard, 2.2);
-      await (o.raconter ?? raconter)(api, lignes(H, 'enlevement'));
-      o.avancer('enlevement');
-      o.recharger('place');
-    },
+    action: entrerRestaurant,
   });
   if (!portOuvert) {
     interactifs.push({
@@ -196,8 +200,12 @@ export async function creerScenePort(jeu, o) {
   const P = POINTS_PORT;
   for (const [id, c] of Object.entries(decor.coffres)) if (o.coffreOuvert(id)) c.userData.ouvrir();
 
-  // Bora attend dans les ruines.
-  const pnjDefs = etape === 'ruines' ? [{ ...H.personnages.bora, position: [P.bora.x, P.bora.z], direction: 'bas', dialogue: ['…'] }] : [];
+  // Bora attend dans les ruines : lui parler (ou s'approcher) lance la 2e phase.
+  const affronterBora = async (api) => {
+    await (o.raconter ?? raconter)(api, lignes(H, 'ruines'));
+    o.affronterBora(api);
+  };
+  const pnjDefs = etape === 'ruines' ? [{ ...H.personnages.bora, position: [P.bora.x, P.bora.z], direction: 'bas', action: affronterBora }] : [];
   const rodeurs = etape === 'enlevement' && o.rodeurs ? await o.rodeurs(H.rodeursPort) : null;
 
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
@@ -243,10 +251,7 @@ export async function creerScenePort(jeu, o) {
       portee: 3,
       invite: T.bora,
       regard: 'haut',
-      action: async (api) => {
-        await (o.raconter ?? raconter)(api, lignes(H, 'ruines'));
-        o.affronterBora(api);
-      },
+      action: affronterBora,
     });
   }
 

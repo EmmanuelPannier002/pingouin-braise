@@ -158,7 +158,9 @@ export function creerSceneExploration(jeu, o) {
   marqueur.visible = false;
   scene.add(marqueur);
 
-  const occupe = () => Boolean(dialogue || parti || fenetre || o.occupe?.());
+  // enScene : une scène de l'histoire (fondus, dialogues enchaînés) est en cours ; on ne la relance pas.
+  let enScene = false;
+  const occupe = () => Boolean(dialogue || parti || fenetre || enScene || o.occupe?.());
 
   // ---------- Fenêtres (menu, boutique…) ----------
   /** Ouvre une fenêtre : construire(fermer) renvoie son élément HTML. */
@@ -262,12 +264,26 @@ export function creerSceneExploration(jeu, o) {
       joueur.jouer(versDirection(pos.x - joueur.objet.position.x, pos.z - joueur.objet.position.z));
       p.attente = 6;
       p.but = null;
+      // Un PNJ de l'histoire peut lancer une scène au lieu d'une simple réplique.
+      if (p.def.action) return lancer(p.def.action);
       if (o.surPnj?.(p.def, api)) return;
       ouvrirDialogue([{ qui: p.def.nom, texte }]);
     } else {
       if (i.regard) joueur.jouer(i.regard);
-      i.action(api);
+      lancer(i.action);
     }
+  }
+
+  /** Lance une action ; si elle dure (promesse), on bloque les autres interactions jusqu'à sa fin. */
+  function lancer(action) {
+    const resultat = action(api);
+    if (resultat && typeof resultat.then === 'function') {
+      enScene = true;
+      resultat.finally(() => {
+        enScene = false;
+      });
+    }
+    return resultat;
   }
 
   function surPointeur(e) {
@@ -320,7 +336,7 @@ export function creerSceneExploration(jeu, o) {
       return;
     }
     if (o.surTouche?.(e)) return;
-    if (o.occupe?.()) return;
+    if (occupe()) return;
     if (jeu.entrees.est(e, 'valider') && proche) {
       e.preventDefault();
       interagir(proche);
