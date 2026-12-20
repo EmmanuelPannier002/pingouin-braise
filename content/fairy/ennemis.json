@@ -91,6 +91,7 @@
   },
   {
     "id": "faux_mage_feu",
+    "sprite": "faux_mage",
     "nom": "Faux mage du feu",
     "couleur": "#c8452a",
     "taille": "normal",
@@ -123,6 +124,8 @@
   },
   {
     "id": "faux_mage_glace",
+    "sprite": "faux_mage",
+    "teinte": { "rotation": 195, "saturation": 0.9, "luminosite": 1.15 },
     "nom": "Faux mage de glace",
     "couleur": "#6fb7d8",
     "taille": "normal",
@@ -155,6 +158,8 @@
   },
   {
     "id": "faux_mage_foudre",
+    "sprite": "faux_mage",
+    "teinte": { "rotation": 50, "saturation": 1.0, "luminosite": 1.25 },
     "nom": "Faux mage de la foudre",
     "couleur": "#d8c23a",
     "taille": "normal",
@@ -187,6 +192,8 @@
   },
   {
     "id": "faux_mage_terre",
+    "sprite": "faux_mage",
+    "teinte": { "rotation": 25, "saturation": 0.55, "luminosite": 0.8 },
     "nom": "Faux mage de la terre",
     "couleur": "#8a6a3a",
     "taille": "normal",

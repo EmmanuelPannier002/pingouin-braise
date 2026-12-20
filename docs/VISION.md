@@ -214,9 +214,13 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
    - ✅ Hargeon au style de Magnolia : pavés, herbe et mer en images, façades (en attendant les façades bleues
      du port `facade_port_a/b`, celles de Magnolia légèrement bleuies), toits d'ardoise sur les entrepôts,
      étal en image, arbres et buissons qui se balancent, pigeons sur la place.
-   - À venir (prompts donnés le 20/12) : bandit, faux mage (une feuille rouge recolorée par élément, faux logo
-     de guilde), Bora (combat et exploration), Aquarius, Plue, fonds de combat peints (port de nuit, clairière)
-     derrière le sol 3D, façades bleues du port, planche de 16 objets du port (caisses, tonneaux, coffres, barques…).
+   - ✅ Sprites de combat de ChatGPT : bandit, faux mage (une feuille rouge, recolorée par élément via
+     `"sprite": "faux_mage"` + `"teinte"`), Bora (combat et exploration), esprits Aquarius (grande, 128 px)
+     et Plue (apparaît devant Lucy, `"position": "devant"`, danse puis disparaît en étincelles : ligne « ko »).
+     Les feuilles d'esprit sont chargées sous `esprit:<id>` d'après les `invocation.id` des actions.
+   - ✅ Fonds de combat peints (`fond_port_nuit`, `fond_clairiere`) posés juste derrière le sol 3D ;
+     façades bleues du port (`facade_port_a/b`), objets du port en images (caisses, tonneaux, coffres
+     fermés/ouverts, lampadaires, bittes, cordages, filets, casiers, ancre, bouée…), barques en images.
    - ✅ Barres de vie et de mana en images (`assets/interface/jauges.png`) : cadre doré, cœur et goutte,
      trace claire qui montre les dégâts reçus, reflet qui passe sur les jauges.
    - ✅ Niveaux, stats, objets, boutique, auberge, menu ; kits de Natsu et Happy ; carte du royaume et entrée de Hargeon.

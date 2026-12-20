@@ -198,6 +198,7 @@
     "invocation": {
       "id": "aquarius",
       "nom": "Aquarius",
+      "taille": "grand",
       "couleur": "#3fa7d6",
       "cheveux": "#1d6fb8"
     },
@@ -217,6 +218,7 @@
     "invocation": {
       "id": "plue",
       "nom": "Plue",
+      "position": "devant",
       "couleur": "#f4f1ea",
       "cheveux": "#f2a65a"
     },

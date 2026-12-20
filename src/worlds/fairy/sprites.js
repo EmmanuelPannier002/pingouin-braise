@@ -11,6 +11,7 @@
  */
 import { FEUILLE_COMBAT, TAILLES_CASE } from '../../engine/formatSprites.js';
 import { chargerImage, miroirCases, recolorer } from '../../engine/feuilles.js';
+import actions from '../../../content/fairy/actions.json';
 import { feuilleHabitant } from '../../engine/habitants.js';
 import { feuilleCombatProvisoire, feuilleExplorationProvisoire } from '../../engine/spritesProvisoires.js';
 
@@ -89,9 +90,18 @@ export async function feuilleCombat(def, camp) {
   return camp === 'ennemis' ? miroirCases(complete, taille) : complete;
 }
 
-/** Charge toutes les feuilles de combat d'un combat : { [id]: image }. */
+/** Esprits invoqués (Aquarius, Plue…) : les ids viennent des actions (`invocation.id`). */
+const ESPRITS = [...new Set(Object.values(actions).map((a) => a.invocation?.id).filter(Boolean))];
+
+/** Charge toutes les feuilles de combat d'un combat : { [id]: image }, et celles des esprits (« esprit:<id> »). */
 export async function feuillesCombat(heros, ennemis) {
   const feuilles = {};
+  // Les esprits regardent à gauche comme les héros ; pas de ligne « affaibli ».
+  for (const id of ESPRITS) {
+    const url = adresses[`${id}_combat`];
+    const image = url ? await charger(url, null) : null;
+    if (image) feuilles[`esprit:${id}`] = image;
+  }
   for (const [liste, camp] of [
     [heros, 'heros'],
     [ennemis, 'ennemis'],
