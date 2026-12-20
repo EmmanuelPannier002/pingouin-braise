@@ -20,6 +20,8 @@ export class Jeu {
     this.voile = voile;
     this.sceneActive = null;
     this.enTransition = false;
+    this.entreeEnCours = false;
+    this.enAttente = null;
     this.horloge = performance.now();
     this.boucle = this.boucle.bind(this);
     requestAnimationFrame(this.boucle);
@@ -27,7 +29,12 @@ export class Jeu {
 
   /** Change de scène avec un fondu au noir. `fabrique` crée la nouvelle scène (peut être asynchrone). */
   async changerScene(fabrique) {
-    if (this.enTransition) return;
+    if (this.enTransition) {
+      // La nouvelle scène tourne déjà pendant le fondu d'entrée (ex. un ennemi nous touche dès l'arrivée) :
+      // on garde la demande pour la fin du fondu, sinon la scène resterait figée.
+      if (this.entreeEnCours) this.enAttente = fabrique;
+      return;
+    }
     this.enTransition = true;
     try {
       if (this.sceneActive) await this.fondu(1);
@@ -40,10 +47,15 @@ export class Jeu {
       this.sceneActive = nouvelle;
       this.rendu.utiliser(nouvelle.scene, nouvelle.camera);
       nouvelle.demarrer();
+      this.entreeEnCours = true;
       await this.fondu(0);
     } finally {
       this.enTransition = false;
+      this.entreeEnCours = false;
     }
+    const suivante = this.enAttente;
+    this.enAttente = null;
+    if (suivante) return this.changerScene(suivante);
   }
 
   fondu(cible) {
