@@ -1,0 +1,87 @@
+/**
+ * Scène de la ville : on s'y promène entre la guilde, la place, le marché, le canal et la gare.
+ * Les habitants sont des sprites existants recolorés (voir content/fairy/ville.json).
+ */
+import * as THREE from 'three';
+import { creerSceneExploration } from '../../engine/exploration.js';
+import { BORNES_VILLE, construireVille, POINTS_VILLE } from './decorVille.js';
+import { feuilleExploration } from './sprites.js';
+
+/**
+ * @param {import('../../engine/jeu.js').Jeu} jeu
+ * @param {{ ville, guilde, arrivee: 'porte'|'guilde', entrerGuilde(), quitterVille() }} options
+ */
+export async function creerSceneVille(jeu, { ville, guilde, arrivee, entrerGuilde, quitterVille }) {
+  const T = ville.textes;
+  const scene = new THREE.Scene();
+  const decor = construireVille(scene, { banniere: guilde.banniere });
+
+  const [feuilleJoueur, ...feuillesPnj] = await Promise.all([
+    feuilleExploration(guilde.joueur),
+    ...ville.pnj.map((def) => feuilleExploration(def)),
+  ]);
+
+  const depuisGuilde = arrivee === 'guilde';
+  const P = POINTS_VILLE;
+  return creerSceneExploration(jeu, {
+    scene,
+    carte: decor.carte,
+    mettreAJourDecor: (dt, pos) => decor.mettreAJour(dt, pos),
+    bornes: BORNES_VILLE,
+    limiteChemin: 30000,
+    decalageCamera: new THREE.Vector3(0, 9.5, 12.5),
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -24, 24), z: Math.min(pos.z, 33.5) }),
+    flou: [0.45, 3],
+    joueur: {
+      feuille: feuilleJoueur,
+      nom: guilde.joueur.nom,
+      position: depuisGuilde ? P.devantGuilde : P.arriveePorte,
+      direction: depuisGuilde ? 'bas' : 'haut',
+    },
+    pnj: ville.pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
+    interactifs: [
+      {
+        x: P.fontaine.x,
+        z: P.fontaine.z + 3.2,
+        portee: 1.6,
+        invite: T.fontaine,
+        objet: decor.fontaine,
+        regard: 'haut',
+        action: (api) => api.ouvrirDialogue([{ qui: ville.lieux.fontaine, texte: T.fontaineTexte }]),
+      },
+      {
+        x: P.chapelle.x,
+        z: P.chapelle.z,
+        portee: 2.2,
+        invite: T.chapelle,
+        objet: decor.chapelle,
+        regard: 'droite',
+        action: (api) => api.ouvrirDialogue([{ qui: ville.lieux.chapelle, texte: T.chapelleTexte }]),
+      },
+      {
+        x: P.gare.x + 2.5,
+        z: P.gare.z,
+        portee: 2.0,
+        invite: T.gare,
+        objet: decor.gare,
+        regard: 'bas',
+        action: (api) => api.ouvrirDialogue([{ qui: ville.lieux.gare, texte: T.gareTexte }]),
+      },
+    ],
+    sorties: [
+      {
+        invite: T.entrerGuilde,
+        proche: (pos) => pos.z < P.porteGuilde.z + 2.2 && Math.abs(pos.x) < 2.2,
+        franchie: (pos) => pos.z < P.porteGuilde.z + 0.15 && Math.abs(pos.x) < 1.8,
+        action: entrerGuilde,
+      },
+      {
+        invite: T.sortirVille,
+        proche: (pos) => pos.z > P.porteVille - 2.2,
+        franchie: (pos) => pos.z > P.porteVille,
+        action: quitterVille,
+      },
+    ],
+    textes: { titre: ville.nom, aide: T.aide, parler: T.parler, suivant: T.suivant },
+  });
+}

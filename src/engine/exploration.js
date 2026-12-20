@@ -1,0 +1,425 @@
+/**
+ * Scène d'exploration générique : on se promène dans un décor, on parle aux PNJ,
+ * on utilise des objets et on passe par des sorties. Sert à la guilde, à la ville…
+ *
+ * Commandes : clavier (ZQSD, WASD, flèches, Entrée) ou pointeur (toucher le sol pour y aller,
+ * toucher un PNJ ou un objet pour s'en approcher et interagir).
+ *
+ * Le décor fournit sa carte de collisions ; le monde fournit les personnages, les textes
+ * et ce qui se passe quand on interagit.
+ */
+import * as THREE from 'three';
+import { chemin, glisser } from './collisions.js';
+import { FEUILLE_EXPLORATION, TAILLES_CASE } from './formatSprites.js';
+import { SpriteAnime } from './spriteAnime.js';
+
+const VITESSE = 4.5;
+const VITESSE_PASSANT = 1.5;
+const DISTANCE_PARLER = 1.9;
+
+export function el(tag, classe, texte) {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (texte !== undefined) e.textContent = texte;
+  return e;
+}
+
+const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauche' : 'droite') : dz < 0 ? 'haut' : 'bas');
+
+/**
+ * @param {import('./jeu.js').Jeu} jeu
+ * @param {object} o
+ * @param {THREE.Scene} o.scene             scène déjà décorée
+ * @param {{ zones, obstacles }} o.carte    collisions
+ * @param {(dt: number, pos: THREE.Vector3) => void} [o.mettreAJourDecor]
+ * @param {{ x1, x2, z1, z2 }} o.bornes     où l'on peut cliquer pour se déplacer
+ * @param {THREE.Vector3} o.decalageCamera  position de la caméra par rapport au joueur
+ * @param {(pos) => {x, z}} [o.cadrer]      point que la caméra suit (pour ne pas montrer l'envers du décor)
+ * @param {[number, number]} [o.flou]       réglage du flou de profondeur
+ * @param {number} [o.limiteChemin]         taille maximale de la recherche de chemin
+ * @param {{ feuille, nom, position: [x, z], direction }} o.joueur
+ * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade? }
+ * @param {object[]} [o.interactifs]        { x, z, portee, invite, objet?, action(api) }
+ * @param {object[]} [o.sorties]            { invite, proche(pos), franchie(pos), action() }
+ * @param {{ titre, aide, parler, suivant }} o.textes
+ * @param {(api) => void} [o.surDemarrer]
+ * @param {() => boolean} [o.occupe]        une fenêtre du monde est ouverte (tableau…)
+ * @param {(e: KeyboardEvent) => boolean} [o.surTouche]  touche gérée par le monde
+ */
+export function creerSceneExploration(jeu, o) {
+  const { scene, carte, textes: T } = o;
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 260);
+  const decalage = o.decalageCamera;
+  const cadrer = o.cadrer ?? ((p) => p);
+
+  // ---------- Personnages ----------
+  const nouveauSprite = (feuille) => new SpriteAnime(feuille, { taille: TAILLES_CASE.normal, ...FEUILLE_EXPLORATION });
+  const joueur = nouveauSprite(o.joueur.feuille);
+  joueur.objet.position.set(o.joueur.position[0], 0, o.joueur.position[1]);
+  joueur.jouer(o.joueur.direction ?? 'bas');
+  scene.add(joueur.objet);
+
+  const pnj = o.pnj.map(({ def, feuille }) => {
+    const sprite = nouveauSprite(feuille);
+    sprite.objet.position.set(def.position[0], def.hauteur ?? 0, def.position[1]);
+    sprite.objet.scale.setScalar(def.echelle ?? 1);
+    sprite.jouer(def.direction ?? 'bas');
+    sprite.image = Math.floor(Math.random() * 4);
+    scene.add(sprite.objet);
+    // Les PNJ immobiles sont des obstacles ronds ; les passants, non (ils s'arrêtent devant nous).
+    if (!def.balade) carte.obstacles.push({ x: def.position[0], z: def.position[1], r: 0.35 });
+    return {
+      def,
+      sprite,
+      replique: 0,
+      attente: 1 + Math.random() * 4,
+      maison: new THREE.Vector3(def.position[0], 0, def.position[1]),
+      but: null,
+    };
+  });
+
+  // Ce avec quoi on peut interagir, avec sa position au sol et sa portée.
+  const interactifs = [
+    ...pnj.map((p) => ({
+      type: 'pnj',
+      pnj: p,
+      get x() {
+        return p.sprite.objet.position.x;
+      },
+      get z() {
+        return p.sprite.objet.position.z;
+      },
+      portee: p.def.portee ?? DISTANCE_PARLER + (p.def.hauteur ? 0.8 : 0),
+      invite: T.parler.replace('{nom}', p.def.nom),
+      objet: p.sprite.objet,
+    })),
+    ...(o.interactifs ?? []).map((i) => ({ type: 'objet', ...i })),
+  ];
+  const sorties = o.sorties ?? [];
+
+  // ---------- État de la scène ----------
+  let ui = null;
+  let trajet = [];
+  let aFaireEnArrivant = null;
+  let dialogue = null; // { lignes, index, element, surFin }
+  let proche = null;
+  let parti = false;
+
+  const marqueur = new THREE.Mesh(
+    new THREE.RingGeometry(0.25, 0.35, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }),
+  );
+  marqueur.rotation.x = -Math.PI / 2;
+  marqueur.position.y = 0.04;
+  marqueur.visible = false;
+  scene.add(marqueur);
+
+  const occupe = () => Boolean(dialogue || parti || o.occupe?.());
+
+  // ---------- Dialogues ----------
+  function ouvrirDialogue(lignes, surFin) {
+    fermerDialogue();
+    dialogue = { lignes, index: 0, element: el('div', 'dialogue'), surFin };
+    dialogue.element.addEventListener('click', avancerDialogue);
+    ui.append(dialogue.element);
+    afficherLigne();
+  }
+  function afficherLigne() {
+    const { lignes, index, element } = dialogue;
+    const ligne = lignes[index];
+    element.replaceChildren(
+      el('div', 'dialogue-qui', ligne.qui),
+      el('div', 'dialogue-texte', ligne.texte),
+      el('div', 'dialogue-suite', index < lignes.length - 1 ? `${T.suivant} ▸` : '▪'),
+    );
+  }
+  function avancerDialogue() {
+    if (!dialogue) return;
+    dialogue.index += 1;
+    if (dialogue.index >= dialogue.lignes.length) {
+      const fin = dialogue.surFin;
+      fermerDialogue();
+      fin?.();
+    } else afficherLigne();
+  }
+  function fermerDialogue() {
+    dialogue?.element.remove();
+    dialogue = null;
+  }
+
+  /** Quitte la scène une seule fois (sortie, mission…). */
+  function partir(action) {
+    if (parti) return;
+    parti = true;
+    action();
+  }
+
+  const api = {
+    get ui() {
+      return ui;
+    },
+    joueur,
+    ouvrirDialogue,
+    partir,
+    arreter() {
+      trajet = [];
+      aFaireEnArrivant = null;
+      marqueur.visible = false;
+    },
+  };
+
+  // ---------- Interactions ----------
+  function interagir(i) {
+    api.arreter();
+    if (i.type === 'pnj') {
+      const p = i.pnj;
+      const lignes = p.def.dialogue;
+      const texte = lignes[p.replique % lignes.length];
+      p.replique += 1;
+      const pos = p.sprite.objet.position;
+      p.sprite.jouer(versDirection(joueur.objet.position.x - pos.x, joueur.objet.position.z - pos.z));
+      joueur.jouer(versDirection(pos.x - joueur.objet.position.x, pos.z - joueur.objet.position.z));
+      p.attente = 6;
+      p.but = null;
+      ouvrirDialogue([{ qui: p.def.nom, texte }]);
+    } else {
+      if (i.regard) joueur.jouer(i.regard);
+      i.action(api);
+    }
+  }
+
+  function surPointeur(e) {
+    if (occupe()) return;
+    const rayon = jeu.rendu.rayon(e);
+    for (const i of interactifs) {
+      if (i.objet && rayon.intersectObject(i.objet, true).length) {
+        if (i === proche) interagir(i);
+        else {
+          allerVers(i.x, i.z);
+          aFaireEnArrivant = i;
+          marqueur.visible = false;
+        }
+        return;
+      }
+    }
+    const point = rayon.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (point) {
+      allerVers(point.x, point.z);
+      aFaireEnArrivant = null;
+      marqueur.position.set(point.x, 0.04, point.z);
+      marqueur.visible = true;
+    }
+  }
+
+  function allerVers(x, z) {
+    const pos = joueur.objet.position;
+    const b = o.bornes;
+    x = THREE.MathUtils.clamp(x, b.x1, b.x2);
+    z = THREE.MathUtils.clamp(z, b.z1, b.z2);
+    const options = o.limiteChemin ? { limite: o.limiteChemin } : undefined;
+    trajet = (chemin({ x: pos.x, z: pos.z }, { x, z }, carte, options) ?? []).map((p) => new THREE.Vector3(p.x, 0, p.z));
+  }
+
+  function surTouche(e) {
+    if (dialogue) {
+      if (jeu.entrees.est(e, 'valider')) {
+        e.preventDefault();
+        avancerDialogue();
+      }
+      return;
+    }
+    if (o.surTouche?.(e)) return;
+    if (o.occupe?.()) return;
+    if (jeu.entrees.est(e, 'valider') && proche) {
+      e.preventDefault();
+      interagir(proche);
+    }
+  }
+
+  function placer(element, point) {
+    const p = jeu.rendu.versEcran(point);
+    element.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+    element.style.visibility = p.devant ? '' : 'hidden';
+  }
+
+  // ---------- Passants ----------
+  function promener(p, dt) {
+    const pos = p.sprite.objet.position;
+    const prochesDuJoueur = pos.distanceTo(joueur.objet.position) < 1.1 || (dialogue && proche?.pnj === p);
+    if (!p.but || prochesDuJoueur) {
+      p.attente -= dt;
+      if (!prochesDuJoueur && p.attente <= 0) {
+        // Nouveau but au hasard autour de sa « maison ».
+        const angle = Math.random() * Math.PI * 2;
+        const rayon = Math.random() * p.def.balade;
+        p.but = new THREE.Vector3(p.maison.x + Math.cos(angle) * rayon, 0, p.maison.z + Math.sin(angle) * rayon);
+      }
+      p.sprite.mettreAJour(dt, false);
+      return;
+    }
+    const dir = new THREE.Vector3().subVectors(p.but, pos);
+    dir.y = 0;
+    if (dir.length() < 0.15) {
+      p.but = null;
+      p.attente = 1.5 + Math.random() * 4;
+      p.sprite.mettreAJour(dt, false);
+      return;
+    }
+    dir.normalize().multiplyScalar(VITESSE_PASSANT * dt);
+    const apres = glisser(pos.x, pos.z, dir.x, dir.z, carte, 0.3);
+    const bouge = Math.hypot(apres.x - pos.x, apres.z - pos.z) > 1e-4;
+    pos.x = apres.x;
+    pos.z = apres.z;
+    if (!bouge) {
+      p.but = null;
+      p.attente = 0.5 + Math.random() * 2;
+    } else p.sprite.jouer(versDirection(dir.x, dir.z));
+    p.sprite.mettreAJour(dt, bouge);
+  }
+
+  return {
+    scene,
+    camera,
+    api,
+    demarrer() {
+      jeu.rendu.reglerFlou(...(o.flou ?? [0.42, 3.5]));
+      ui = el('div', 'hub');
+      ui.append(el('div', 'hub-titre', T.titre));
+      ui.aide = el('div', 'hub-aide', T.aide);
+      ui.invite = el('div', 'hub-invite');
+      ui.invite.hidden = true;
+      ui.append(ui.aide, ui.invite);
+      for (const p of pnj) {
+        p.etiquette = el('div', 'etiquette-pnj', p.def.nom);
+        ui.append(p.etiquette);
+      }
+      joueur.etiquette = el('div', 'etiquette-joueur', o.joueur.nom);
+      ui.append(joueur.etiquette);
+      jeu.ui.append(ui);
+
+      const c = cadrer(joueur.objet.position);
+      camera.position.set(c.x, 0, c.z).add(decalage);
+      camera.lookAt(camera.position.x, 1.5, camera.position.z - decalage.z - 4);
+      jeu.rendu.renderer.domElement.addEventListener('pointerdown', surPointeur);
+      jeu.entrees.surTouche = surTouche;
+      o.surDemarrer?.(api);
+      // En développement seulement : accès depuis la console pour tester (téléporter le joueur…).
+      if (import.meta.env?.DEV) window.__exploration = { api, carte };
+    },
+
+    mettreAJour(dt) {
+      const pos = joueur.objet.position;
+      const dir = new THREE.Vector3();
+      let coef = 1;
+      if (!occupe()) {
+        const e = jeu.entrees;
+        if (e.actif('haut')) dir.z -= 1;
+        if (e.actif('bas')) dir.z += 1;
+        if (e.actif('gauche')) dir.x -= 1;
+        if (e.actif('droite')) dir.x += 1;
+        if (dir.lengthSq() > 0) api.arreter();
+        else if (aFaireEnArrivant && Math.hypot(pos.x - aFaireEnArrivant.x, pos.z - aFaireEnArrivant.z) < aFaireEnArrivant.portee * 0.8) {
+          interagir(aFaireEnArrivant);
+        } else if (trajet.length) {
+          dir.subVectors(trajet[0], pos);
+          dir.y = 0;
+          const reste = dir.length();
+          if (reste < 0.12) {
+            trajet.shift();
+            if (!trajet.length) {
+              marqueur.visible = false;
+              if (aFaireEnArrivant) interagir(aFaireEnArrivant);
+            }
+            dir.set(0, 0, 0);
+          } else if (reste < VITESSE * dt) {
+            coef = reste / (VITESSE * dt);
+          }
+        }
+      }
+      let bouge = false;
+      if (dir.lengthSq() > 0) {
+        dir.normalize().multiplyScalar(VITESSE * dt * coef);
+        const avant = { x: pos.x, z: pos.z };
+        const apres = glisser(pos.x, pos.z, dir.x, dir.z, carte);
+        pos.x = apres.x;
+        pos.z = apres.z;
+        bouge = Math.hypot(apres.x - avant.x, apres.z - avant.z) > 1e-4;
+        if (!bouge && trajet.length) api.arreter();
+        joueur.jouer(versDirection(dir.x, dir.z));
+      }
+      joueur.mettreAJour(dt, bouge);
+
+      // Sorties franchies.
+      if (!parti) {
+        for (const s of sorties) {
+          if (s.franchie(pos)) {
+            partir(s.action);
+            break;
+          }
+        }
+      }
+
+      // PNJ : les immobiles regardent autour d'eux, les passants se promènent.
+      for (const p of pnj) {
+        if (p.def.balade && !occupe()) {
+          promener(p, dt);
+          continue;
+        }
+        p.attente -= dt;
+        if (p.attente <= 0 && !p.def.balade) {
+          p.attente = 3 + Math.random() * 5;
+          p.sprite.jouer(['bas', 'bas', 'gauche', 'droite'][Math.floor(Math.random() * 4)]);
+        }
+        p.sprite.mettreAJour(dt, false);
+      }
+
+      // Caméra qui suit en douceur.
+      const c = cadrer(pos);
+      const vise = new THREE.Vector3(c.x, 0, c.z).add(decalage);
+      camera.position.lerp(vise, 1 - Math.exp(-dt * 5));
+      camera.lookAt(camera.position.x, 1.5, camera.position.z - decalage.z - 4);
+
+      o.mettreAJourDecor?.(dt, pos);
+      marqueur.material.opacity = 0.5 + Math.sin(performance.now() / 150) * 0.2;
+
+      // L'interaction la plus proche à portée.
+      proche = null;
+      let meilleure = Infinity;
+      for (const i of interactifs) {
+        const d = Math.hypot(pos.x - i.x, pos.z - i.z);
+        if (d < i.portee && d < meilleure) {
+          meilleure = d;
+          proche = i;
+        }
+      }
+
+      if (ui) {
+        const sortieProche = sorties.find((s) => s.proche(pos));
+        const texte = occupe() ? null : proche ? proche.invite : sortieProche ? sortieProche.invite : null;
+        ui.invite.hidden = !texte;
+        if (texte) ui.invite.textContent = texte;
+        ui.aide.hidden = Boolean(dialogue);
+        for (const p of pnj) {
+          const sp = p.sprite.objet.position;
+          // Les noms ne s'affichent que de près (les passants encore plus), pour ne pas encombrer l'écran.
+          const visible = sp.distanceTo(pos) < (p.def.balade ? 6 : 13);
+          p.etiquette.hidden = !visible;
+          if (visible) {
+            const haut = (p.def.hauteur ?? 0) + 2.1 * (p.def.echelle ?? 1);
+            placer(p.etiquette, sp.clone().add(new THREE.Vector3(0, haut - (p.def.hauteur ?? 0), 0)));
+          }
+          p.etiquette.classList.toggle('proche', proche?.pnj === p);
+        }
+        placer(joueur.etiquette, pos.clone().add(new THREE.Vector3(0, 2.05, 0)));
+      }
+    },
+
+    quitter() {
+      parti = true;
+      jeu.rendu.renderer.domElement.removeEventListener('pointerdown', surPointeur);
+      joueur.liberer();
+      pnj.forEach((p) => p.sprite.liberer());
+      scene.traverse((objet) => objet.geometry?.dispose());
+    },
+  };
+}

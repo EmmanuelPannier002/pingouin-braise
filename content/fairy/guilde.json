@@ -8,7 +8,9 @@
   "joueur": {
     "nom": "Toi",
     "couleur": "#f0b429",
-    "cheveux": "#6b3e1f"
+    "cheveux": "#6b3e1f",
+    "sprite": "natsu",
+    "teinte": { "rotation": 35, "saturation": 0.85 }
   },
   "equipe": [
     "natsu",
@@ -169,7 +171,7 @@
     "parler": "Parler à {nom} (Entrée)",
     "tableau": "Regarder le tableau des quêtes (Entrée)",
     "etage": "L'étage (Entrée)",
-    "sortir": "Sortir de la guilde (retour au hub)",
+    "sortir": "Sortir de la guilde (vers la ville)",
     "etageInterdit": "Une corde barre l'escalier. Un écriteau dit : « Étage réservé aux mages de rang S ».",
     "tableauTitre": "Tableau des quêtes",
     "tableauAide": "Choisis une mission. L'équipe (Natsu, Grey et Wendy) part avec toi.",

@@ -91,6 +91,10 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
    - ✅ La guilde : grande salle (bar, tables, scène, balcon de l'étage réservé au rang S, escalier barré),
      mages à qui parler, mur de quêtes dont les missions lancent un combat et rapportent des joyaux
      (non sauvegardés tant que l'étape 2 n'est pas faite).
+   - ✅ La ville de la guilde (« Lysbourg », design original) : Grand-Rue, place de la fontaine, marché,
+     chapelle, canal et ponts, gare (départ des futures missions lointaines), parc, porte vers le hub.
+     Habitants fabriqués en recolorant les sprites existants (voir `content/fairy/ville.json`).
+   - ✅ Premiers vrais sprites de ChatGPT (Natsu, Grey, Lucy, Mirajane, Makarov, Cana), en exploration et en combat.
 4. **Multijoueur** : hub partagé, parties à plusieurs, relais du leader.
 5. **Mode histoire** : premier chapitre, jouable en coop.
 6. Mini-jeux, duels, nouvelles magies et zones, puis les mondes Île et One Piece.

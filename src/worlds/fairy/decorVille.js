@@ -1,0 +1,1067 @@
+/**
+ * Décor de la ville de la guilde (design original) : une petite ville au bord d'un canal.
+ *
+ * Plan (x vers la droite/l'est, z vers la caméra/le sud) :
+ *  - au nord, en haut de la colline, la guilde et son parvis (z ≈ -52 à -29) ;
+ *  - la Grand-Rue descend vers la place de la fontaine (z ≈ 0), bordée de maisons à colombages ;
+ *  - à l'ouest de la place, la rue du marché et ses étals ; à l'est, la chapelle et son clocher ;
+ *  - le canal traverse la ville d'ouest en est (z ≈ 14 à 19), avec deux ponts et des barques ;
+ *  - au sud du canal : la gare à l'ouest, un parc à l'est, et la porte de la ville (vers le hub).
+ *
+ * Les textes (noms des lieux, bannière) viennent de content/fairy/, pas d'ici.
+ */
+import * as THREE from 'three';
+import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
+
+/** Points importants, utilisés par la scène. */
+export const POINTS_VILLE = {
+  porteGuilde: { x: 0, z: -42 },
+  devantGuilde: [0, -40.2],
+  porteVille: 36.2, // au-delà de ce z, on quitte la ville
+  arriveePorte: [0, 34.5],
+  fontaine: { x: 0, z: 0 },
+  chapelle: { x: 18.3, z: -3 },
+  gare: { x: -17, z: 26.2 },
+};
+
+export const BORNES_VILLE = { x1: -31, x2: 31, z1: -43, z2: 37 };
+
+/** Zones où l'on peut marcher (elles se chevauchent pour que l'on passe de l'une à l'autre). */
+export const ZONES_VILLE = [
+  { x1: -13, z1: -43, x2: 13, z2: -29 }, // parvis de la guilde
+  { x1: -4.5, z1: -30, x2: 4.5, z2: 11 }, // Grand-Rue
+  { x1: -17, z1: -9, x2: 18.6, z2: 9 }, // place de la fontaine
+  { x1: -31, z1: -7, x2: -16, z2: 7 }, // rue du marché
+  { x1: -31, z1: 9.5, x2: 31, z2: 14 }, // quai nord
+  { x1: -2.2, z1: 13, x2: 2.2, z2: 20 }, // pont principal
+  { x1: -22.2, z1: 13, x2: -17.8, z2: 20 }, // pont de l'ouest
+  { x1: -31, z1: 19, x2: 31, z2: 23.5 }, // quai sud
+  { x1: -4.5, z1: 22.5, x2: 4.5, z2: 37 }, // rue de la porte
+  { x1: 7, z1: 22.5, x2: 30, z2: 32 }, // parc
+  { x1: -25, z1: 22.5, x2: -7, z2: 27 }, // parvis de la gare
+];
+
+const CANAL = { z1: 14, z2: 19 };
+const PIXELS = 16; // pixels de texture par unité
+
+function hasardGraine(graine) {
+  let s = graine;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+function texturePixel(largeur, hauteur, dessin) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(largeur));
+  c.height = Math.max(1, Math.round(hauteur));
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  dessin(ctx, c.width, c.height);
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const plat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur, flatShading: true });
+
+function ombres(objet) {
+  objet.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  return objet;
+}
+
+// ---------------------------------------------------------------------------
+// Façades
+// ---------------------------------------------------------------------------
+
+/**
+ * Texture d'un mur : enduit, colombages éventuels, fenêtres à volets et jardinières.
+ * @param {number} l largeur en unités, @param {number} h hauteur en unités
+ */
+function textureFacade(l, h, { mur, bois, volets, colombages, etages, porte, graine }) {
+  const hasard = hasardGraine(graine);
+  return texturePixel(l * PIXELS, h * PIXELS, (ctx, W, H) => {
+    ctx.fillStyle = mur;
+    ctx.fillRect(0, 0, W, H);
+    // Grain de l'enduit.
+    for (let i = 0; i < W * H * 0.04; i++) {
+      ctx.fillStyle = hasard() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)';
+      ctx.fillRect(Math.floor(hasard() * W), Math.floor(hasard() * H), 1 + Math.floor(hasard() * 2), 1);
+    }
+    // Soubassement en pierre.
+    ctx.fillStyle = '#8d877c';
+    ctx.fillRect(0, H - 10, W, 10);
+    ctx.fillStyle = '#6f6a61';
+    for (let x = 0; x < W; x += 8) ctx.fillRect(x + ((x / 8) % 2 ? 4 : 0), H - 10, 1, 10);
+    ctx.fillRect(0, H - 10, W, 1);
+
+    const hEtage = (H - 4) / etages;
+    if (colombages) {
+      ctx.fillStyle = bois;
+      ctx.fillRect(0, 0, 3, H - 10);
+      ctx.fillRect(W - 3, 0, 3, H - 10);
+      for (let e = 1; e < etages; e++) ctx.fillRect(0, Math.round(H - 10 - e * hEtage + 6), W, 3);
+      ctx.fillRect(0, 0, W, 3);
+      // Croix de Saint-André entre les fenêtres, à l'étage.
+      ctx.strokeStyle = bois;
+      ctx.lineWidth = 2;
+      for (let e = 1; e < etages; e++) {
+        const y0 = Math.round(H - 10 - (e + 1) * hEtage + 9);
+        const y1 = Math.round(H - 10 - e * hEtage + 6);
+        for (let x = 0; x + 12 < W; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x + 3, y1);
+          ctx.lineTo(x + 13, y0);
+          ctx.moveTo(x + 13, y1);
+          ctx.lineTo(x + 3, y0);
+          ctx.stroke();
+        }
+      }
+    }
+    // Fenêtres : une toutes les 2 unités environ, à chaque étage.
+    const nb = Math.max(1, Math.floor(l / 2));
+    const pas = W / nb;
+    for (let e = 0; e < etages; e++) {
+      const yBas = H - 10 - e * hEtage;
+      for (let i = 0; i < nb; i++) {
+        const cx = Math.round(pas * (i + 0.5));
+        if (e === 0 && porte && Math.abs(cx - W / 2) < pas * 0.6) continue;
+        const fw = 12;
+        const fh = Math.min(18, Math.round(hEtage * 0.55));
+        const fx = cx - fw / 2;
+        const fy = Math.round(yBas - hEtage * 0.5 - fh / 2) + 2;
+        ctx.fillStyle = '#f4efe2';
+        ctx.fillRect(fx - 1, fy - 1, fw + 2, fh + 2);
+        ctx.fillStyle = '#3b4f6b';
+        ctx.fillRect(fx, fy, fw, fh);
+        ctx.fillStyle = '#7fa6c8';
+        ctx.fillRect(fx + 1, fy + 1, 4, 4);
+        ctx.fillStyle = '#f4efe2';
+        ctx.fillRect(fx + fw / 2 - 0.5, fy, 1, fh);
+        ctx.fillRect(fx, fy + fh / 2, fw, 1);
+        // Volets.
+        ctx.fillStyle = volets;
+        ctx.fillRect(fx - 6, fy - 1, 5, fh + 2);
+        ctx.fillRect(fx + fw + 1, fy - 1, 5, fh + 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        for (let y = fy; y < fy + fh; y += 3) {
+          ctx.fillRect(fx - 6, y, 5, 1);
+          ctx.fillRect(fx + fw + 1, y, 5, 1);
+        }
+        // Jardinière fleurie une fois sur deux.
+        if (hasard() < 0.55) {
+          ctx.fillStyle = '#6b4226';
+          ctx.fillRect(fx - 1, fy + fh + 1, fw + 2, 3);
+          for (let k = 0; k < 7; k++) {
+            ctx.fillStyle = ['#e85d75', '#f2d14b', '#f5f5f5', '#c86bd8', '#3f8a3a'][Math.floor(hasard() * 5)];
+            ctx.fillRect(fx + Math.floor(hasard() * fw), fy + fh - 1, 2, 2);
+          }
+        }
+      }
+    }
+  });
+}
+
+function textureToit(l, p, couleur, graine) {
+  const hasard = hasardGraine(graine);
+  const base = new THREE.Color(couleur);
+  return texturePixel(l * PIXELS, p * PIXELS, (ctx, W, H) => {
+    ctx.fillStyle = couleur;
+    ctx.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 5) {
+      const decal = (y / 5) % 2 ? 4 : 0;
+      for (let x = -decal; x < W; x += 8) {
+        const c = base.clone().multiplyScalar(0.82 + hasard() * 0.3);
+        ctx.fillStyle = `#${c.getHexString()}`;
+        ctx.fillRect(x, y, 8, 5);
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(x, y + 4, 8, 1);
+        ctx.fillRect(x, y, 1, 5);
+      }
+    }
+  });
+}
+
+/** Prisme triangulaire (toit à deux pans), faîtage le long de x. */
+function geometrieToit(l, p, hauteur) {
+  const forme = new THREE.Shape();
+  forme.moveTo(-p / 2, 0);
+  forme.lineTo(p / 2, 0);
+  forme.lineTo(0, hauteur);
+  forme.lineTo(-p / 2, 0);
+  const geo = new THREE.ExtrudeGeometry(forme, { depth: l, bevelEnabled: false });
+  geo.translate(0, 0, -l / 2);
+  geo.rotateY(Math.PI / 2);
+  return geo;
+}
+
+const MURS = ['#efe3c8', '#f3d9b1', '#e9c9a6', '#dfe6d3', '#f0d4cf', '#e8dcc0', '#d9e2ea'];
+const TOITS = ['#b4523a', '#a8452f', '#c0663f', '#4f6a8f', '#7c4a3a', '#b85f3c'];
+const VOLETS = ['#3f6f8f', '#6b8f3f', '#8f3f3f', '#3f8f7a', '#7a5a9a', '#b08a3a'];
+
+/**
+ * Une maison posée par le centre de sa base. `face` : côté de la porte ('sud', 'nord', 'est', 'ouest').
+ * Renvoie { objet, largeurX, profondeurZ }.
+ */
+function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true }) {
+  const hasard = hasardGraine(graine * 97 + 13);
+  const choisir = (liste) => liste[Math.floor(hasard() * liste.length)];
+  const mur = couleur ?? choisir(MURS);
+  const couleurToit = toit ?? choisir(TOITS);
+  const volets = choisir(VOLETS);
+  const h = 1.2 + etages * 2.3;
+  const bois = '#5a3a22';
+
+  const g = new THREE.Group();
+  // La façade avec la porte est toujours construite vers +z, puis on tourne la maison.
+  const avant = textureFacade(l, h, { mur, bois, volets, colombages, etages, porte: true, graine });
+  const arriere = textureFacade(l, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 1 });
+  const cote = textureFacade(p, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 2 });
+  const m = (map) => new THREE.MeshLambertMaterial({ map });
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), [m(cote), m(cote), plat(couleurToit), plat(mur), m(avant), m(arriere)]);
+  corps.position.y = h / 2;
+  g.add(corps);
+
+  // Toit.
+  const hToit = Math.min(3.2, p * 0.55);
+  const matToit = new THREE.MeshLambertMaterial({ map: textureToit(l + 0.8, p, couleurToit, graine) });
+  matToit.map.wrapS = matToit.map.wrapT = THREE.RepeatWrapping;
+  const toitMesh = new THREE.Mesh(geometrieToit(l + 0.8, p + 0.9, hToit), [matToit, plat(mur)]);
+  toitMesh.position.y = h;
+  g.add(toitMesh);
+  // Pignon sous le toit, aux deux bouts (même couleur que le mur).
+  if (cheminee) {
+    const ch = boite(0.6, 1.6, 0.6, '#8d6e5a');
+    ch.position.set(l * 0.28 * (hasard() < 0.5 ? -1 : 1), h + hToit * 0.55, -p * 0.18);
+    g.add(ch);
+    g.userData.cheminee = new THREE.Vector3(ch.position.x, ch.position.y + 0.9, ch.position.z);
+  }
+  // Porte, auvent et marche.
+  const porte = boite(1.1, 1.9, 0.12, '#5e3b22');
+  porte.position.set(0, 0.95, p / 2 + 0.05);
+  const poignee = boite(0.1, 0.1, 0.06, '#e0b850');
+  poignee.position.set(0.35, 0.95, p / 2 + 0.13);
+  const auvent = boite(1.7, 0.12, 0.7, couleurToit);
+  auvent.position.set(0, 2.2, p / 2 + 0.35);
+  auvent.rotation.x = 0.25;
+  const marche = boite(1.5, 0.14, 0.5, '#9a958a');
+  marche.position.set(0, 0.07, p / 2 + 0.25);
+  g.add(porte, poignee, auvent, marche);
+
+  g.rotation.y = { sud: 0, nord: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];
+  ombres(g);
+  const tourne = face === 'est' || face === 'ouest';
+  return { objet: g, largeurX: tourne ? p : l, profondeurZ: tourne ? l : p, hauteur: h + hToit };
+}
+
+// ---------------------------------------------------------------------------
+// Grands bâtiments
+// ---------------------------------------------------------------------------
+
+/** La guilde : grand bâtiment de pierre et de bois, une tour centrale, la bannière sur la façade. */
+function batimentGuilde({ texte, couleur }) {
+  const g = new THREE.Group();
+  const pierre = textureFacade(22, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: true, graine: 77 });
+  const pierreCote = textureFacade(10, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: false, graine: 78 });
+  const m = (map) => new THREE.MeshLambertMaterial({ map });
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 10), [m(pierreCote), m(pierreCote), plat('#7a3a2a'), plat('#d8cbb0'), m(pierre), m(pierre)]);
+  corps.position.y = 4.5;
+  g.add(corps);
+  // Ailes plus basses.
+  for (const s of [-1, 1]) {
+    const aile = boite(0.6, 9.4, 10.4, '#6b4a30');
+    aile.position.set(s * 11, 4.7, 0);
+    g.add(aile);
+  }
+  const toit = new THREE.Mesh(geometrieToit(23, 11, 4.2), [new THREE.MeshLambertMaterial({ map: textureToit(23, 11, '#9a3a2c', 5) }), plat('#d8cbb0')]);
+  toit.position.y = 9;
+  g.add(toit);
+  // Tour centrale.
+  const tourTex = textureFacade(5, 9, { mur: '#e6dbc2', bois: '#5a3a22', volets: couleur, colombages: true, etages: 2, porte: false, graine: 79 });
+  const tour = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 5), m(tourTex));
+  tour.position.set(0, 12.5, 2);
+  const fleche = new THREE.Mesh(new THREE.ConeGeometry(4.1, 5.5, 4), plat('#9a3a2c'));
+  fleche.position.set(0, 19.7, 2);
+  fleche.rotation.y = Math.PI / 4;
+  const mat = boite(0.12, 3, 0.12, '#3a2a1a');
+  mat.position.set(0, 23.5, 2);
+  g.add(tour, fleche, mat);
+  // Drapeau (animé).
+  const drapeau = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.2, 8, 1), new THREE.MeshLambertMaterial({ color: couleur, side: THREE.DoubleSide }));
+  drapeau.position.set(1.05, 24.3, 2);
+  g.add(drapeau);
+  g.userData.drapeau = drapeau;
+  // Bannière sous la tour.
+  const tex = texturePixel(160, 64, (ctx, W, H) => {
+    ctx.fillStyle = couleur;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e9c46a';
+    ctx.fillRect(0, 0, W, 3);
+    ctx.fillRect(0, H - 3, W, 3);
+    ctx.fillStyle = '#fff6dc';
+    ctx.font = 'bold 22px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texte, W / 2, H / 2 + 1);
+  });
+  const banniere = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.6), new THREE.MeshLambertMaterial({ map: tex }));
+  banniere.position.set(0, 6.6, 5.08);
+  g.add(banniere);
+  // Grande porte à deux battants, arche et marches.
+  const porte = boite(3.2, 3.4, 0.2, '#4e2e18');
+  porte.position.set(0, 1.7, 5.05);
+  const arche = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.25, 6, 12, Math.PI), plat('#8d877c'));
+  arche.position.set(0, 3.4, 5.15);
+  const jointure = boite(0.08, 3.4, 0.25, '#2a180c');
+  jointure.position.set(0, 1.7, 5.1);
+  g.add(porte, arche, jointure);
+  for (let i = 0; i < 3; i++) {
+    const marche = boite(6 - i * 0.8, 0.18, 0.7, '#a59f92');
+    marche.position.set(0, 0.09 + i * 0.18, 5.9 - i * 0.45);
+    g.add(marche);
+  }
+  // Colonnes et lanternes de part et d'autre.
+  for (const s of [-1, 1]) {
+    const col = boite(0.7, 4, 0.7, '#a59f92');
+    col.position.set(s * 2.6, 2, 5.3);
+    const lan = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.45, 0.35), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(1.6) }));
+    lan.position.set(s * 2.6, 4.3, 5.3);
+    g.add(col, lan);
+  }
+  return ombres(g);
+}
+
+/** La chapelle : nef de pierre, rosace colorée, clocher pointu. La porte regarde l'ouest. */
+function chapelle() {
+  const g = new THREE.Group();
+  const pierre = '#cfc6b6';
+  const texNef = textureFacade(16, 8, { mur: pierre, bois: '#5a3a22', volets: '#6a6a7a', colombages: false, etages: 2, porte: false, graine: 91 });
+  const texFace = textureFacade(9, 8, { mur: pierre, bois: '#5a3a22', volets: '#6a6a7a', colombages: false, etages: 2, porte: true, graine: 92 });
+  const m = (map) => new THREE.MeshLambertMaterial({ map });
+  // Construite porte vers +z (puis tournée vers l'ouest).
+  const nef = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 16), [m(texNef), m(texNef), plat(pierre), plat(pierre), m(texFace), m(texFace)]);
+  nef.position.y = 4;
+  const toit = new THREE.Mesh(geometrieToit(16.6, 10, 4.5), [new THREE.MeshLambertMaterial({ map: textureToit(16.6, 10, '#4f5f78', 9) }), plat(pierre)]);
+  toit.rotation.y = Math.PI / 2;
+  toit.position.y = 8;
+  g.add(nef, toit);
+  // Rosace.
+  const rosace = texturePixel(48, 48, (ctx) => {
+    ctx.fillStyle = '#3a3a48';
+    ctx.beginPath();
+    ctx.arc(24, 24, 23, 0, Math.PI * 2);
+    ctx.fill();
+    const couleurs = ['#e84a5f', '#4a90e2', '#f5c542', '#6bd06b', '#b06be0'];
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = couleurs[i % couleurs.length];
+      ctx.beginPath();
+      ctx.moveTo(24, 24);
+      ctx.arc(24, 24, 20, (i / 10) * Math.PI * 2, ((i + 1) / 10) * Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#fff2c0';
+    ctx.beginPath();
+    ctx.arc(24, 24, 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const disque = new THREE.Mesh(
+    new THREE.CircleGeometry(1.6, 20),
+    new THREE.MeshLambertMaterial({ map: rosace, transparent: true, emissive: 0xffffff, emissiveMap: rosace, emissiveIntensity: 0.35 }),
+  );
+  disque.position.set(0, 9.5, 8.05);
+  const pignon = new THREE.Mesh(new THREE.CircleGeometry(2, 3), plat(pierre));
+  g.add(disque);
+  void pignon;
+  // Porte en ogive.
+  const porte = boite(2.2, 3.2, 0.2, '#3f2616');
+  porte.position.set(0, 1.6, 8.05);
+  const ogive = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.2, 4), plat('#8d877c'));
+  ogive.position.set(0, 3.7, 8.05);
+  ogive.rotation.y = Math.PI / 4;
+  ogive.scale.z = 0.2;
+  g.add(porte, ogive);
+  // Clocher.
+  const texTour = textureFacade(4, 14, { mur: pierre, bois: '#5a3a22', volets: '#6a6a7a', colombages: false, etages: 4, porte: false, graine: 93 });
+  const tour = new THREE.Mesh(new THREE.BoxGeometry(4, 14, 4), m(texTour));
+  tour.position.set(-3.2, 7, 5.5);
+  const abatSon = boite(4.3, 2, 4.3, '#3a3440');
+  abatSon.position.set(-3.2, 12.6, 5.5);
+  const fleche = new THREE.Mesh(new THREE.ConeGeometry(3, 8, 4), plat('#4f5f78'));
+  fleche.position.set(-3.2, 18, 5.5);
+  fleche.rotation.y = Math.PI / 4;
+  const croixV = boite(0.15, 1.2, 0.15, '#e0b850');
+  croixV.position.set(-3.2, 22.6, 5.5);
+  const croixH = boite(0.7, 0.15, 0.15, '#e0b850');
+  croixH.position.set(-3.2, 22.8, 5.5);
+  g.add(tour, abatSon, fleche, croixV, croixH);
+  g.rotation.y = -Math.PI / 2; // la porte regarde l'ouest
+  return ombres(g);
+}
+
+/** La gare : long bâtiment, horloge, marquise au-dessus du parvis. Porte vers le nord. */
+function gare() {
+  const g = new THREE.Group();
+  const tex = textureFacade(16, 6, { mur: '#e8d3b0', bois: '#5a3a22', volets: '#3f6f5f', colombages: false, etages: 2, porte: true, graine: 61 });
+  const texCote = textureFacade(6, 6, { mur: '#e8d3b0', bois: '#5a3a22', volets: '#3f6f5f', colombages: false, etages: 2, porte: false, graine: 62 });
+  const m = (map) => new THREE.MeshLambertMaterial({ map });
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 6), [m(texCote), m(texCote), plat('#555'), plat('#555'), m(tex), m(tex)]);
+  corps.position.y = 3;
+  const toit = new THREE.Mesh(geometrieToit(16.6, 7, 2.6), [new THREE.MeshLambertMaterial({ map: textureToit(16.6, 7, '#3f5a4a', 3) }), plat('#e8d3b0')]);
+  toit.position.y = 6;
+  g.add(corps, toit);
+  // Horloge.
+  const cadran = texturePixel(32, 32, (ctx) => {
+    ctx.fillStyle = '#f8f4e8';
+    ctx.beginPath();
+    ctx.arc(16, 16, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#222';
+    for (let i = 0; i < 12; i++) ctx.fillRect(16 + Math.cos((i / 12) * Math.PI * 2) * 11 - 1, 16 + Math.sin((i / 12) * Math.PI * 2) * 11 - 1, 2, 2);
+    ctx.fillRect(15, 6, 2, 10);
+    ctx.fillRect(16, 15, 7, 2);
+  });
+  const horloge = new THREE.Mesh(new THREE.CircleGeometry(1.1, 16), new THREE.MeshLambertMaterial({ map: cadran }));
+  horloge.position.set(0, 7.2, 3.3);
+  const fronton = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3, 0.4), plat('#e8d3b0'));
+  fronton.position.set(0, 7, 3.05);
+  g.add(fronton, horloge);
+  // Marquise vitrée sur poteaux.
+  const marquise = boite(14, 0.15, 2.4, '#5a7a6a');
+  marquise.position.set(0, 3.3, 4.2);
+  g.add(marquise);
+  for (const x of [-6.5, -2, 2, 6.5]) {
+    const poteau = boite(0.18, 3.3, 0.18, '#3a4a42');
+    poteau.position.set(x, 1.65, 5.2);
+    g.add(poteau);
+  }
+  const porte = boite(2.4, 2.6, 0.15, '#4e3220');
+  porte.position.set(0, 1.3, 3.06);
+  g.add(porte);
+  g.rotation.y = Math.PI; // la porte regarde le nord
+  return ombres(g);
+}
+
+// ---------------------------------------------------------------------------
+// Petits éléments
+// ---------------------------------------------------------------------------
+
+function etal(couleur1, couleur2, marchandise) {
+  const g = new THREE.Group();
+  const table = boite(3.2, 0.9, 1.4, '#7a4e2c');
+  table.position.y = 0.45;
+  g.add(table);
+  for (const [x, z] of [
+    [-1.5, -0.6],
+    [1.5, -0.6],
+    [-1.5, 0.6],
+    [1.5, 0.6],
+  ]) {
+    const pied = boite(0.12, 2.6, 0.12, '#5a3a22');
+    pied.position.set(x, 1.3, z);
+    g.add(pied);
+  }
+  const rayures = texturePixel(32, 8, (ctx, W, H) => {
+    for (let x = 0; x < W; x += 4) {
+      ctx.fillStyle = (x / 4) % 2 ? couleur1 : couleur2;
+      ctx.fillRect(x, 0, 4, H);
+    }
+  });
+  const store = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.1, 2.0), new THREE.MeshLambertMaterial({ map: rayures }));
+  store.position.set(0, 2.65, 0.1);
+  store.rotation.x = 0.18;
+  g.add(store);
+  // Marchandises : petits tas colorés.
+  for (let i = 0; i < 6; i++) {
+    const tas = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 4), plat(marchandise[i % marchandise.length]));
+    tas.position.set(-1.25 + i * 0.5, 1.0, (i % 2) * 0.3 - 0.1);
+    tas.scale.y = 0.7;
+    g.add(tas);
+  }
+  return ombres(g);
+}
+
+function banc() {
+  const g = new THREE.Group();
+  const assise = boite(1.8, 0.12, 0.5, '#8a5a34');
+  assise.position.y = 0.5;
+  const dossier = boite(1.8, 0.5, 0.1, '#8a5a34');
+  dossier.position.set(0, 0.85, -0.22);
+  g.add(assise, dossier);
+  for (const x of [-0.75, 0.75]) {
+    const pied = boite(0.1, 0.5, 0.45, '#3a3a40');
+    pied.position.set(x, 0.25, 0);
+    g.add(pied);
+  }
+  return ombres(g);
+}
+
+function reverbere() {
+  const g = new THREE.Group();
+  const poteau = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 3, 6), plat('#2f3a3a'));
+  poteau.position.y = 1.5;
+  const tete = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe2a0).multiplyScalar(1.3) }));
+  tete.position.y = 3.2;
+  const chapeau = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.3, 4), plat('#2f3a3a'));
+  chapeau.position.y = 3.6;
+  chapeau.rotation.y = Math.PI / 4;
+  g.add(poteau, tete, chapeau);
+  return ombres(g);
+}
+
+function massifFleurs(l, p, graine) {
+  const hasard = hasardGraine(graine);
+  const tex = texturePixel(l * 8, p * 8, (ctx, W, H) => {
+    ctx.fillStyle = '#3f7a3a';
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < W * H * 0.25; i++) {
+      ctx.fillStyle = ['#e85d75', '#f2d14b', '#f5f5f5', '#c86bd8', '#4a8a40', '#2f5e33'][Math.floor(hasard() * 6)];
+      ctx.fillRect(Math.floor(hasard() * W), Math.floor(hasard() * H), 1, 1);
+    }
+  });
+  const g = new THREE.Group();
+  const bord = boite(l + 0.2, 0.4, p + 0.2, '#9a958a');
+  bord.position.y = 0.2;
+  const terre = new THREE.Mesh(new THREE.BoxGeometry(l, 0.12, p), new THREE.MeshLambertMaterial({ map: tex }));
+  terre.position.y = 0.42;
+  g.add(bord, terre);
+  return ombres(g);
+}
+
+function barque(couleur) {
+  const g = new THREE.Group();
+  const coque = boite(2.6, 0.45, 1.1, couleur);
+  coque.position.y = 0.22;
+  const proue = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.9, 4), plat(couleur));
+  proue.rotation.z = -Math.PI / 2;
+  proue.rotation.x = Math.PI / 4;
+  proue.scale.set(1, 1, 0.75);
+  proue.position.set(1.7, 0.22, 0);
+  const interieur = boite(2.3, 0.1, 0.8, '#c9a46a');
+  interieur.position.y = 0.42;
+  const banc1 = boite(0.3, 0.08, 0.9, '#8a5a34');
+  banc1.position.set(0, 0.5, 0);
+  g.add(coque, proue, interieur, banc1);
+  return ombres(g);
+}
+
+/** Petite volée de pigeons qui picorent et s'envolent quand on approche. */
+function pigeons(nombre, centre, rayon) {
+  const g = new THREE.Group();
+  const oiseaux = [];
+  const corps = plat('#8a8f9a');
+  const tete = plat('#5f6f7a');
+  for (let i = 0; i < nombre; i++) {
+    const o = new THREE.Group();
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.3), corps);
+    c.position.y = 0.12;
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), tete);
+    t.position.set(0, 0.24, 0.15);
+    o.add(c, t);
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.random() * rayon;
+    const base = new THREE.Vector3(centre[0] + Math.cos(angle) * r, 0, centre[1] + Math.sin(angle) * r);
+    o.position.copy(base);
+    o.rotation.y = Math.random() * Math.PI * 2;
+    g.add(o);
+    oiseaux.push({ o, base, phase: Math.random() * 10, envol: 0 });
+  }
+  return {
+    objet: g,
+    mettreAJour(dt, joueur) {
+      for (const p of oiseaux) {
+        p.phase += dt;
+        const pres = joueur && Math.hypot(joueur.x - p.base.x, joueur.z - p.base.z) < 2.2;
+        if (pres) p.envol = Math.min(1, p.envol + dt * 1.5);
+        else p.envol = Math.max(0, p.envol - dt * 0.25);
+        p.o.position.y = p.envol * 5 + (p.envol ? 0 : Math.max(0, Math.sin(p.phase * 9)) * 0.04);
+        p.o.position.x = p.base.x + p.envol * 3 * Math.cos(p.phase);
+        p.o.position.z = p.base.z + p.envol * 3 * Math.sin(p.phase);
+        if (!p.envol) p.o.rotation.x = Math.sin(p.phase * 4) > 0.7 ? 0.5 : 0; // picore
+      }
+    },
+  };
+}
+
+/** Fumée qui monte des cheminées. */
+function fumees(points) {
+  const n = points.length * 8;
+  const positions = new Float32Array(n * 3);
+  const vies = new Float32Array(n);
+  for (let i = 0; i < n; i++) vies[i] = Math.random() * 4;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({ color: 0xe8e8ee, size: 0.55, transparent: true, opacity: 0.45, depthWrite: false });
+  const objet = new THREE.Points(geo, mat);
+  return {
+    objet,
+    mettreAJour(dt) {
+      for (let i = 0; i < n; i++) {
+        vies[i] += dt;
+        if (vies[i] > 4) vies[i] = 0;
+        const s = points[i % points.length];
+        const t = vies[i];
+        positions[i * 3] = s.x + t * 0.35 + Math.sin(t * 2 + i) * 0.1;
+        positions[i * 3 + 1] = s.y + t * 0.9;
+        positions[i * 3 + 2] = s.z;
+      }
+      geo.attributes.position.needsUpdate = true;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// La ville
+// ---------------------------------------------------------------------------
+
+/**
+ * Construit la ville dans la scène.
+ * @param {THREE.Scene} scene
+ * @param {{ banniere: { texte, couleur } }} donnees
+ * @returns {{ carte, fontaine, chapelle, gare, mettreAJour(dt, joueur) }}
+ */
+export function construireVille(scene, { banniere }) {
+  scene.background = new THREE.Color(0x9fd0f0);
+  scene.fog = new THREE.Fog(0x9fd0f0, 40, 90);
+
+  scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x5a4a38, 1.15));
+  const soleil = new THREE.DirectionalLight(0xfff0d0, 2.1);
+  soleil.castShadow = true;
+  soleil.shadow.mapSize.set(2048, 2048);
+  Object.assign(soleil.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 });
+  soleil.shadow.bias = -0.0006;
+  scene.add(soleil, soleil.target);
+
+  const carte = { zones: ZONES_VILLE, obstacles: [] };
+  const animes = [];
+  const masquables = []; // bâtiments qui s'effacent quand ils cachent le joueur
+  const cheminees = [];
+
+  function poser(objet, x, z, y = 0) {
+    objet.position.set(x, y, z);
+    scene.add(objet);
+    return objet;
+  }
+
+  function ajouterBatiment(objet, x, z, largeurX, profondeurZ) {
+    poser(objet, x, z);
+    const materiaux = [];
+    objet.traverse((o) => {
+      if (!o.isMesh) return;
+      // Chaque bâtiment a ses propres matériaux, pour pouvoir s'effacer seul.
+      o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+      for (const m of [o.material].flat()) {
+        m.transparent = true;
+        materiaux.push(m);
+      }
+    });
+    masquables.push({ objet, materiaux, x1: x - largeurX / 2, x2: x + largeurX / 2, z1: z - profondeurZ / 2, z2: z + profondeurZ / 2, opacite: 1 });
+    if (objet.userData.cheminee) cheminees.push(objet.localToWorld(objet.userData.cheminee.clone()));
+  }
+
+  function poserMaison(def, x, z) {
+    const m = maison(def);
+    m.objet.updateMatrixWorld();
+    ajouterBatiment(m.objet, x, z, m.largeurX, m.profondeurZ);
+    m.objet.updateMatrixWorld(true);
+    if (m.objet.userData.cheminee) cheminees[cheminees.length - 1] = m.objet.localToWorld(m.objet.userData.cheminee.clone());
+  }
+
+  // ---------- Sols ----------
+  // L'herbe partout, sauf dans le lit du canal.
+  for (const [z1, z2] of [
+    [-90, CANAL.z1],
+    [CANAL.z2, 80],
+  ]) {
+    const herbe = textureSol('herbe', 64, 5);
+    herbe.repeat.set(160 / 4, (z2 - z1) / 4);
+    const pelouse = new THREE.Mesh(new THREE.PlaneGeometry(160, z2 - z1), new THREE.MeshLambertMaterial({ map: herbe }));
+    pelouse.rotation.x = -Math.PI / 2;
+    pelouse.position.set(0, -0.02, (z1 + z2) / 2);
+    pelouse.receiveShadow = true;
+    scene.add(pelouse);
+  }
+
+  const pave = (x1, z1, x2, z2, graine = 3) => {
+    const tex = textureSol('pave', 64, graine);
+    tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: '#efe6d8' }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+    m.receiveShadow = true;
+    scene.add(m);
+  };
+  // Les rues pavées (un peu plus larges que les zones de marche).
+  pave(-14, -44, 14, -28.5);
+  pave(-5, -29, 5, 10);
+  pave(-18, -10, 19, 9.2);
+  pave(-34, -8, -17, 8);
+  pave(-34, 9.2, 34, 14);
+  pave(-34, 19, 34, 23.6);
+  pave(-5, 23.5, 5, 40);
+  pave(-26, 23.5, -6, 27.5);
+  // Allées du parc en terre.
+  const terre = textureSol('terre', 64, 9);
+  terre.repeat.set(23 / 4, 2 / 4);
+  const allee = new THREE.Mesh(new THREE.PlaneGeometry(23, 2), new THREE.MeshLambertMaterial({ map: terre }));
+  allee.rotation.x = -Math.PI / 2;
+  allee.position.set(18.5, 0.005, 27);
+  scene.add(allee);
+
+  // ---------- Canal ----------
+  const eauTex = texturePixel(64, 64, (ctx, W, H) => {
+    ctx.fillStyle = '#3d7fb0';
+    ctx.fillRect(0, 0, W, H);
+    const hasard = hasardGraine(4);
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = hasard() < 0.5 ? '#5a9ccc' : '#9fd2f0';
+      ctx.fillRect(Math.floor(hasard() * W), Math.floor(hasard() * H), 3 + Math.floor(hasard() * 5), 1);
+    }
+  });
+  eauTex.wrapS = eauTex.wrapT = THREE.RepeatWrapping;
+  eauTex.repeat.set(30, 2.5);
+  const eau = new THREE.Mesh(new THREE.PlaneGeometry(120, CANAL.z2 - CANAL.z1), new THREE.MeshLambertMaterial({ map: eauTex, emissive: 0x10304a, emissiveIntensity: 0.4 }));
+  eau.rotation.x = -Math.PI / 2;
+  eau.position.set(0, -0.6, (CANAL.z1 + CANAL.z2) / 2);
+  scene.add(eau);
+  animes.push((dt) => {
+    eauTex.offset.x += dt * 0.03;
+    eauTex.offset.y = Math.sin(performance.now() / 1500) * 0.02;
+  });
+  // Lit du canal (pour cacher l'herbe sous l'eau) et quais de pierre.
+  const lit = boite(120, 0.1, CANAL.z2 - CANAL.z1, '#2a4a5a');
+  poser(lit, 0, (CANAL.z1 + CANAL.z2) / 2, -0.7);
+  for (const z of [CANAL.z1, CANAL.z2]) {
+    const quai = boite(120, 0.75, 0.5, '#9a958a');
+    poser(quai, 0, z, -0.3);
+    // Petit muret le long de l'eau, sauf aux ponts.
+    for (const [a, b] of [
+      [-60, -22.5],
+      [-17.5, -2.5],
+      [2.5, 60],
+    ]) {
+      const muret = boite(b - a, 0.55, 0.35, '#b0aa9c');
+      poser(muret, (a + b) / 2, z + (z === CANAL.z1 ? -0.1 : 0.1), 0.27);
+    }
+  }
+  // Les ponts (en dos d'âne léger) : tablier, parapets, arche.
+  for (const xc of [0, -20]) {
+    const tablier = boite(4.6, 0.3, CANAL.z2 - CANAL.z1 + 1, '#b8ae9c');
+    poser(tablier, xc, (CANAL.z1 + CANAL.z2) / 2, -0.12);
+    for (const s of [-1, 1]) {
+      const parapet = boite(0.35, 0.7, CANAL.z2 - CANAL.z1 + 1, '#a39985');
+      poser(parapet, xc + s * 2.45, (CANAL.z1 + CANAL.z2) / 2, 0.35);
+    }
+    for (const s of [-1, 1]) {
+      const r = reverbere();
+      poser(r, xc + s * 2.45, CANAL.z1 - 0.2, 0.7);
+      carte.obstacles.push({ x: xc + s * 2.45, z: CANAL.z1 - 0.2, r: 0.2 });
+    }
+  }
+  // Barques qui vont et viennent.
+  const barques = [
+    { b: barque('#8a4a2a'), x: -10, vitesse: 1.1, z: 15.4 },
+    { b: barque('#2a6a8a'), x: 14, vitesse: -0.8, z: 17.6 },
+  ];
+  for (const b of barques) {
+        poser(b.b, b.x, b.z, -0.62);
+  }
+  animes.push((dt) => {
+    for (const b of barques) {
+      b.x += b.vitesse * dt;
+      if (b.x > 34 || b.x < -34) b.vitesse *= -1;
+      b.b.position.x = b.x;
+      b.b.position.y = -0.62 + Math.sin(performance.now() / 600 + b.z) * 0.04;
+      b.b.rotation.y = b.vitesse > 0 ? 0 : Math.PI;
+    }
+  });
+
+  // ---------- La guilde ----------
+  const guilde = batimentGuilde(banniere);
+  ajouterBatiment(guilde, 0, -47, 22, 10);
+  const animDrapeau = guilde.userData.drapeau;
+  const posDrapeau = animDrapeau.geometry.attributes.position;
+  const xBase = Array.from({ length: posDrapeau.count }, (_, i) => posDrapeau.getX(i));
+  animes.push(() => {
+    const t = performance.now() / 300;
+    for (let i = 0; i < posDrapeau.count; i++) posDrapeau.setZ(i, Math.sin(t + xBase[i] * 2.5) * 0.15 * (xBase[i] + 1));
+    posDrapeau.needsUpdate = true;
+  });
+  carte.obstacles.push({ x1: -11.3, z1: -52.5, x2: 11.3, z2: -42.3 });
+  // Les marches devant la porte restent franchissables (la porte est la sortie vers la guilde).
+  for (const s of [-1, 1]) carte.obstacles.push({ x: s * 2.6, z: -41.7, r: 0.4 });
+  // Haies et arbres sur la colline autour de la guilde.
+  for (const x of [-26, -20, -15, 15, 20, 26]) poser(arbre(1.5, '#3f7a3a'), x, -48 + (x % 3));
+  for (const x of [-12, -8, 8, 12]) {
+    const m = massifFleurs(3, 1.2, x + 50);
+    poser(m, x, -31);
+    carte.obstacles.push({ x1: x - 1.6, z1: -31.7, x2: x + 1.6, z2: -30.3 });
+  }
+
+  // ---------- Maisons de la Grand-Rue ----------
+  let graine = 1;
+  const rangee = (xc, faces, zs, l, p, etages = 2) =>
+    zs.forEach((z) => poserMaison({ l, p, etages: Array.isArray(etages) ? etages[graine % etages.length] : etages, face: faces, graine: graine++ }, xc, z));
+  // Ouest de la Grand-Rue (portes vers l'est).
+  rangee(-9.5, 'est', [-24.5, -16.5], 7, 8, [2, 3]);
+  // Est de la Grand-Rue (portes vers l'ouest).
+  rangee(9.5, 'ouest', [-24.5, -16.5], 7, 8, [3, 2]);
+  // Au nord de la place, de part et d'autre de la Grand-Rue.
+  poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: graine++ }, -10, -12.5);
+  poserMaison({ l: 8, p: 6, etages: 3, face: 'sud', graine: graine++ }, 10, -12.5);
+  // Rangée derrière (décor lointain).
+  rangee(-21, 'sud', [-21, -13], 8, 7, [2, 3]);
+  rangee(21, 'sud', [-21], 8, 7, 3);
+  poserMaison({ l: 9, p: 7, etages: 2, face: 'sud', graine: graine++ }, -28, -20);
+  // L'auberge, à l'enseigne dorée.
+  const enseigne = boite(1.2, 0.8, 0.1, '#e0b850');
+  poser(enseigne, -5.15, -18.2, 3.2).rotation.y = Math.PI / 2;
+
+  // ---------- Place de la fontaine ----------
+  const fontaine = new THREE.Group();
+  const bassin = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.7, 8), plat('#b0aa9c'));
+  bassin.position.y = 0.35;
+  const eauBassin = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.1, 8), new THREE.MeshLambertMaterial({ map: eauTex, emissive: 0x10304a, emissiveIntensity: 0.5 }));
+  eauBassin.position.y = 0.62;
+  const colonne = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 2.2, 8), plat('#c8c0b0'));
+  colonne.position.y = 1.5;
+  const vasque = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.4, 0.4, 8), plat('#c8c0b0'));
+  vasque.position.y = 2.6;
+  fontaine.add(bassin, eauBassin, colonne, vasque);
+  // Le lys au sommet : six pétales blancs autour d'un cœur doré.
+  for (let i = 0; i < 6; i++) {
+    const petale = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.9, 5), plat('#f4f1ea'));
+    const a = (i / 6) * Math.PI * 2;
+    petale.position.set(Math.cos(a) * 0.25, 3.25, Math.sin(a) * 0.25);
+    petale.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
+    fontaine.add(petale);
+  }
+  const coeur = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd860 }));
+  coeur.position.y = 3.2;
+  fontaine.add(coeur);
+  poser(ombres(fontaine), 0, 0);
+  carte.obstacles.push({ x: 0, z: 0, r: 2.8 });
+  // Jets d'eau.
+  const nGouttes = 120;
+  const gouttes = new Float32Array(nGouttes * 3);
+  const viesGouttes = Array.from({ length: nGouttes }, () => Math.random());
+  const geoGouttes = new THREE.BufferGeometry();
+  geoGouttes.setAttribute('position', new THREE.BufferAttribute(gouttes, 3));
+  const jets = new THREE.Points(geoGouttes, new THREE.PointsMaterial({ color: 0xd8f0ff, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false }));
+  scene.add(jets);
+  animes.push((dt) => {
+    for (let i = 0; i < nGouttes; i++) {
+      viesGouttes[i] = (viesGouttes[i] + dt * 0.8) % 1;
+      const t = viesGouttes[i];
+      const a = (i / nGouttes) * Math.PI * 2 * 7;
+      const r = 0.3 + t * 1.6;
+      gouttes[i * 3] = Math.cos(a) * r;
+      gouttes[i * 3 + 1] = 3.0 + t * 1.2 - t * t * 3.4;
+      gouttes[i * 3 + 2] = Math.sin(a) * r;
+    }
+    geoGouttes.attributes.position.needsUpdate = true;
+  });
+  // Bancs, réverbères, arbres et massifs autour de la place.
+  for (const [x, z, rot] of [
+    [-7, -6.5, 0],
+    [7, -6.5, 0],
+    [-7, 6.8, Math.PI],
+    [7, 6.8, Math.PI],
+  ]) {
+    const b = banc();
+    b.rotation.y = rot;
+    poser(b, x, z);
+    carte.obstacles.push({ x1: x - 1, z1: z - 0.35, x2: x + 1, z2: z + 0.35 });
+  }
+  for (const [x, z] of [
+    [-5, -5],
+    [5, -5],
+    [-5, 5],
+    [5, 5],
+    [-15.5, -8],
+    [15.5, -8],
+  ]) {
+    poser(reverbere(), x, z);
+    carte.obstacles.push({ x, z, r: 0.2 });
+  }
+  for (const [x, z] of [
+    [-13, -6.5],
+    [13, -6.5],
+  ]) {
+    poser(arbre(1.3, '#4a8a40'), x, z);
+    carte.obstacles.push({ x, z, r: 0.5 });
+  }
+  // Massifs fleuris au sud de la place (le passage vers le canal se fait par la Grand-Rue).
+  for (const [x1, x2] of [
+    [-17, -5],
+    [5, 18],
+  ]) {
+    const m = massifFleurs(x2 - x1 - 0.4, 1, Math.round(x1 * 7));
+    poser(m, (x1 + x2) / 2, 9.4);
+  }
+  const pigeonsPlace = pigeons(9, [-3.5, -4], 2.5);
+  scene.add(pigeonsPlace.objet);
+  const petales = particulesFlottantes({ nombre: 70, boite: [36, 6, 22], centre: [0, 3, 0], couleur: 0xffd0e0, taille: 0.1 });
+  scene.add(petales.objet);
+
+  // ---------- Rue du marché ----------
+  const etals = [
+    [-28.5, -5.6, '#c8342c', '#f4efe2', ['#4a8a40', '#e8553d', '#f2d14b']],
+    [-23.5, -5.6, '#3f6f8f', '#f4efe2', ['#e85d75', '#f2a03b', '#c86bd8']],
+    [-18.5, -5.6, '#3f8a3a', '#f4efe2', ['#8ac8e8', '#d8d8e0', '#5a7a9a']],
+    [-19.5, 5.9, '#c86bd8', '#f4efe2', ['#f5f5f5', '#e85d75', '#f2d14b']],
+    [-26, 5.9, '#e0b850', '#7a4e2c', ['#c88a4a', '#a8683a', '#e8c890']],
+  ];
+  for (const [x, z, c1, c2, marchandise] of etals) {
+    const e = etal(c1, c2, marchandise);
+    if (z > 0) e.rotation.y = Math.PI;
+    poser(e, x, z);
+    carte.obstacles.push({ x1: x - 1.7, z1: z - 0.8, x2: x + 1.7, z2: z + 0.8 });
+  }
+  for (const [x, z] of [
+    [-30, -2],
+    [-30.2, 1],
+    [-17.5, 1.5],
+  ]) {
+    const t = new THREE.Group();
+    const c = boite(0.8, 0.6, 0.8, '#9a6a3e');
+    c.position.y = 0.3;
+    t.add(c);
+    poser(ombres(t), x, z);
+    carte.obstacles.push({ x, z, r: 0.55 });
+  }
+  // Maisons au nord et au sud du marché.
+  rangee(-24, 'sud', [], 0, 0);
+  poserMaison({ l: 7, p: 6, etages: 2, face: 'sud', graine: graine++ }, -28, -11);
+  poserMaison({ l: 6, p: 6, etages: 3, face: 'sud', graine: graine++ }, -21, -11);
+  poserMaison({ l: 9, p: 4, etages: 2, face: 'nord', graine: graine++, cheminee: false }, -24, 9.9 - 2.6);
+
+  // ---------- Chapelle ----------
+  const ch = chapelle();
+  ajouterBatiment(ch, 27, -3, 16, 9);
+  carte.obstacles.push({ x1: 19, z1: -12, x2: 35, z2: 6 });
+  poserMaison({ l: 8, p: 7, etages: 2, face: 'ouest', graine: graine++ }, 24, 6.8);
+
+  // ---------- Au sud du canal ----------
+  const g = gare();
+  ajouterBatiment(g, -17, 30.5, 16, 6);
+  carte.obstacles.push({ x1: -25.2, z1: 27.3, x2: -8.8, z2: 34 });
+  // Rails derrière la gare.
+  for (const dz of [-0.6, 0.6]) {
+    const rail = boite(80, 0.1, 0.1, '#5a5a62');
+    poser(rail, -20, 36 + dz, 0.05);
+  }
+  for (let x = -60; x < 20; x += 1.2) poser(boite(0.3, 0.06, 1.8, '#5a3a22'), x, 36, 0.02);
+  // Maisons du quartier sud.
+  poserMaison({ l: 6, p: 6, etages: 2, face: 'nord', graine: graine++ }, -29, 28);
+  poserMaison({ l: 7, p: 6, etages: 3, face: 'est', graine: graine++ }, -8.5, 32);
+  poserMaison({ l: 7, p: 6, etages: 2, face: 'ouest', graine: graine++ }, 8.5, 35);
+  // Le parc : arbres, bancs, massifs, kiosque.
+  for (const [x, z, e] of [
+    [10, 24.5, 1.2],
+    [14, 30.5, 1.4],
+    [22, 24.3, 1.3],
+    [27.5, 30, 1.5],
+    [29, 24.5, 1.1],
+    [18, 31, 1.2],
+  ]) {
+    poser(arbre(e, '#4a8a40'), x, z);
+    carte.obstacles.push({ x, z, r: 0.5 * e });
+  }
+  for (const [x, z] of [
+    [13, 25],
+    [24, 29.5],
+  ]) {
+    poser(banc(), x, z);
+    carte.obstacles.push({ x1: x - 1, z1: z - 0.35, x2: x + 1, z2: z + 0.35 });
+  }
+  const kiosque = new THREE.Group();
+  const socle = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.4, 8), plat('#d8d0c0'));
+  socle.position.y = 0.2;
+  kiosque.add(socle);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const c = boite(0.15, 2.6, 0.15, '#f4efe2');
+    c.position.set(Math.cos(a) * 2.1, 1.7, Math.sin(a) * 2.1);
+    kiosque.add(c);
+  }
+  const toitKiosque = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.6, 8), plat('#5a8a6a'));
+  toitKiosque.position.y = 3.8;
+  kiosque.add(toitKiosque);
+  poser(ombres(kiosque), 20, 27.2);
+  carte.obstacles.push({ x: 20, z: 27.2, r: 2.4 });
+  const pigeonsParc = pigeons(6, [16, 26.5], 1.8);
+  scene.add(pigeonsParc.objet);
+
+  // ---------- Porte de la ville ----------
+  const porteVille = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const tour = boite(2.2, 6.5, 2.2, '#a59f92');
+    tour.position.set(s * 5.6, 3.25, 0);
+    const chapeau = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.4, 4), plat('#a8452f'));
+    chapeau.position.set(s * 5.6, 7.7, 0);
+    chapeau.rotation.y = Math.PI / 4;
+    porteVille.add(tour, chapeau);
+    const muraille = boite(30, 3.2, 1, '#b0aa9c');
+    muraille.position.set(s * 21.6, 1.6, 0);
+    porteVille.add(muraille);
+  }
+  const linteau = boite(9, 1.4, 1.4, '#a59f92');
+  linteau.position.y = 5.6;
+  porteVille.add(linteau);
+  const fanion = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshLambertMaterial({ color: banniere.couleur, side: THREE.DoubleSide }));
+  fanion.position.set(0, 4.5, 0.75);
+  porteVille.add(fanion);
+  ajouterBatiment(ombres(porteVille), 0, 38, 40, 1.4);
+
+  // ---------- Arbres en bordure, au loin ----------
+  const hasard = hasardGraine(42);
+  for (let i = 0; i < 46; i++) {
+    const angle = hasard() * Math.PI * 2;
+    const r = 46 + hasard() * 18;
+    poser(arbre(1.2 + hasard() * 1.2, hasard() < 0.5 ? '#3f7a3a' : '#2f6b3a'), Math.cos(angle) * r, Math.sin(angle) * r * 0.9 - 6);
+  }
+
+  const fumee = fumees(cheminees.filter((_, i) => i % 2 === 0).slice(0, 8));
+  scene.add(fumee.objet);
+
+  return {
+    carte,
+    fontaine,
+    chapelle: ch,
+    gare: g,
+    mettreAJour(dt, joueur) {
+      for (const a of animes) a(dt);
+      petales.mettreAJour(dt);
+      fumee.mettreAJour(dt);
+      pigeonsPlace.mettreAJour(dt, joueur);
+      pigeonsParc.mettreAJour(dt, joueur);
+      if (!joueur) return;
+      // Le soleil (et sa zone d'ombres) suit le joueur.
+      soleil.position.set(joueur.x + 14, 30, joueur.z + 16);
+      soleil.target.position.set(joueur.x, 0, joueur.z);
+      // Les bâtiments entre la caméra et le joueur s'effacent.
+      for (const b of masquables) {
+        const cache = b.z2 > joueur.z + 0.4 && b.z1 < joueur.z + 13 && b.x2 > joueur.x - 5 && b.x1 < joueur.x + 5;
+        const vise = cache ? 0.25 : 1;
+        if (Math.abs(b.opacite - vise) < 0.01) continue;
+        b.opacite += (vise - b.opacite) * Math.min(1, dt * 8);
+        for (const m of b.materiaux) {
+          m.opacity = b.opacite;
+          m.depthWrite = b.opacite > 0.95;
+        }
+      }
+    },
+  };
+}

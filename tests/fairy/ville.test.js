@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { bloque, chemin } from '../../src/engine/collisions.js';
+import { POINTS_VILLE, ZONES_VILLE } from '../../src/worlds/fairy/decorVille.js';
+import ville from '../../content/fairy/ville.json';
+
+const carte = { zones: ZONES_VILLE, obstacles: [] };
+const point = ([x, z]) => ({ x, z });
+
+describe('plan de la ville', () => {
+  it('on peut aller de la porte de la ville jusqu’à la guilde', () => {
+    const trajet = chemin(point(POINTS_VILLE.arriveePorte), point(POINTS_VILLE.devantGuilde), carte, { limite: 30000 });
+    expect(trajet).not.toBeNull();
+    expect(trajet.at(-1).z).toBeLessThan(-39);
+  });
+
+  it('on peut aller au marché, à la gare et au parc', () => {
+    for (const but of [
+      [-26, 0],
+      [-17, 25],
+      [20, 23.5],
+    ]) {
+      expect(chemin(point(POINTS_VILLE.devantGuilde), point(but), carte, { limite: 30000 })).not.toBeNull();
+    }
+  });
+
+  it('on ne marche pas sur l’eau du canal', () => {
+    expect(bloque(10, 16.5, carte)).toBe(true);
+    expect(bloque(0, 16.5, carte)).toBe(false); // le pont
+  });
+
+  it('chaque habitant est sur une zone où l’on marche, avec au moins une réplique', () => {
+    for (const p of ville.pnj) {
+      expect(bloque(p.position[0], p.position[1], carte, 0.2), p.id).toBe(false);
+      expect(p.dialogue.length, p.id).toBeGreaterThan(0);
+    }
+  });
+});
