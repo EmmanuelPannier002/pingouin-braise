@@ -53,7 +53,27 @@ describe('Lucy et ses clés', () => {
     const evts = executerAction(etat, { acteurId: 'lucy', actionId: 'aquarius' });
     const touches = evts.filter((e) => e.type === 'degats').map((e) => e.cible);
     expect(touches.sort()).toEqual(['bandit_1', 'bandit_2', 'lucy', 'natsu'].sort());
-    expect(unite(etat, 'lucy').pm).toBe(60 - 40);
+    // 40 PM dépensés, puis un peu de PM rendus par les dégâts qu'elle a reçus (5 %).
+    const recus = evts.find((e) => e.type === 'degats' && e.cible === 'lucy');
+    expect(unite(etat, 'lucy').pm).toBe(60 - 40 + (recus.pm ?? 0));
+  });
+
+  it('un héros qui prend des dégâts récupère 5 % des dégâts en PM (pas les ennemis)', () => {
+    const etat = combat({ heros: [definitionCombat(H.natsu, creerEtatHeros(H.natsu))], ennemis: [E.bandit] });
+    const natsu = unite(etat, 'natsu');
+    natsu.pm = 0;
+    natsu.stats.chance = 0;
+    natsu.stats.vitesse = 0;
+    forcerTour(etat, 'bandit');
+    const evts = executerAction(etat, { acteurId: 'bandit', actionId: 'attaque', cibleId: 'natsu' });
+    const coup = evts.find((e) => e.type === 'degats' && e.cible === 'natsu');
+    expect(natsu.pm).toBe(Math.round(coup.montant * 0.05));
+    expect(coup.pm ?? 0).toBe(natsu.pm);
+    const bandit = unite(etat, 'bandit');
+    const pmBandit = bandit.pm;
+    forcerTour(etat, 'natsu');
+    executerAction(etat, { acteurId: 'natsu', actionId: 'coup_de_poing', cibleId: 'bandit' });
+    expect(bandit.pm).toBe(pmBandit);
   });
 
   it('Plue donne +25 de résistance à tous les éléments pendant 3 tours', () => {

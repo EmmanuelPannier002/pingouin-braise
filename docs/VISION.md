@@ -81,7 +81,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
   l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite
   dans les combats de l'histoire.
-- **Mana** : après chaque combat, chaque héros retrouve au moins **80 % de ses PM**.
+- **Mana** : après chaque combat, chaque héros retrouve au moins **80 % de ses PM** ; en combat, un héros
+  qui prend des dégâts récupère **5 % des dégâts en PM** (« +X PM » s'affiche).
 - **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
 - **Game over** : on perd **10 % des joyaux** et l'équipe se réveille, soignée, à la **dernière auberge où
   l'on a dormi** (Magnolia par défaut). On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).
