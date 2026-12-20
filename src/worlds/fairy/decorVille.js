@@ -680,6 +680,15 @@ function massifFleurs(l, p, graine) {
 }
 
 function barque(couleur) {
+  // En image (barque à rames, ou la bleue), un peu enfoncée dans l'eau ; sinon en volumes.
+  const nom = ['#2a6a8a', '#3f6f8f'].includes(couleur) ? 'barque_bleue' : 'barque_rames';
+  const image = panneau(nom, 2.9, { ombre: false });
+  if (image) {
+    const groupe = new THREE.Group();
+    image.position.y = -0.18;
+    groupe.add(image);
+    return groupe;
+  }
   const g = new THREE.Group();
   const coque = boite(2.6, 0.45, 1.1, couleur);
   coque.position.y = 0.22;
@@ -1296,18 +1305,19 @@ export function construireVille(scene, { banniere, textures = {} }) {
   poserMaison({ l: 7, p: 6, etages: 3, face: 'est', graine: graine++ }, -8.5, 32, true);
   poserMaison({ l: 7, p: 6, etages: 2, face: 'ouest', graine: graine++ }, 8.5, 35, true);
   // Le parc : arbres, bancs, massifs, kiosque.
-  // Les grands arbres au nord du parc (ceux du sud cacheraient les promeneurs), les buissons au sud.
+  // Les grands arbres sur les bords du parc (au nord, ils cacheraient le quai), des buissons ailleurs.
   for (const [x, z, e, nom] of [
-    [9.6, 24.2, 1.2, 'saule_pleureur'],
-    [15, 23.6, 1.1, 'arbre_porte_sud'],
-    [24.5, 24, 1.3, 'cerisier'],
     [29.4, 25.5, 1.2, 'saule_pleureur'],
+    [28.6, 30.8, 1.2, 'cerisier'],
+    [8.2, 31.2, 1.1, 'arbre_porte_sud'],
   ])
     planter(nom, x, z, e * 3.6, 0.5 * e);
   for (const [x, z, nom, l] of [
     [8, 29.5, 'buisson_fleuri', 2.2],
     [27.5, 30.4, 'buisson_baies', 2.2],
     [11.5, 31.4, 'buisson_rond', 1.6],
+    [10, 24.4, 'buisson_fleuri', 2.2],
+    [24.5, 24.2, 'buisson_baies', 2.2],
     [17, 31.4, 'buisson_fleuri', 2.2],
     [22.5, 31.4, 'buisson_rond', 1.6],
     [29.6, 28, 'buisson_rond', 1.5],
@@ -1404,7 +1414,8 @@ export function construireVille(scene, { banniere, textures = {} }) {
       // « devant » (au sud d'une zone de marche, qu'ils cacheraient en entier) s'effacent.
       for (const m of masquables) {
         if (!m.devant) continue;
-        const cache = joueur.z < m.z1 && joueur.z > m.z1 - 8 && joueur.x > m.x1 - 4 && joueur.x < m.x2 + 4;
+        // (jusqu'à 13 unités devant : la caméra, 12,5 derrière le joueur, finirait dans le toit)
+        const cache = joueur.z < m.z1 && joueur.z > m.z1 - 13 && joueur.x > m.x1 - 4 && joueur.x < m.x2 + 4;
         const cible = cache ? 0.22 : 1;
         if (m.opacite === cible) continue;
         m.opacite = cible > m.opacite ? Math.min(cible, m.opacite + dt * 3) : Math.max(cible, m.opacite - dt * 3);

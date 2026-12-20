@@ -132,7 +132,16 @@ function mer(scene, x1, z1, x2, z2) {
   return tex;
 }
 
+/** Objet du port en image (assets/textures/fairy/, planche d'objets de ChatGPT), assombri dans les ruines. */
+function objetPort(nom, largeur, sombre = false) {
+  const p = panneauImage(nom, largeur);
+  if (p && sombre) p.material.color.set('#8a7a70');
+  return p;
+}
+
 function caisse(taille = 1, couleur = '#9a6a3c') {
+  const image = objetPort(taille > 1.1 ? 'caisses_pile' : 'caisse', taille * 1.2, couleur !== '#9a6a3c');
+  if (image) return image;
   const g = new THREE.Group();
   const c = boite(taille, taille, taille, couleur);
   c.position.y = taille / 2;
@@ -143,6 +152,8 @@ function caisse(taille = 1, couleur = '#9a6a3c') {
 }
 
 function tonneau() {
+  const image = objetPort('tonneau', 0.85);
+  if (image) return image;
   const g = new THREE.Group();
   const t = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1, 10), plat('#8a5a34'));
   t.position.y = 0.5;
@@ -157,6 +168,18 @@ function tonneau() {
 
 /** Coffre fermé (ou ouvert : couvercle relevé). */
 export function coffre() {
+  const ferme = objetPort('coffre_ferme', 1.15);
+  const ouvert = objetPort('coffre_ouvert', 1.05);
+  if (ferme && ouvert) {
+    const g = new THREE.Group();
+    ouvert.visible = false;
+    g.add(ferme, ouvert);
+    g.userData.ouvrir = () => {
+      ferme.visible = false;
+      ouvert.visible = true;
+    };
+    return g;
+  }
   const g = new THREE.Group();
   const corps = boite(1, 0.6, 0.7, '#8a4a24');
   corps.position.y = 0.3;
@@ -175,6 +198,8 @@ export function coffre() {
 }
 
 function lampadaireMarin() {
+  const image = objetPort('lampadaire_port', 1);
+  if (image) return image;
   const r = reverbere();
   r.scale.setScalar(0.9);
   return r;
@@ -356,7 +381,12 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
   const bras = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.16, 6, 12, Math.PI), plat('#3a3a48'));
   bras.rotation.z = Math.PI;
   bras.position.y = 1.2;
-  ancre.add(socle, tige, barre, bras);
+  // L'ancre en image (planche d'objets du port) sur son socle, sinon en volumes.
+  const ancreImage = panneauImage('ancre', 2.6);
+  if (ancreImage) {
+    ancreImage.position.y = 0.6;
+    ancre.add(socle, ancreImage);
+  } else ancre.add(socle, tige, barre, bras);
   poser(ombres(ancre), -6, 3.5);
   carte.obstacles.push({ x: -6, z: 3.5, r: 2.1 });
 
@@ -578,6 +608,28 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
       lampe.position.set(x, 3, z);
       scene.add(lampe);
     }
+  }
+
+  // Le long du quai : bittes d'amarrage, cordages, filets, casiers, ancre, bouée, caisse de poissons.
+  for (const [nom, largeur, x, z, r] of [
+    ['bitte_amarrage', 0.9, -6, -39.9, 0.4],
+    ['bitte_amarrage', 0.9, 6, -39.9, 0.4],
+    ['bitte_amarrage', 0.9, -12.8, -39.9, 0.4],
+    ['bitte_amarrage', 0.9, 12.8, -39.9, 0.4],
+    ['cordage', 1, -7.2, -39.5, 0.4],
+    ['caisse_poissons', 1.1, 8.6, -39.2, 0.5],
+    ['casier', 1.2, -10.2, -39.1, 0.5],
+    ['filet', 2.2, 10.8, -38.9, 0.6],
+    ['panneau_bois', 1.2, 4.3, -39.4, 0.3],
+    ['ancre', 1.6, -23.2, -30, 0.6],
+    ['bouee', 0.9, 23.3, -24, 0.4],
+    ['cordage', 1, -23.2, 24, 0.4],
+    ['casier', 1.2, 23.2, 22, 0.5],
+  ]) {
+    const o = objetPort(nom, largeur, ruines);
+    if (!o) continue;
+    poser(o, x, z);
+    carte.obstacles.push({ x, z, r });
   }
 
   // Coffres.

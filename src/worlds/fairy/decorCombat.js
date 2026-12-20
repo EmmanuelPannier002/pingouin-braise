@@ -1,22 +1,82 @@
 /**
  * Décors de combat : une clairière avec des ruines (fin d'après-midi), et le port de Hargeon la nuit.
- * (Décors provisoires faits en code, en attendant les vrais graphismes.)
+ * Le fond est un grand tableau en pixel art (assets/textures/fairy/fond_*.png, fait avec ChatGPT) posé
+ * au loin ; le sol et les objets restent en 3D devant, pour garder la profondeur.
+ * Sans le tableau, le décor garde ses arbres, sa mer et sa lune en volumes.
  */
 import * as THREE from 'three';
 import { arbre, boite, eclairage, lanterne, particulesFlottantes, pilier, rocher, sol, tonneau } from '../../engine/decor.js';
 
+const images = Object.fromEntries(
+  Object.entries(import.meta.glob('../../../assets/textures/fairy/*.png', { eager: true, query: '?url', import: 'default' })).map(([chemin, url]) => [
+    chemin.split('/').pop().replace('.png', ''),
+    url,
+  ]),
+);
+
+function chargerTexture(url, surChargee) {
+  const texture = new THREE.TextureLoader().load(url, surChargee);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  return texture;
+}
+
+/** Objet en image (caisse, tonneau, bitte d'amarrage…) debout face à la caméra ; null s'il n'existe pas. */
+function objetImage(nom, largeur) {
+  const url = images[nom];
+  if (!url) return null;
+  const geo = new THREE.PlaneGeometry(1, 1);
+  geo.translate(0, 0.5, 0);
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ alphaTest: 0.5, side: THREE.DoubleSide }));
+  m.scale.set(largeur, largeur, 1);
+  // Les proportions de l'image ne sont connues qu'une fois chargée.
+  m.material.map = chargerTexture(url, (t) => m.scale.set(largeur, (largeur * t.image.height) / t.image.width, 1));
+  m.castShadow = true;
+  return m;
+}
+
+/**
+ * Le tableau du fond, debout face à la caméra (sans brouillard ni lumière : il garde ses couleurs).
+ * `bas` : hauteur de son bord inférieur ; `z` : distance. Renvoie null s'il n'existe pas.
+ */
+function tableauDeFond(scene, nom, { largeur = 54, z = -16, bas = -6 } = {}) {
+  const url = images[nom];
+  if (!url) return null;
+  const texture = chargerTexture(url);
+  const hauteur = (largeur * 2) / 3; // images en 3:2
+  const plan = new THREE.Mesh(new THREE.PlaneGeometry(largeur, hauteur), new THREE.MeshBasicMaterial({ map: texture, fog: false }));
+  plan.position.set(0, bas + hauteur / 2, z);
+  scene.add(plan);
+  return plan;
+}
+
 export function construireDecorClairiere(scene) {
   scene.background = new THREE.Color(0xf0b890);
   scene.fog = new THREE.Fog(0xf0b890, 14, 34);
-  eclairage(scene, { soleil: 0xffc890, ciel: 0x9fb8ff, intensiteSoleil: 2.6, position: [-7, 9, 6] });
+  eclairage(scene, {
+    soleil: 0xffc890,
+    ciel: 0x9fb8ff,
+    intensiteSoleil: 2.6,
+    position: [-7, 9, 6],
+  });
 
-  scene.add(sol(50, 40, 'herbe'));
+  // Le tableau juste derrière les combattants : son herbe peinte prolonge le sol 3D.
+  const fond = tableauDeFond(scene, 'fond_clairiere', {
+    largeur: 24,
+    z: -6,
+    bas: -5.3,
+  });
+  const herbe = sol(50, fond ? 26 : 40, 'herbe');
+  if (fond) herbe.position.z = 7;
+  scene.add(herbe);
   const chemin = sol(20, 9, 'terre');
   chemin.position.set(0, 0.01, 0.2);
   scene.add(chemin);
 
-  // Fond : arbres et ruines.
-  for (let i = 0; i < 16; i++) {
+  // Fond : arbres et ruines (le tableau les a déjà).
+  for (let i = 0; i < (fond ? 0 : 16); i++) {
     const a = arbre(1.1 + (i % 4) * 0.25, i % 2 ? '#2d6237' : '#3a7444');
     a.position.set(-15 + i * 2 + ((i * 7) % 3) * 0.3, 0, -6 - (i % 3) * 1.6);
     scene.add(a);
@@ -26,11 +86,13 @@ export function construireDecorClairiere(scene) {
     [-2.2, -4.2, 2.1, true],
     [2.5, -4.0, 3.0, false],
     [6.8, -3.0, 1.6, true],
-  ].forEach(([x, z, h, casse]) => {
-    const p = pilier(h, '#b4aa98', casse);
-    p.position.set(x, 0, z);
-    scene.add(p);
-  });
+  ]
+    .filter(() => !fond) // le tableau a déjà ses colonnes en ruine
+    .forEach(([x, z, h, casse]) => {
+      const p = pilier(h, '#b4aa98', casse);
+      p.position.set(x, 0, z);
+      scene.add(p);
+    });
   [
     [-7.5, 3.5, 1.2],
     [7.8, 3.8, 1.0],
@@ -47,7 +109,13 @@ export function construireDecorClairiere(scene) {
   l2.position.set(-6.6, 0, -1.2);
   scene.add(l1, l2);
 
-  const poussiere = particulesFlottantes({ nombre: 90, boite: [18, 4, 10], centre: [0, 2, 0], couleur: 0xffe0b0, taille: 0.07 });
+  const poussiere = particulesFlottantes({
+    nombre: 90,
+    boite: [18, 4, 10],
+    centre: [0, 2, 0],
+    couleur: 0xffe0b0,
+    taille: 0.07,
+  });
   scene.add(poussiere.objet);
 
   return {
@@ -62,7 +130,13 @@ export function construireDecorPortNuit(scene) {
   const ciel = 0x1c2448;
   scene.background = new THREE.Color(ciel);
   scene.fog = new THREE.Fog(ciel, 16, 42);
-  const { hemi } = eclairage(scene, { soleil: 0xb8c8ff, ciel: 0x9aa8e0, solCouleur: 0x2a2a40, intensiteSoleil: 1.3, position: [-6, 12, 7] });
+  const { hemi } = eclairage(scene, {
+    soleil: 0xb8c8ff,
+    ciel: 0x9aa8e0,
+    solCouleur: 0x2a2a40,
+    intensiteSoleil: 1.3,
+    position: [-6, 12, 7],
+  });
   hemi.intensity = 1.25;
 
   // Le quai (pavés), son rebord, et la mer derrière.
@@ -73,23 +147,38 @@ export function construireDecorPortNuit(scene) {
   const rebord = boite(50, 0.5, 0.6, '#6f6c78');
   rebord.position.set(0, 0.25, -5.2);
   scene.add(rebord);
-  const eau = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), new THREE.MeshLambertMaterial({ color: '#1f3f6a' }));
+  // Le tableau au-delà du quai : on y voit la mer, le phare et les bateaux.
+  const fond = tableauDeFond(scene, 'fond_port_nuit', {
+    largeur: 26,
+    z: -8,
+    bas: -7.3,
+  });
+  const eau = new THREE.Mesh(new THREE.PlaneGeometry(120, fond ? 3 : 60), new THREE.MeshLambertMaterial({ color: '#141a52' }));
   eau.rotation.x = -Math.PI / 2;
-  eau.position.set(0, -0.35, -35);
+  eau.position.set(0, -0.35, fond ? -6.6 : -35);
   scene.add(eau);
-  // Reflets de lune sur l'eau.
+  // Reflets de lune sur l'eau (le tableau a les siens).
   const reflets = [];
-  for (let i = 0; i < 26; i++) {
-    const r = new THREE.Mesh(new THREE.PlaneGeometry(0.6 + (i % 4) * 0.3, 0.08), new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0.7 }));
+  for (let i = 0; i < (fond ? 0 : 26); i++) {
+    const r = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.6 + (i % 4) * 0.3, 0.08),
+      new THREE.MeshBasicMaterial({
+        color: '#cfe0ff',
+        transparent: true,
+        opacity: 0.7,
+      }),
+    );
     r.rotation.x = -Math.PI / 2;
     r.position.set(4 + Math.sin(i * 7.3) * 3, -0.33, -8 - i * 0.9);
     scene.add(r);
     reflets.push(r);
   }
-  // La lune.
-  const lune = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), new THREE.MeshBasicMaterial({ color: '#f4f0d8', fog: false }));
-  lune.position.set(6, 9, -30);
-  scene.add(lune);
+  // La lune (le tableau a déjà la sienne).
+  if (!fond) {
+    const lune = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), new THREE.MeshBasicMaterial({ color: '#f4f0d8', fog: false }));
+    lune.position.set(6, 9, -30);
+    scene.add(lune);
+  }
 
   // Un bateau amarré au loin, des bittes d'amarrage, caisses et tonneaux.
   const coque = boite(9, 1.6, 2.6, '#3a2a22');
@@ -98,14 +187,15 @@ export function construireDecorPortNuit(scene) {
   mat.position.set(-7, 4, -10);
   const voile = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.6), new THREE.MeshLambertMaterial({ color: '#8a8478', side: THREE.DoubleSide }));
   voile.position.set(-7, 4.6, -9.8);
-  scene.add(coque, mat, voile);
+  if (!fond) scene.add(coque, mat, voile);
   for (const [x, z] of [
     [-9, -4.4],
     [-2, -4.4],
     [5, -4.4],
   ]) {
-    const bitte = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.7, 8), new THREE.MeshLambertMaterial({ color: '#2a2a30' }));
-    bitte.position.set(x, 0.35, z);
+    const image = objetImage('bitte_amarrage', 0.9);
+    const bitte = image ?? new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.7, 8), new THREE.MeshLambertMaterial({ color: '#2a2a30' }));
+    bitte.position.set(x, image ? 0 : 0.35, z);
     scene.add(bitte);
   }
   for (const [x, z, t] of [
@@ -114,8 +204,9 @@ export function construireDecorPortNuit(scene) {
     [8.2, -2.4, 1],
     [9.1, -3.2, 0.7],
   ]) {
-    const c = boite(t, t, t, '#8a6a42');
-    c.position.set(x, t / 2, z);
+    const image = objetImage(t > 1 ? 'caisses_pile' : 'caisse', t * 1.25);
+    const c = image ?? boite(t, t, t, '#8a6a42');
+    c.position.set(x, image ? 0 : t / 2, z);
     scene.add(c);
   }
   for (const [x, z] of [
@@ -123,9 +214,21 @@ export function construireDecorPortNuit(scene) {
     [9.4, 3.2],
     [7.2, -3.4],
   ]) {
-    const t = tonneau();
+    const t = objetImage('tonneau', 0.85) ?? tonneau();
     t.position.set(x, 0, z);
     scene.add(t);
+  }
+  // Quelques objets du port en plus, sur les côtés.
+  for (const [nom, largeur, x, z] of [
+    ['filet', 2.2, -10.5, -4],
+    ['casier', 1.2, 10.6, -1.2],
+    ['cordage', 1, -2.9, -4.3],
+    ['caisse_poissons', 1.1, 3.4, -4.2],
+  ]) {
+    const o = objetImage(nom, largeur);
+    if (!o) continue;
+    o.position.set(x, 0, z);
+    scene.add(o);
   }
   const l1 = lanterne(0xffd8a0, 9);
   l1.position.set(-5.2, 0, -3.6);
@@ -133,7 +236,13 @@ export function construireDecorPortNuit(scene) {
   l2.position.set(6, 0, -3.4);
   scene.add(l1, l2);
 
-  const embruns = particulesFlottantes({ nombre: 70, boite: [20, 4, 10], centre: [0, 2, -2], couleur: 0xcfe0ff, taille: 0.05 });
+  const embruns = particulesFlottantes({
+    nombre: 70,
+    boite: [20, 4, 10],
+    centre: [0, 2, -2],
+    couleur: 0xcfe0ff,
+    taille: 0.05,
+  });
   scene.add(embruns.objet);
 
   let temps = 0;

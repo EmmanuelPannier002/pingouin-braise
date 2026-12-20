@@ -627,14 +627,16 @@ export function creerSceneCombat(jeu, options) {
 
   /**
    * Un esprit invoqué (Aquarius, Plue…) apparaît derrière le héros, le temps de l'action.
-   * `invocation` : { id, nom, couleur, cheveux } (sprite provisoire en attendant les vrais).
+   * `invocation` : { id, nom, couleur, cheveux, taille?, position? } (sprite provisoire sans feuille « esprit:<id> »).
    */
   async function apparaitreEsprit(idActeur, invocation) {
     const va = visuels[idActeur];
     const image = options.feuilles?.[`esprit:${invocation.id}`] ?? feuilleCombatProvisoire(invocation, 'heros');
     const sprite = new SpriteAnime(image, { taille: TAILLES_CASE[invocation.taille ?? 'normal'], colonnes: FEUILLE_COMBAT.colonnes, lignes: FEUILLE_COMBAT.lignes });
     const sens = va.base.x > 0 ? 1 : -1;
-    sprite.objet.position.copy(va.base).add(new THREE.Vector3(1.3 * sens, 0, -0.4));
+    // Derrière le héros, ou devant lui (côté ennemis, un peu plus près de la caméra) : `position: "devant"`.
+    const decalage = invocation.position === 'devant' ? new THREE.Vector3(-1.4 * sens, 0, 0.7) : new THREE.Vector3(1.3 * sens, 0, -0.4);
+    sprite.objet.position.copy(va.base).add(decalage);
     sprite.opacite = 0;
     scene.add(sprite.objet);
     esprits.add(sprite);
@@ -642,6 +644,11 @@ export function creerSceneCombat(jeu, options) {
     await animateur.interpoler(0.4, (t) => (sprite.opacite = t));
     sprite.jouer('magie', { redemarrer: true });
     return async () => {
+      // Les vraies feuilles d'esprit ont leur disparition dans la ligne « ko » (étincelles).
+      if (options.feuilles?.[`esprit:${invocation.id}`]) {
+        sprite.jouer('ko', { redemarrer: true });
+        await animateur.attendre(0.6);
+      }
       await animateur.interpoler(0.5, (t) => (sprite.opacite = 1 - t));
       scene.remove(sprite.objet);
       esprits.delete(sprite);
