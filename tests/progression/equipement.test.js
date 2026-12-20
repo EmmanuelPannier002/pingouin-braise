@@ -35,12 +35,12 @@ describe('Équipement', () => {
     const etat = { ...creerEtatHeros(H.happy), equipement: ['bracelet_isolant'] };
     expect(definitionCombat(H.happy, etat, EQ).resistances).toEqual({});
     expect(equiper(H.natsu, creerEtatHeros(H.natsu), { cle_plue: 1 }, EQ.cle_plue, EQ).raison).toBe('pour');
-    const l = equiper(H.lucy, creerEtatHeros(H.lucy), { cle_plue: 1 }, EQ.cle_plue, EQ);
-    expect(l.ok).toBe(true);
-    expect(definitionCombat(H.lucy, l.etat, EQ).actions).toContain('plue');
+    // Lucy a déjà Plue : sa place d'argent est prise, Horologium ne rentre pas avant le niveau 3.
+    expect(definitionCombat(H.lucy, creerEtatHeros(H.lucy), EQ).actions).toContain('plue');
+    expect(equiper(H.lucy, creerEtatHeros(H.lucy), { cle_horologium: 1 }, EQ.cle_horologium, EQ).raison).toBe('plein');
   });
 
-  it("Lucy commence avec la clé d'Aquarius", () => {
-    expect(creerEtatHeros(H.lucy).equipement).toEqual(['cle_aquarius']);
+  it("Lucy commence avec les clés d'Aquarius et de Plue", () => {
+    expect(creerEtatHeros(H.lucy).equipement).toEqual(['cle_aquarius', 'cle_plue']);
   });
 });

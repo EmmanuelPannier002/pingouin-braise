@@ -9,7 +9,7 @@
  * et ce qui se passe quand on interagit.
  */
 import * as THREE from 'three';
-import { chemin, glisser } from './collisions.js';
+import { bloque, chemin, glisser, ligneLibre } from './collisions.js';
 import { FEUILLE_EXPLORATION, TAILLES_CASE } from './formatSprites.js';
 import { SpriteAnime } from './spriteAnime.js';
 
@@ -100,25 +100,40 @@ export function creerSceneExploration(jeu, o) {
     return { ...d, sprite, cible: null };
   });
   let directionJoueur = o.joueur.direction ?? 'bas';
+  function pointLibre(x, z) {
+    if (!bloque(x, z, carte, 0.4)) return [x, z];
+    for (let r = 0.5; r <= 8; r += 0.5) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const nx = x + Math.cos(a) * r;
+        const nz = z + Math.sin(a) * r;
+        if (!bloque(nx, nz, carte, 0.4)) return [nx, nz];
+      }
+    }
+    return [x, z];
+  }
   let joueurBouge = false;
 
   const pnj = o.pnj.map(({ def, feuille }) => {
     const sprite = nouveauSprite(feuille);
-    sprite.objet.position.set(def.position[0], def.hauteur ?? 0, def.position[1]);
+    // Un passant placé dans un mur (ou un objet) est ramené à l'endroit libre le plus proche.
+    const [px, pz] = def.balade ? pointLibre(def.position[0], def.position[1]) : def.position;
+    sprite.objet.position.set(px, def.hauteur ?? 0, pz);
     sprite.objet.scale.setScalar(def.echelle ?? 1);
     sprite.jouer(def.direction ?? 'bas');
     sprite.image = Math.floor(Math.random() * 4);
     scene.add(sprite.objet);
     // Les PNJ immobiles sont des obstacles ronds ; les passants, non (ils s'arrêtent devant nous).
-    if (!def.balade) carte.obstacles.push({ x: def.position[0], z: def.position[1], r: 0.35 });
-    return {
+    const fiche = {
       def,
       sprite,
       replique: 0,
       attente: 1 + Math.random() * 4,
-      maison: new THREE.Vector3(def.position[0], 0, def.position[1]),
+      maison: new THREE.Vector3(px, 0, pz),
       but: null,
     };
+    if (!def.balade) carte.obstacles.push({ x: def.position[0], z: def.position[1], r: 0.35, pnj: fiche });
+    return fiche;
   });
 
   // Ce avec quoi on peut interagir, avec sa position au sol et sa portée.
@@ -244,6 +259,37 @@ export function creerSceneExploration(jeu, o) {
       r.sprite.objet.visible = etat.vivant !== false;
       r.cible = etat;
     },
+    /** Pose un compagnon (scènes de l'histoire : Happy assis à table…). */
+    placerCompagnon(i, x, z, direction) {
+      const c = compagnons[i];
+      if (!c) return;
+      c.sprite.objet.position.set(x, 0, z);
+      if (direction) c.sprite.jouer(direction);
+    },
+    /** Pose le joueur. */
+    placerJoueur(x, z, direction) {
+      joueur.objet.position.set(x, 0, z);
+      trajet = [];
+      if (direction) {
+        directionJoueur = direction;
+        joueur.jouer(direction);
+      }
+    },
+    /** Un PNJ par son id (pour les scènes de l'histoire) : sa position, le cacher, le faire marcher. */
+    pnjParId(id) {
+      return pnj.find((p) => p.def.id === id) ?? null;
+    },
+    /** Fait disparaître (ou réapparaître) un PNJ : on ne le voit plus et on ne peut plus lui parler. */
+    cacherPnj(id, cache = true) {
+      const p = pnj.find((q) => q.def.id === id);
+      if (!p) return;
+      p.cache = cache;
+      p.sprite.objet.visible = !cache;
+      if (!cache) return;
+      // Un PNJ immobile est un obstacle : on le retire.
+      const k = carte.obstacles.findIndex((ob) => ob.pnj === p);
+      if (k >= 0) carte.obstacles.splice(k, 1);
+    },
     arreter() {
       trajet = [];
       aFaireEnArrivant = null;
@@ -340,6 +386,13 @@ export function creerSceneExploration(jeu, o) {
     if (jeu.entrees.est(e, 'valider') && proche) {
       e.preventDefault();
       interagir(proche);
+      return;
+    }
+    // Devant une sortie, Entrée la prend aussi (pas besoin de marcher jusqu'au bout).
+    const sortie = jeu.entrees.est(e, 'valider') && sorties.find((s) => s.proche(joueur.objet.position));
+    if (sortie) {
+      e.preventDefault();
+      partir(sortie.action);
     }
   }
 
@@ -380,10 +433,17 @@ export function creerSceneExploration(jeu, o) {
     if (!p.but || prochesDuJoueur) {
       p.attente -= dt;
       if (!prochesDuJoueur && p.attente <= 0) {
-        // Nouveau but au hasard autour de sa « maison ».
-        const angle = Math.random() * Math.PI * 2;
-        const rayon = Math.random() * p.def.balade;
-        p.but = new THREE.Vector3(p.maison.x + Math.cos(angle) * rayon, 0, p.maison.z + Math.sin(angle) * rayon);
+        // Nouveau but au hasard autour de sa « maison » : un endroit libre, qu'on voit d'ici
+        // (en ligne droite, sans mur ni objet entre les deux), pour ne pas marcher contre les murs.
+        p.but = null;
+        for (let essai = 0; essai < 10 && !p.but; essai++) {
+          const angle = Math.random() * Math.PI * 2;
+          const rayon = 1 + Math.random() * Math.max(p.def.balade - 1, 0.5);
+          const x = p.maison.x + Math.cos(angle) * rayon;
+          const z = p.maison.z + Math.sin(angle) * rayon;
+          if (!bloque(x, z, carte, 0.4) && ligneLibre({ x: pos.x, z: pos.z }, { x, z }, carte, 0.4)) p.but = new THREE.Vector3(x, 0, z);
+        }
+        if (!p.but) p.attente = 1 + Math.random() * 2;
       }
       p.sprite.mettreAJour(dt, false);
       return;
@@ -556,6 +616,7 @@ export function creerSceneExploration(jeu, o) {
       proche = null;
       let meilleure = Infinity;
       for (const i of interactifs) {
+        if (i.pnj?.cache) continue;
         const d = Math.hypot(pos.x - i.x, pos.z - i.z);
         if (d < i.portee && d < meilleure) {
           meilleure = d;
@@ -572,7 +633,7 @@ export function creerSceneExploration(jeu, o) {
         for (const p of pnj) {
           const sp = p.sprite.objet.position;
           // Les noms ne s'affichent que de près (les passants encore plus), pour ne pas encombrer l'écran.
-          const visible = sp.distanceTo(pos) < (p.def.balade ? 6 : 13);
+          const visible = !p.cache && sp.distanceTo(pos) < (p.def.balade ? 6 : 13);
           p.etiquette.hidden = !visible;
           if (visible) {
             const haut = (p.def.hauteur ?? 0) + 2.1 * (p.def.echelle ?? 1);

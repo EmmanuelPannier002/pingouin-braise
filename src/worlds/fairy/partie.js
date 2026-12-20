@@ -45,6 +45,9 @@ const REFUS = {
 const portraitsFichiers = import.meta.glob('../../../assets/portraits/fairy/*.png', { eager: true, query: '?url', import: 'default' });
 const PORTRAITS = Object.fromEntries(Object.entries(portraitsFichiers).map(([c, url]) => [c.split('/').pop().replace('.png', ''), url]));
 
+/** Version des scènes de Hargeon : on la monte quand l'histoire change trop pour reprendre au milieu. */
+const VERSION_HARGEON = 2;
+
 /** Ce qu'on a au début de l'aventure. */
 const DEPART = { joyaux: 1000, objets: { potion: 3, ether: 1 } };
 
@@ -57,7 +60,7 @@ export function nouvellesDonnees() {
     // Héros qui partent en mission (Lucy les rejoint après Hargeon).
     equipe: [...guilde.equipe],
     // Avancée de l'histoire (missions de l'histoire, étapes franchies…).
-    histoire: {},
+    histoire: { version_hargeon: VERSION_HARGEON },
   };
 }
 
@@ -78,6 +81,26 @@ export function chargerDonnees(d) {
   partie.histoire = { ...neuves.histoire, ...d.histoire };
   // Anciennes sauvegardes : l'équipement de départ (clé d'Aquarius de Lucy).
   for (const [id, e] of Object.entries(partie.heros)) if (!e.equipement) partie.heros[id] = { ...e, equipement: [...(H[id]?.equipementDepart ?? [])] };
+  migrerHistoire();
+}
+
+/**
+ * Sauvegardes d'avant la nouvelle version de Hargeon (restaurant, nuit, vieille dame) :
+ * si on était entre la place et le port, on reprend juste avant la scène de la place.
+ * Lucy possède déjà Plue, et ce n'est plus Magnolia qui vend les clés.
+ */
+function migrerHistoire() {
+  const h = partie.histoire;
+  if ((h.version_hargeon ?? 1) >= VERSION_HARGEON) return;
+  if (['rencontre', 'enlevement'].includes(h.imposteur_hargeon)) partie.histoire = { ...h, imposteur_hargeon: 'acceptee' };
+  partie.histoire = { ...partie.histoire, version_hargeon: VERSION_HARGEON };
+  const lucy = partie.heros.lucy;
+  if (lucy && !lucy.equipement.includes('cle_plue') && !(partie.objets.cle_plue > 0)) {
+    // Sur elle si une place d'argent est libre, sinon dans le sac.
+    const argentPris = lucy.equipement.some((id) => E[id]?.rang === 'argent');
+    if (argentPris) partie.objets = { ...partie.objets, cle_plue: 1 };
+    else partie.heros.lucy = { ...lucy, equipement: [...lucy.equipement, 'cle_plue'] };
+  }
 }
 
 export function exporterDonnees() {
@@ -400,7 +423,7 @@ export function rejoindreEquipe(id) {
   faire({ type: 'rejoindre', heros: id });
 }
 
-/** Se reposer (auberge) : soigne toute l'équipe contre quelques joyaux. Renvoie le texte à dire. */
+/** Se reposer (auberge) : soigne toute l'équipe contre quelques joyaux. Renvoie { ok, texte }. */
 export function seReposer(prix, textes) {
-  return faire({ type: 'reposer', prix, textes }).texte;
+  return faire({ type: 'reposer', prix, textes });
 }

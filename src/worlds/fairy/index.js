@@ -11,6 +11,7 @@
  * Chacun dirige son personnage ; en combat, les deux navigateurs jouent le même combat (même graine)
  * et s'envoient seulement les choix de leurs héros.
  */
+import * as THREE from 'three';
 import actions from '../../../content/fairy/actions.json';
 import heros from '../../../content/fairy/heros.json';
 import ennemis from '../../../content/fairy/ennemis.json';
@@ -20,7 +21,8 @@ import ville from '../../../content/fairy/ville.json';
 import monde from '../../../content/fairy/monde.json';
 import hargeon from '../../../content/fairy/hargeon.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
-import { creerSceneHargeon, creerScenePort, fondu } from './hargeon.js';
+import { creerSceneHargeon, creerScenePort, fondu, jouerScene } from './hargeon.js';
+import { construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
 import { creerReseau, lienInvitation } from '../../engine/reseau.js';
@@ -90,12 +92,13 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['hargeon', 'port', 'histoire'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['hargeon', 'port', 'histoire', 'restaurant', 'magie'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
-    return fabriquer(params.get('lieu'), { arrivee: params.get('lieu') === 'port' ? 'ville' : 'carte' });
+    if (['restaurant', 'magie'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), {});
+    return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') });
   }
   // En développement seulement : …&lieu=mission&mission=<id> lance directement un combat.
   if (import.meta.env?.DEV && params.get('lieu') === 'mission') {
@@ -208,6 +211,8 @@ function fabriquer(nom, params) {
   if (nom === 'rencontre') return sceneRencontre(jeu, params);
   if (nom === 'hargeon') return sceneHargeon(jeu, params);
   if (nom === 'port') return scenePort(jeu, params);
+  if (nom === 'restaurant') return sceneRestaurant(jeu, params);
+  if (nom === 'magie') return sceneMagie(jeu, params);
   if (nom === 'histoire') return sceneHistoire(jeu, params);
   throw new Error(`Lieu inconnu : ${nom}`);
 }
@@ -462,10 +467,17 @@ function surPnjVille(def, api) {
     return true;
   }
   if (def.service === 'auberge') {
-    api.ouvrirDialogue([{ qui: def.nom, texte: seReposer(S.prixAuberge, S) }]);
+    reposerALAuberge(api, def.nom, S.prixAuberge, S);
     return true;
   }
   return false;
+}
+
+/** Auberge : on paie, l'écran devient noir un instant (une nuit de sommeil), puis l'aubergiste parle. */
+async function reposerALAuberge(api, qui, prix, textes) {
+  const r = seReposer(prix, textes);
+  if (r.ok) await fondu(api, '', 0.9);
+  api.ouvrirDialogue([{ qui, texte: r.texte }]);
 }
 
 function retenir(nom, params) {
@@ -622,9 +634,15 @@ function fonduPartage(api, texte, duree) {
   session.reseau?.envoyer('fondu', { texte, duree });
   return fondu(api, texte, duree);
 }
+/** Jeu à 2 : un effet de l'histoire (flammes violettes, assiettes vides…) se joue aussi chez l'autre joueur. */
+function effetPartage(nom) {
+  session.reseau?.envoyer('effet', { nom });
+  return session.effets?.[nom]?.();
+}
 function ecouterRecits(reseau) {
   reseau.sur('recit', ({ lignes }) => session?.api?.ouvrirDialogue(lignes));
   reseau.sur('fondu', ({ texte, duree }) => session?.api && fondu(session.api, texte, duree));
+  reseau.sur('effet', ({ nom }) => session?.effets?.[nom]?.());
 }
 
 const optionsHistoire = () => ({
@@ -635,6 +653,12 @@ const optionsHistoire = () => ({
   avancer: (etape) => avancerHistoire(hargeon.mission, etape),
   drapeau: (cle) => Boolean(partie.histoire[cle]),
   marquer: (cle) => avancerHistoire(cle, true),
+  effet: effetPartage,
+  enregistrerEffets: (effets) => {
+    if (session) session.effets = effets;
+  },
+  // Jeu à 2 : c'est l'hôte qui lance les scènes qui démarrent toutes seules (l'invité les voit aussi).
+  meneurDeScene: session?.role !== 'invite',
   menu: menuPartie,
 });
 
@@ -649,9 +673,123 @@ function sceneHargeon(jeu, { arrivee }) {
       ouvrirBoutique(api, { titre: hargeon.boutique.nom, accueil: hargeon.boutique.accueil, articles: hargeon.boutique.articles });
       return true;
     },
+    entrerRestaurant: () => aller('restaurant', {}),
+    entrerMagie: () => aller('magie', {}),
     allerCarte: () => aller('carte', { arrivee: 'hargeon' }),
     allerPort: () => aller('port', { arrivee: 'ville' }),
     recharger: (ou) => aller('hargeon', { arrivee: ou }),
+  });
+}
+
+const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
+
+/**
+ * Le Goéland Doré. À l'étape « rencontre » : le repas avec Lucy (Natsu et Happy à table, « Plus tard… »,
+ * les assiettes vides, Lucy s'en va), puis la nuit tombe. Sinon : une taverne, le tavernier soigne l'équipe.
+ */
+async function sceneRestaurant(jeu) {
+  retenir('restaurant', {});
+  const TH = hargeon.textes;
+  const repas = etapeHargeon() === 'rencontre';
+  const scene = new THREE.Scene();
+  const decor = construireRestaurant(scene);
+  const histoire = optionsHistoire();
+  let apiScene = null;
+  const effets = {
+    assiettes: () => {
+      decor.repas.visible = false;
+      decor.piles.visible = true;
+    },
+    // Lucy file vers la porte, puis disparaît.
+    departLucy: () =>
+      new Promise((fin) => {
+        const lucy = apiScene?.pnjParId('lucy');
+        if (!lucy) return fin();
+        const p = lucy.sprite.objet.position;
+        lucy.sprite.jouer('bas');
+        const chemin = [
+          [2.6, 0.4],
+          [1.2, 5.6],
+        ];
+        let etape = 0;
+        const pas = setInterval(() => {
+          const [x, z] = chemin[etape];
+          const dx = x - p.x;
+          const dz = z - p.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.1) {
+            etape++;
+            if (etape >= chemin.length) {
+              clearInterval(pas);
+              apiScene.cacherPnj('lucy');
+              fin();
+            }
+            return;
+          }
+          const v = Math.min(d, 0.12);
+          p.x += (dx / d) * v;
+          p.z += (dz / d) * v;
+          lucy.sprite.mettreAJour(0.03, true);
+        }, 30);
+      }),
+  };
+  histoire.enregistrerEffets(effets);
+  let enCinematique = repas;
+  const pnj = repas
+    ? [{ ...hargeon.personnages.lucy, id: 'lucy', position: POINTS_REPAS.lucy, direction: 'gauche', dialogue: ['…'] }]
+    : [hargeon.taverne.aubergiste];
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: TH.titreRestaurant,
+    joueurs: joueurs(),
+    pnj,
+    menu: menuPartie,
+    occupe: () => enCinematique,
+    depart: repas ? POINTS_REPAS.natsu : undefined,
+    direction: repas ? 'droite' : 'haut',
+    surPnj: (def, api) => {
+      if (def.service !== 'auberge') return false;
+      reposerALAuberge(api, def.nom, hargeon.taverne.prix, hargeon.taverne);
+      return true;
+    },
+    sortir: () => aller('hargeon', { arrivee: 'restaurant' }),
+    textes: { aide: TH.aide, parler: TH.parler, suivant: TH.suivant, sortie: TH.sortieRestaurant },
+    surDemarrer: async (api) => {
+      apiScene = api;
+      if (!repas) return;
+      api.placerCompagnon(0, ...POINTS_REPAS.happy, 'droite');
+      if (!histoire.meneurDeScene) return;
+      await attendre(0.8);
+      await jouerScene(api, hargeon, 'restaurant', histoire);
+      histoire.avancer('enlevement');
+      await histoire.fondu(api, TH.nuitTombe, 2.8);
+      enCinematique = false;
+      api.partir(() => aller('hargeon', { arrivee: 'reveil' }));
+    },
+  });
+}
+
+/** Le magasin de magie : un vendeur de pins, une vendeuse de clés. */
+async function sceneMagie(jeu) {
+  retenir('magie', {});
+  const TH = hargeon.textes;
+  const scene = new THREE.Scene();
+  const decor = construireMagasinMagie(scene);
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: TH.titreMagie,
+    joueurs: joueurs(),
+    pnj: hargeon.magasinMagie.vendeurs,
+    menu: menuPartie,
+    surPnj: (def, api) => {
+      if (def.service !== 'boutique') return false;
+      ouvrirBoutique(api, { titre: def.titre, accueil: def.accueil, articles: def.articles });
+      return true;
+    },
+    sortir: () => aller('hargeon', { arrivee: 'magie' }),
+    textes: { aide: TH.aide, parler: TH.parler, suivant: TH.suivant, sortie: TH.sortieMagie },
   });
 }
 
