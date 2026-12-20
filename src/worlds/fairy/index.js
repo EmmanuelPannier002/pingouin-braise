@@ -204,6 +204,9 @@ function aller(nom, params = {}) {
   return session.jeu.changerScene(() => fabriquer(nom, params));
 }
 
+// En développement seulement : changer de lieu depuis la console (tests à 2).
+if (import.meta.env?.DEV && typeof window !== 'undefined') window.__aller = (nom, params) => aller(nom, params);
+
 function fabriquer(nom, params) {
   session.scene = nom;
   const jeu = session.jeu;
@@ -363,7 +366,7 @@ async function salonHote(jeu, retourHub, p, local) {
   demarrerSession({ jeu, retourHub, id: p.id, mode: 'duo', role: 'hote', reseau });
   // On reprend les personnages choisis la dernière fois.
   session.choix = { hote: p.roles?.hote ?? guilde.meneur, invite: null, lucy: p.roles?.lucy ?? null };
-  ecouterVoteLucy(reseau);
+  ecouterChoixRoles(reseau);
   ecouterRecits(reseau);
   let message = null;
   const etat = () => ({ connecte: reseau.connecte, choix: session.choix, message });
@@ -444,7 +447,7 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
     },
   });
   session.choix = { hote: null, invite: null };
-  ecouterVoteLucy(reseau);
+  ecouterChoixRoles(reseau);
   ecouterRecits(reseau);
   reseau.surEtat((e, quoi) => {
     if (!session) return;
@@ -887,8 +890,10 @@ function scenePort(jeu, { arrivee, recit }) {
     coffreOuvert,
     ouvrirCoffre: (id) => hargeon.textes.coffreTrouve.replace('{objets}', ouvrirCoffre(id, hargeon.coffres[id])),
     allerVille: () => aller('hargeon', { arrivee: 'port' }),
-    monterABord: () => choisirJoueurLucy().then((lancer) => lancer && aller('histoire', { combat: 'bateau', graine: Date.now() })),
-    affronterBora: () => aller('histoire', { combat: 'ruines', graine: Date.now() }),
+    // Lucy est soignée AVANT de partir : l'autre joueur reçoit les mêmes données avec le changement de lieu
+    // (sinon les deux navigateurs ne jouent plus le même combat, et le jeu se bloque au tour de Lucy).
+    monterABord: () => preparerCombatHistoire('bateau'),
+    affronterBora: () => preparerCombatHistoire('ruines'),
     // Après la fin : retour à la guilde de Magnolia, avec Lucy.
     apresRecit: (api, recit) => {
       if (recit === 'fin') api.partir(() => aller('guilde', { arrivee: 'porte' }));
@@ -903,7 +908,6 @@ async function sceneHistoire(jeu, { combat, graine }) {
   const T = guilde.textes;
   const TH = hargeon.textes;
   const mission = missions.find((m) => m.id === hargeon.mission);
-  if (session.role !== 'invite' && combat === 'bateau') preparerLucy();
   const ids = ['natsu', 'happy', 'lucy'];
   const herosCombat = equipeDeCombat(ids, Object.fromEntries(C.malades.map((id) => [id, { malade: 99 }])));
   const ennemisCombat = C.ennemis.map((id) => E[id]);
@@ -948,68 +952,109 @@ async function sceneHistoire(jeu, { combat, graine }) {
 }
 
 /**
- * Jeu à 2 : qui joue Lucy ? La même sélection qu'au salon : un clic sur sa carte la prend, un 2e clic
- * la laisse. L'hôte lance le combat (si personne ne l'a prise, c'est lui qui la joue).
+ * Jeu à 2 : qui joue qui ? Avant les combats de l'histoire (Lucy arrive, Natsu revient…), chacun prend
+ * les personnages qu'il veut jouer : un clic prend la carte, un 2e clic la laisse. Ceux que personne
+ * ne prend sont joués par l'hôte, qui lance le combat. Le choix est gardé pour les combats suivants.
  * Renvoie une promesse : vrai si c'est à ce navigateur de lancer le combat (solo ou hôte).
  */
-function choisirJoueurLucy() {
+function choisirRoles(ids, combat) {
   if (session.mode !== 'duo') return Promise.resolve(true);
-  if (session.choixLucy) return session.choixLucy;
+  if (session.choixRoles) return session.choixRoles;
   const TH = hargeon.textes;
   const { reseau } = session;
   const autre = session.role === 'hote' ? 'invite' : 'hote';
-  session.choixLucy = new Promise((resoudre) => {
+  // Par défaut, chacun garde le héros avec lequel il se promène.
+  const roles = (session.choix.combat ??= {});
+  if (session.role === 'hote') {
+    for (const role of ['hote', 'invite']) {
+      const id = session.choix[role];
+      if (id && ids.includes(id) && !roles[id]) roles[id] = role;
+    }
+  }
+  session.choixRoles = new Promise((resoudre) => {
     let fenetre = null;
     const finir = (lancer) => {
       fenetre.fermer();
       arreter();
-      session.choixLucy = null;
+      session.choixRoles = null;
       if (session.role === 'hote' && session.id) enregistrerPartie(session.id, { roles: { ...session.choix } });
       resoudre(lancer);
     };
     fenetre = creerChoixHeros({
       titre: TH.choixTitre,
       texte: TH.choixTexte,
-      heros: [{ id: 'lucy', nom: H.lucy.nom, couleur: H.lucy.couleur, portrait: portrait('lucy') }],
+      heros: ids.map((id) => ({ id, nom: H[id].nom, couleur: H[id].couleur, portrait: portrait(id) })),
       role: session.role,
       attente: TH.choixAttente,
-      etat: () => ({ proprietaire: () => (session.choix.lucy === session.role ? 'moi' : session.choix.lucy === autre ? 'ami' : null) }),
-      choisir: () => {
-        if (session.role === 'hote') basculer('hote');
-        else reseau.envoyer('lucy', { basculer: 'invite' });
+      etat: () => ({ proprietaire: (id) => (roles[id] === session.role ? 'moi' : roles[id] === autre ? 'ami' : null) }),
+      choisir: (id) => {
+        if (session.role === 'hote') basculer(id, 'hote');
+        else reseau.envoyer('roles', { basculer: { id, role: 'invite' } });
       },
       commencer: {
         texte: TH.choixCommencer,
         action: () => {
-          reseau.envoyer('lucy', { fermer: true, choix: session.choix.lucy });
+          reseau.envoyer('roles', { fermer: true, choix: { ...roles } });
           finir(true);
         },
       },
     });
-    // Hôte : prendre ou laisser Lucy, puis prévenir l'autre.
-    const basculer = (role) => {
-      if (session.choix.lucy && session.choix.lucy !== role) return;
-      session.choix.lucy = session.choix.lucy === role ? null : role;
-      reseau.envoyer('lucy', { choix: session.choix.lucy ?? 'personne' });
+    // Hôte : prendre ou laisser un personnage, puis prévenir l'autre.
+    const basculer = (id, role) => {
+      if (roles[id] && roles[id] !== role) return;
+      if (roles[id] === role) delete roles[id];
+      else roles[id] = role;
+      reseau.envoyer('roles', { choix: { ...roles } });
       fenetre.rafraichir();
     };
-    const arreter = reseau.sur('lucy', (d) => {
-      if (d.basculer && session.role === 'hote') basculer(d.basculer);
+    const remplacer = (choix) => {
+      for (const k of Object.keys(roles)) delete roles[k];
+      Object.assign(roles, choix);
+    };
+    const arreter = reseau.sur('roles', (d) => {
+      if (d.basculer && session.role === 'hote') basculer(d.basculer.id, d.basculer.role);
       if (d.choix && session.role === 'invite') {
-        session.choix.lucy = d.choix === 'personne' ? null : d.choix;
+        remplacer(d.choix);
         fenetre.rafraichir();
       }
       if (d.fermer && session.role === 'invite') finir(false);
     });
     session.jeu.ui.append(fenetre.element);
-    reseau.envoyer('lucy', { ouvrir: true });
+    if (session.role === 'hote') reseau.envoyer('roles', { ouvrir: true, ids, combat, choix: { ...roles } });
+    else reseau.envoyer('roles', { ouvrir: true, ids, combat });
   });
-  return session.choixLucy;
+  return session.choixRoles;
 }
 
-/** Jeu à 2 : quand l'autre ouvre le choix de Lucy, on l'ouvre aussi. */
-function ecouterVoteLucy(reseau) {
-  reseau.sur('lucy', (d) => d.ouvrir && session && choisirJoueurLucy());
+/** Héros de chaque combat de l'histoire (au bateau, Natsu est malade : on ne choisit que Happy et Lucy). */
+const HEROS_COMBAT_HISTOIRE = { bateau: ['happy', 'lucy'], ruines: ['natsu', 'happy', 'lucy'] };
+
+/**
+ * Avant un combat de l'histoire : « Qui joue qui ? » (à 2), puis l'hôte lance le combat,
+ * quel que soit le joueur qui a parlé au bateau ou à Bora.
+ */
+function preparerCombatHistoire(combat) {
+  // Le choix est déjà ouvert (l'autre joueur l'a lancé) : celui qui l'a ouvert lancera le combat.
+  if (session.choixRoles) return session.choixRoles;
+  return choisirRoles(HEROS_COMBAT_HISTOIRE[combat], combat).then((lancer) => lancer && lancerCombatHistoire(combat));
+}
+
+function lancerCombatHistoire(combat) {
+  // Lucy est soignée AVANT de partir : l'autre joueur reçoit les mêmes données avec le changement de lieu
+  // (sinon les deux navigateurs ne jouent plus le même combat, et le jeu se bloque au tour de Lucy).
+  if (combat === 'bateau') preparerLucy();
+  return aller('histoire', { combat, graine: Date.now() });
+}
+
+/** Jeu à 2 : quand l'autre ouvre le choix des personnages, on l'ouvre aussi (l'hôte lancera le combat). */
+function ecouterChoixRoles(reseau) {
+  reseau.sur('roles', (d) => {
+    if (!d.ouvrir || !session) return;
+    if (d.choix && session.role === 'invite') session.choix.combat = { ...d.choix };
+    const enCours = session.choixRoles;
+    const choix = choisirRoles(d.ids, d.combat);
+    if (!enCours && d.combat) choix.then((lancer) => lancer && lancerCombatHistoire(d.combat));
+  });
 }
 
 /** Options de combat pour le jeu à 2 (rien en solo). */
@@ -1017,12 +1062,15 @@ function optionsDuo(recommencer) {
   if (session.mode !== 'duo') return {};
   const moi = session.choix[session.role];
   return {
-    // Lucy est jouée par celui qui l'a choisie (l'hôte, si personne).
+    // Chaque personnage est joué par celui qui l'a pris au choix « Qui joue qui ? » ; sinon chacun
+    // joue son héros, et l'hôte joue les autres (Lucy, si personne ne l'a prise).
     controle: (u) => {
+      const choisi = session.choix.combat?.[u.modele];
+      if (choisi) return choisi === session.role ? 'local' : 'distant';
       if (u.modele === moi) return 'local';
       const autre = session.choix[session.role === 'hote' ? 'invite' : 'hote'];
       if (u.modele === autre) return 'distant';
-      return (session.choix.lucy ?? 'hote') === session.role ? 'local' : 'distant';
+      return session.role === 'hote' ? 'local' : 'distant';
     },
     envoyerChoix: (choix, etat) => session.reseau.envoyer('choix', { tour: etat.tour, choix }),
     choixDistant: (acteur, etat) => attendreChoixDistant(etat.tour),
