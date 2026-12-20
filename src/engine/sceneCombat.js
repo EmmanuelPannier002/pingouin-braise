@@ -57,7 +57,8 @@ function el(tag, classe, texte) {
 
 /**
  * @param {import('./jeu.js').Jeu} jeu
- * @param {{ heros, ennemis, actions, textes, intro, construireDecor, retourHub, surFin?, graine? }} options
+ * @param {{ heros, ennemis, actions, textes, intro, construireDecor, retourHub, surFin?, graine?, feuilles? }} options
+ *   `feuilles` : images des feuilles de combat déjà chargées, par « camp:id » (sinon sprites provisoires)
  *   surFin(issue) : appelée à la fin du combat ('victoire' | 'defaite') ; peut renvoyer un texte à afficher (récompense…).
  */
 export function creerSceneCombat(jeu, options) {
@@ -94,7 +95,8 @@ export function creerSceneCombat(jeu, options) {
     etat.unites.forEach((u, i) => {
       const def = defs[i];
       const taille = TAILLES_CASE[def.taille ?? 'normal'];
-      const image = feuilleCombatProvisoire(def, u.camp);
+      // Vraie feuille fournie par le monde (options.feuilles), sinon sprite provisoire.
+      const image = options.feuilles?.[`${u.camp}:${def.id}`] ?? feuilleCombatProvisoire(def, u.camp);
       const sprite = new SpriteAnime(image, { taille, ...FEUILLE_COMBAT });
       const [x, z] = u.camp === 'heros' ? POSITIONS_HEROS[i] : posE[i - options.heros.length];
       sprite.objet.position.set(x, 0, z);

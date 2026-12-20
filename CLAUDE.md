@@ -62,5 +62,5 @@ docs/          VISION.md, décisions, fiche des sprites
 - Tester avant de livrer : tests unitaires (Vitest) pour la logique, et vérification du jeu
   dans un navigateur (`npm run dev`).
 - Les sprites de ChatGPT arrivent souvent mal alignés : passer par l'outil de découpage
-  et de recalage (à écrire) plutôt que de corriger à la main.
+  et de recalage (`outils/recaler_sprites.py`) plutôt que de corriger à la main.
 - Penser au jeu sur téléphone plus tard : ne pas rendre l'interface dépendante du seul clavier.

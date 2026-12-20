@@ -1,0 +1,221 @@
+{
+  "nom": "Lysbourg",
+  "sousTitre": "La ville de la guilde, au bord de son canal",
+  "lieux": {
+    "guilde": "Guilde Fairy Tail",
+    "chapelle": "Chapelle des Lys",
+    "gare": "Gare de Lysbourg",
+    "marche": "Marché du Canal",
+    "fontaine": "Fontaine aux Lys"
+  },
+  "textes": {
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser : Entrée ou toucher.",
+    "parler": "Parler à {nom} (Entrée)",
+    "suivant": "Suivant",
+    "entrerGuilde": "Entrer dans la guilde",
+    "sortirVille": "Quitter la ville (retour au hub)",
+    "chapelle": "Regarder la chapelle (Entrée)",
+    "chapelleTexte": "Les cloches de la Chapelle des Lys sonnent chaque matin. On dit que leur son porte chance aux mages qui partent en mission.",
+    "gare": "Regarder les horaires (Entrée)",
+    "gareTexte": "« Prochains départs : bientôt. » Un employé est en train de repeindre le panneau. Les missions loin d'ici partiront d'ici.",
+    "fontaine": "Regarder la fontaine (Entrée)",
+    "fontaineTexte": "Une fontaine en forme de lys. Des pièces brillent au fond : les habitants y font des vœux avant les fêtes.",
+    "panneauGuilde": "← Guilde · Gare →"
+  },
+  "pnj": [
+    {
+      "id": "vendeuse_fruits",
+      "nom": "Vendeuse de fruits",
+      "sprite": "mirajane",
+      "teinte": { "rotation": 110, "saturation": 0.9 },
+      "position": [-21.5, -3.4],
+      "direction": "bas",
+      "dialogue": [
+        "Des pommes de la vallée, toutes fraîches ! Trois pour cent joyaux !",
+        "Les mages de la guilde mangent comme quatre. Ça fait marcher le commerce !"
+      ]
+    },
+    {
+      "id": "poissonnier",
+      "nom": "Poissonnier",
+      "sprite": "grey",
+      "teinte": { "rotation": 160, "saturation": 0.7, "luminosite": 1.2 },
+      "position": [-26.5, -3.4],
+      "direction": "bas",
+      "dialogue": [
+        "Pêché ce matin dans le canal ! Enfin… dans le lac, au bout du canal.",
+        "Un chat errant me vole un poisson tous les jours. Je crois qu'il me nargue."
+      ]
+    },
+    {
+      "id": "fleuriste",
+      "nom": "Fleuriste",
+      "sprite": "lucy",
+      "teinte": { "rotation": 280, "saturation": 1.1 },
+      "position": [-16.5, 3.6],
+      "direction": "haut",
+      "dialogue": [
+        "Des lys, des lys et encore des lys ! C'est la fleur de la ville.",
+        "Au printemps, toute la ville est décorée de fleurs pour la fête des Lys."
+      ]
+    },
+    {
+      "id": "vieux_sage",
+      "nom": "Vieux pêcheur",
+      "sprite": "makarov",
+      "teinte": { "rotation": 200, "saturation": 0.6 },
+      "position": [8.5, 11.2],
+      "direction": "bas",
+      "dialogue": [
+        "Quand j'étais jeune, la guilde n'était qu'une petite taverne. Regarde-la maintenant !",
+        "Le canal mène au lac. Les jours de brume, on voit des lumières danser dessus…"
+      ]
+    },
+    {
+      "id": "garde",
+      "nom": "Garde de la ville",
+      "sprite": "grey",
+      "teinte": { "rotation": 20, "saturation": 0.5, "luminosite": 0.85 },
+      "position": [3.2, 31.5],
+      "direction": "bas",
+      "dialogue": [
+        "Bienvenue à Lysbourg ! La guilde est tout au bout de la Grand-Rue, en haut.",
+        "Pas de bagarre dans les rues ! Bon… sauf si c'est des mages de la guilde. On a l'habitude."
+      ]
+    },
+    {
+      "id": "chef_gare",
+      "nom": "Chef de gare",
+      "sprite": "makarov",
+      "teinte": { "rotation": 230, "saturation": 0.8, "luminosite": 0.9 },
+      "position": [-17.0, 25.0],
+      "direction": "bas",
+      "dialogue": [
+        "Les trains ? Ils repartiront bientôt, promis ! On repeint la gare.",
+        "Les mages qui partent en mission loin d'ici passent tous par ma gare."
+      ]
+    },
+    {
+      "id": "aubergiste",
+      "nom": "Aubergiste",
+      "sprite": "cana",
+      "teinte": { "rotation": 330, "saturation": 0.9 },
+      "position": [-3.8, -20.0],
+      "direction": "droite",
+      "dialogue": [
+        "Mon auberge est la plus calme de la ville… depuis que la guilde a son propre bar.",
+        "Si tu cherches du travail, va voir le tableau des quêtes de la guilde, tout là-haut."
+      ]
+    },
+    {
+      "id": "enfant_1",
+      "nom": "Petit garçon",
+      "sprite": "natsu",
+      "teinte": { "rotation": 200, "saturation": 0.8 },
+      "position": [3.0, 3.0],
+      "echelle": 0.78,
+      "balade": 5,
+      "dialogue": [
+        "Quand je serai grand, j'entrerai dans la guilde ! Je cracherai du feu !",
+        "Tu es un mage ? Montre-moi une magie ! Allez !"
+      ]
+    },
+    {
+      "id": "enfant_2",
+      "nom": "Petite fille",
+      "sprite": "lucy",
+      "teinte": { "rotation": 140, "saturation": 0.9 },
+      "position": [-3.0, 4.0],
+      "echelle": 0.78,
+      "balade": 5,
+      "dialogue": [
+        "On joue à chat autour de la fontaine ! Tu veux jouer ?",
+        "Ma maman dit que les mages de la guilde cassent tout. Moi je les trouve géniaux."
+      ]
+    },
+    {
+      "id": "passant_1",
+      "nom": "Passant",
+      "sprite": "grey",
+      "teinte": { "rotation": 90, "saturation": 0.8 },
+      "position": [0.5, -14.0],
+      "balade": 9,
+      "dialogue": [
+        "Belle journée, n'est-ce pas ?",
+        "Avec la guilde, il se passe toujours quelque chose. Drôle de ville !"
+      ]
+    },
+    {
+      "id": "passante_1",
+      "nom": "Passante",
+      "sprite": "mirajane",
+      "teinte": { "rotation": 210, "saturation": 0.8, "luminosite": 0.9 },
+      "position": [-9.0, 0.0],
+      "balade": 7,
+      "dialogue": [
+        "Je vais au marché. Les fruits sont meilleurs le matin.",
+        "La chapelle est si belle au coucher du soleil…"
+      ]
+    },
+    {
+      "id": "passant_2",
+      "nom": "Marchand ambulant",
+      "sprite": "natsu",
+      "teinte": { "rotation": 60, "saturation": 0.7, "luminosite": 0.95 },
+      "position": [12.0, 21.0],
+      "balade": 10,
+      "dialogue": [
+        "Des lacrimas de lumière, pas chères ! Enfin… presque pas chères.",
+        "Je vends des cartes de la région. La prochaine ville ? Il faut prendre le train."
+      ]
+    },
+    {
+      "id": "passante_2",
+      "nom": "Promeneuse",
+      "sprite": "cana",
+      "teinte": { "rotation": 160, "saturation": 0.8 },
+      "position": [20.0, 27.5],
+      "balade": 6,
+      "dialogue": [
+        "Ce parc est mon coin préféré. On entend le canal.",
+        "Tu viens de la guilde ? Ça se voit, tu as l'air pressé de partir à l'aventure."
+      ]
+    },
+    {
+      "id": "passant_3",
+      "nom": "Vieil homme",
+      "sprite": "makarov",
+      "teinte": { "rotation": 100, "saturation": 0.5 },
+      "position": [10.0, -2.0],
+      "balade": 6,
+      "dialogue": [
+        "Hé hé… la jeunesse court partout. Moi je prends mon temps.",
+        "La fontaine a été construite par un mage de l'eau, il y a très longtemps."
+      ]
+    },
+    {
+      "id": "passante_3",
+      "nom": "Couturière",
+      "sprite": "lucy",
+      "teinte": { "rotation": 40, "saturation": 0.8 },
+      "position": [-14.0, 12.0],
+      "balade": 8,
+      "dialogue": [
+        "Les mages abîment leurs vêtements à chaque mission. Ça me fait du travail !",
+        "Je brode des emblèmes de guilde sur les manteaux. C'est mon best-seller."
+      ]
+    },
+    {
+      "id": "passant_4",
+      "nom": "Apprenti mage",
+      "sprite": "natsu",
+      "teinte": { "rotation": 250, "saturation": 0.9 },
+      "position": [0.0, -33.0],
+      "balade": 6,
+      "dialogue": [
+        "Je n'ose pas entrer dans la guilde… Ils ont l'air tellement forts.",
+        "Il paraît qu'à l'étage, il y a des missions que seuls les rangs S peuvent prendre."
+      ]
+    }
+  ]
+}
