@@ -93,7 +93,8 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
      (non sauvegardés tant que l'étape 2 n'est pas faite).
    - ✅ La ville de la guilde (« Lysbourg », design original) : Grand-Rue, place de la fontaine, marché,
      chapelle, canal et ponts, gare (départ des futures missions lointaines), parc, porte vers le hub.
-     Habitants fabriqués en recolorant les sprites existants (voir `content/fairy/ville.json`).
+     Habitants originaux dessinés en code à partir d'une « apparence » (voir `content/fairy/ville.json`
+     et `src/engine/habitants.js`), pour ne pas réutiliser les mages de l'univers comme passants.
    - ✅ Premiers vrais sprites de ChatGPT (Natsu, Grey, Lucy, Mirajane, Makarov, Cana), en exploration et en combat.
 4. **Multijoueur** : hub partagé, parties à plusieurs, relais du leader.
 5. **Mode histoire** : premier chapitre, jouable en coop.

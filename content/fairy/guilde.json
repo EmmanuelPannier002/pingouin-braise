@@ -9,8 +9,16 @@
     "nom": "Toi",
     "couleur": "#f0b429",
     "cheveux": "#6b3e1f",
-    "sprite": "natsu",
-    "teinte": { "rotation": 35, "saturation": 0.85 }
+    "apparence": {
+      "peau": "#f1c79a",
+      "cheveux": "#6b3e1f",
+      "coiffure": "herisse",
+      "haut": "#c8742a",
+      "bas": "#3a3a48",
+      "tenue": "manteau",
+      "accessoire": "#5a3a22",
+      "chaussures": "#3a2a1a"
+    }
   },
   "equipe": [
     "natsu",

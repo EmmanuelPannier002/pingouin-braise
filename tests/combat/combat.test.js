@@ -243,3 +243,16 @@ describe("intelligence de l'ordinateur", () => {
     }
   });
 });
+
+describe('cibles de l’ordinateur', () => {
+  it('les attaques des ennemis touchent toute l’équipe, pas seulement le plus fragile', () => {
+    const touches = new Set();
+    for (let graine = 1; graine <= 60; graine++) {
+      const etat = creerCombat({ heros: [H.natsu, H.grey, H.wendy], ennemis: [E.bandit], actions, hasard: creerHasard(graine) });
+      const bandit = etat.unites.find((u) => u.camp === 'ennemis');
+      const choix = choisirActionIA(etat, bandit.id);
+      if (choix.cibleId) touches.add(choix.cibleId);
+    }
+    expect([...touches].sort()).toEqual(['grey', 'natsu', 'wendy']);
+  });
+});

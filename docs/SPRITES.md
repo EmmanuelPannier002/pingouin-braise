@@ -134,16 +134,21 @@ Si un de ces points coince, passer par l'outil de découpage et de recalage (`ou
 ## 7. Ajouter un sprite au jeu
 
 ```
-python3 outils/recaler_sprites.py chemin/vers/natsu_combat.png chemin/vers/natsu_exploration.png --sortie assets/sprites/fairy
+python3 outils/recaler_sprites.py chemin/vers/natsu_combat.png chemin/vers/natsu_exploration.png --respiration --sortie assets/sprites/fairy
 ```
 
 Le script réduit l'image à la taille de la fiche (si elle est agrandie ×2, ×4…), rend la transparence
-nette et pose les pieds sur la ligne y = 60. Le jeu trouve ensuite tout seul les fichiers
+nette et pose les pieds sur la ligne y = 60. Avec `--respiration`, la ligne « attente » des feuilles
+de combat est refaite à partir de sa première image (ChatGPT redessine souvent la tête d'une image à l'autre,
+ce qui fait trembler le personnage). Le jeu trouve ensuite tout seul les fichiers
 `assets/sprites/<monde>/<id>_combat.png` et `<id>_exploration.png` ; sans fichier, il garde le sprite provisoire.
 
-**Habitants recolorés** : dans `content/<monde>/*.json`, un personnage peut emprunter la feuille d'un autre
-et en changer les couleurs (la peau est protégée automatiquement) :
+**Habitants** : les passants de la ville ne sont pas des personnages de l'univers. Ils sont dessinés
+par le code à partir d'une apparence décrite dans `content/<monde>/*.json` :
 
 ```json
-{ "id": "fleuriste", "sprite": "lucy", "teinte": { "rotation": 280, "saturation": 1.1, "luminosite": 1 } }
+{ "id": "fleuriste", "apparence": { "peau": "#f6d2b0", "cheveux": "#e0b850", "coiffure": "long", "haut": "#c86bd8", "tenue": "robe" } }
 ```
+
+Un personnage peut aussi emprunter la feuille d'un autre et en changer les couleurs
+(`"sprite": "lucy", "teinte": { "rotation": 280 }`), la peau étant protégée automatiquement.

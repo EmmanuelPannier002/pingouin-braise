@@ -7,7 +7,10 @@ Ce script :
      de chaque bloc (pas de flou) ;
   2. rend la transparence nette (tout ou rien) ;
   3. recale chaque case : pieds sur la ligne y = 60, et personnage recentré horizontalement
-     si une case est décalée par rapport aux autres de la même ligne (option --centrer).
+     si une case est décalée par rapport aux autres de la même ligne (option --centrer) ;
+  4. feuilles de combat, option --respiration : refait la ligne « attente » à partir de sa
+     première image (images 2 et 4 : le haut du corps monte d'un pixel). ChatGPT redessine
+     souvent le personnage d'une image à l'autre (la tête qui change de taille…) : ça tremble.
 
 Utilisation :
   python3 outils/recaler_sprites.py image1.png [image2.png …] --sortie assets/sprites/fairy
@@ -65,11 +68,25 @@ def recaler(image, centrer):
     return sortie
 
 
+def respiration(image, haut_du_corps=44):
+    """Ligne 1 (attente) : image 1 telle quelle, images 2 et 4 avec le haut du corps monté d'un pixel."""
+    base = image.crop((0, 0, CASE, CASE))
+    montee = base.copy()
+    haut = base.crop((0, 1, CASE, haut_du_corps))
+    montee.paste((0, 0, 0, 0), (0, 0, CASE, haut_du_corps - 1))
+    montee.paste(haut, (0, 0))
+    for i, case in enumerate([base, montee, base, montee]):
+        image.paste((0, 0, 0, 0), (i * CASE, 0, (i + 1) * CASE, CASE))
+        image.paste(case, (i * CASE, 0))
+    return image
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('images', nargs='+')
     p.add_argument('--sortie', required=True)
     p.add_argument('--centrer', action='store_true', help='recentrer chaque ligne horizontalement')
+    p.add_argument('--respiration', action='store_true', help='feuilles de combat : refaire la ligne « attente » à partir de sa première image')
     args = p.parse_args()
     dossier = Path(args.sortie)
     dossier.mkdir(parents=True, exist_ok=True)
@@ -83,6 +100,8 @@ def main():
         petite = reduire(image, facteur)
         nettoyer_alpha(petite)
         petite = recaler(petite, args.centrer)
+        if args.respiration and petite.size[1] == CASE * 5:
+            petite = respiration(petite)
         nom = re.search(r'([a-z0-9_]+_(combat|exploration))\.png$', Path(chemin).name)
         cible = dossier / (nom.group(1) + '.png' if nom else Path(chemin).name)
         petite.save(cible, optimize=True)

@@ -4,10 +4,14 @@
  *
  * Un personnage peut emprunter la feuille d'un autre (`"sprite": "lucy"`) et la recolorer
  * (`"teinte": { "rotation": 120, "saturation": 0.8, "luminosite": 1.1 }`) : c'est ainsi
- * qu'on fabrique les passants de la ville.
+ * qu'on peut faire des variantes.
+ *
+ * Les habitants de la ville ont leurs propres designs, dessinés en code à partir d'une
+ * `"apparence"` (voir src/engine/habitants.js).
  */
 import { FEUILLE_COMBAT, TAILLES_CASE } from '../../engine/formatSprites.js';
 import { chargerImage, miroirCases, recolorer } from '../../engine/feuilles.js';
+import { feuilleHabitant } from '../../engine/habitants.js';
 import { feuilleCombatProvisoire, feuilleExplorationProvisoire } from '../../engine/spritesProvisoires.js';
 
 const fichiers = import.meta.glob('../../../assets/sprites/fairy/*.png', { eager: true, query: '?url', import: 'default' });
@@ -33,8 +37,9 @@ async function feuille(def, type) {
   }
 }
 
-/** Feuille d'exploration (vraie ou provisoire). */
+/** Feuille d'exploration : habitant dessiné en code (`apparence`), vraie feuille, ou provisoire. */
 export async function feuilleExploration(def) {
+  if (def.apparence) return feuilleHabitant(def.apparence);
   return (await feuille(def, 'exploration')) ?? feuilleExplorationProvisoire(def);
 }
 

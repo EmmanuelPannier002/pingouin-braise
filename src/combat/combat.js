@@ -240,7 +240,7 @@ export function frise(etat, n = 8) {
 /**
  * Choix de l'ordinateur (ennemis, et plus tard joueurs absents).
  * Pondération des actions selon `ia` du combattant ; un statut n'est pas relancé
- * sur une cible qui l'a déjà ; les attaques visent de préférence la cible la plus faible.
+ * sur une cible qui l'a déjà ; les attaques visent au hasard, en achevant parfois une cible très affaiblie.
  */
 export function choisirActionIA(etat, acteurId) {
   const hasard = etat.hasard;
@@ -271,9 +271,15 @@ export function choisirActionIA(etat, acteurId) {
   } else if (action.effet.type === 'statut' && action.effet.statut === 'lenteur') {
     // Ralentir la cible la plus rapide.
     cibleId = [...cibles].sort((a, b) => unite(etat, b).stats.vit - unite(etat, a).stats.vit)[0];
-  } else if (action.effet.type === 'degats' && hasard() < 0.5) {
-    // Une fois sur deux, s'acharner sur la cible la plus affaiblie.
-    cibleId = [...cibles].sort((a, b) => unite(etat, a).pv - unite(etat, b).pv)[0];
+  } else if (action.effet.type === 'degats') {
+    // On achève parfois une cible vraiment affaiblie (moins de 35 % de ses PV) ;
+    // sinon on vise au hasard, pour que toute l'équipe soit menacée.
+    // (Avant, on visait souvent la cible qui avait le moins de PV : toujours la même.)
+    const affaiblies = cibles.filter((id) => {
+      const u = unite(etat, id);
+      return u.pv / u.stats.pv < 0.35;
+    });
+    cibleId = affaiblies.length && hasard() < 0.35 ? choisir(hasard, affaiblies) : choisir(hasard, cibles);
   } else {
     cibleId = choisir(hasard, cibles);
   }

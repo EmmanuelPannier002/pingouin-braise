@@ -370,7 +370,7 @@ export function creerSceneCombat(jeu, options) {
     const arrivee = depart.clone().lerp(cible, 0.55);
     arrivee.x += v.base.x > 0 ? 1.0 : -1.0;
     const [de, vers] = aller ? [depart, arrivee] : [arrivee, depart];
-    await animateur.interpoler(0.22, (t) => v.sprite.objet.position.lerpVectors(de, vers, t), lineaire);
+    await animateur.interpoler(0.38, (t) => v.sprite.objet.position.lerpVectors(de, vers, t), lineaire);
   }
 
   async function encaisser(evt) {
@@ -379,7 +379,7 @@ export function creerSceneCombat(jeu, options) {
     popup(evt.cible, String(evt.montant), evt.faiblesse ? 'degats faiblesse' : 'degats');
     if (evt.faiblesse) popup(evt.cible, 'Faiblesse !', 'info');
     const base = v.sprite.objet.position.clone();
-    await animateur.interpoler(0.3, (t) => {
+    await animateur.interpoler(0.5, (t) => {
       v.sprite.eclat = (1 - t) * 0.9;
       v.sprite.objet.position.x = base.x + Math.sin(t * 40) * 0.08 * (1 - t);
     });
@@ -402,13 +402,13 @@ export function creerSceneCombat(jeu, options) {
     if (physique) {
       await avancerVers(act.acteur, act.cibles[0], true);
       va.sprite.jouer('attaque', { redemarrer: true });
-      await animateur.attendre(0.15);
+      await animateur.attendre(0.35);
     } else if (action.cible !== 'soi') {
       va.sprite.jouer('magie', { redemarrer: true });
       gerbe(scene, animateur, va.base.clone().add(new THREE.Vector3(0, va.sprite.hauteur * 0.8, 0)), { couleur, nombre: 25, vitesse: 1.5, gravite: 1 });
-      await animateur.attendre(0.45);
+      await animateur.attendre(0.8);
     } else {
-      await animateur.attendre(0.15);
+      await animateur.attendre(0.3);
     }
 
     // Effets sur les cibles (tous en même temps).
@@ -460,7 +460,7 @@ export function creerSceneCombat(jeu, options) {
     }
     majEquipe();
     majFrise();
-    await animateur.attendre(0.25);
+    await animateur.attendre(0.6);
     message('');
   }
 
