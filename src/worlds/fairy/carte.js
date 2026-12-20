@@ -304,8 +304,10 @@ function construireNuages(scene, emprise, hasard) {
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|{ x, z }, menu?, entrerVille(), retourHub(),
- *           rencontre?(ennemis, position) }} options
+ *           rencontre?(ennemis, position), rodeurs?(defs) => Promise<{ rodeurs, surDemarrer, chaqueImage, surQuitter }>,
+ *           hargeonOuvert?: boolean, entrerHargeon?() }} options
  *   rencontre : si elle est donnée, on tombe parfois sur des bandits en marchant (combat aléatoire).
+ *   rodeurs : ennemis visibles (monde.rodeurs, convertis en coordonnées du monde) qui viennent vers nous.
  */
 export async function creerSceneCarte(jeu, options) {
   const { monde, guilde } = options;
@@ -495,6 +497,14 @@ export async function creerSceneCarte(jeu, options) {
     typeof options.arrivee === 'object' ? [options.arrivee.x, options.arrivee.z] : options.arrivee === 'hargeon' ? hargeon.arr : magnolia.arr;
   const depart = [arr[0] + decalage[0], arr[1] + decalage[1]];
 
+  // Ennemis visibles sur la carte (bandits…).
+  const rodeurs = options.rodeurs
+    ? await options.rodeurs((monde.rodeurs ?? []).map((r) => {
+        const [x, z] = versMonde(r.position);
+        return { ...r, x, z };
+      }))
+    : null;
+
   const nomVille = options.nomVille;
   let temps = 0;
   // Combats aléatoires : on compte la distance parcourue (rien près des villes et du portail).
@@ -549,11 +559,19 @@ export async function creerSceneCarte(jeu, options) {
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: depart, direction: 'bas' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
-    chaqueImage: synchro.chaqueImage,
-    surQuitter: synchro.surQuitter,
+    rodeurs: rodeurs?.rodeurs,
+    chaqueImage: (api, dt) => {
+      synchro.chaqueImage?.(api, dt);
+      rodeurs?.chaqueImage(api, dt, libre);
+    },
+    surQuitter: () => {
+      synchro.surQuitter?.();
+      rodeurs?.surQuitter();
+    },
     surDemarrer: (api) => {
       apiCarte = api;
       synchro.surDemarrer?.(api);
+      rodeurs?.surDemarrer(api);
     },
     pnj: [],
     interactifs: [
@@ -564,7 +582,11 @@ export async function creerSceneCarte(jeu, options) {
         invite: T.hargeon,
         objet: port.groupe,
         regard: 'bas',
-        action: (api) => api.ouvrirDialogue(T.hargeonTexte.map((texte) => ({ qui: T.hargeonQui, texte }))),
+        // Hargeon s'ouvre quand on a accepté la mission de l'imposteur.
+        action: (api) =>
+          options.hargeonOuvert
+            ? api.partir(options.entrerHargeon)
+            : api.ouvrirDialogue(T.hargeonTexte.map((texte) => ({ qui: T.hargeonQui, texte }))),
       },
       {
         x: portail[0],

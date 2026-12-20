@@ -153,3 +153,46 @@ par le code à partir d'une apparence décrite dans `content/<monde>/*.json` :
 
 Un personnage peut aussi emprunter la feuille d'un autre et en changer les couleurs
 (`"sprite": "lucy", "teinte": { "rotation": 280 }`), la peau étant protégée automatiquement.
+
+---
+
+## 8. Sprites à demander : Bora de Prominens
+
+Bora est le boss de Hargeon et deviendra plus tard un personnage jouable : on le dessine donc
+**comme un héros** (cases de 64 × 64, **regard vers la gauche**). En combat ennemi, le jeu le retourne
+tout seul. Fichiers attendus : `assets/sprites/fairy/bora_combat.png` et `bora_exploration.png`
+(la phase 2, `bora_furieux`, emprunte la même feuille). En attendant, il a un sprite provisoire.
+
+**Message pour la feuille de combat :**
+
+> Dessine une feuille de sprites en **pixel art** pour un jeu vidéo, style Octopath Traveler.
+> Personnage : **Bora de Prominens**, mage escroc d'une trentaine d'années, grand et mince, cheveux
+> **bleu nuit** coiffés en arrière avec une mèche, petit sourire arrogant, tatouage au-dessus de l'œil droit.
+> Il porte une **longue cape blanche à col haut** ouverte sur une **tenue violet foncé** (veste croisée, ceinture
+> dorée), pantalon sombre, bottes, bagues aux doigts. Sa magie : des **flammes violettes**.
+>
+> Format strict :
+> - image PNG de **256 × 320 pixels**, **fond transparent** ;
+> - grille de **4 colonnes × 5 lignes** de cases de **64 × 64 pixels**, collées, sans marge ni trait de grille ;
+> - le personnage **regarde vers la gauche** (vue de profil, légèrement de trois quarts) ;
+> - dans chaque case : personnage centré horizontalement, **pieds sur la ligne à 4 pixels du bas**,
+>   même taille et même position d'une case à l'autre (environ 40 px de large, 54 px de haut) ;
+> - ligne 1 : en garde, la cape qui flotte légèrement, **tout le corps** monte et descend d'1 pixel (4 images) ;
+> - ligne 2 : attaque, un **fouet de flammes violettes** jaillit de sa main tendue vers la gauche (4 images) ;
+> - ligne 3 : magie, les deux bras levés, une **boule de flammes violettes** grossit au-dessus de ses mains (4 images) ;
+> - ligne 4 : recul après un coup, cape soulevée, grimace (4 images) ;
+> - ligne 5 : à terre, KO, la cape étalée (4 images) ;
+> - pixels nets sans anticrénelage, contour sombre de 1 pixel, lumière venant d'en haut à gauche, 24 couleurs maximum ;
+> - pas d'ombre au sol, pas de texte, pas de décor.
+
+**Message pour la feuille d'exploration :**
+
+> Même personnage (Bora de Prominens, cape blanche à col haut, tenue violet foncé, cheveux bleu nuit,
+> pixel art style Octopath Traveler). Feuille de marche :
+> - image PNG de **256 × 256 pixels**, **fond transparent**, grille de **4 colonnes × 4 lignes** de cases de **64 × 64**, sans marge ;
+> - ligne 1 : de face, ligne 2 : profil vers la gauche, ligne 3 : profil vers la droite, ligne 4 : de dos ;
+> - dans chaque ligne, 4 images de marche : 1 debout neutre, 2 pied gauche en avant, 3 neutre, 4 pied droit en avant ;
+> - personnage centré, pieds à 4 pixels du bas, même taille partout (environ 36 px de large, 54 px de haut) ;
+> - pixels nets, contour sombre de 1 pixel, lumière d'en haut à gauche, pas d'ombre, pas de texte, pas de décor.
+
+Une fois les images reçues : les passer dans `outils/recaler_sprites.py` (voir section 6).

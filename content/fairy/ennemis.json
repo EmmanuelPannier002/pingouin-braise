@@ -237,7 +237,7 @@
     "nom": "Bora de Prominens",
     "couleur": "#6a3fa0",
     "cheveux": "#2a1a3a",
-    "taille": "grand",
+    "taille": "normal",
     "actions": [
       "tapis_ecarlate",
       "enfer_protuberance",
@@ -283,7 +283,7 @@
     "nom": "Bora de Prominens",
     "couleur": "#6a3fa0",
     "cheveux": "#2a1a3a",
-    "taille": "grand",
+    "taille": "normal",
     "actions": [
       "tapis_ecarlate",
       "enfer_protuberance",
@@ -308,6 +308,7 @@
     "resistances": {
       "feu": 50,
       "eau": -25
-    }
+    },
+    "sprite": "bora"
   }
 ]

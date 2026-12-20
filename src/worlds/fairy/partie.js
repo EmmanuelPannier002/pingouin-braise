@@ -17,13 +17,14 @@ import {
   creerEtatHeros,
   definitionCombat,
   NIVEAU_MAX,
+  niveauPourXp,
   resistancesDuHeros,
   soignerHeros,
   statsDuHeros,
   terminerCombat,
   xpDesEnnemis,
 } from '../../progression/progression.js';
-import { acheter, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
+import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
 import { desequiper, emplacements, equiper, equipementsPortes, occupes, typeEmplacement } from '../../progression/equipement.js';
 import { creerEtatGuilde, formaterJoyaux } from './missions.js';
 import { feuilleExploration } from './sprites.js';
@@ -154,6 +155,28 @@ export function appliquerAction(action) {
   }
   if (action.type === 'histoire') {
     partie.histoire = { ...partie.histoire, [action.cle]: action.valeur };
+    return { ok: true, texte: '' };
+  }
+  if (action.type === 'coffre') {
+    // Un coffre ne s'ouvre qu'une fois par partie.
+    const cle = `coffre:${action.id}`;
+    if (partie.histoire[cle]) return { ok: false, texte: '' };
+    partie.histoire = { ...partie.histoire, [cle]: true };
+    for (const [id, n] of Object.entries(action.contenu)) partie.objets = ajouterObjet(partie.objets, id, n);
+    const noms = Object.entries(action.contenu).map(([id, n]) => `${ARTICLES[id]?.nom ?? id}${n > 1 ? ` ×${n}` : ''}`);
+    return { ok: true, texte: noms.join(', ') };
+  }
+  if (action.type === 'preparerLucy') {
+    // Lucy arrive dans l'équipe au niveau de Happy (au moins), en pleine forme.
+    const lucy = partie.heros.lucy;
+    const xp = Math.max(lucy.xp, partie.heros.happy?.xp ?? 0);
+    const etat = { ...lucy, xp, niveau: niveauPourXp(xp) };
+    const st = statsDuHeros(H.lucy, etat, E);
+    partie.heros.lucy = { ...etat, pv: st.pv, pm: st.pm };
+    return { ok: true, texte: '' };
+  }
+  if (action.type === 'soigner') {
+    for (const id of action.heros) partie.heros[id] = soignerHeros(H[id], partie.heros[id], E);
     return { ok: true, texte: '' };
   }
   if (action.type === 'rejoindre') {
@@ -351,6 +374,25 @@ export function ouvrirBoutique(api, { titre, accueil, articles }) {
 /** Avance l'histoire (partagé avec l'autre joueur, sauvegardé). */
 export function avancerHistoire(cle, valeur) {
   faire({ type: 'histoire', cle, valeur });
+}
+
+/** Ouvre un coffre (une seule fois) et met son contenu dans le sac. Renvoie la liste des objets trouvés. */
+export function ouvrirCoffre(id, contenu) {
+  return faire({ type: 'coffre', id, contenu }).texte;
+}
+
+export function coffreOuvert(id) {
+  return Boolean(partie.histoire[`coffre:${id}`]);
+}
+
+/** Lucy au niveau de l'équipe, en pleine forme (avant son premier combat). */
+export function preparerLucy() {
+  faire({ type: 'preparerLucy' });
+}
+
+/** Soigne complètement ces héros (après le bateau, après une défaite de l'histoire). */
+export function soignerTous(heros) {
+  faire({ type: 'soigner', heros });
 }
 
 /** Un héros rejoint l'équipe pour de bon (Lucy après Hargeon). */

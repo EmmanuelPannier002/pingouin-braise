@@ -403,14 +403,14 @@
     "hargeon": "Entrer à Hargeon (Entrée)",
     "hargeonTexte": [
       "Hargeon, la ville portuaire. Ça sent l'iode et le poisson grillé.",
-      "Les gardes du port bloquent l'entrée : « Revenez plus tard, il se trame quelque chose en ville… »"
+      "Rien de spécial à faire là-bas pour l'instant… Le tableau des quêtes de la guilde aura peut-être une mission pour Hargeon."
     ],
     "hargeonQui": "Hargeon",
     "portail": "Portail vers le hub des mondes (Entrée)",
     "suivant": "Suivant"
   },
   "rencontres": {
-    "note": "Combats aléatoires en marchant sur la carte : rien près des villes ; après « distanceMin » unités de marche, chaque unité parcourue a « chanceParUnite » de chances de déclencher un combat.",
+    "note": "Anciens combats aléatoires (remplacés par les ennemis visibles « rodeurs ») : gardés pour d'autres lieux.",
     "distanceMin": 20,
     "chanceParUnite": 0.05,
     "loinDesLieux": 12,
@@ -440,5 +440,84 @@
     "intro": "Des bandits surgissent au bord du chemin !",
     "retour": "Reprendre la route",
     "defaite": "Retour à la ville"
-  }
+  },
+  "rodeurs": [
+    {
+      "id": "route_ouest_1",
+      "position": [
+        620,
+        831
+      ],
+      "ennemis": [
+        "bandit"
+      ]
+    },
+    {
+      "id": "route_ouest_2",
+      "position": [
+        560,
+        836
+      ],
+      "ennemis": [
+        "bandit",
+        "bandit"
+      ]
+    },
+    {
+      "id": "route_ouest_3",
+      "position": [
+        490,
+        842
+      ],
+      "ennemis": [
+        "bandit",
+        "bandit",
+        "bandit"
+      ]
+    },
+    {
+      "id": "route_nord_1",
+      "position": [
+        712,
+        768
+      ],
+      "ennemis": [
+        "bandit",
+        "bandit"
+      ]
+    },
+    {
+      "id": "route_nord_2",
+      "position": [
+        745,
+        742
+      ],
+      "ennemis": [
+        "bandit"
+      ]
+    },
+    {
+      "id": "campagne_1",
+      "position": [
+        640,
+        800
+      ],
+      "ennemis": [
+        "bandit",
+        "bandit"
+      ]
+    },
+    {
+      "id": "campagne_2",
+      "position": [
+        735,
+        820
+      ],
+      "ennemis": [
+        "bandit",
+        "bandit",
+        "bandit"
+      ]
+    }
+  ]
 }
