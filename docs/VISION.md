@@ -105,11 +105,13 @@ D'autres mondes pourront s'ajouter comme des modules.
   la nuit tombe, Natsu et Happy s'endorment à table dans la taverne ; une vieille dame affolée entre les réveiller
   et raconte l'enlèvement ; la nuit, on ne peut plus quitter la ville (« quelque chose de louche se trame ») ;
   le port, de nuit (faux mages visibles, 5 coffres, combats sur les quais de nuit) ;
-  le bateau (phase 1 : Happy et Lucy contre Bora, Natsu malade) ; le raz-de-marée d'Aquarius projette le bateau
+  le bateau : on entre dans la cale (une **lacryma** soigne l'équipe et sert de **point de sauvegarde** :
+  après une défaite, on revient là ; on peut ressortir sur le port), en avançant on arrive face à Bora et Lucy,
+  la scène, puis « Qui joue qui ? » (Natsu compris) et la phase 1 (Happy et Lucy contre Bora, Natsu malade) ; le raz-de-marée d'Aquarius projette le bateau
   sur les quais ; les ruines du port (phase 2, équipe soignée) ; la fin : Natsu révèle qu'il est de Fairy Tail
   et invite Lucy, qui **rejoint l'équipe pour de bon**. L'avancée est dans `partie.histoire` (sauvegardée).
 - **Jeu à 2 : qui joue qui ?** Au salon, un clic sur une carte prend le personnage, un 2e clic le laisse.
-  Avant chaque combat de l'histoire (bateau : Happy et Lucy ; ruines : Natsu, Happy et Lucy), la même
+  Avant chaque combat de l'histoire (Natsu, Happy et Lucy ; au bateau, Natsu malade passe ses tours mais il est quand même attribué), la même
   sélection s'ouvre chez les deux joueurs ; ceux que personne ne prend sont joués par l'hôte, qui lance le
   combat (quel que soit le joueur qui a parlé au bateau ou à Bora). Le choix est gardé pour les combats suivants.
   Lucy arrive au niveau 1. Les deux navigateurs jouent le même combat : toute donnée qui change avant un

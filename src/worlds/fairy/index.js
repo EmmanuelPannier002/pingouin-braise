@@ -22,7 +22,7 @@ import monde from '../../../content/fairy/monde.json';
 import hargeon from '../../../content/fairy/hargeon.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene } from './hargeon.js';
-import { construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_REPAS } from './interieursHargeon.js';
+import { construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
 import { creerReseau, lienInvitation } from '../../engine/reseau.js';
@@ -94,12 +94,12 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie', 'bateau'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
-    if (['restaurant', 'magie'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
+    if (['restaurant', 'magie', 'bateau'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') });
   }
   // En développement seulement : …&lieu=mission&mission=<id> lance directement un combat.
@@ -218,6 +218,7 @@ function fabriquer(nom, params) {
   if (nom === 'hargeon') return sceneHargeon(jeu, params);
   if (nom === 'port') return scenePort(jeu, params);
   if (nom === 'restaurant') return sceneRestaurant(jeu, params);
+  if (nom === 'bateau') return sceneBateau(jeu, params);
   if (nom === 'magie') return sceneMagie(jeu, params);
   if (nom === 'histoire') return sceneHistoire(jeu, params);
   throw new Error(`Lieu inconnu : ${nom}`);
@@ -500,6 +501,8 @@ async function reposerALAuberge(api, qui, prix, textes, lieu) {
  * Sans auberge encore (nouvelle partie) : à l'entrée de Magnolia au début, à l'auberge de Magnolia sinon.
  */
 function allerAuberge({ debut = false } = {}) {
+  // Point de sauvegarde de la lacryma, dans le bateau de Bora (tant que le bateau existe).
+  if (partie.histoire.point_controle === 'bateau' && etapeHargeon() === 'enlevement') return aller('bateau', {});
   const lieu = derniereAuberge();
   if (lieu === 'hargeon') return aller('restaurant', {});
   if (lieu === 'magnolia' || !debut) return aller('ville', { arrivee: 'auberge' });
@@ -853,6 +856,73 @@ async function sceneRestaurant(jeu, { arrivee } = {}) {
   });
 }
 
+/**
+ * La cale du bateau de Bora : une lacryma (soins + point de sauvegarde), la sortie vers le port,
+ * et au fond Bora face à Lucy : en s'approchant, la scène puis « Qui joue qui ? » et le combat.
+ */
+async function sceneBateau(jeu) {
+  retenir('bateau', {});
+  const TH = hargeon.textes;
+  const scene = new THREE.Scene();
+  const decor = construireCaleBateau(scene);
+  const histoire = optionsHistoire();
+  histoire.enregistrerEffets({});
+  const P = POINTS_BATEAU;
+  let enCinematique = false;
+  let faceABora = false;
+  const affronter = async (api) => {
+    if (faceABora) return;
+    faceABora = true;
+    enCinematique = true;
+    await jouerScene(api, hargeon, 'bateau', histoire);
+    enCinematique = false;
+    // Puis « Qui joue qui ? » (à 2) et le combat : on ne revient pas en arrière.
+    await preparerCombatHistoire('bateau');
+  };
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: TH.titreBateau,
+    joueurs: joueurs(),
+    pnj: [
+      { ...hargeon.personnages.bora, id: 'bora', position: P.bora, direction: 'bas', action: affronter },
+      { ...hargeon.personnages.lucy, id: 'lucy', position: P.lucy, direction: 'gauche', action: affronter },
+    ],
+    menu: menuPartie,
+    occupe: () => enCinematique,
+    interactifs: [
+      {
+        x: P.lacryma.x + 1.1,
+        z: P.lacryma.z,
+        portee: 1.6,
+        invite: TH.lacryma,
+        objet: decor.lacryma,
+        regard: 'gauche',
+        action: async (api) => {
+          soignerTous(partie.equipe);
+          avancerHistoire('point_controle', 'bateau');
+          await fondu(api, '', 0.6);
+          api.ouvrirDialogue([{ qui: TH.lacrymaQui, texte: TH.lacrymaTexte }]);
+        },
+      },
+    ],
+    // En avançant vers le fond de la cale, on arrive face à Bora (à 2 : c'est l'hôte qui mène la scène).
+    chaqueImage: (api) => {
+      if (histoire.meneurDeScene && !faceABora && !api.occupe() && api.joueur.objet.position.z < P.limiteBora) affronter(api);
+    },
+    sortir: () => aller('port', { arrivee: 'bateau' }),
+    textes: { aide: TH.aide, parler: TH.parler, suivant: TH.suivant, sortie: TH.sortieBateau },
+    surDemarrer: async (api) => {
+      if (partie.histoire.entree_bateau || !histoire.meneurDeScene) return;
+      histoire.marquer('entree_bateau');
+      enCinematique = true;
+      await attendre(0.6);
+      await jouerScene(api, hargeon, 'entreeBateau', histoire);
+      enCinematique = false;
+    },
+  });
+}
+
 /** Le magasin de magie : un vendeur de pins, une vendeuse de clés. */
 async function sceneMagie(jeu) {
   retenir('magie', {});
@@ -892,7 +962,7 @@ function scenePort(jeu, { arrivee, recit }) {
     allerVille: () => aller('hargeon', { arrivee: 'port' }),
     // Lucy est soignée AVANT de partir : l'autre joueur reçoit les mêmes données avec le changement de lieu
     // (sinon les deux navigateurs ne jouent plus le même combat, et le jeu se bloque au tour de Lucy).
-    monterABord: () => preparerCombatHistoire('bateau'),
+    entrerBateau: () => aller('bateau', {}),
     affronterBora: () => preparerCombatHistoire('ruines'),
     // Après la fin : retour à la guilde de Magnolia, avec Lucy.
     apresRecit: (api, recit) => {
@@ -1026,8 +1096,8 @@ function choisirRoles(ids, combat) {
   return session.choixRoles;
 }
 
-/** Héros de chaque combat de l'histoire (au bateau, Natsu est malade : on ne choisit que Happy et Lucy). */
-const HEROS_COMBAT_HISTOIRE = { bateau: ['happy', 'lucy'], ruines: ['natsu', 'happy', 'lucy'] };
+/** Héros de chaque combat de l'histoire (Natsu aussi au bateau : malade, il passe ses tours, mais quelqu'un le joue). */
+const HEROS_COMBAT_HISTOIRE = { bateau: ['natsu', 'happy', 'lucy'], ruines: ['natsu', 'happy', 'lucy'] };
 
 /**
  * Avant un combat de l'histoire : « Qui joue qui ? » (à 2), puis l'hôte lance le combat,

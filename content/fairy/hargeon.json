@@ -15,7 +15,7 @@
     "foule": "Voir ce qui se passe (Entrée)",
     "restaurant": "Entrer au Goéland Doré (Entrée)",
     "restaurantFerme": "Le Goéland Doré. Ça sent bon le poisson grillé… mais on n'a pas un joyau en poche.",
-    "bateau": "Monter sur le bateau (Entrée)",
+    "bateau": "Entrer dans le bateau (Entrée)",
     "bora": "Affronter Bora (Entrée)",
     "coffre": "Ouvrir le coffre (Entrée)",
     "coffreVide": "Le coffre est vide.",
@@ -48,7 +48,12 @@
     "vieilleNuit": "Le bateau du Salamandre est au bout de la jetée ! Dépêchez-vous, je vous en prie !",
     "pontonGarde": "Des faux mages gardent le ponton : impossible d'approcher du bateau sans s'en débarrasser !",
     "pontonGardeQui": "Happy",
-    "introPort": "Des faux mages de « Fairy Tail » vous barrent la route !"
+    "introPort": "Des faux mages de « Fairy Tail » vous barrent la route !",
+    "titreBateau": "Bateau de Bora",
+    "sortieBateau": "Sortir du bateau (Entrée)",
+    "lacryma": "Toucher la lacryma (Entrée)",
+    "lacrymaQui": "Lacryma",
+    "lacrymaTexte": "La lacryma brille… Toute l'équipe est soignée. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)"
   },
   "boutique": {
     "nom": "Marchand du port",
@@ -343,19 +348,7 @@
     "bateau": [
       {
         "qui": "Natsu",
-        "texte": "Le voilà, le bateau ! On monte !"
-      },
-      {
-        "fondu": "Le pont tangue doucement…",
-        "duree": 1.6
-      },
-      {
-        "qui": "Natsu",
-        "texte": "Ugh… Ça… ça bouge… Happy… je crois que je vais…"
-      },
-      {
-        "qui": "Happy",
-        "texte": "Oh non ! Natsu a le mal des transports !"
+        "texte": "Hé… toi… le faux Salamandre… (Urgh…)"
       },
       {
         "qui": "Bora",
@@ -487,6 +480,28 @@
       {
         "qui": "Happy",
         "texte": "On s'est fait avoir… On se soigne et on retente le coup !"
+      }
+    ],
+    "entreeBateau": [
+      {
+        "qui": "Natsu",
+        "texte": "Le voilà, le bateau ! On monte !"
+      },
+      {
+        "fondu": "Dans la cale, le bateau tangue doucement…",
+        "duree": 1.6
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Ugh… Ça… ça bouge… Happy… je crois que je vais…"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Oh non ! Natsu a le mal des transports !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Bora et Lucy sont au fond de la cale. Une lacryma brille là-bas : elle peut nous soigner !"
       }
     ]
   },

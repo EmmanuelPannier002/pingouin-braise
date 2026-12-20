@@ -265,7 +265,7 @@ export async function creerSceneHargeon(jeu, o) {
 /**
  * Le port de Hargeon (normal, ou en ruines après le bateau).
  * @param {{ hargeon, joueurs, arrivee: 'ville'|{x,z}, etape(), recit?: string, drapeau, marquer, coffreOuvert(id), ouvrirCoffre(id) → texte,
- *           rodeurs?(defs) → Promise<hooks>, menu, allerVille(), monterABord(api), affronterBora(api), apresRecit?(api) }} o
+ *           rodeurs?(defs) → Promise<hooks>, menu, allerVille(), entrerBateau(api), affronterBora(api), apresRecit?(api) }} o
  */
 export async function creerScenePort(jeu, o) {
   const H = o.hargeon;
@@ -331,8 +331,7 @@ export async function creerScenePort(jeu, o) {
       action: async (api) => {
         // Les faux mages du ponton gardent le bateau : il faut d'abord les battre.
         if (!o.drapeau('ponton_vaincu')) return api.ouvrirDialogue([{ qui: T.pontonGardeQui, texte: T.pontonGarde }]);
-        await jouerScene(api, H, 'bateau', commun);
-        o.monterABord(api);
+        o.entrerBateau(api);
       },
     });
   }
