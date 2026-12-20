@@ -161,6 +161,11 @@
     "recommencer": "Recommencer",
     "malade": "{nom} a le mal des transports… Il ne peut rien faire !",
     "enCours": "En cours",
-    "continuer": "Continuer"
+    "continuer": "Continuer",
+    "gameOver": "Vous perdez {joyaux} joyaux… et vous vous réveillez à l'auberge, soignés.",
+    "retourAuberge": "Retourner à l'auberge",
+    "fuir": "Fuir",
+    "aideFuir": "Quitter le combat : l'ennemi est repoussé et reste sonné quelques secondes.",
+    "fuite": "Vous prenez la fuite !"
   }
 }

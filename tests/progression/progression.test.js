@@ -51,13 +51,14 @@ describe('niveaux et expérience', () => {
     expect(avancementXp(etat).prochain).toBeNull();
   });
 
-  it('Natsu apprend Souffle de feu au niveau 3, Happy Poisson au niveau 3', () => {
+  it('Natsu apprend Souffle de feu au niveau 3, Happy Poisson au niveau 2', () => {
     expect(actionsAuNiveau(H.natsu, 1)).toEqual(['coup_de_poing', 'poing_de_feu', 'defense']);
     expect(actionsAuNiveau(H.natsu, 3)).toEqual(['coup_de_poing', 'poing_de_feu', 'souffle_de_feu', 'defense']);
     expect(actionsAuNiveau(H.happy, 1)).toContain('vol');
-    expect(actionsAuNiveau(H.happy, 2)).not.toContain('poisson');
+    expect(actionsAuNiveau(H.happy, 1)).not.toContain('poisson');
+    expect(actionsAuNiveau(H.happy, 2)).toContain('poisson');
     const { montees } = gagnerXp(H.happy, creerEtatHeros(H.happy), XP_NIVEAUX[2]);
-    expect(montees[1].nouvellesActions).toEqual(['poisson']);
+    expect(montees[0].nouvellesActions).toEqual(['poisson']);
   });
 
   it('Natsu a plus de force que de défense ; Happy est rapide mais faible', () => {

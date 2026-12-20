@@ -7,7 +7,10 @@
  *
  * Logique pure (ni rendu ni DOM), testée dans Node.
  *
- * Définition d'un rôdeur (content/…) : { id, x, z, ennemis: [ids], rayon? (balade) }
+ * Définition d'un rôdeur (content/…) : { id, x, z, rayon? (balade), et
+ *   - soit ennemis: [ids] (groupe fixe),
+ *   - soit groupe: { parmi: [ids], min, max } (groupe tiré au hasard à chaque apparition) ;
+ *   unique?: true (ne revient jamais une fois vaincu), nom? (nom du groupe affiché) }
  */
 
 export const REGLAGES = {
@@ -20,11 +23,24 @@ export const REGLAGES = {
   balade: 3, // rayon de balade par défaut
 };
 
+/** Tire la composition d'un groupe (fixe, ou au hasard parmi `groupe.parmi`). */
+export function tirerGroupe(def, hasard = Math.random) {
+  if (def.ennemis) return [...def.ennemis];
+  const { parmi, min = 1, max = min } = def.groupe;
+  const n = min + Math.floor(hasard() * (max - min + 1));
+  return Array.from({ length: n }, () => parmi[Math.floor(hasard() * parmi.length)]);
+}
+
 /** Crée l'état des rôdeurs d'un lieu. */
-export function creerRodeurs(defs) {
+export function creerRodeurs(defs, hasard = Math.random) {
   return defs.map((d) => ({
     id: d.id,
-    ennemis: d.ennemis,
+    def: d,
+    ennemis: tirerGroupe(d, hasard),
+    unique: Boolean(d.unique),
+    etourdi: 0,
+    recul: null,
+    coince: 0,
     origine: { x: d.x, z: d.z },
     rayon: d.rayon ?? REGLAGES.balade,
     x: d.x,
@@ -58,7 +74,29 @@ export function mettreAJourRodeurs(rodeurs, { dt, maintenant, joueurs, libre = (
       // Il revient (à son point de départ), mais pas sous le nez d'un joueur.
       const loin = joueurs.every((j) => Math.hypot(j.x - r.origine.x, j.z - r.origine.z) > R.vision);
       if (maintenant - r.mortA >= R.reapparition && loin) {
-        Object.assign(r, { vivant: true, mortA: null, x: r.origine.x, z: r.origine.z, but: null, poursuit: false });
+        // Un autre groupe revient (s'il est tiré au hasard).
+        Object.assign(r, { vivant: true, mortA: null, x: r.origine.x, z: r.origine.z, but: null, poursuit: false, ennemis: tirerGroupe(r.def, hasard) });
+      }
+      continue;
+    }
+    if (r.etourdi > 0) {
+      // Repoussé après une fuite : il recule, puis reste sonné quelques secondes.
+      r.etourdi -= dt;
+      r.bouge = false;
+      r.poursuit = false;
+      if (r.recul) {
+        const dx = r.recul.x - r.x;
+        const dz = r.recul.z - r.z;
+        const reste = Math.hypot(dx, dz);
+        const pas = Math.min(reste, 8 * dt);
+        const nx = r.x + (dx / (reste || 1)) * pas;
+        const nz = r.z + (dz / (reste || 1)) * pas;
+        // Il glisse le long des obstacles ; complètement bloqué, il s'arrête là.
+        if (reste < 0.05) r.recul = null;
+        else if (libre(nx, nz)) [r.x, r.z] = [nx, nz];
+        else if (libre(nx, r.z)) r.x = nx;
+        else if (libre(r.x, nz)) r.z = nz;
+        else r.recul = null;
       }
       continue;
     }
@@ -84,7 +122,10 @@ export function mettreAJourRodeurs(rodeurs, { dt, maintenant, joueurs, libre = (
       else if (!r.but) {
         const a = hasard() * Math.PI * 2;
         const d = Math.sqrt(hasard()) * r.rayon;
-        r.but = { x: r.origine.x + Math.cos(a) * d, z: r.origine.z + Math.sin(a) * d };
+        const but = { x: r.origine.x + Math.cos(a) * d, z: r.origine.z + Math.sin(a) * d };
+        // Pas de but dans un tonneau ou un mur.
+        if (libre(but.x, but.z)) r.but = but;
+        else r.pause = 0.3;
       }
       cible = r.pause > 0 ? null : r.but;
     }
@@ -101,15 +142,21 @@ export function mettreAJourRodeurs(rodeurs, { dt, maintenant, joueurs, libre = (
     const pas = Math.min(reste, vitesse * dt);
     const nx = r.x + (dx / reste) * pas;
     const nz = r.z + (dz / reste) * pas;
+    const [ax, az] = [r.x, r.z];
     if (libre(nx, nz)) [r.x, r.z] = [nx, nz];
     else if (libre(nx, r.z)) r.x = nx;
     else if (libre(r.x, nz)) r.z = nz;
-    else {
-      // Bloqué : il renonce à ce but.
+    // Il glisse contre un obstacle sans vraiment avancer (un tonneau entre lui et son but) :
+    // au bout d'un moment, il renonce et choisit un autre but.
+    const avance = ((r.x - ax) * dx + (r.z - az) * dz) / reste;
+    r.coince = avance < pas * 0.3 ? r.coince + dt : 0;
+    if (r.coince > 0.4) {
+      r.coince = 0;
       r.but = null;
-      r.pause = 0.5;
-      continue;
+      r.pause = 0.6 + hasard();
+      if (!r.poursuit) continue;
     }
+    if (r.x === ax && r.z === az) continue;
     r.dir = direction(dx, dz);
     r.bouge = true;
   }
@@ -119,7 +166,23 @@ export function mettreAJourRodeurs(rodeurs, { dt, maintenant, joueurs, libre = (
 /** Un rôdeur a été vaincu : il disparaît jusqu'à sa réapparition. */
 export function vaincreRodeur(rodeurs, id, maintenant) {
   const r = rodeurs.find((x) => x.id === id);
-  if (r) Object.assign(r, { vivant: false, mortA: maintenant, bouge: false, poursuit: false });
+  // Un rôdeur « unique » (les gardes du ponton) ne revient jamais.
+  if (r) Object.assign(r, { vivant: false, mortA: r.unique ? Infinity : maintenant, bouge: false, poursuit: false });
+}
+
+/**
+ * Après une fuite : le rôdeur est repoussé loin du joueur (de `distance`), puis reste sonné
+ * `duree` secondes avant de reprendre la chasse (si le joueur est encore à portée).
+ */
+export function repousserRodeur(rodeurs, id, depuis, { distance = 4, duree = 3 } = {}) {
+  const r = rodeurs.find((x) => x.id === id);
+  if (!r) return;
+  let dx = r.x - depuis.x;
+  let dz = r.z - depuis.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.01) [dx, dz] = [0, -1];
+  else [dx, dz] = [dx / d, dz / d];
+  Object.assign(r, { recul: { x: r.x + dx * distance, z: r.z + dz * distance }, etourdi: duree, but: null, poursuit: false, bouge: false });
 }
 
 /** Après une défaite ou une fuite : le rôdeur retourne chez lui (pour ne pas relancer le combat aussitôt). */
@@ -130,5 +193,5 @@ export function renvoyerRodeur(rodeurs, id) {
 
 /** Ce qu'on envoie à l'autre joueur (l'hôte fait bouger les rôdeurs). */
 export function etatRodeurs(rodeurs) {
-  return rodeurs.map((r) => ({ id: r.id, x: r.x, z: r.z, dir: r.dir, bouge: r.bouge, vivant: r.vivant }));
+  return rodeurs.map((r) => ({ id: r.id, x: r.x, z: r.z, dir: r.dir, bouge: r.bouge, vivant: r.vivant, ennemis: r.ennemis, etourdi: r.etourdi > 0 }));
 }

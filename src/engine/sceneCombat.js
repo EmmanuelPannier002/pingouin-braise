@@ -86,6 +86,8 @@ function el(tag, classe, texte) {
  *     controle(unite) → 'local' | 'distant' ; choixDistant(acteur, etat) → Promise<choix | null>
  *     (null : l'ami est parti, on joue à sa place) ; envoyerChoix(choix, etat) ; recommencer() remplace
  *     « Recommencer » (pour que les deux joueurs relancent ensemble).
+ *   `fuir` (facultatif) : ajoute la commande « Fuir » (textes.fuir, textes.aideFuir, textes.fuite) ;
+ *     surFin('fuite', etat) puis fuir() sont appelées, sans écran de fin.
  *   `objets` (facultatif) : { liste() → [{ id, nom, description, effet, quantite }], utiliser(id) }
  *     pour la commande « Objets » (l'inventaire reste au monde).
  */
@@ -412,6 +414,13 @@ export function creerSceneCombat(jeu, options) {
       };
       if (defense >= 0) opts.splice(defense, 0, commande);
       else opts.push(commande);
+    }
+    if (options.fuir) {
+      opts.push({
+        nom: textes.fuir ?? 'Fuir',
+        aide: textes.aideFuir ?? '',
+        choisir: () => choixEnAttente?.({ acteurId: acteur.id, fuite: true }),
+      });
     }
     boutons(`Tour de ${acteur.nom}`, opts, null);
   }
@@ -871,6 +880,16 @@ export function creerSceneCombat(jeu, options) {
           choix = choisirActionIA(etat, acteur.id);
         }
         if (quitte) return;
+        if (choix.fuite) {
+          // On prend la fuite : retour à l'exploration, sans écran de fin.
+          ui.commandes.hidden = true;
+          message(textes.fuite ?? '');
+          await animateur.attendre(1.1);
+          enCours = false;
+          if (quitte) return;
+          options.surFin?.('fuite', etat);
+          return options.fuir();
+        }
         if (choix.objet) {
           evts = utiliserObjet(etat, choix);
           options.objets.utiliser(choix.objet.id);
@@ -900,7 +919,8 @@ export function creerSceneCombat(jeu, options) {
     if (resultat?.bilan?.length) boite.append(afficherBilan(resultat.bilan));
     const boutonsFin = [];
     // Après une victoire, on ne rejoue pas le combat (l'expérience serait gagnée deux fois).
-    if (!victoire) {
+    // Avec un game over (sansRecommencer), on ne rejoue pas non plus : retour à l'auberge.
+    if (!victoire && !options.sansRecommencer) {
       const rejouer = el('button', 'commande', textes.recommencer);
       rejouer.addEventListener('click', () => {
         if (options.recommencer) return options.recommencer();
@@ -909,7 +929,7 @@ export function creerSceneCombat(jeu, options) {
       });
       boutonsFin.push(rejouer);
     }
-    const hub = el('button', 'commande', textes.retour);
+    const hub = el('button', 'commande', !victoire && textes.retourDefaite ? textes.retourDefaite : textes.retour);
     hub.addEventListener('click', () => retourHub());
     boutonsFin.push(hub);
     boite.append(...boutonsFin);

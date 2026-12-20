@@ -400,6 +400,7 @@ html, body {
 .equip-porte { background: rgba(255, 211, 74, 0.15); }
 .equip-choix { margin-left: 24px; background: rgba(255, 211, 74, 0.06); }
 .etiquette-joueur.rodeur { color: #ff9a8a; }
+.etiquette-joueur.rodeur.etourdi::after { content: " 💫"; }
 
 /* Ellipse de l'histoire (« Le soir venu… ») */
 .fondu-noir { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 0.6s; display: flex; align-items: center; justify-content: center; z-index: 30; pointer-events: auto; }

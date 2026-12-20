@@ -172,7 +172,7 @@
     "competences": [
       {
         "action": "poisson",
-        "niveau": 3
+        "niveau": 2
       }
     ],
     "attaque": "coup_de_patte",

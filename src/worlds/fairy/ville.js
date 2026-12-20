@@ -12,7 +12,7 @@ const decaler = ([x, z], [dx, dz]) => [x + dx, z + dz];
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ ville, guilde, joueurs, arrivee: 'porte'|'guilde', entrerGuilde(), quitterVille() }} options
+ * @param {{ ville, guilde, joueurs, arrivee: 'porte'|'guilde'|'auberge', entrerGuilde(), quitterVille() }} options
  */
 export async function creerSceneVille(jeu, options) {
   const { ville, guilde, arrivee, entrerGuilde, quitterVille } = options;
@@ -46,8 +46,8 @@ export async function creerSceneVille(jeu, options) {
     joueur: {
       feuille: feuilleJoueur,
       nom: meneur.nom,
-      position: decaler(depuisGuilde ? P.devantGuilde : P.arriveePorte, decalage),
-      direction: depuisGuilde ? 'bas' : 'haut',
+      position: decaler(depuisGuilde ? P.devantGuilde : arrivee === 'auberge' ? P.devantAuberge : P.arriveePorte, decalage),
+      direction: depuisGuilde ? 'bas' : arrivee === 'auberge' ? 'gauche' : 'haut',
     },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesCompagnons[i] })),
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),

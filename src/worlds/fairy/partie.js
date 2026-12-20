@@ -49,6 +49,8 @@ const PORTRAITS = Object.fromEntries(Object.entries(portraitsFichiers).map(([c, 
 const VERSION_HARGEON = 2;
 
 /** Ce qu'on a au début de l'aventure. */
+/** Part des joyaux perdue en cas de game over. */
+export const PERTE_GAME_OVER = 0.1;
 const DEPART = { joyaux: 1000, objets: { potion: 3, ether: 1 } };
 
 /** Données d'une nouvelle partie (ce qui est sauvegardé). */
@@ -174,7 +176,16 @@ export function appliquerAction(action) {
     if (partie.guilde.joyaux < prix) return { ok: false, texte: textes.pasAssez.replace('{prix}', formaterJoyaux(prix)) };
     partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - prix };
     for (const id of partie.equipe) partie.heros[id] = soignerHeros(H[id], partie.heros[id], E);
+    // On reprendra la partie (et on reviendra après un game over) dans cette auberge.
+    if (action.lieu) partie.histoire = { ...partie.histoire, derniere_auberge: action.lieu };
     return { ok: true, texte: textes.repose.replace('{prix}', formaterJoyaux(prix)) };
+  }
+  if (action.type === 'gameOver') {
+    // Game over : on perd 10 % de ses joyaux, et on se réveille soigné à la dernière auberge.
+    const perte = Math.floor(partie.guilde.joyaux * PERTE_GAME_OVER);
+    partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - perte };
+    for (const id of Object.keys(partie.heros)) partie.heros[id] = soignerHeros(H[id], partie.heros[id], E);
+    return { ok: true, perte, texte: '' };
   }
   if (action.type === 'histoire') {
     partie.histoire = { ...partie.histoire, [action.cle]: action.valeur };
@@ -424,6 +435,16 @@ export function rejoindreEquipe(id) {
 }
 
 /** Se reposer (auberge) : soigne toute l'équipe contre quelques joyaux. Renvoie { ok, texte }. */
-export function seReposer(prix, textes) {
-  return faire({ type: 'reposer', prix, textes });
+export function seReposer(prix, textes, lieu) {
+  return faire({ type: 'reposer', prix, textes, lieu });
+}
+
+/** La dernière auberge où l'on a dormi : 'magnolia' (par défaut) ou 'hargeon'. */
+export function derniereAuberge() {
+  return partie.histoire.derniere_auberge ?? null;
+}
+
+/** Game over : -10 % des joyaux, équipe soignée. Renvoie les joyaux perdus. */
+export function subirGameOver() {
+  return faire({ type: 'gameOver' })?.perte ?? 0;
 }

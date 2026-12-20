@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  resistanceConnue,
   atterrir,
   choisirActionIA,
   ciblesObjet,
@@ -138,15 +139,27 @@ describe('Bora de Prominens', () => {
     expect(ciblesPossibles(etat, 'bora', 'fouet_protuberance')).toEqual(['happy']);
   });
 
-  it('ne lance pas de feu sur Natsu, et garde ses gros sorts pour la 2e moitié', () => {
+  it('essaie le feu sur Natsu une fois ; après, plus de feu sur lui mais son attaque la plus puissante', () => {
     const etat = combat({ heros: [definitionCombat(H.natsu, creerEtatHeros(H.natsu))], ennemis: [E.bora], graine: 9 });
     const vus = new Set();
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 80; i++) {
       forcerTour(etat, 'bora');
       vus.add(choisirActionIA(etat, 'bora').actionId);
       etat.actifId = null;
     }
-    expect([...vus].sort()).toEqual(['fouet_protuberance', 'tapis_ecarlate']);
+    // Il ne sait pas encore que Natsu ne craint pas le feu.
+    expect(vus.has('enfer_protuberance')).toBe(true);
+    // Une flamme lancée sur Natsu : il l'avale… et Bora l'a vu.
+    forcerTour(etat, 'bora');
+    executerAction(etat, { acteurId: 'bora', actionId: 'crane_ecarlate', cibleId: 'natsu' });
+    expect(resistanceConnue(etat, 'ennemis', 'natsu', 'feu')).toBe(true);
+    const apres = new Set();
+    for (let i = 0; i < 60; i++) {
+      forcerTour(etat, 'bora');
+      apres.add(choisirActionIA(etat, 'bora').actionId);
+      etat.actifId = null;
+    }
+    expect([...apres]).toEqual(['tapis_ecarlate']);
     const avecHappy = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy))], ennemis: [E.bora], graine: 9 });
     const bora = unite(avecHappy, 'bora');
     bora.pv = Math.floor(bora.pvMax / 2) - 1;
