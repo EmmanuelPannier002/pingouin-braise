@@ -26,11 +26,12 @@ describe('Hargeon (contenu)', () => {
     for (const id of hargeon.boutique.articles) expect(articles.has(id)).toBe(true);
   });
 
-  it('les faux mages du port : groupes de 2 à 3 tirés au hasard ; le ponton, 3 gardes fixes à battre une fois', () => {
+  it("les faux mages du port : 2 et 2 à l'entrée, 2 puis 3 plus loin, 3 sur le ponton ouest ; le ponton, 3 gardes fixes", () => {
     const ponton = hargeon.rodeursPort.find((r) => r.drapeau === 'ponton_vaincu');
     expect(ponton.ennemis).toEqual(['faux_mage_feu', 'faux_mage_glace', 'faux_mage_foudre']);
     expect(ponton.unique).toBe(true);
-    for (const r of hargeon.rodeursPort.filter((x) => x !== ponton)) expect([r.groupe.min, r.groupe.max]).toEqual([2, 3]);
+    const tailles = Object.fromEntries(hargeon.rodeursPort.filter((x) => x !== ponton).map((r) => [r.id, [r.groupe.min, r.groupe.max]]));
+    expect(tailles).toEqual({ faux_1: [2, 2], faux_2: [2, 2], faux_3: [2, 2], faux_4: [3, 3], faux_6: [3, 3] });
   });
 
   it('toutes les scènes de dialogue existent', () => {

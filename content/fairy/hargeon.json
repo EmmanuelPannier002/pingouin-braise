@@ -503,7 +503,7 @@
           "faux_mage_terre"
         ],
         "min": 2,
-        "max": 3
+        "max": 2
       },
       "nom": "Faux mages"
     },
@@ -519,7 +519,7 @@
           "faux_mage_terre"
         ],
         "min": 2,
-        "max": 3
+        "max": 2
       },
       "nom": "Faux mages"
     },
@@ -535,7 +535,7 @@
           "faux_mage_terre"
         ],
         "min": 2,
-        "max": 3
+        "max": 2
       },
       "nom": "Faux mages"
     },
@@ -550,7 +550,7 @@
           "faux_mage_foudre",
           "faux_mage_terre"
         ],
-        "min": 2,
+        "min": 3,
         "max": 3
       },
       "nom": "Faux mages"
@@ -581,7 +581,7 @@
           "faux_mage_foudre",
           "faux_mage_terre"
         ],
-        "min": 2,
+        "min": 3,
         "max": 3
       },
       "nom": "Faux mages"

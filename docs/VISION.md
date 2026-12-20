@@ -74,12 +74,15 @@ D'autres mondes pourront s'ajouter comme des modules.
   (à 2, n'importe lequel), le combat se lance. Vaincus, ils disparaissent et reviennent après **2 minutes
   d'exploration** (le temps des combats ne compte pas). Logique pure dans `src/progression/rodeurs.js`,
   positions dans `content/fairy/monde.json` (« rodeurs ») et `content/fairy/hargeon.json`.
-  Au port, les groupes de faux mages sont **tirés au hasard** (2 à 3) à chaque apparition ; les 3 gardes du
+  Au port, les faux mages sont de types **tirés au hasard** à chaque apparition : 2 et 2 à l'entrée,
+  puis 2 (à gauche) et 3 (à droite) plus loin, 3 sur le ponton ouest ; les 3 gardes du
   ponton (feu, glace, foudre) sont fixes, à battre une fois pour monter à bord. Menu ou dialogue ouvert :
   les ennemis s'arrêtent. Ils ne s'acharnent plus contre un obstacle (ils changent de but).
 - **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
   l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite
   dans les combats de l'histoire.
+- **Mana** : après chaque combat, chaque héros retrouve au moins **80 % de ses PM**.
+- **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
 - **Game over** : on perd **10 % des joyaux** et l'équipe se réveille, soignée, à la **dernière auberge où
   l'on a dormi** (Magnolia par défaut). On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).
 - **IA et résistances** : les ennemis ne connaissent pas les résistances des héros. Ils essaient (une boule de

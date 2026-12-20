@@ -168,6 +168,15 @@ export function terminerCombat({ defs, etats, unites, xp }) {
   return { etats: nouveaux, bilan };
 }
 
+/** Part des PM retrouvée après chaque combat (au moins). */
+export const PM_APRES_COMBAT = 0.8;
+
+/** Après un combat, un héros retrouve au moins `part` de ses PM max (s'il en a moins). */
+export function recupererPm(def, etat, catalogue = {}, part = PM_APRES_COMBAT) {
+  const max = statsDuHeros(def, etat, catalogue).pm ?? 0;
+  return { ...etat, pm: Math.max(etat.pm, Math.round(max * part)) };
+}
+
 /** Soigne complètement un héros (repos à l'auberge…). */
 export function soignerHeros(def, etat, catalogue = {}) {
   const stats = statsDuHeros(def, etat, catalogue);

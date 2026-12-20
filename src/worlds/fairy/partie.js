@@ -18,6 +18,7 @@ import {
   definitionCombat,
   NIVEAU_MAX,
   niveauPourXp,
+  recupererPm,
   resistancesDuHeros,
   soignerHeros,
   statsDuHeros,
@@ -250,7 +251,8 @@ export function finDeCombat(etatCombat, ennemis) {
     unites: etatCombat.unites.filter((u) => !(u.statuts.malade > 0)),
     xp: victoire ? xpDesEnnemis(ennemis) : 0,
   });
-  partie.heros = etats;
+  // Entre deux combats, la mana revient à 80 % (au moins).
+  partie.heros = Object.fromEntries(Object.entries(etats).map(([id, e]) => [id, H[id] ? recupererPm(H[id], e, E) : e]));
   return bilan.map((b) => {
     const e = partie.heros[b.id];
     return {

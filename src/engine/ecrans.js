@@ -38,6 +38,7 @@ function date(ms) {
  * @param {(partie) => void} o.reprendre
  * @param {(mode: 'solo'|'duo', nom: string) => void} o.nouvelle
  * @param {(id) => void} o.supprimer
+ * @param {(id) => void} [o.copier]   dupliquer une sauvegarde
  * @param {() => void} o.retour
  */
 export function creerEcranParties(jeu, o) {
@@ -82,7 +83,17 @@ export function creerEcranParties(jeu, o) {
           dessiner();
         }
       });
-      ligne.append(info, jouer, suppr);
+      const boutons = [info, jouer];
+      if (o.copier) {
+        const copier = el('button', 'menu-action', '⧉ Copier');
+        copier.title = 'Dupliquer cette sauvegarde (la copie apparaît dans la liste)';
+        copier.addEventListener('click', () => {
+          o.copier(p.id);
+          dessiner();
+        });
+        boutons.push(copier);
+      }
+      ligne.append(...boutons, suppr);
       liste.append(ligne);
     }
     boite.append(liste);

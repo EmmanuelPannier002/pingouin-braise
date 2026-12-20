@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chargerPartie, creerPartie, enregistrerPartie, listerParties, nouvelIdentifiant, supprimerPartie } from '../../src/engine/sauvegardes.js';
+import { chargerPartie, copierPartie, creerPartie, enregistrerPartie, listerParties, nouvelIdentifiant, supprimerPartie } from '../../src/engine/sauvegardes.js';
 
 function faux() {
   const d = {};
@@ -22,5 +22,17 @@ describe('sauvegardes des parties', () => {
 
   it('les identifiants tiennent dans une adresse', () => {
     expect(nouvelIdentifiant()).toMatch(/^[a-z0-9]{10}$/);
+  });
+
+  it('copier une partie : une 2e sauvegarde indépendante, « (copie) »', () => {
+    const s = faux();
+    const a = creerPartie({ monde: 'fairy', nom: 'Ma partie', mode: 'solo', donnees: { joyaux: 10 } }, s);
+    const c = copierPartie(a.id, undefined, s);
+    expect(c.id).not.toBe(a.id);
+    expect(c.nom).toBe('Ma partie (copie)');
+    expect(listerParties('fairy', s)).toHaveLength(2);
+    enregistrerPartie(c.id, { donnees: { joyaux: 99 } }, s);
+    expect(chargerPartie(a.id, s).donnees.joyaux).toBe(10);
+    expect(copierPartie('inconnue', undefined, s)).toBeNull();
   });
 });
