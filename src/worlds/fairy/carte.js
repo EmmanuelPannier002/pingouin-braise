@@ -302,7 +302,7 @@ function construireNuages(scene, emprise, hasard) {
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ monde, nomVille, guilde, herosParId, arrivee: 'magnolia'|'hargeon', menu?, entrerVille(), retourHub() }} options
+ * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon', menu?, entrerVille(), retourHub() }} options
  */
 export async function creerSceneCarte(jeu, options) {
   const { monde, guilde } = options;
@@ -482,10 +482,14 @@ export async function creerSceneCarte(jeu, options) {
   const nuages = construireNuages(scene, emprise, hasard);
 
   // Héros.
-  const meneur = options.herosParId[guilde.meneur];
-  const suite = guilde.compagnons.map((id) => options.herosParId[id]);
-  const [feuilleJoueur, ...feuillesSuite] = await Promise.all([feuilleExploration(meneur), ...suite.map((d) => feuilleExploration(d))]);
-  const depart = options.arrivee === 'hargeon' ? hargeon.arr : magnolia.arr;
+  const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = options.joueurs;
+  const [feuilleJoueur, feuillesSuite, feuillesDistants] = await Promise.all([
+    feuilleExploration(meneur),
+    Promise.all(suite.map((d) => feuilleExploration(d))),
+    Promise.all(distants.map((d) => feuilleExploration(d))),
+  ]);
+  const arr = options.arrivee === 'hargeon' ? hargeon.arr : magnolia.arr;
+  const depart = [arr[0] + decalage[0], arr[1] + decalage[1]];
 
   const nomVille = options.nomVille;
   let temps = 0;
@@ -519,6 +523,10 @@ export async function creerSceneCarte(jeu, options) {
     flou: [0.5, 1.2],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: depart, direction: 'bas' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
+    distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
+    chaqueImage: synchro.chaqueImage,
+    surQuitter: synchro.surQuitter,
+    surDemarrer: synchro.surDemarrer,
     pnj: [],
     interactifs: [
       {
