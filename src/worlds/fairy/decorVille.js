@@ -12,6 +12,16 @@
  */
 import * as THREE from 'three';
 import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
+import { repeter } from '../../engine/textures.js';
+
+/**
+ * Textures en images (assets/textures/fairy/, faites avec ChatGPT) quand elles existent :
+ * sol_paves, sol_herbe, eau_canal, bord_canal, toit_tuiles_orange, toit_ardoise,
+ * facade_maison_a/b/c, facade_guilde, facade_cathedrale, facade_gare.
+ * Sans elles, le décor garde ses textures dessinées en code.
+ */
+let T = {};
+const image = (nom, rx = 1, ry = 1) => repeter(T, nom, rx, ry);
 
 /** Points importants, utilisés par la scène. */
 export const POINTS_VILLE = {
@@ -227,13 +237,15 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const arriere = textureFacade(l, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 1 });
   const cote = textureFacade(p, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 2 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), [m(cote), m(cote), plat(couleurToit), plat(mur), m(avant), m(arriere)]);
+  const facade = image(['facade_maison_a', 'facade_maison_b', 'facade_maison_c'][graine % 3]);
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), [m(cote), m(cote), plat(couleurToit), plat(mur), m(facade ?? avant), m(arriere)]);
   corps.position.y = h / 2;
   g.add(corps);
 
   // Toit.
   const hToit = Math.min(3.2, p * 0.55);
-  const matToit = new THREE.MeshLambertMaterial({ map: textureToit(l + 0.8, p, couleurToit, graine) });
+  const imageToit = image(couleurToit === '#4f6a8f' ? 'toit_ardoise' : 'toit_tuiles_orange', (l + 0.8) / 4, p / 4);
+  const matToit = new THREE.MeshLambertMaterial({ map: imageToit ?? textureToit(l + 0.8, p, couleurToit, graine) });
   matToit.map.wrapS = matToit.map.wrapT = THREE.RepeatWrapping;
   const toitMesh = new THREE.Mesh(geometrieToit(l + 0.8, p + 0.9, hToit), [matToit, plat(mur)]);
   toitMesh.position.y = h;
@@ -255,7 +267,9 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   auvent.rotation.x = 0.25;
   const marche = boite(1.5, 0.14, 0.5, '#9a958a');
   marche.position.set(0, 0.07, p / 2 + 0.25);
-  g.add(porte, poignee, auvent, marche);
+  // Une façade en image a déjà sa porte.
+  if (!facade) g.add(porte, poignee, auvent);
+  g.add(marche);
 
   g.rotation.y = { sud: 0, nord: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];
   ombres(g);
@@ -273,7 +287,8 @@ function batimentGuilde({ texte, couleur }) {
   const pierre = textureFacade(22, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: true, graine: 77 });
   const pierreCote = textureFacade(10, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: false, graine: 78 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 10), [m(pierreCote), m(pierreCote), plat('#7a3a2a'), plat('#d8cbb0'), m(pierre), m(pierre)]);
+  const facade = image('facade_guilde');
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 10), [m(pierreCote), m(pierreCote), plat('#7a3a2a'), plat('#d8cbb0'), m(facade ?? pierre), m(pierre)]);
   corps.position.y = 4.5;
   g.add(corps);
   // Ailes plus basses.
@@ -282,7 +297,10 @@ function batimentGuilde({ texte, couleur }) {
     aile.position.set(s * 11, 4.7, 0);
     g.add(aile);
   }
-  const toit = new THREE.Mesh(geometrieToit(23, 11, 4.2), [new THREE.MeshLambertMaterial({ map: textureToit(23, 11, '#9a3a2c', 5) }), plat('#d8cbb0')]);
+  const toit = new THREE.Mesh(geometrieToit(23, 11, 4.2), [
+    new THREE.MeshLambertMaterial({ map: image('toit_tuiles_orange', 23 / 4, 11 / 4) ?? textureToit(23, 11, '#9a3a2c', 5) }),
+    plat('#d8cbb0'),
+  ]);
   toit.position.y = 9;
   g.add(toit);
   // Tour centrale.
@@ -315,7 +333,8 @@ function batimentGuilde({ texte, couleur }) {
   });
   const banniere = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.6), new THREE.MeshLambertMaterial({ map: tex }));
   banniere.position.set(0, 6.6, 5.08);
-  g.add(banniere);
+  // Une façade en image a déjà sa bannière et sa porte.
+  if (!facade) g.add(banniere);
   // Grande porte à deux battants, arche et marches.
   const porte = boite(3.2, 3.4, 0.2, '#4e2e18');
   porte.position.set(0, 1.7, 5.05);
@@ -323,7 +342,7 @@ function batimentGuilde({ texte, couleur }) {
   arche.position.set(0, 3.4, 5.15);
   const jointure = boite(0.08, 3.4, 0.25, '#2a180c');
   jointure.position.set(0, 1.7, 5.1);
-  g.add(porte, arche, jointure);
+  if (!facade) g.add(porte, arche, jointure);
   for (let i = 0; i < 3; i++) {
     const marche = boite(6 - i * 0.8, 0.18, 0.7, '#a59f92');
     marche.position.set(0, 0.09 + i * 0.18, 5.9 - i * 0.45);
@@ -348,9 +367,13 @@ function chapelle() {
   const texFace = textureFacade(9, 8, { mur: pierre, bois: '#5a3a22', volets: '#6a6a7a', colombages: false, etages: 2, porte: true, graine: 92 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
   // Construite porte vers +z (puis tournée vers l'ouest).
-  const nef = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 16), [m(texNef), m(texNef), plat(pierre), plat(pierre), m(texFace), m(texFace)]);
+  const facade = image('facade_cathedrale');
+  const nef = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 16), [m(texNef), m(texNef), plat(pierre), plat(pierre), m(facade ?? texFace), m(texFace)]);
   nef.position.y = 4;
-  const toit = new THREE.Mesh(geometrieToit(16.6, 10, 4.5), [new THREE.MeshLambertMaterial({ map: textureToit(16.6, 10, '#4f5f78', 9) }), plat(pierre)]);
+  const toit = new THREE.Mesh(geometrieToit(16.6, 10, 4.5), [
+    new THREE.MeshLambertMaterial({ map: image('toit_ardoise', 16.6 / 4, 10 / 4) ?? textureToit(16.6, 10, '#4f5f78', 9) }),
+    plat(pierre),
+  ]);
   toit.rotation.y = Math.PI / 2;
   toit.position.y = 8;
   g.add(nef, toit);
@@ -379,7 +402,7 @@ function chapelle() {
   );
   disque.position.set(0, 9.5, 8.05);
   const pignon = new THREE.Mesh(new THREE.CircleGeometry(2, 3), plat(pierre));
-  g.add(disque);
+  if (!facade) g.add(disque);
   void pignon;
   // Porte en ogive.
   const porte = boite(2.2, 3.2, 0.2, '#3f2616');
@@ -388,7 +411,7 @@ function chapelle() {
   ogive.position.set(0, 3.7, 8.05);
   ogive.rotation.y = Math.PI / 4;
   ogive.scale.z = 0.2;
-  g.add(porte, ogive);
+  if (!facade) g.add(porte, ogive);
   // Clocher.
   const texTour = textureFacade(4, 14, { mur: pierre, bois: '#5a3a22', volets: '#6a6a7a', colombages: false, etages: 4, porte: false, graine: 93 });
   const tour = new THREE.Mesh(new THREE.BoxGeometry(4, 14, 4), m(texTour));
@@ -413,9 +436,13 @@ function gare() {
   const tex = textureFacade(16, 6, { mur: '#e8d3b0', bois: '#5a3a22', volets: '#3f6f5f', colombages: false, etages: 2, porte: true, graine: 61 });
   const texCote = textureFacade(6, 6, { mur: '#e8d3b0', bois: '#5a3a22', volets: '#3f6f5f', colombages: false, etages: 2, porte: false, graine: 62 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 6), [m(texCote), m(texCote), plat('#555'), plat('#555'), m(tex), m(tex)]);
+  const facade = image('facade_gare');
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 6), [m(texCote), m(texCote), plat('#555'), plat('#555'), m(facade ?? tex), m(tex)]);
   corps.position.y = 3;
-  const toit = new THREE.Mesh(geometrieToit(16.6, 7, 2.6), [new THREE.MeshLambertMaterial({ map: textureToit(16.6, 7, '#3f5a4a', 3) }), plat('#e8d3b0')]);
+  const toit = new THREE.Mesh(geometrieToit(16.6, 7, 2.6), [
+    new THREE.MeshLambertMaterial({ map: image('toit_ardoise', 16.6 / 4, 7 / 4) ?? textureToit(16.6, 7, '#3f5a4a', 3) }),
+    plat('#e8d3b0'),
+  ]);
   toit.position.y = 6;
   g.add(corps, toit);
   // Horloge.
@@ -436,7 +463,7 @@ function gare() {
   horloge.position.set(0, 7.2, 3.3);
   const fronton = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3, 0.4), plat('#e8d3b0'));
   fronton.position.set(0, 7, 3.05);
-  g.add(fronton, horloge);
+  if (!facade) g.add(fronton, horloge);
   // Marquise vitrée sur poteaux.
   const marquise = boite(14, 0.15, 2.4, '#5a7a6a');
   marquise.position.set(0, 3.3, 4.2);
@@ -448,7 +475,7 @@ function gare() {
   }
   const porte = boite(2.4, 2.6, 0.15, '#4e3220');
   porte.position.set(0, 1.3, 3.06);
-  g.add(porte);
+  if (!facade) g.add(porte);
   g.rotation.y = Math.PI; // la porte regarde le nord
   return ombres(g);
 }
@@ -628,10 +655,11 @@ function fumees(points) {
 /**
  * Construit la ville dans la scène.
  * @param {THREE.Scene} scene
- * @param {{ banniere: { texte, couleur } }} donnees
+ * @param {{ banniere: { texte, couleur }, textures?: Record<string, THREE.Texture> }} donnees
  * @returns {{ carte, fontaine, chapelle, gare, mettreAJour(dt, joueur) }}
  */
-export function construireVille(scene, { banniere }) {
+export function construireVille(scene, { banniere, textures = {} }) {
+  T = textures;
   scene.background = new THREE.Color(0x9fd0f0);
   scene.fog = new THREE.Fog(0x9fd0f0, 40, 90);
 
@@ -684,8 +712,8 @@ export function construireVille(scene, { banniere }) {
     [-90, CANAL.z1],
     [CANAL.z2, 80],
   ]) {
-    const herbe = textureSol('herbe', 64, 5);
-    herbe.repeat.set(160 / 4, (z2 - z1) / 4);
+    const herbe = image('sol_herbe', 160 / 6, (z2 - z1) / 6) ?? textureSol('herbe', 64, 5);
+    if (!T.sol_herbe) herbe.repeat.set(160 / 4, (z2 - z1) / 4);
     const pelouse = new THREE.Mesh(new THREE.PlaneGeometry(160, z2 - z1), new THREE.MeshLambertMaterial({ map: herbe }));
     pelouse.rotation.x = -Math.PI / 2;
     pelouse.position.set(0, -0.02, (z1 + z2) / 2);
@@ -694,9 +722,9 @@ export function construireVille(scene, { banniere }) {
   }
 
   const pave = (x1, z1, x2, z2, graine = 3) => {
-    const tex = textureSol('pave', 64, graine);
-    tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: '#efe6d8' }));
+    const tex = image('sol_paves', (x2 - x1) / 4, (z2 - z1) / 4) ?? textureSol('pave', 64, graine);
+    if (!T.sol_paves) tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: T.sol_paves ? '#ffffff' : '#efe6d8' }));
     m.rotation.x = -Math.PI / 2;
     m.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
     m.receiveShadow = true;
@@ -720,17 +748,19 @@ export function construireVille(scene, { banniere }) {
   scene.add(allee);
 
   // ---------- Canal ----------
-  const eauTex = texturePixel(64, 64, (ctx, W, H) => {
-    ctx.fillStyle = '#3d7fb0';
-    ctx.fillRect(0, 0, W, H);
-    const hasard = hasardGraine(4);
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = hasard() < 0.5 ? '#5a9ccc' : '#9fd2f0';
-      ctx.fillRect(Math.floor(hasard() * W), Math.floor(hasard() * H), 3 + Math.floor(hasard() * 5), 1);
-    }
-  });
+  const eauTex =
+    image('eau_canal') ??
+    texturePixel(64, 64, (ctx, W, H) => {
+      ctx.fillStyle = '#3d7fb0';
+      ctx.fillRect(0, 0, W, H);
+      const hasard = hasardGraine(4);
+      for (let i = 0; i < 90; i++) {
+        ctx.fillStyle = hasard() < 0.5 ? '#5a9ccc' : '#9fd2f0';
+        ctx.fillRect(Math.floor(hasard() * W), Math.floor(hasard() * H), 3 + Math.floor(hasard() * 5), 1);
+      }
+    });
   eauTex.wrapS = eauTex.wrapT = THREE.RepeatWrapping;
-  eauTex.repeat.set(30, 2.5);
+  eauTex.repeat.set(T.eau_canal ? 24 : 30, T.eau_canal ? 1 : 2.5);
   const eau = new THREE.Mesh(new THREE.PlaneGeometry(120, CANAL.z2 - CANAL.z1), new THREE.MeshLambertMaterial({ map: eauTex, emissive: 0x10304a, emissiveIntensity: 0.4 }));
   eau.rotation.x = -Math.PI / 2;
   eau.position.set(0, -0.6, (CANAL.z1 + CANAL.z2) / 2);
@@ -743,7 +773,8 @@ export function construireVille(scene, { banniere }) {
   const lit = boite(120, 0.1, CANAL.z2 - CANAL.z1, '#2a4a5a');
   poser(lit, 0, (CANAL.z1 + CANAL.z2) / 2, -0.7);
   for (const z of [CANAL.z1, CANAL.z2]) {
-    const quai = boite(120, 0.75, 0.5, '#9a958a');
+    const bord = image('bord_canal', 120 / 2, 1);
+    const quai = boite(120, 0.75, 0.5, bord ? new THREE.MeshLambertMaterial({ map: bord }) : '#9a958a');
     poser(quai, 0, z, -0.3);
     // Petit muret le long de l'eau, sauf aux ponts.
     for (const [a, b] of [

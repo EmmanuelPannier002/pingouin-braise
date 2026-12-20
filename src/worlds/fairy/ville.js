@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { BORNES_VILLE, construireVille, POINTS_VILLE } from './decorVille.js';
-import { feuilleExploration } from './sprites.js';
+import { chargerTextures } from '../../engine/textures.js';
+import { adressesTextures, feuilleExploration } from './sprites.js';
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
@@ -14,7 +15,8 @@ import { feuilleExploration } from './sprites.js';
 export async function creerSceneVille(jeu, { ville, guilde, arrivee, entrerGuilde, quitterVille }) {
   const T = ville.textes;
   const scene = new THREE.Scene();
-  const decor = construireVille(scene, { banniere: guilde.banniere });
+  const textures = await chargerTextures(adressesTextures);
+  const decor = construireVille(scene, { banniere: guilde.banniere, textures });
 
   const [feuilleJoueur, ...feuillesPnj] = await Promise.all([
     feuilleExploration(guilde.joueur),

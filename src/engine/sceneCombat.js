@@ -19,7 +19,8 @@ import {
 } from '../combat/index.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
-import { FEUILLE_COMBAT, TAILLES_CASE } from './formatSprites.js';
+import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, TAILLES_CASE } from './formatSprites.js';
+import { habillerJauges } from './jauges.js';
 import { SpriteAnime } from './spriteAnime.js';
 import { feuilleCombatProvisoire } from './spritesProvisoires.js';
 
@@ -101,7 +102,9 @@ export function creerSceneCombat(jeu, options) {
       const taille = TAILLES_CASE[def.taille ?? 'normal'];
       // Vraie feuille fournie par le monde (options.feuilles), sinon sprite provisoire.
       const image = options.feuilles?.[`${u.camp}:${def.id}`] ?? feuilleCombatProvisoire(def, u.camp);
-      const sprite = new SpriteAnime(image, { taille, ...FEUILLE_COMBAT });
+      // Les vraies feuilles ont une 6e ligne « affaibli » (voir formatSprites.js).
+      const lignes = image.height / taille > FEUILLE_COMBAT.lignes.length ? [...FEUILLE_COMBAT.lignes, LIGNE_AFFAIBLI] : FEUILLE_COMBAT.lignes;
+      const sprite = new SpriteAnime(image, { taille, colonnes: FEUILLE_COMBAT.colonnes, lignes });
       const [x, z] = u.camp === 'heros' ? POSITIONS_HEROS[i] : posE[i - options.heros.length];
       sprite.objet.position.set(x, 0, z);
       sprite.image = Math.floor(Math.random() * 4); // pour qu'ils ne respirent pas tous en même temps
@@ -370,12 +373,13 @@ export function creerSceneCombat(jeu, options) {
 
   /**
    * Pose au repos : la garde normale, ou, quand les PV sont dans le rouge (moins de 25 %),
-   * le personnage affaibli, à moitié à terre (2e image de la ligne « ko »).
+   * le personnage affaibli (ligne « affaibli » si la feuille en a une, sinon 2e image de la ligne « ko »).
    */
   function poseAuRepos(u) {
     const sprite = visuels[u.id].sprite;
-    if (u.pv / u.pvMax < SEUIL_AFFAIBLI) sprite.figer('ko', 1);
-    else sprite.jouer('attente');
+    if (u.pv / u.pvMax >= SEUIL_AFFAIBLI) sprite.jouer('attente');
+    else if (sprite.lignes.includes(LIGNE_AFFAIBLI)) sprite.jouer(LIGNE_AFFAIBLI);
+    else sprite.figer('ko', 1);
   }
 
   // ---------- Animations des événements ----------
@@ -547,6 +551,7 @@ export function creerSceneCombat(jeu, options) {
     scene,
     camera,
     demarrer() {
+      habillerJauges();
       jeu.rendu.reglerFlou(0.4, 3);
       construireUI();
       majEquipe();

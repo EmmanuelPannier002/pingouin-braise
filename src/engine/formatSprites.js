@@ -25,6 +25,12 @@ export const FEUILLE_COMBAT = {
   lignes: ['attente', 'attaque', 'magie', 'degats', 'ko'],
 };
 
+/**
+ * Ligne en plus, ajoutée par le jeu sous les vraies feuilles de combat : la pose « affaibli »
+ * (vie sous 25 %), tirée de <id>_affaibli.png (1 ligne de 4 images) ou, à défaut, de la ligne « ko ».
+ */
+export const LIGNE_AFFAIBLI = 'affaibli';
+
 /** Vitesse de lecture (images par seconde) et bouclage de chaque animation. */
 export const ANIMATIONS = {
   bas: { ips: 8, boucle: true },
@@ -36,6 +42,7 @@ export const ANIMATIONS = {
   magie: { ips: 5, boucle: false },
   degats: { ips: 5, boucle: false },
   ko: { ips: 4, boucle: false },
+  affaibli: { ips: 3, boucle: true },
 };
 
 /** Nombre de pixels de sprite par unité du monde 3D (une case de 64 px = 2 unités). */

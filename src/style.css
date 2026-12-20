@@ -273,3 +273,13 @@ html, body {
 }
 .tableau-pied { margin-top: 14px; display: flex; justify-content: flex-end; }
 .tableau-pied .commande { width: auto; color: #fbf5e6; background: #5a3a20; }
+
+/* Jauges habillées par assets/interface/jauges.png (voir src/engine/jauges.js). */
+.jauges-images .jauge-barre { height: 12px; border-radius: 0; background: var(--jauge-cadre) center / 100% 100% no-repeat; padding: 2px 3px; box-sizing: border-box; image-rendering: pixelated; }
+.jauges-images .jauge-rempli { image-rendering: pixelated; }
+.jauges-images .jauge.pv .jauge-rempli { background: var(--jauge-vert) left / 100% 100% no-repeat; }
+.jauges-images .jauge.pv.moyen .jauge-rempli { background: var(--jauge-jaune) left / 100% 100% no-repeat; }
+.jauges-images .jauge.pv.critique .jauge-rempli { background: var(--jauge-rouge) left / 100% 100% no-repeat; }
+.jauges-images .jauge.pm .jauge-rempli { background: var(--jauge-bleu) left / 100% 100% no-repeat; }
+.jauges-images .mini-jauge { height: 8px; border: 0; background: var(--jauge-cadre-ennemi) center / 100% 100% no-repeat; padding: 1px 2px; box-sizing: border-box; image-rendering: pixelated; }
+.jauges-images .mini-jauge > div { background: var(--jauge-rouge) left / 100% 100% no-repeat; }
