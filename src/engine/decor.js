@@ -46,7 +46,7 @@ export function textureSol(type = 'herbe', taille = 64, graine = 7) {
     }
   }
   const tex = new THREE.CanvasTexture(c);
-  filtrerDecor(tex);
+  filtrerDecor(tex, { grosPixels: true });
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -294,7 +294,7 @@ export function textureInterieur(type = 'parquet', graine = 11) {
     ctx.fillRect(Math.floor(hasard() * taille), Math.floor(hasard() * taille), 1 + Math.floor(hasard() * 3), 1);
   }
   const tex = new THREE.CanvasTexture(c);
-  filtrerDecor(tex);
+  filtrerDecor(tex, { grosPixels: true });
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

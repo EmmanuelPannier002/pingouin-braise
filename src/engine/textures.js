@@ -6,11 +6,13 @@ import * as THREE from 'three';
 import { chargerImage } from './feuilles.js';
 
 /**
- * Filtrage des textures de décor : gros pixels nets de près, mais version réduite et lissée (mipmaps)
- * quand la texture est plus fine que l'écran. Sans cela, murs et pavés grésillent dès que la caméra bouge.
+ * Filtrage des textures de décor. De loin, version réduite et lissée (mipmaps) : sans cela, murs et pavés
+ * grésillent dès que la caméra bouge. De près, les images détaillées sont lissées aussi : leurs pixels ne
+ * tombent jamais juste sur ceux de l'écran, ce qui fait des contours en escalier (très visible à la fontaine).
+ * `grosPixels` : pour les petites textures dessinées en code, qui deviendraient floues.
  */
-export function filtrerDecor(tex) {
-  tex.magFilter = THREE.NearestFilter;
+export function filtrerDecor(tex, { grosPixels = false } = {}) {
+  tex.magFilter = grosPixels ? THREE.NearestFilter : THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
   tex.anisotropy = 8; // garde le sol net quand il est vu de biais

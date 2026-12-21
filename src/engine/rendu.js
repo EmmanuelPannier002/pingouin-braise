@@ -30,11 +30,14 @@ export class Rendu {
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
 
     // Anticrénelage : le post-traitement passe par une image intermédiaire, où l'option `antialias` du
-    // renderer ne sert à rien. Moins d'échantillons sur les écrans très fins, qui en ont moins besoin.
+    // renderer ne sert à rien.
     this.composer = new EffectComposer(
       this.renderer,
-      new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() > 1.5 ? 2 : 4 }),
+      new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }),
     );
+    // La scène est toujours dessinée dans la 2e image (nombre pair de passes qui échangent les deux) : la 1re ne
+    // reçoit que des effets plein écran, l'anticrénelage y coûterait sans rien apporter.
+    this.composer.renderTarget1.samples = 0;
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.passeRendu = new RenderPass(this.scene, this.camera);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.6, 0.82);
