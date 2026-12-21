@@ -177,6 +177,15 @@ export function recupererPm(def, etat, catalogue = {}, part = PM_APRES_COMBAT) {
   return { ...etat, pm: Math.max(etat.pm, Math.round(max * part)) };
 }
 
+/** Part des PV max rendue après chaque combat. */
+export const SOIN_APRES_COMBAT = 0.25;
+
+/** Après un combat, un héros récupère `part` de ses PV max, sans dépasser son maximum. */
+export function recupererPv(def, etat, catalogue = {}, part = SOIN_APRES_COMBAT) {
+  const max = statsDuHeros(def, etat, catalogue).pv;
+  return { ...etat, pv: Math.min(max, etat.pv + Math.round(max * part)) };
+}
+
 /** Soigne complètement un héros (repos à l'auberge…). */
 export function soignerHeros(def, etat, catalogue = {}) {
   const stats = statsDuHeros(def, etat, catalogue);
