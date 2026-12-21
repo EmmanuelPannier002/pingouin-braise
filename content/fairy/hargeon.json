@@ -674,9 +674,9 @@
       "nom": "Faux mage",
       "sprite": "faux_mage",
       "teinte": {
-        "rotation": 270,
+        "rotation": 305,
         "saturation": 0.35,
-        "luminosite": 1.7
+        "luminosite": 1.5
       }
     },
     "salamandre": {
