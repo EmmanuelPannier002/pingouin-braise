@@ -18,6 +18,7 @@ import {
   definitionCombat,
   NIVEAU_MAX,
   recupererPm,
+  recupererPv,
   resistancesDuHeros,
   soignerHeros,
   statsDuHeros,
@@ -264,7 +265,8 @@ export function equipeDeCombat(ids = partie.equipe, statuts = {}) {
 }
 
 /**
- * Fin d'un combat : expérience pour ceux qui y étaient, PV/PM gardés.
+ * Fin d'un combat (victoire, défaite ou fuite) : expérience pour ceux qui y étaient,
+ * puis un peu de PV et de PM rendus.
  * Renvoie le bilan pour l'écran de fin (avec noms et barres d'XP).
  */
 export function finDeCombat(etatCombat, ennemis) {
@@ -278,6 +280,9 @@ export function finDeCombat(etatCombat, ennemis) {
   });
   // Entre deux combats, la mana revient à 80 % (au moins).
   partie.heros = Object.fromEntries(Object.entries(etats).map(([id, e]) => [id, H[id] ? recupererPm(H[id], e, E) : e]));
+  // Toute l'équipe récupère 25 % de ses PV max, ainsi que ceux qui ont combattu sans en faire partie (Lucy au bateau).
+  const combattants = etatCombat.unites.filter((u) => u.camp === 'heros').map((u) => u.modele);
+  for (const id of new Set([...partie.equipe, ...combattants])) partie.heros[id] = recupererPv(H[id], partie.heros[id], E);
   return bilan.map((b) => {
     const e = partie.heros[b.id];
     return {
