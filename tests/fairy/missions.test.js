@@ -58,7 +58,8 @@ describe('missions de guilde', () => {
       expect(mission.combat.ennemis.length).toBeGreaterThan(0);
       for (const e of mission.combat.ennemis) expect(idsEnnemis.has(e)).toBe(true);
     }
-    // Un seul avis au tableau : l'imposteur de Hargeon.
+    // Au début, un seul avis au tableau : l'imposteur de Hargeon. Deux autres quand Lucy est dans la guilde.
     expect(missionsDuTableau(missions, 'rez').map((m) => m.id)).toEqual(['imposteur_hargeon']);
+    expect(missionsDuTableau(missions, 'rez', { lucy_membre: true }).map((m) => m.id)).toEqual(['bandits_foret', 'imposteur_hargeon', 'disparition_macao']);
   });
 });

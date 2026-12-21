@@ -61,6 +61,9 @@ docs/          VISION.md, décisions, fiche des sprites
 - Une branche par tâche, puis une pull request vers `main`. Messages de commit en français.
 - Après chaque fusion d'une pull request, donner à Emmanuel le lien du jeu en ligne :
   https://emmanuelpannier002.github.io/pingouin-braise/
+- **Tout changement graphique** (décor, texture, sprite, meuble, bâtiment) passe par le skill `graphismes`
+  (`.claude/skills/graphismes/SKILL.md`) : le lire avant de coder, suivre sa vérification avant de livrer, et y
+  ajouter la leçon dès qu'un bug graphique lui a échappé.
 - Tester avant de livrer : tests unitaires (Vitest) pour la logique, et vérification du jeu
   dans un navigateur (`npm run dev`).
 - Les sprites de ChatGPT arrivent souvent mal alignés : passer par l'outil de découpage
