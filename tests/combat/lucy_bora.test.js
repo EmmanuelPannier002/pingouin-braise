@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   resistanceConnue,
   atterrir,
+  calculerDegats,
   choisirActionIA,
   ciblesObjet,
   ciblesPossibles,
@@ -9,6 +10,7 @@ import {
   creerHasard,
   debuterTour,
   executerAction,
+  predireTours,
   resistance,
   tourImpose,
   unite,
@@ -45,6 +47,28 @@ describe('Lucy et ses clés', () => {
     const [invocation] = d.menus;
     expect(invocation.sous.map((m) => m.actions)).toEqual([['aquarius'], ['plue']]);
     expect(lucy([]).actions).toEqual(['coup_de_fouet', 'defense']);
+  });
+
+  it('au niveau 1, son attaque normale fait environ 8 dégâts aux ennemis courants', () => {
+    const etat = combat({ heros: [lucy()], ennemis: [E.bandit, E.bandit_costaud, E.faux_mage_feu] });
+    for (const cible of etat.unites.filter((u) => u.camp !== 'heros')) {
+      // Hasard à 0,5 : dégâts moyens, sans coup critique.
+      const { montant } = calculerDegats(unite(etat, 'lucy'), cible, actions.coup_de_fouet.effet, () => 0.5);
+      expect(montant).toBeGreaterThanOrEqual(8);
+      expect(montant).toBeLessThanOrEqual(9);
+    }
+  });
+
+  it('Lucy reste la plus lente de son équipe, mais joue presque aussi souvent que Bora au port', () => {
+    for (const niveau of [1, 3, 5]) {
+      const equipe = ['natsu', 'happy', 'lucy'].map((id) => definitionCombat(H[id], { ...creerEtatHeros(H[id]), niveau }, EQ));
+      const [natsu, happy, l] = equipe.map((d) => d.stats.vitesse);
+      expect(l).toBeLessThan(Math.min(natsu, happy));
+      const etat = combat({ heros: equipe, ennemis: [E.faux_mage_glace, E.bora_furieux, E.faux_mage_foudre] });
+      const ordre = predireTours(etat.unites, 200);
+      const tours = (id) => ordre.filter((x) => x === id).length;
+      expect(tours('lucy')).toBeGreaterThanOrEqual(tours('bora_furieux') * 0.85);
+    }
   });
 
   it('Aquarius frappe tout le monde, Lucy et ses alliés compris', () => {
