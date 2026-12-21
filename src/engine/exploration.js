@@ -39,6 +39,8 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {number} [o.limiteChemin]         taille maximale de la recherche de chemin
  * @param {number} [o.pasChemin]            finesse de la grille de recherche de chemin (0,5 par défaut)
  * @param {number} [o.avanceCamera]         distance entre le joueur et le point visé par la caméra (4 par défaut)
+ * @param {number | (cadre: {x, z}, pos) => number} [o.recentrage]  recul maximal de la caméra vers le sud quand le
+ *        joueur descend, pour voir ce qui arrive devant lui (4 par défaut ; `cadre` : le point rendu par cadrer)
  * @param {number} [o.vitesse]              vitesse de marche (plus rapide sur la carte du monde)
  * @param {{ feuille, nom, position: [x, z], direction }} o.joueur  le personnage qu'on dirige
  * @param {{ feuille, nom }[]} [o.compagnons]  ceux qui le suivent (Happy…)
@@ -67,6 +69,9 @@ export function creerSceneExploration(jeu, o) {
   const cadrer = o.cadrer ?? ((p) => p);
   const vitesseMarche = o.vitesse ?? VITESSE;
   const avanceCamera = o.avanceCamera ?? 4; // la caméra regarde un peu devant le joueur (vers le nord)
+  const reculMax = typeof o.recentrage === 'function' ? o.recentrage : () => o.recentrage ?? 4;
+  let descend = false; // dernier sens de marche vertical : vers le bas de l'écran ?
+  let recul = 0; // recul actuel de la caméra, qui glisse vers sa valeur visée
 
   // ---------- Personnages ----------
   const nouveauSprite = (feuille) => new SpriteAnime(feuille, { taille: TAILLES_CASE.normal, ...FEUILLE_EXPLORATION });
@@ -536,7 +541,7 @@ export function creerSceneExploration(jeu, o) {
       jeu.entrees.surTouche = surTouche;
       o.surDemarrer?.(api);
       // En développement seulement : accès depuis la console pour tester (téléporter le joueur…).
-      if (import.meta.env?.DEV) window.__exploration = { api, carte };
+      if (import.meta.env?.DEV) window.__exploration = { api, carte, scene, camera, avancer: (dt) => this.mettreAJour(dt) };
     },
 
     mettreAJour(dt) {
@@ -579,6 +584,9 @@ export function creerSceneExploration(jeu, o) {
         if (!bouge && trajet.length) api.arreter();
         directionJoueur = versDirection(dir.x, dir.z);
         joueur.jouer(directionJoueur);
+        // Marcher de côté ne change rien : la caméra garde son cadrage.
+        const versLeSud = dir.z / dir.length();
+        if (bouge && Math.abs(versLeSud) > 0.5) descend = versLeSud > 0;
       }
       joueurBouge = bouge;
       joueur.mettreAJour(dt, bouge);
@@ -630,7 +638,8 @@ export function creerSceneExploration(jeu, o) {
 
       // Caméra qui suit en douceur.
       const c = cadrer(pos);
-      const vise = new THREE.Vector3(c.x, 0, c.z).add(decalage);
+      recul += ((descend ? reculMax(c, pos) : 0) - recul) * (1 - Math.exp(-dt * 2));
+      const vise = new THREE.Vector3(c.x, 0, c.z + recul).add(decalage);
       camera.position.lerp(vise, 1 - Math.exp(-dt * 5));
       camera.lookAt(camera.position.x, 1.5, camera.position.z - decalage.z - avanceCamera);
 

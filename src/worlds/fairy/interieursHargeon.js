@@ -8,6 +8,7 @@
  * Les textes et les personnages sont dans content/fairy/hargeon.json.
  */
 import * as THREE from 'three';
+import { filtrerDecor } from '../../engine/textures.js';
 import { boite, particulesFlottantes, textureInterieur } from '../../engine/decor.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
@@ -39,8 +40,7 @@ function materiauTexture(type, repetX, repetY, teinte = '#ffffff') {
   // `type` peut être une texture image (planche « textures_port ») : on la répète en gros pixels.
   if (type?.isTexture) {
     const tex = type.clone();
-    tex.magFilter = tex.minFilter = THREE.NearestFilter;
-    tex.generateMipmaps = false;
+    filtrerDecor(tex);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repetX, repetY);
@@ -736,6 +736,7 @@ export async function creerSceneInterieur(jeu, o) {
     bornes: { x1: salle.x1 + 0.5, x2: salle.x2 - 0.5, z1: salle.z1 + 0.5, z2: SORTIE + 1 },
     decalageCamera: new THREE.Vector3(0, 6.2, 8.2),
     cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, salle.x1 + 3.6, salle.x2 - 3.6), z: THREE.MathUtils.clamp(pos.z, salle.z1 + 4.5, 4) }),
+    recentrage: (c) => THREE.MathUtils.clamp(4 - c.z, 0, 2.5),
     avanceCamera: 0.5,
     flou: [0.45, 2.5],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: o.direction ?? 'haut' },
