@@ -201,14 +201,14 @@
     "stats": {
       "pv": 80,
       "pm": 72,
-      "force": 8,
+      "force": 11,
       "defense": 6,
       "magie": 24,
       "esprit": 18,
       "resistance": 10,
       "precision": 11,
       "chance": 10,
-      "vitesse": 9
+      "vitesse": 11
     },
     "croissance": {
       "pv": 12,
