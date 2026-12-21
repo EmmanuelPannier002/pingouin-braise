@@ -176,34 +176,55 @@ function tableauQuetes(missions, { largeur, hauteur, couleurAffiches, titre }) {
   return g;
 }
 
-function table(longueur = 3.2) {
+/** Morceaux de l'image « guilde_table_longue » (en pixels : x, y, largeur, hauteur) qui habillent la table en volume. */
+const BOIS_TABLE = {
+  dessus: [34, 38, 172, 30],
+  tranche: [12, 74, 216, 9],
+  assise: [18, 122, 204, 11],
+  trancheBanc: [18, 134, 204, 8],
+  pied: [24, 98, 18, 20],
+};
+
+/** Matières des tables, partagées entre elles : le bois de l'image si elle existe, sinon des couleurs unies. */
+function matieresTable() {
+  const source = IMAGES.guilde_table_longue?.image;
+  const matiere = (morceau, couleur) => {
+    if (!source) return new THREE.MeshLambertMaterial({ color: couleur });
+    const [x, y, l, h] = BOIS_TABLE[morceau];
+    return new THREE.MeshLambertMaterial({ map: canvasTexture(l, h, (ctx) => ctx.drawImage(source, x, y, l, h, 0, 0, l, h)) });
+  };
+  // Ordre des faces d'une boîte : droite, gauche, dessus, dessous, avant, arrière.
+  const planche = (dessus, tranche) => [tranche, tranche, dessus, tranche, tranche, tranche];
+  return {
+    plateau: planche(matiere('dessus', BOIS_CLAIR), matiere('tranche', BOIS_CLAIR)),
+    banc: planche(matiere('assise', BOIS), matiere('trancheBanc', BOIS)),
+    pied: matiere('pied', BOIS_SOMBRE),
+  };
+}
+
+/** Une longue table et ses deux bancs, en volume : elle garde sa vraie profondeur et ne cache pas ce qui est derrière. */
+function table(longueur, matieres) {
   const g = new THREE.Group();
-  const plateau = boite(longueur, 0.14, 1.2, BOIS_CLAIR);
-  plateau.position.y = 0.85;
-  g.add(plateau);
-  [-1, 1].forEach((sx) =>
-    [-1, 1].forEach((sz) => {
-      const pied = boite(0.14, 0.8, 0.14, BOIS_SOMBRE);
-      pied.position.set(sx * (longueur / 2 - 0.25), 0.4, sz * 0.4);
-      g.add(pied);
-    }),
-  );
-  [-1, 1].forEach((sz) => {
-    const banc = boite(longueur - 0.2, 0.12, 0.4, BOIS);
-    banc.position.set(0, 0.48, sz * 0.95);
-    g.add(banc);
-    [-1, 1].forEach((sx) => {
-      const pied = boite(0.12, 0.44, 0.3, BOIS_SOMBRE);
-      pied.position.set(sx * (longueur / 2 - 0.35), 0.22, sz * 0.95);
-      g.add(pied);
-    });
-  });
+  const piece = (l, h, p, matiere, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), matiere);
+    m.castShadow = m.receiveShadow = true;
+    place(m, x, y, z, g);
+  };
+  piece(longueur, 0.14, 1.2, matieres.plateau, 0, 0.85, 0);
+  piece(longueur - 0.7, 0.1, 0.1, matieres.pied, 0, 0.3, 0); // traverse
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) piece(0.18, 0.78, 0.18, matieres.pied, sx * (longueur / 2 - 0.3), 0.39, sz * 0.4);
+  }
+  for (const sz of [-1, 1]) {
+    piece(longueur - 0.2, 0.12, 0.4, matieres.banc, 0, 0.48, sz * 0.95);
+    for (const sx of [-1, 1]) piece(0.16, 0.42, 0.3, matieres.pied, sx * (longueur / 2 - 0.4), 0.21, sz * 0.95);
+  }
   // Quelques chopes sur la table.
   const chope = new THREE.MeshLambertMaterial({ color: '#d9b45a' });
   const mousse = new THREE.MeshLambertMaterial({ color: '#fbf3e0' });
   for (let i = 0; i < 3; i++) {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.22, 8), chope);
-    c.position.set(-longueur / 2 + 0.6 + i * 0.9 + (i % 2) * 0.2, 1.03, (i % 2 ? 0.25 : -0.2));
+    c.position.set(-longueur / 2 + 0.7 + i * 1.3 + (i % 2) * 0.2, 1.03, (i % 2 ? 0.25 : -0.2));
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 8), mousse);
     m.position.copy(c.position).add(new THREE.Vector3(0, 0.12, 0));
     g.add(c, m);
@@ -530,10 +551,13 @@ export function construireGuilde(scene, { banniere: defBanniere, missionsRez, mi
 
   // ---------- Les tables de la salle ----------
   const tables = [];
-  for (const x of [-5.8, -0.8, 4.2]) {
-    for (const z of [-6.5, -2, 2.5, 7]) {
-      place(image('guilde_table_longue', 3.4) ?? table(3.2), x, 0, z, scene);
-      tables.push({ x1: x - 1.6, x2: x + 1.6, z1: z - 1.2, z2: z + 1.2 });
+  // Une colonne de chaque côté d'une allée centrale, avec de quoi circuler entre les rangées.
+  const LONGUEUR_TABLE = 4.4;
+  const matieres = matieresTable();
+  for (const x of [-4.9, 3.9]) {
+    for (const z of [-5.5, 0, 5.5]) {
+      place(table(LONGUEUR_TABLE, matieres), x, 0, z, scene);
+      tables.push({ x1: x - LONGUEUR_TABLE / 2, x2: x + LONGUEUR_TABLE / 2, z1: z - 1.2, z2: z + 1.2 });
     }
   }
   // Le coin de Cana : un tonneau près de l'escalier.
