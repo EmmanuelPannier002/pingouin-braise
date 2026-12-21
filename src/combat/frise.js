@@ -97,10 +97,10 @@ export function appliquerStatutVitesse(unite, statut, duree) {
   unite.attente = unite.attente * (apres / avant);
 }
 
-/** Multiplie la vitesse d'une unité jusqu'à la fin du combat, en recalculant l'attente restante. */
-export function accelerer(unite, multiplicateur) {
+/** Augmente la vitesse d'une unité jusqu'à la fin du combat, en recalculant l'attente restante. */
+export function accelerer(unite, bonus) {
   const avant = delai(unite);
-  unite.stats.vitesse *= multiplicateur;
+  unite.stats.vitesse += bonus;
   unite.attente *= delai(unite) / avant;
 }
 

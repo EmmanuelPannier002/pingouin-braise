@@ -70,7 +70,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Lucy (niveau 1) et Happy se battent seuls, il faut Happy au moins niveau 2 pour avoir une chance (réglé par simulation).
   Phase 2 dans les ruines du port : Bora furieux **rôde** comme un ennemi normal, avec deux faux mages tirés au hasard ;
   le toucher lance la scène puis le combat, très dur (pensé pour une équipe de niveau 3 à 4). Il a 350 PV, et sa
-  vitesse augmente de 25 % quand ses deux faux mages sont tombés (`accelerationSeul`).
+  vitesse passe de 12 à 14 quand ses deux faux mages sont tombés (`accelerationSeul`).
 - **Faux mages de Fairy Tail** (port de Hargeon) : feu, glace, foudre, terre, plus forts que les bandits.
 - **Esquive** : contre les attaques physiques, selon la vitesse (par rapport à l'attaquant) et la chance, 30 % au plus.
 - **Ennemis visibles** (décembre 2026, à la place des combats aléatoires) : sur la carte du royaume (bandits)

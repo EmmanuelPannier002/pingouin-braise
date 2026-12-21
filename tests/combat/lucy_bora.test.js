@@ -217,12 +217,12 @@ describe('Bora de Prominens', () => {
     expect(b.stats.vitesse).toBe(12);
     const evts = abattre('faux_mage_terre');
     expect(evts).toContainEqual({ type: 'acceleration', cible: 'bora_furieux' });
-    expect(b.stats.vitesse).toBe(15);
-    expect(b.attente).toBeCloseTo(9999 * (12 / 15)); // il avance tout de suite sur la frise
+    expect(b.stats.vitesse).toBe(14);
+    expect(b.attente).toBeCloseTo(9999 * (12 / 14)); // il avance tout de suite sur la frise
     // Une seule fois.
     forcerTour(etat, 'lucy');
     executerAction(etat, { acteurId: 'lucy', actionId: 'defense' });
-    expect(b.stats.vitesse).toBe(15);
+    expect(b.stats.vitesse).toBe(14);
   });
 
   it('Fouet de la protubérance atteint Happy en plein vol', () => {

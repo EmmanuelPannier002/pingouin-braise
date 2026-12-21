@@ -45,7 +45,7 @@
  *        0 à 100 = dégâts réduits (100 : aucun dégât), au-delà de 100 = l'élément soigne
  *        (150 : soigne 50 % des dégâts qu'il aurait faits, et rend la moitié de ce soin en PM ; Natsu mange le feu)
  *   ia?: { idAction: poids }, xp?,
- *   accelerationSeul?: multiplicateur de vitesse, une seule fois, quand tous ses alliés sont tombés (Bora au port) }
+ *   accelerationSeul?: vitesse gagnée, une seule fois, quand tous ses alliés sont tombés (Bora au port) }
  */
 import {
   accelerer,
