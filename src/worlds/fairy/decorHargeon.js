@@ -375,14 +375,47 @@ function lampadaireMarin() {
   return g;
 }
 
-/** Panneau de bois sur son poteau (volume habillé de l'image du panneau). */
+/**
+ * Face avant du panneau : les planches avec l'emblème de la guilde peint dessus
+ * (image `embleme_guilde`, tirée de la bannière de la guilde ; sans elle, planches nues).
+ */
+function facePanneau(planches) {
+  const src = planches?.image;
+  const embleme = TX.embleme_guilde?.image;
+  if (!src || !embleme) return planches;
+  const t = document.createElement('canvas');
+  t.width = src.width;
+  t.height = src.height;
+  const ctx = t.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, 0, 0);
+  // Emblème à 80 % de la hauteur, centré, avec une ombre sombre comme de la peinture un peu usée.
+  const h = Math.round(t.height * 0.8);
+  const l = Math.round((embleme.width * h) / embleme.height);
+  const x = Math.round((t.width - l) / 2);
+  const y = Math.round((t.height - h) / 2);
+  ctx.globalAlpha = 0.55;
+  ctx.filter = 'brightness(0.2)';
+  ctx.drawImage(embleme, x + 2, y + 2, l, h);
+  ctx.filter = 'none';
+  ctx.globalAlpha = 0.9;
+  ctx.drawImage(embleme, x, y, l, h);
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(t);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Panneau de bois sur son poteau (volume habillé de l'image du panneau, emblème de la guilde devant). */
 function panneauBois() {
   const tex = morceau(TX, 'panneau_bois', [6, 18, 178, 90]);
   const g = new THREE.Group();
   const bois = plat('#6b4426');
   const poteau = boite(0.16, 2, 0.16, '#6b4426');
   poteau.position.y = 1;
-  const planche = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.86, 0.1), tex ? [bois, bois, bois, bois, matImage(tex), matImage(tex)] : bois);
+  const planche = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.86, 0.1), tex ? [bois, bois, bois, bois, matImage(facePanneau(tex)), matImage(tex)] : bois);
   planche.position.set(0, 1.65, 0.1);
   g.add(poteau, planche);
   return ombres(g);
