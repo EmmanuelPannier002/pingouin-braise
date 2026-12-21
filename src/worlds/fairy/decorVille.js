@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
 import { repeter } from '../../engine/textures.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * Textures en images (assets/textures/fairy/, faites avec ChatGPT) quand elles existent :
@@ -528,6 +529,90 @@ function ornerMur(g, orn, face, l, p, { ornements, hasard }) {
     placer(ombres(marche), (P.gauche[0] + P.droite[1]) / 2, 0.08, 0.3);
   }
   ornements?.(placer, { tonneaux: orn.tonneaux, porte: P, face, largeurMur });
+}
+
+/**
+ * Herbe haute en volume : des milliers de touffes (deux plans croisés, brins en pixel art)
+ * qui ondulent au vent, posées sur la pelouse. Une seule géométrie instanciée : léger à afficher.
+ *  - zone : rectangle { x1, z1, x2, z2 } où semer ;
+ *  - exclure : rectangles (pavés, maisons…) ou cercles { x, z, r } où ne rien mettre ;
+ *  - densite : touffes par unité carrée.
+ */
+let texBrins = null;
+function textureBrins() {
+  if (texBrins) return texBrins;
+  const t = document.createElement('canvas');
+  t.width = 32;
+  t.height = 32;
+  const ctx = t.getContext('2d');
+  const hasard = hasardGraine(31);
+  const verts = ['#2f6a2a', '#3f7f33', '#4c8f3a', '#5fa344', '#76b852'];
+  for (let k = 0; k < 14; k++) {
+    const x0 = 3 + Math.floor(hasard() * 26);
+    const haut = 12 + Math.floor(hasard() * 18);
+    const penche = (hasard() - 0.5) * 0.5;
+    for (let y = 0; y < haut; y++) {
+      const part = y / haut;
+      ctx.fillStyle = verts[Math.min(verts.length - 1, Math.floor(part * verts.length + hasard() * 1.2))];
+      const x = Math.round(x0 + penche * y * 0.6);
+      ctx.fillRect(x, 31 - y, part < 0.6 ? 2 : 1, 1);
+    }
+  }
+  // Quelques fleurs des champs au bout des brins.
+  for (let k = 0; k < 3; k++) {
+    ctx.fillStyle = ['#f4f0e0', '#f2d14b', '#e8a0c8'][k];
+    ctx.fillRect(4 + Math.floor(hasard() * 24), 6 + Math.floor(hasard() * 10), 2, 2);
+  }
+  texBrins = new THREE.CanvasTexture(t);
+  texBrins.magFilter = texBrins.minFilter = THREE.NearestFilter;
+  texBrins.generateMipmaps = false;
+  texBrins.colorSpace = THREE.SRGBColorSpace;
+  return texBrins;
+}
+
+function herbeHaute({ zone, exclure = [], densite = 1.4, graine = 9, taille = 0.6 }) {
+  const hasard = hasardGraine(graine);
+  const dedans = (x, z) =>
+    exclure.some((e) => ('r' in e ? Math.hypot(e.x - x, e.z - z) < e.r : x > e.x1 && x < e.x2 && z > e.z1 && z < e.z2));
+  const points = [];
+  const total = Math.round((zone.x2 - zone.x1) * (zone.z2 - zone.z1) * densite);
+  for (let k = 0; k < total; k++) {
+    const x = zone.x1 + hasard() * (zone.x2 - zone.x1);
+    const z = zone.z1 + hasard() * (zone.z2 - zone.z1);
+    if (!dedans(x, z)) points.push([x, z]);
+  }
+  // Deux plans croisés en X (posés par le bas), pour que la touffe ait du volume sous tous les angles.
+  const a = new THREE.PlaneGeometry(1, 1);
+  a.translate(0, 0.5, 0);
+  a.rotateY(Math.PI / 4);
+  const b = a.clone();
+  b.rotateY(Math.PI / 2);
+  const geo = mergeGeometries([a, b]);
+  const mat = new THREE.MeshLambertMaterial({ map: textureBrins(), alphaTest: 0.5, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTemps = temps;
+    shader.vertexShader = 'uniform float uTemps;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      // Le haut des brins ondule ; chaque touffe a sa phase (selon sa place).
+      float phase = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.45;
+      transformed.x += sin(uTemps * 1.8 + phase) * 0.12 * position.y * position.y;`,
+    );
+  };
+  mat.customProgramCacheKey = () => 'herbe-haute';
+  const touffes = new THREE.InstancedMesh(geo, mat, points.length);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const couleur = new THREE.Color();
+  points.forEach(([x, z], i) => {
+    const t = taille * (0.6 + hasard() * 0.8);
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), hasard() * Math.PI);
+    m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(t * 1.2, t, t * 1.2));
+    touffes.setMatrixAt(i, m);
+    touffes.setColorAt(i, couleur.setHSL(0.27 + (hasard() - 0.5) * 0.06, 0.55, 0.32 + hasard() * 0.2).multiplyScalar(2));
+  });
+  touffes.receiveShadow = true;
+  return touffes;
 }
 
 const MURS = ['#efe3c8', '#f3d9b1', '#e9c9a6', '#dfe6d3', '#f0d4cf', '#e8dcc0', '#d9e2ea'];
@@ -1231,7 +1316,9 @@ export function construireVille(scene, { banniere, textures = {} }) {
     scene.add(pelouse);
   }
 
+  const rectsPaves = [];
   const pave = (x1, z1, x2, z2, graine = 3) => {
+    rectsPaves.push({ x1: x1 - 0.3, z1: z1 - 0.3, x2: x2 + 0.3, z2: z2 + 0.3 });
     const tex = image('sol_paves', (x2 - x1) / 4, (z2 - z1) / 4) ?? textureSol('pave', 64, graine);
     if (!T.sol_paves) tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: T.sol_paves ? '#ffffff' : '#efe6d8' }));
@@ -1659,6 +1746,26 @@ export function construireVille(scene, { banniere, textures = {} }) {
     poser(loin, x, z);
   }
 
+  // Herbe haute en volume sur les pelouses : ni sur les pavés, les parvis, le canal et les allées,
+  // ni sous les bâtiments et les objets.
+  scene.add(
+    herbeHaute({
+      zone: { x1: -40, z1: -56, x2: 40, z2: 44 },
+      exclure: [
+        ...rectsPaves,
+        // Parvis de la guilde, de la gare et de la cathédrale (dallés).
+        { x1: -13.3, z1: -43.3, x2: 13.3, z2: -28.7 },
+        { x1: -25.3, z1: 22.2, x2: -6.7, z2: 27.3 },
+        { x1: 17.7, z1: 3.1, x2: 32.3, z2: 10.3 },
+        { x1: -80, z1: CANAL.z1 - 1, x2: 80, z2: CANAL.z2 + 1 },
+        { x1: 6.7, z1: 25.7, x2: 30.3, z2: 28.3 },
+        ...carte.obstacles.map((o) => ('r' in o ? { x: o.x, z: o.z, r: o.r + 0.4 } : { x1: o.x1 - 0.3, z1: o.z1 - 0.3, x2: o.x2 + 0.3, z2: o.z2 + 0.3 })),
+      ],
+      densite: 2.2,
+      graine: 17,
+    }),
+  );
+
   const fumee = fumees(cheminees.filter((_, i) => i % 2 === 0).slice(0, 8));
   scene.add(fumee.objet);
 
@@ -1717,6 +1824,7 @@ export const briques = {
   image,
   panneau,
   pigeons,
+  herbeHaute,
   /** À appeler à chaque image : fait avancer les animations des panneaux (balancement, eau). */
   avancerTemps: (dt) => {
     temps.value += dt;

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { arbre } from '../../engine/decor.js';
 import { briques, reglerTexturesDecor } from './decorVille.js';
 
-const { maison, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, avancerTemps } =
+const { maison, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, herbeHaute, avancerTemps } =
   briques;
 
 /**
@@ -732,6 +732,21 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
   }
   const pigeonsPlace = pigeons(7, [2.5, 1], 2);
   scene.add(pigeonsPlace.objet);
+
+  // Herbe haute en volume sur les pelouses (pas sur les pavés, ni sous les maisons et les objets).
+  const marge = (r) => ({ x1: r[0] - 0.3, z1: r[1] - 0.3, x2: r[2] + 0.3, z2: r[3] + 0.3 });
+  scene.add(
+    herbeHaute({
+      zone: { x1: -40, z1: -24.5, x2: 40, z2: 40 },
+      exclure: [
+        marge([-5, -32, 5, 30]),
+        marge([-18, -10, 18, 7]),
+        marge([5, -13, 18, -7]),
+        ...carte.obstacles.map((o) => ('r' in o ? { x: o.x, z: o.z, r: o.r + 0.4 } : o)),
+      ],
+      densite: 3,
+    }),
+  );
 
   const fumee = fumees(cheminees);
   scene.add(fumee.objet);
