@@ -62,6 +62,7 @@ export class SpriteAnime {
     );
     ombre.rotation.x = -Math.PI / 2;
     ombre.position.y = 0.02;
+    this.ombre = ombre;
 
     this.objet = new THREE.Group();
     this.objet.add(ombre, this.maillage);
@@ -103,6 +104,11 @@ export class SpriteAnime {
   appliquerImage() {
     const ligne = this.lignes.indexOf(this.animation);
     this.texture.offset.set(this.image / this.colonnes, 1 - (ligne + 1) / this.lignes.length);
+  }
+
+  /** Couche l'ombre dans la pente du sol (pente vers le sud : 0 = sol plat). */
+  pencherOmbre(pente) {
+    this.ombre.rotation.x = -Math.PI / 2 - Math.atan(pente);
   }
 
   /** Avance l'animation. `enMouvement` : pour la marche, l'image 0 sert quand on est immobile. */

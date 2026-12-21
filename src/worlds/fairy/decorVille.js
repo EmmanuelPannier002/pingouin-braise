@@ -5,7 +5,7 @@
  *  - au nord, en haut de la colline, la guilde et son parvis (z ≈ -52 à -29) ;
  *  - la Grand-Rue descend vers la place de la fontaine (z ≈ 0), bordée de maisons à colombages ;
  *  - à l'ouest de la place, la rue du marché et ses étals ; à l'est, la cathédrale et son parvis ;
- *  - le canal traverse la ville d'ouest en est (z ≈ 14 à 19), avec deux ponts et des barques ;
+ *  - le canal traverse la ville d'ouest en est (z ≈ 14 à 19), avec deux ponts bombés et des barques qui passent dessous ;
  *  - au sud du canal : la gare à l'ouest, un parc à l'est, et la porte de la ville (vers le hub).
  *
  * Les textes (noms des lieux, bannière) viennent de content/fairy/, pas d'ici.
@@ -14,6 +14,8 @@ import * as THREE from 'three';
 import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
 import { repeter, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { construirePont } from './pontBombe.js';
+import { hauteurSolVille, PONT, PONTS_X } from './profilPont.js';
 
 /**
  * Textures en images (assets/textures/fairy/, faites avec ChatGPT) quand elles existent :
@@ -1508,7 +1510,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
   soleil.shadow.bias = -0.0006;
   scene.add(soleil, soleil.target);
 
-  const carte = { zones: ZONES_VILLE, obstacles: [] };
+  const carte = { zones: ZONES_VILLE, obstacles: [], hauteurSol: hauteurSolVille, hauteurMax: PONT.sommet };
   const animes = [];
   const masquables = []; // bâtiments (seuls ceux marqués « devant » s'effacent, voir mettreAJour)
   const cheminees = [];
@@ -1632,20 +1634,15 @@ export function construireVille(scene, { banniere, textures = {} }) {
       poser(muret, (a + b) / 2, z + (z === CANAL.z1 ? -0.1 : 0.1), 0.27);
     }
   }
-  // Les ponts (en dos d'âne léger) : tablier, parapets, arche.
-  for (const xc of [0, -20]) {
-    const dalles = image('sol_paves', 4.6 / 4, (CANAL.z2 - CANAL.z1 + 1) / 4);
-    const tablier = boite(4.6, 0.3, CANAL.z2 - CANAL.z1 + 1, dalles ? new THREE.MeshLambertMaterial({ map: dalles }) : '#b8ae9c');
-    poser(tablier, xc, (CANAL.z1 + CANAL.z2) / 2, -0.12);
+  // Les ponts bombés : on monte dessus, les barques passent sous l'arche (forme dans profilPont.js).
+  for (const xc of PONTS_X) {
+    poser(construirePont({ paves: T.sol_paves, quai: T.bord_canal, materiau: materiauMur }), xc, 0);
     for (const s of [-1, 1]) {
-      const pierres = image('bord_canal', (CANAL.z2 - CANAL.z1 + 1) / 1.1, 0.6);
-      const parapet = boite(0.35, 0.7, CANAL.z2 - CANAL.z1 + 1, pierres ? new THREE.MeshLambertMaterial({ map: pierres }) : '#a39985');
-      poser(parapet, xc + s * 2.45, (CANAL.z1 + CANAL.z2) / 2, 0.35);
-    }
-    for (const s of [-1, 1]) {
-      const r = reverbere();
-      poser(r, xc + s * 2.45, CANAL.z1 - 0.2, 0.7);
-      carte.obstacles.push({ x: xc + s * 2.45, z: CANAL.z1 - 0.2, r: 0.2 });
+      const x = xc + s * 2.4;
+      poser(reverbere(), x, PONT.z1, 1.04);
+      // Les parapets dépassent sur les quais : on contourne le pied du pont.
+      carte.obstacles.push({ x1: x - 0.3, z1: PONT.z1 - 0.3, x2: x + 0.3, z2: CANAL.z1 });
+      carte.obstacles.push({ x1: x - 0.3, z1: CANAL.z2, x2: x + 0.3, z2: PONT.z2 + 0.3 });
     }
   }
   // Barques qui vont et viennent.
@@ -1654,7 +1651,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
     { b: barque('#2a6a8a'), x: 14, vitesse: -0.8, z: 17.6 },
   ];
   for (const b of barques) {
-        poser(b.b, b.x, b.z, -0.62);
+    poser(b.b, b.x, b.z, -0.62);
   }
   animes.push((dt) => {
     for (const b of barques) {
