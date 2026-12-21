@@ -541,8 +541,8 @@
   "services": {
     "boutiqueAccueil": "Potions, éthers… tout ce qu'il faut pour partir en mission !",
     "prixAuberge": 100,
-    "repose": "Une bonne nuit de sommeil ! Toute l'équipe est en pleine forme. Ça fera {prix} joyaux.",
-    "pasAssez": "Une chambre, c'est {prix} joyaux… Reviens quand tu auras de quoi payer !",
-    "enForme": "Vous avez l'air en pleine forme ! Revenez quand vous serez fatigués."
+    "repose": "Une bonne nuit de sommeil ! Toute l'équipe est en pleine forme. Ça fera {prix} joyaux. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
+    "pasAssez": "Une chambre, c'est {prix} joyaux… Reviens quand tu auras de quoi payer ! (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
+    "enForme": "Vous avez l'air en pleine forme ! Revenez quand vous serez fatigués. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)"
   }
 }
