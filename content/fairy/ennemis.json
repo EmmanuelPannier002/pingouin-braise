@@ -343,14 +343,14 @@
     ],
     "ia": {
       "tapis_ecarlate": 3,
-      "enfer_protuberance": 2,
+      "enfer_protuberance": 1,
       "fouet_protuberance": 3,
       "douche_ecarlate": 0,
       "crane_ecarlate": 0
     },
     "iaAffaibli": {
       "tapis_ecarlate": 2,
-      "enfer_protuberance": 2,
+      "enfer_protuberance": 1,
       "fouet_protuberance": 2,
       "douche_ecarlate": 3,
       "crane_ecarlate": 3
@@ -363,7 +363,7 @@
   {
     "id": "bora_furieux",
     "stats": {
-      "pv": 800,
+      "pv": 350,
       "pm": 0,
       "force": 21,
       "defense": 11,
@@ -382,21 +382,21 @@
     "taille": "normal",
     "actions": [
       "tapis_ecarlate",
-      "enfer_protuberance",
+      "enfer_protuberance_furieux",
       "fouet_protuberance",
       "douche_ecarlate",
       "crane_ecarlate"
     ],
     "ia": {
       "tapis_ecarlate": 3,
-      "enfer_protuberance": 2,
+      "enfer_protuberance_furieux": 2,
       "fouet_protuberance": 3,
       "douche_ecarlate": 0,
       "crane_ecarlate": 0
     },
     "iaAffaibli": {
       "tapis_ecarlate": 2,
-      "enfer_protuberance": 2,
+      "enfer_protuberance_furieux": 2,
       "fouet_protuberance": 2,
       "douche_ecarlate": 3,
       "crane_ecarlate": 3
@@ -405,6 +405,7 @@
       "feu": 50,
       "eau": -25
     },
+    "accelerationSeul": 2,
     "sprite": "bora"
   }
 ]
