@@ -1,0 +1,97 @@
+---
+name: graphismes
+description: Intégrer, placer ou corriger une image, une texture, un sprite, un meuble ou un bâtiment dans le décor du jeu. À utiliser dès qu'une tâche change ce que le joueur voit en 3D (src/worlds/**/decor*.js, intérieurs, assets/textures, assets/sprites), avant d'écrire du code et avant de livrer.
+---
+
+# Graphismes : intégrer une image dans le décor
+
+Le format des feuilles de sprites est dans `docs/SPRITES.md`. Ici : comment poser les images
+dans la scène 3D pour que ce soit beau **vu par le joueur**, et comment le vérifier.
+
+## 1. Volume ou panneau plat ?
+
+La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle voit le **dessus** des objets.
+
+- **Panneau plat** (`panneau()` dans `decorVille.js`, `image()` dans `decorGuilde.js`) : seulement pour ce qui est
+  haut et peu profond, ou sans dessus visible : arbre, buisson, étal, affiche.
+- **Volume habillé de l'image** : tout ce qui a un dessus ou une profondeur : table, banc, lit, comptoir, caisse,
+  tonneau, bateau, maison. On découpe l'image (dessus, tranche, pied) et on met chaque morceau sur la bonne face.
+  Exemples : `matieresTable()` dans `decorGuilde.js`, `morceau()` et `matImage()` dans `decorHargeon.js`, `composerFacade()` dans `decorVille.js`.
+- Une image dessinée en perspective (on y voit déjà le dessus) posée debout paraît trop haute, chevauche la rangée
+  de derrière et cache les personnages. C'était le bug des tables de la guilde : augmenter l'espacement ne suffit
+  pas, il faut passer en volume.
+
+## 2. Échelle
+
+- 32 px de sprite = 1 unité (`PIXELS_PAR_UNITE`). Un personnage debout fait environ 1,6 unité : tout se mesure à lui.
+- Repères : porte ~2,3 ; plateau de table ~0,85 ; assise ~0,5.
+- Choisir la taille réelle de l'objet, puis en déduire la taille de l'image, jamais l'inverse.
+- Ne pas étirer : garder le rapport largeur/hauteur, et répéter la texture (`repeter()`) selon la taille de la surface.
+  Les pixels doivent avoir à peu près la même taille sur deux surfaces voisines.
+- Textures en `NearestFilter`, sans mipmaps, en `SRGBColorSpace` (déjà fait par `chargerTextures`, à refaire pour
+  toute `CanvasTexture`).
+
+## 3. Placement
+
+- Au moins 1,5 unité libre entre deux meubles, bancs compris, là où l'on doit passer ; une allée vers chaque PNJ,
+  porte et panneau.
+- Déplacer ou redimensionner un objet = mettre à jour **aussi** son rectangle de collision et les PNJ autour
+  (positions dans `content/<monde>/*.json`).
+- Rien ne flotte ni ne s'enfonce : base à y = 0, ombre au sol. Deux surfaces au même endroit clignotent :
+  les décaler de 0,02.
+
+## 4. Personnages toujours visibles
+
+- Aucun PNJ derrière un meuble ou un mur vu du sud, ni à moitié dans un objet.
+- La silhouette bleue (`activerSilhouette`) est un secours pour le joueur derrière une maison, pas une excuse pour un
+  meuble mal placé.
+- Un bâtiment au sud d'une zone de marche doit s'effacer (`masquables` avec `devant`, dans `decorVille.js`).
+
+## 5. Aucune face oubliée
+
+Passer en revue **chaque** face de l'objet : avant, arrière, deux côtés, dessus, les deux pans du toit, **les deux
+pignons**, dessous d'auvent, tranches. Une couleur unie (`plat(...)`) sur une grande surface à côté d'une image se voit
+tout de suite. Pour un pignon : `murNu()` avec `materiauMur()`.
+
+## 6. Relief
+
+Une façade plate ne suffit pas : ajouter des volumes devant (encadrement de porte, marche, jardinières, corniche,
+tonneaux, lanterne ; voir `ornerMur()`), en plus du `bumpMap`. Si un détail passe en volume, l'enlever de l'image
+pour ne pas le voir deux fois.
+
+## 7. Sens des sprites
+
+- Exploration : lignes bas, gauche, droite, haut ; vérifier que gauche et droite ne sont pas inversées.
+- Combat : héros et ennemis doivent se faire face **à l'écran**. Regarder si le jeu retourne déjà la feuille
+  (`src/worlds/fairy/sprites.js`) avant de la retourner soi-même.
+- Bateau, animal, enseigne : l'avant va dans le sens du déplacement, et aucun texte ne se lit à l'envers.
+
+## 8. Cohérence 2D / 3D
+
+Même palette, même taille de pixels, même lumière (d'en haut à gauche) et même contour sombre que les voisins.
+Pas de volume lisse et uni à côté de pixel art : l'habiller d'un morceau d'image. S'il manque une image, le dire à
+Emmanuel avec le message prêt pour ChatGPT, plutôt que de livrer un bloc de couleur sans prévenir.
+
+## 9. Vérifier depuis la caméra du joueur (obligatoire)
+
+La caméra ne tourne pas : c'est en déplaçant le joueur qu'on change d'angle. Photographier **au moins 4 endroits** :
+devant l'objet, à sa gauche, à sa droite (pignons et côtés), et derrière lui.
+
+```
+npm run dev -- --port 5173
+node .claude/skills/graphismes/scripts/captures.mjs hargeon /tmp/captures "-13,-8" "-20,-8" "-5,-8" "-13,-20"
+```
+
+Le script prévient si un point est inaccessible au joueur : en choisir un autre. Pour un combat, ouvrir
+`?monde=fairy&lieu=mission&mission=<id>` (le script ne gère que les lieux où l'on marche).
+Puis **ouvrir et regarder chaque capture**, en cherchant : face unie ou étirée, chevauchement, objet flottant,
+personnage caché, texte à l'envers, taille incohérente avec Natsu. Regarder toute l'image, pas seulement l'objet
+modifié. Corriger, reprendre les captures, recommencer.
+
+Ensuite, marcher dans le jeu jusqu'aux PNJ et aux portes voisines si les collisions ont changé, puis `npm test` et
+`npm run build`.
+
+## 10. Livrer
+
+Relire la demande d'Emmanuel phrase par phrase et ses captures, zone par zone : chaque remarque est corrigée, ou
+signalée comme non faite. Joindre une capture après correction prise du même point de vue que la sienne.
