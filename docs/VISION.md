@@ -97,11 +97,22 @@ D'autres mondes pourront s'ajouter comme des modules.
   vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
   de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
   équipement.
-- **Tableau des quêtes** : une seule mission pour l'instant, celle de l'histoire : l'imposteur qui se fait passer
-  pour le Salamandre à Hargeon. Les anciennes missions restent dans `missions.json` (`"affichee": false`) pour les tests.
+- **Tableau des quêtes** : au début, une seule mission, l'imposteur de Hargeon (5 000 J). Quand Lucy est entrée dans la
+  guilde (`"si": "lucy_membre"`), deux autres apparaissent : la chasse aux bandits (2 500 J) et l'avis de recherche de Macao.
+  Récompenses volontairement modestes : de quoi s'équiper un peu, pas devenir riche (demande d'Emmanuel).
+  Les anciennes missions restent dans `missions.json` (`"affichee": false`) pour les tests.
+- **Chasse aux bandits** (quête secondaire, `content/fairy/foret.json`, `foret.js`, `decorForet.js`) : le bois de Magnolia,
+  à l'est de la ville sur la carte du royaume. Un sentier, trois groupes de bandits visibles, deux coffres, et au fond
+  le camp de Barbak (Coup de gourdin, Moulinet sur toute l'équipe). La récompense est versée à la victoire ; le bois
+  reste ouvert, les bandits y reviennent, pas Barbak. À remplacer par des images plus tard : sapin, tente, rocher,
+  souche, feu de camp (dessinés en code), et Barbak (bandit recoloré).
+- **Disparition de Macao** : accepter l'avis joue la scène de Roméo et de Maître Makarov à la guilde, puis la quête reste
+  « En cours ». Elle prépare la **prochaine grande quête : le mont Hakobe** (Vulcains), pas encore faite.
+- **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki est arrivé.
+  Les répliques changent avec l'histoire (`dialogueSi`).
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
   forêts et montagnes (`content/fairy/monde.json`, coordonnées de la carte de référence). Pour l'instant :
-  Magnolia, Hargeon au sud (ouverte une fois la mission acceptée), et un portail vers le hub.
+  Magnolia, Hargeon au sud et le bois de Magnolia à l'est (ouverts une fois leur mission acceptée), et un portail vers le hub.
 - **Hargeon, 1re mission de l'histoire** (`content/fairy/hargeon.json`, scènes dans `src/worlds/fairy/hargeon.js`) :
   sur la place, Lucy et des admiratrices autour du faux Salamandre (ses flammes violettes, puis tout le monde
   disparaît dans les flammes, sauf Lucy) ; Lucy invite Natsu et Happy au Goéland Doré (le port est fermé :

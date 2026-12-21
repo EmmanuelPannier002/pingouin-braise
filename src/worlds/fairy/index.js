@@ -20,7 +20,9 @@ import missions from '../../../content/fairy/missions.json';
 import ville from '../../../content/fairy/ville.json';
 import monde from '../../../content/fairy/monde.json';
 import hargeon from '../../../content/fairy/hargeon.json';
+import foret from '../../../content/fairy/foret.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
+import { creerSceneForet } from './foret.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene } from './hargeon.js';
 import { construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
@@ -95,10 +97,12 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie', 'bateau', 'guilde'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie', 'bateau', 'guilde', 'foret'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
+    // &drapeaux=lucy_membre,disparition_macao : moments de l'histoire déjà passés.
+    for (const cle of params.get('drapeaux')?.split(',') ?? []) partie.histoire[cle] = true;
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
     if (['restaurant', 'magie', 'bateau'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     if (params.get('lieu') === 'guilde') return fabriquer('guilde', { arrivee: params.get('arrivee') ?? 'porte' });
@@ -219,6 +223,7 @@ function fabriquer(nom, params) {
   if (nom === 'rencontre') return sceneRencontre(jeu, params);
   if (nom === 'hargeon') return sceneHargeon(jeu, params);
   if (nom === 'port') return scenePort(jeu, params);
+  if (nom === 'foret') return sceneForet(jeu, params);
   if (nom === 'restaurant') return sceneRestaurant(jeu, params);
   if (nom === 'bateau') return sceneBateau(jeu, params);
   if (nom === 'magie') return sceneMagie(jeu, params);
@@ -266,21 +271,26 @@ function nomGroupe(ids, nom) {
  * Leur état (qui est vaincu, depuis quand) dure toute la session.
  */
 async function optionsRodeurs(lieu, defs) {
-  const etat = (session.rodeurs[lieu] ??= creerRodeurs(defs));
+  // Si l'histoire a changé les ennemis de ce lieu (port en ruines), on repart de la nouvelle liste.
+  const connus = session.rodeurs[lieu];
+  const memes = connus?.length === defs.length && connus.every((r, i) => r.id === defs[i].id);
+  const etat = memes ? connus : (session.rodeurs[lieu] = creerRodeurs(defs));
   if (import.meta.env?.DEV) window.__rodeurs = session.rodeurs;
   // Les gardes du ponton, une fois vaincus, ne reviennent plus (même dans une nouvelle session).
   for (const r of etat) if (r.def.drapeau && partie.histoire[r.def.drapeau]) Object.assign(r, { vivant: false, mortA: Infinity });
   // Un sprite par sorte d'ennemi possible (les groupes tirés au hasard changent de chef).
   const sortes = [...new Set(defs.flatMap((d) => d.ennemis ?? [...(d.chef ? [d.chef] : []), ...d.groupe.parmi]))];
+  // Le sprite montré est celui du premier ennemi du groupe, sauf si le chef est au milieu (`chefAffiche`).
+  const chefDe = (i, ids) => defs[i]?.chefAffiche ?? ids[0];
   const feuillesSortes = Object.fromEntries(await Promise.all(sortes.map(async (id) => [id, await feuilleExploration({ ...E[id], id })])));
   const autorite = session.role !== 'invite';
   let attente = 0;
   let arreter = null;
   let touche = false;
   const nomDe = (i, ennemis) => (defs[i]?.boss ? defs[i].nom : nomGroupe(ennemis, defs[i]?.nom));
-  const placer = (api, liste) => liste.forEach((r, i) => api.placerRodeur(i, { ...r, chef: r.ennemis[0], nom: nomDe(i, r.ennemis) }));
+  const placer = (api, liste) => liste.forEach((r, i) => api.placerRodeur(i, { ...r, chef: chefDe(i, r.ennemis), nom: nomDe(i, r.ennemis) }));
   return {
-    rodeurs: etat.map((r, i) => ({ feuille: feuillesSortes[r.ennemis[0]], feuilles: feuillesSortes, chef: r.ennemis[0], nom: nomDe(i, r.ennemis) })),
+    rodeurs: etat.map((r, i) => ({ feuille: feuillesSortes[chefDe(i, r.ennemis)], feuilles: feuillesSortes, chef: chefDe(i, r.ennemis), nom: nomDe(i, r.ennemis) })),
     surDemarrer(api) {
       placer(api, etatRodeurs(etat));
       if (!autorite) arreter = session.reseau.sur('rodeurs', (d) => d.lieu === lieu && placer(api, d.liste));
@@ -308,7 +318,9 @@ async function optionsRodeurs(lieu, defs) {
         const boss = defs.find((d) => d.id === r.id)?.boss;
         if (boss) {
           api.arreter?.();
-          jouerScene(api, hargeon, boss, { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage }).then(() =>
+          // En cas de défaite, il attendra à sa place.
+          renvoyerRodeur(etat, r.id);
+          jouerScene(api, universDuCombat(boss), boss, { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage }).then(() =>
             preparerCombatHistoire(boss, r.ennemis),
           );
           return;
@@ -575,6 +587,8 @@ function sceneCarte(jeu, { arrivee }) {
     rodeurs: (defs) => optionsRodeurs('carte', defs),
     hargeonOuvert: Boolean(partie.histoire[hargeon.mission]),
     entrerHargeon: () => aller('hargeon', { arrivee: 'carte' }),
+    foretOuverte: Boolean(partie.histoire[foret.mission]),
+    entrerForet: () => aller('foret', {}),
   });
 }
 
@@ -594,6 +608,8 @@ function sceneGuilde(jeu, { arrivee }) {
     sortir: () => aller('ville', { arrivee: 'guilde' }),
     surPnj: (def, api) => presenterLucy(def, api),
     histoire: (id) => partie.histoire[id],
+    drapeaux: () => partie.histoire,
+    raconter: raconterPartage,
     accepterHistoire: (mission) => avancerHistoire(mission.id, mission.histoire.etape),
     lancerMission: (mission) => aller('mission', { mission: mission.id, graine: Date.now() }),
   });
@@ -614,7 +630,16 @@ function presenterLucy(def, api) {
     sauvegarder();
   }
   const scene = hargeon.scenes.lucyGuilde.filter((l) => l.texte);
-  api.ouvrirDialogue([...scene, { qui: TH.missionRendueQui, texte: TH.missionRendue.replace('{joyaux}', formaterJoyaux(mission.recompense)) }]);
+  const lignes = [...scene, { qui: TH.missionRendueQui, texte: TH.missionRendue.replace('{joyaux}', formaterJoyaux(mission.recompense)) }];
+  if (session.role === 'invite') {
+    api.ouvrirDialogue(lignes);
+    return true;
+  }
+  raconterPartage(api, lignes).then(async () => {
+    // Le tableau a de nouvelles quêtes et Roméo arrive : on recharge la salle.
+    await fonduPartage(api, guilde.textes.plusTard, 1.4);
+    api.partir(() => aller('guilde', { arrivee: 'tableau' }));
+  });
   return true;
 }
 
@@ -1022,16 +1047,37 @@ function scenePort(jeu, { arrivee, recit }) {
   });
 }
 
+/** Le bois de Magnolia : les bandits rôdent, leur chef attend au camp, tout au fond. */
+function sceneForet(jeu, { arrivee, recit }) {
+  retenir('foret', { arrivee, recit });
+  return creerSceneForet(jeu, {
+    foret,
+    joueurs: joueurs(),
+    arrivee,
+    recit,
+    drapeau: (cle) => Boolean(partie.histoire[cle]),
+    marquer: (cle) => avancerHistoire(cle, true),
+    menu: menuPartie,
+    rodeurs: (defs) => optionsRodeurs('foret', defs),
+    coffreOuvert,
+    ouvrirCoffre: (id) => foret.textes.coffreTrouve.replace('{objets}', ouvrirCoffre(id, foret.coffres[id])),
+    sortir: () => aller('carte', { arrivee: 'foret' }),
+  });
+}
+
+/** Les textes, scènes et combats d'un combat de l'histoire : ceux du bois ou ceux de Hargeon. */
+const universDuCombat = (combat) => (foret.combats[combat] ? foret : hargeon);
+
 /**
  * Combats de l'histoire (on ne peut pas fuir) : sur le pont du bateau (Lucy et Happy, Natsu est
  * malade, hors combat), puis sur la place de Hargeon (toute l'équipe contre Bora furieux).
  */
 async function sceneHistoire(jeu, { combat, graine, ennemis }) {
   retenir('histoire', { combat, graine, ennemis });
-  const C = hargeon.combats[combat];
+  const C = universDuCombat(combat).combats[combat];
   const T = guilde.textes;
   const TH = hargeon.textes;
-  const ids = HEROS_COMBAT_HISTOIRE[combat];
+  const ids = herosDuCombat(combat);
   const herosCombat = equipeDeCombat(ids);
   const ennemisCombat = (ennemis ?? C.ennemis).map((id) => E[id]);
   let issueFinale = null;
@@ -1042,15 +1088,23 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     feuilles: await feuillesCombat(herosCombat, ennemisCombat),
     actions,
     objets: objetsDeCombat,
-    intro: TH[C.intro],
+    intro: universDuCombat(combat).textes[C.intro],
     textes: { ...textesCombat(T, T.continuer ?? 'Continuer'), fuir: undefined },
     sansRecommencer: true,
-    construireDecor: C.decor === 'pont' ? construireDecorPontBateau : construireDecorPortNuit,
+    construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere }[C.decor],
     ...optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis })),
     surFin: (issue, etatCombat) => {
       issueFinale = issue;
       const bilan = finDeCombat(etatCombat, ennemisCombat);
       if (session.role === 'invite') return { bilan };
+      if (issue === 'victoire' && combat === 'chef_bandits') {
+        // Le chef des bandits est vaincu : la mission est payée tout de suite.
+        const mission = missions.find((m) => m.id === foret.mission);
+        partie.guilde = terminerMission(partie.guilde, mission);
+        avancerHistoire(foret.drapeauChef, true);
+        sauvegarder();
+        return { texte: foret.textes.missionAccomplie.replace('{joyaux}', formaterJoyaux(mission.recompense)), bilan };
+      }
       if (issue === 'victoire' && combat === 'bateau') {
         // Le bateau est détruit, Bora s'enfuit ; Natsu se remet, Lucy fait équipe avec eux
         // (à trois, l'expérience se partage en trois). Les gens du port soignent tout le monde.
@@ -1070,6 +1124,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     retourHub: () => {
       // Game over : on se réveille à la dernière auberge (Bora attend toujours au port).
       if (issueFinale !== 'victoire') return allerAuberge();
+      if (combat === 'chef_bandits') return aller('foret', { arrivee: { x: 0, z: -38 }, recit: 'finBandits' });
       if (combat === 'bateau') return aller('port', { arrivee: { x: 0, z: -46 }, recit: 'apresBateau' });
       return aller('port', { arrivee: { x: 0, z: -54 }, recit: 'fin' });
     },
@@ -1153,6 +1208,8 @@ function choisirRoles(ids, combat) {
 
 /** Héros de chaque combat de l'histoire (au bateau, Natsu est malade : hors combat). */
 const HEROS_COMBAT_HISTOIRE = { bateau: ['happy', 'lucy'], ruines: ['natsu', 'happy', 'lucy'] };
+/** Les autres combats (chef des bandits…) se font avec toute l'équipe. */
+const herosDuCombat = (combat) => HEROS_COMBAT_HISTOIRE[combat] ?? [...partie.equipe];
 
 /**
  * Avant un combat de l'histoire : « Qui joue qui ? » (à 2), puis l'hôte lance le combat,
@@ -1161,7 +1218,7 @@ const HEROS_COMBAT_HISTOIRE = { bateau: ['happy', 'lucy'], ruines: ['natsu', 'ha
 function preparerCombatHistoire(combat, ennemis) {
   // Le choix est déjà ouvert (l'autre joueur l'a lancé) : celui qui l'a ouvert lancera le combat.
   if (session.choixRoles) return session.choixRoles;
-  return choisirRoles(HEROS_COMBAT_HISTOIRE[combat], combat).then((lancer) => lancer && lancerCombatHistoire(combat, ennemis));
+  return choisirRoles(herosDuCombat(combat), combat).then((lancer) => lancer && lancerCombatHistoire(combat, ennemis));
 }
 
 function lancerCombatHistoire(combat, ennemis) {

@@ -372,5 +372,29 @@
       "puissance": 2.6,
       "element": "feu"
     }
+  },
+  "coup_de_gourdin": {
+    "nom": "Coup de gourdin",
+    "description": "Un grand coup de gourdin.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1.2,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.4
+    }
+  },
+  "moulinet": {
+    "nom": "Moulinet",
+    "description": "Le gourdin tourne et frappe toute l'équipe.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1.3,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 0.6
+    }
   }
 }

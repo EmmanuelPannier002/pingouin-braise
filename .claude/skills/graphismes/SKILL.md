@@ -64,6 +64,8 @@ Autres pièges déjà rencontrés :
 - deux toits voisins qui ne se touchent pas laissent voir une ligne claire : les coller ;
 - deux sols qui ne se rejoignent pas laissent voir le ciel : vérifier le bord des pelouses, des quais et de l'eau ;
 - une particule (fumée) sans image est un carré, énorme près de la caméra : lui donner une image et l'estomper de près ;
+- retourner une image avec une échelle négative (`scale.x = -1`, `InstancedMesh`) la rend toute noire, car sa face
+  éclairée passe derrière : retourner les UV, ou s'en passer ;
 - une image existe déjà dans `assets/textures/<monde>/` mais le code dessine encore un bloc : lister le dossier avant.
 
 ## 6. Relief
