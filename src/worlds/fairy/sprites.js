@@ -12,6 +12,7 @@
 import { FEUILLE_COMBAT, FEUILLE_EXPLORATION, TAILLES_CASE } from '../../engine/formatSprites.js';
 import { chargerImage, miroirCases, recolorer } from '../../engine/feuilles.js';
 import actions from '../../../content/fairy/actions.json';
+import { feuilleCombatBete, feuilleExplorationBete } from '../../engine/betes.js';
 import { feuilleHabitant } from '../../engine/habitants.js';
 import { feuilleCombatProvisoire, feuilleExplorationProvisoire } from '../../engine/spritesProvisoires.js';
 
@@ -54,6 +55,7 @@ export async function feuilleExploration(def) {
   const vraie = await feuille(def, 'exploration');
   if (vraie) return vraie;
   if (def.apparence) return feuilleHabitant(def.apparence);
+  if (def.bete) return feuilleExplorationBete(def);
   const combat = await feuille(def, 'combat');
   if (combat && (def.taille ?? 'normal') === 'normal') return explorationDepuisCombat(combat);
   return feuilleExplorationProvisoire(def);
@@ -190,8 +192,9 @@ function accroupir(ctx, taille, ligne) {
  */
 export async function feuilleCombat(def, camp) {
   const image = await feuille(def, 'combat');
-  if (!image) return feuilleCombatProvisoire(def, camp);
   const taille = TAILLES_CASE[def.taille ?? 'normal'];
+  if (!image && def.bete) return camp === 'ennemis' ? miroirCases(feuilleCombatBete(def), taille) : feuilleCombatBete(def);
+  if (!image) return feuilleCombatProvisoire(def, camp);
   const complete = await ajouterLigneAffaibli(def, image, taille);
   return camp === 'ennemis' ? miroirCases(complete, taille) : complete;
 }

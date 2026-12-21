@@ -73,6 +73,7 @@ Autres pièges déjà rencontrés :
 - une particule (fumée) sans image est un carré, énorme près de la caméra : lui donner une image et l'estomper de près ;
 - retourner une image avec une échelle négative (`scale.x = -1`, `InstancedMesh`) la rend toute noire, car sa face
   éclairée passe derrière : retourner les UV, ou s'en passer ;
+- une lampe posée sur la neige éblouit tout l'écran : baisser son intensité (lacryma du mont Hakobe) ;
 - une image existe déjà dans `assets/textures/<monde>/` mais le code dessine encore un bloc : lister le dossier avant.
 
 ## 6. Relief

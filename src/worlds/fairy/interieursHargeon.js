@@ -576,7 +576,7 @@ export const POINTS_BATEAU = {
 };
 
 /** Une lacryma : un cristal qui flotte et brille (sprite définitif plus tard). */
-function lacryma(o) {
+export function lacryma(o) {
   const g = new THREE.Group();
   // En images (planche « decors_port ») : le socle de pierre, et le cristal au-dessus qui flotte.
   const socleImage = o?.panneau('lacryma_socle', 1.3, { ombre: false });

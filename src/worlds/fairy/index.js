@@ -21,8 +21,9 @@ import ville from '../../../content/fairy/ville.json';
 import monde from '../../../content/fairy/monde.json';
 import hargeon from '../../../content/fairy/hargeon.json';
 import foret from '../../../content/fairy/foret.json';
+import hakobe from '../../../content/fairy/hakobe.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
-import { creerSceneForet } from './foret.js';
+import { creerSceneSentier } from './foret.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { asseoirClient, construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
@@ -30,7 +31,7 @@ import { el } from '../../engine/exploration.js';
 import { creerReseau, lienInvitation } from '../../engine/reseau.js';
 import { chargerPartie, copierPartie, creerPartie, enregistrerPartie, listerParties, supprimerPartie } from '../../engine/sauvegardes.js';
 import { creerSceneCombat } from '../../engine/sceneCombat.js';
-import { construireDecorClairiere, construireDecorPontBateau, construireDecorPortNuit } from './decorCombat.js';
+import { construireDecorClairiere, construireDecorNeige, construireDecorPontBateau, construireDecorPortNuit } from './decorCombat.js';
 import { creerSceneGuilde } from './guilde.js';
 import { creerSceneCarte } from './carte.js';
 import { estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
@@ -41,6 +42,7 @@ import {
   coffreOuvert,
   ouvrirCoffre,
   preparerLucy,
+  quitterEquipe,
   rejoindreEquipe,
   rendreMission,
   soignerTous,
@@ -100,7 +102,7 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie', 'bateau', 'guilde', 'foret'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie', 'bateau', 'guilde', 'foret', 'hakobe'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
@@ -238,6 +240,7 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'hargeon') return sceneHargeon(jeu, params);
   if (nom === 'port') return scenePort(jeu, params);
   if (nom === 'foret') return sceneForet(jeu, params);
+  if (nom === 'hakobe') return sceneHakobe(jeu, params);
   if (nom === 'restaurant') return sceneRestaurant(jeu, params);
   if (nom === 'bateau') return sceneBateau(jeu, params);
   if (nom === 'magie') return sceneMagie(jeu, params);
@@ -565,6 +568,8 @@ async function reposerALAuberge(api, qui, prix, textes, lieu) {
 function allerAuberge({ debut = false } = {}) {
   // Point de sauvegarde de la lacryma, dans le bateau de Bora (tant que le bateau existe).
   if (partie.histoire.point_controle === 'bateau' && etapeHargeon() === 'enlevement') return aller('bateau', {});
+  // Lacryma du mont Hakobe.
+  if (partie.histoire.point_controle === 'hakobe') return aller('hakobe', {});
   const lieu = derniereAuberge();
   if (lieu === 'hargeon') return aller('restaurant', {});
   if (lieu === 'magnolia' || !debut) return aller('ville', { arrivee: 'auberge' });
@@ -627,6 +632,8 @@ function sceneCarte(jeu, { arrivee }) {
     entrerHargeon: () => aller('hargeon', { arrivee: 'carte' }),
     foretOuverte: Boolean(partie.histoire[foret.mission]),
     entrerForet: () => aller('foret', {}),
+    hakobeOuvert: Boolean(partie.histoire[hakobe.mission]),
+    entrerHakobe: () => aller('hakobe', {}),
   });
 }
 
@@ -721,11 +728,12 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, ret
     feuilles: await feuillesCombat(herosCombat, ennemisCombat),
     actions,
     objets: objetsDeCombat,
-    intro: retour?.nom === 'port' ? hargeon.textes.introPort : R.intro,
+    intro: { port: hargeon.textes.introPort, hakobe: hakobe.textes.introEnnemis }[retour?.nom] ?? R.intro,
+    meteo: retour?.nom === 'hakobe' ? hakobe.meteo : undefined,
     textes: textesCombat(T, R.retour),
     sansRecommencer: true,
-    // Au port de Hargeon (la nuit), le combat se passe sur les quais.
-    construireDecor: retour?.nom === 'port' ? construireDecorPortNuit : construireDecorClairiere,
+    // Au port de Hargeon (la nuit), le combat se passe sur les quais ; au mont Hakobe, dans la neige.
+    construireDecor: { port: construireDecorPortNuit, hakobe: construireDecorNeige }[retour?.nom] ?? construireDecorClairiere,
     ...optionsDuo(() => aller('rencontre', { ennemis: ids, position, graine: Date.now(), rodeur, retour })),
     // Fuir : retour là où l'on était ; l'ennemi est repoussé et sonné quelques secondes.
     fuir: () => (retour ? aller(retour.nom, retour.params) : aller('carte', { arrivee: position })),
@@ -1115,9 +1123,10 @@ function scenePort(jeu, { arrivee, recit }) {
 /** Le bois de Magnolia : les bandits rôdent, leur chef attend au camp, tout au fond. */
 function sceneForet(jeu, { arrivee, recit }) {
   retenir('foret', { arrivee, recit });
-  return creerSceneForet(jeu, {
+  return creerSceneSentier(jeu, {
     ...optionsHistoire(),
-    foret,
+    decor: 'foret',
+    lieu: foret,
     joueurs: joueurs(),
     arrivee,
     recit,
@@ -1128,17 +1137,60 @@ function sceneForet(jeu, { arrivee, recit }) {
   });
 }
 
+/** Le mont Hakobe, sous le blizzard : les bêtes rôdent, une lacryma au pied, le colosse devant la grotte. */
+function sceneHakobe(jeu, { arrivee, recit }) {
+  retenir('hakobe', { arrivee, recit });
+  const T = hakobe.textes;
+  return creerSceneSentier(jeu, {
+    ...optionsHistoire(),
+    decor: 'hakobe',
+    lieu: hakobe,
+    joueurs: joueurs(),
+    arrivee,
+    recit,
+    rodeurs: (defs) => optionsRodeurs('hakobe', defs),
+    coffreOuvert,
+    ouvrirCoffre: (id) => T.coffreTrouve.replace('{objets}', ouvrirCoffre(id, hakobe.coffres[id])),
+    interactifs: (decor, P) => [
+      {
+        x: P.lacryma.x + 1.1,
+        z: P.lacryma.z + 0.2,
+        portee: 1.7,
+        invite: T.lacryma,
+        objet: decor.lacryma,
+        regard: 'gauche',
+        action: async (api) => {
+          soignerTous(partie.equipe);
+          avancerHistoire('point_controle', 'hakobe');
+          await fonduPartage(api, '', 0.6);
+          api.ouvrirDialogue([{ qui: T.lacrymaQui, texte: T.lacrymaTexte }]);
+        },
+      },
+      {
+        x: P.grotte.x,
+        z: P.grotte.z + 1.6,
+        portee: 2.2,
+        invite: T.grotte,
+        regard: 'haut',
+        action: (api) => api.ouvrirDialogue(T.grotteFermee.map((texte) => ({ qui: T.grotteQui, texte }))),
+      },
+    ],
+    sortir: () => aller('carte', { arrivee: 'hakobe' }),
+  });
+}
+
 /** Le texte de l'écran de fin d'un combat de l'histoire (une défaite applique le game over chez l'hôte). */
 function texteFinHistoire(issue, combat) {
   if (issue !== 'victoire') return gameOver();
   if (combat === 'bateau') return null;
+  if (hakobe.combats[combat]) return hakobe.textes.victoireColosse;
   if (combat !== 'chef_bandits') return hargeon.textes.victoireFinale;
   const mission = missions.find((m) => m.id === foret.mission);
   return foret.textes.missionAccomplie.replace('{joyaux}', formaterJoyaux(mission.recompense));
 }
 
 /** Les textes, scènes et combats d'un combat de l'histoire : ceux du bois ou ceux de Hargeon. */
-const universDuCombat = (combat) => (foret.combats[combat] ? foret : hargeon);
+const universDuCombat = (combat) => [foret, hakobe].find((l) => l.combats[combat]) ?? hargeon;
 
 /**
  * Combats de l'histoire (on ne peut pas fuir) : sur le pont du bateau (Lucy et Happy, Natsu est
@@ -1163,7 +1215,8 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     intro: universDuCombat(combat).textes[C.intro],
     textes: { ...textesCombat(T, T.continuer ?? 'Continuer'), fuir: undefined },
     sansRecommencer: true,
-    construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere }[C.decor],
+    construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere, neige: construireDecorNeige }[C.decor],
+    meteo: universDuCombat(combat).meteo,
     ...optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis })),
     surFin: (issue, etatCombat) => {
       issueFinale = issue;
@@ -1175,6 +1228,13 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
         const mission = missions.find((m) => m.id === foret.mission);
         partie.guilde = terminerMission(partie.guilde, mission);
         avancerHistoire(foret.drapeauChef, true);
+        sauvegarder();
+        return { texte: texteFinHistoire(issue, combat), bilan };
+      }
+      if (issue === 'victoire' && combat === 'colosse_1') {
+        // Le colosse s'enfuit dans la grotte avec Lucy : elle quitte l'équipe jusqu'à ce qu'on la retrouve.
+        avancerHistoire(hakobe.drapeauEnlevement, true);
+        quitterEquipe('lucy');
         sauvegarder();
         return { texte: texteFinHistoire(issue, combat), bilan };
       }
@@ -1198,6 +1258,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
       // Game over : on se réveille à la dernière auberge (Bora attend toujours au port).
       if (issueFinale !== 'victoire') return allerAuberge();
       if (combat === 'chef_bandits') return aller('foret', { arrivee: { x: 0, z: -38 }, recit: 'finBandits' });
+      if (combat === 'colosse_1') return aller('hakobe', { arrivee: { x: 0, z: -43 }, recit: 'enlevement' });
       if (combat === 'bateau') return aller('port', { arrivee: { x: 0, z: -46 }, recit: 'apresBateau' });
       return aller('port', { arrivee: { x: 0, z: -54 }, recit: 'fin' });
     },

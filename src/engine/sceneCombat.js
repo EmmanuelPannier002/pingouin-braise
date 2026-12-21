@@ -91,6 +91,7 @@ function el(tag, classe, texte) {
  *     « Recommencer » (pour que les deux joueurs relancent ensemble).
  *   `fuir` (facultatif) : ajoute la commande « Fuir » (textes.fuir, textes.aideFuir, textes.fuite) ;
  *     surFin('fuite', etat) puis fuir() sont appelées, sans écran de fin.
+ *   `meteo` (facultatif) : { nom, resume, elements } (voir creerCombat), rappelée sous l'ordre des tours.
  *   `objets` (facultatif) : { liste() → [{ id, nom, description, effet, quantite }], utiliser(id) }
  *     pour la commande « Objets » (l'inventaire reste au monde).
  */
@@ -122,6 +123,7 @@ export function creerSceneCombat(jeu, options) {
       ennemis: options.ennemis,
       actions,
       hasard: creerHasard(options.graine ?? Date.now()),
+      meteo: options.meteo,
     });
     visuels = {};
     const posE = positionsEnnemis(options.ennemis);
@@ -293,6 +295,7 @@ export function creerSceneCombat(jeu, options) {
       liste.append(jeton);
     });
     ui.frise.append(liste);
+    if (etat.meteo) ui.frise.append(el('div', 'frise-meteo', `${etat.meteo.nom} : ${etat.meteo.resume}`));
   }
 
   function message(texte) {

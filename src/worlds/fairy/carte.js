@@ -279,7 +279,40 @@ function construirePortail() {
   return { groupe: g, lumiere };
 }
 
-/** Nuages qui passent au-dessus de la carte (et leur ombre légère). */
+/** Le mont Hakobe, vu de haut : trois pics de neige, une entrée de sentier, un panneau. */
+function construirePiedMontagne() {
+  const g = new THREE.Group();
+  const mat = (color) => new THREE.MeshStandardMaterial({ color, flatShading: true });
+  const [roche, neige, bois] = [mat(0x76829a), mat(0xf6f8ff), mat(0x6b4526)];
+  const cone = new THREE.ConeGeometry(1, 1, 7);
+  cone.translate(0, 0.5, 0);
+  for (const [x, z, r, h] of [[0, -2, 3, 6.4], [-2.6, -1, 2, 3.8], [2.7, -1.2, 2.1, 4.2]]) {
+    const base = new THREE.Mesh(cone, roche);
+    base.scale.set(r, h, r);
+    base.position.set(x, 0, z);
+    const sommet = new THREE.Mesh(cone, neige);
+    sommet.scale.set(r * 0.62, h * 0.6, r * 0.62);
+    sommet.position.set(x, h * 0.42, z);
+    g.add(base, sommet);
+  }
+  for (const [x, z] of [[-2.2, 1.6], [2.4, 1.4], [3.3, 0.8]]) {
+    const sapin = new THREE.Mesh(cone, mat(0x3f6f72));
+    sapin.scale.set(0.6, 1.5, 0.6);
+    sapin.position.set(x, 0, z);
+    const manteau = new THREE.Mesh(cone, neige);
+    manteau.scale.set(0.4, 0.95, 0.4);
+    manteau.position.set(x, 0.62, z);
+    g.add(sapin, manteau);
+  }
+  const poteau = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.3, 0.14), bois);
+  poteau.position.set(-1.2, 0.65, 2.2);
+  const planche = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.45, 0.12), mat(0xb58148));
+  planche.position.set(-1.2, 1.2, 2.3);
+  g.add(poteau, planche);
+  g.traverse((o) => (o.castShadow = true));
+  return g;
+}
+
 /** L'entrée du bois, vue de haut : des sapins serrés et un panneau indicateur. */
 function construireEntreeForet() {
   const g = new THREE.Group();
@@ -308,6 +341,7 @@ function construireEntreeForet() {
   return g;
 }
 
+/** Nuages qui passent au-dessus de la carte (et leur ombre légère). */
 function construireNuages(scene, emprise, hasard) {
   const nuages = [];
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, flatShading: true });
@@ -519,6 +553,13 @@ export async function creerSceneCarte(jeu, options) {
   scene.add(entreeForet);
   for (const [dx, dz] of [[0, -1.7], [0.4, 1.8], [2, 0]]) bloquerDisque(foret.pos[0] + dx, foret.pos[1] + dz, 0.8);
 
+  // Le pied du mont Hakobe : un grand sommet blanc, des sapins enneigés et un panneau.
+  const hakobe = lieux.hakobe;
+  const piedHakobe = construirePiedMontagne();
+  piedHakobe.position.set(hakobe.pos[0], 0, hakobe.pos[1]);
+  scene.add(piedHakobe);
+  bloquerDisque(hakobe.pos[0], hakobe.pos[1] - 1.2, 3.4);
+
   const nuages = construireNuages(scene, emprise, hasard);
 
   // Héros.
@@ -634,6 +675,17 @@ export async function creerSceneCarte(jeu, options) {
         // Le bois s'ouvre quand on a accepté la chasse aux bandits.
         action: (api) =>
           options.foretOuverte ? api.partir(options.entrerForet) : api.ouvrirDialogue(T.foretTexte.map((texte) => ({ qui: T.foretQui, texte }))),
+      },
+      {
+        x: hakobe.arr[0],
+        z: hakobe.arr[1],
+        portee: 2.6,
+        invite: T.hakobe,
+        objet: piedHakobe,
+        regard: 'haut',
+        // La montagne s'ouvre quand on a accepté l'avis de recherche.
+        action: (api) =>
+          options.hakobeOuvert ? api.partir(options.entrerHakobe) : api.ouvrirDialogue(T.hakobeTexte.map((texte) => ({ qui: T.hakobeQui, texte }))),
       },
       {
         x: portail[0],

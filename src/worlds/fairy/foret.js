@@ -1,25 +1,35 @@
 /**
- * Le bois de Magnolia (quête secondaire « Chasse aux bandits ») : on suit le sentier, des bandits rôdent,
- * et leur chef attend au camp. Textes, scènes et ennemis : content/fairy/foret.json.
+ * Les lieux où l'on suit un sentier : des ennemis rôdent, un chef attend au bout.
+ *  - le bois de Magnolia (« Chasse aux bandits ») : content/fairy/foret.json, decorForet.js ;
+ *  - le mont Hakobe : content/fairy/hakobe.json, decorHakobe.js.
  */
 import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { bloque } from '../../engine/collisions.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { BORNES_FORET, COFFRES_FORET, construireForet, POINTS_FORET } from './decorForet.js';
+import { BORNES_HAKOBE, COFFRES_HAKOBE, construireHakobe, POINTS_HAKOBE } from './decorHakobe.js';
 import { jouerScene } from './hargeon.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
 
+/** Le décor de chaque lieu ; `arrivee` : clé de la scène jouée à la première visite (et de son drapeau). */
+const DECORS = {
+  foret: { construire: construireForet, bornes: BORNES_FORET, coffres: COFFRES_FORET, points: POINTS_FORET, camera: 27, drapeau: 'foret_arrivee' },
+  hakobe: { construire: construireHakobe, bornes: BORNES_HAKOBE, coffres: COFFRES_HAKOBE, points: POINTS_HAKOBE, camera: 32, drapeau: 'hakobe_arrivee' },
+};
+
 /**
+ * `decor` : 'foret' | 'hakobe' ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…).
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ foret, joueurs, arrivee?: {x, z}, recit?: string, drapeau(cle), marquer(cle), menu, rodeurs(defs) → Promise<hooks>,
+ * @param {{ decor, lieu, interactifs?, joueurs, arrivee?: {x, z}, recit?: string, drapeau(cle), marquer(cle), menu, rodeurs(defs) → Promise<hooks>,
  *           coffreOuvert(id), ouvrirCoffre(id) → texte, sortir(), et optionsHistoire() pour le jeu à 2 }} o
  */
-export async function creerSceneForet(jeu, o) {
-  const F = o.foret;
+export async function creerSceneSentier(jeu, o) {
+  const F = o.lieu;
+  const D = DECORS[o.decor];
   const T = F.textes;
   const scene = new THREE.Scene();
-  const decor = construireForet(scene, { textures: await chargerTextures(adressesTextures) });
+  const decor = D.construire(scene, { textures: await chargerTextures(adressesTextures) });
   for (const [id, c] of Object.entries(decor.coffres)) if (o.coffreOuvert(id)) c.userData.ouvrir();
   // Un coffre s'ouvre sous les yeux des deux joueurs.
   o.enregistrerEffets(Object.fromEntries(Object.entries(decor.coffres).map(([id, c]) => [`coffre:${id}`, () => c.userData.ouvrir()])));
@@ -31,18 +41,18 @@ export async function creerSceneForet(jeu, o) {
     Promise.all(suite.map((d) => feuilleExploration(d))),
     Promise.all(distants.map((d) => feuilleExploration(d))),
   ]);
-  const depart = typeof o.arrivee === 'object' ? [o.arrivee.x, o.arrivee.z] : POINTS_FORET.arrivee;
+  const depart = typeof o.arrivee === 'object' ? [o.arrivee.x, o.arrivee.z] : D.points.arrivee;
 
   return creerSceneExploration(jeu, {
     scene,
     menu: o.menu,
     carte: decor.carte,
     mettreAJourDecor: decor.mettreAJour,
-    bornes: BORNES_FORET,
+    bornes: D.bornes,
     limiteChemin: 40000,
     vitesse: 5,
     decalageCamera: new THREE.Vector3(0, 10, 12.5),
-    cadrer: (pos) => ({ x: pos.x, z: Math.min(pos.z, 27) }),
+    cadrer: (pos) => ({ x: pos.x, z: Math.min(pos.z, D.camera) }),
     flou: [0.45, 3],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: 'haut' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
@@ -61,15 +71,15 @@ export async function creerSceneForet(jeu, o) {
       rodeurs.surDemarrer(api);
       // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
       if (o.recit) await jouerScene(api, F, o.recit);
-      else if (o.meneurDeScene && !o.drapeau('foret_arrivee')) {
+      else if (o.meneurDeScene && !o.drapeau(D.drapeau)) {
         // À 2, l'hôte lance cette scène pour les deux.
-        o.marquer('foret_arrivee');
+        o.marquer(D.drapeau);
         await o.attendreAmi();
         await jouerScene(api, F, 'arrivee', { raconter: o.raconter, fondu: o.fondu });
       }
     },
     pnj: [],
-    interactifs: Object.entries(COFFRES_FORET).map(([id, p]) => ({
+    interactifs: [...(o.interactifs?.(decor, D.points) ?? []), ...Object.entries(D.coffres).map(([id, p]) => ({
       x: p.x,
       z: p.z + 1.1,
       portee: 1.6,
@@ -81,12 +91,12 @@ export async function creerSceneForet(jeu, o) {
         o.effet(`coffre:${id}`);
         api.ouvrirDialogue([{ qui: T.coffreQui, texte: o.ouvrirCoffre(id) }]);
       },
-    })),
+    }))],
     sorties: [
       {
         invite: T.sortie,
-        proche: (pos) => pos.z > POINTS_FORET.sortie - 2.5,
-        franchie: (pos) => pos.z > POINTS_FORET.sortie,
+        proche: (pos) => pos.z > D.points.sortie - 2.5,
+        franchie: (pos) => pos.z > D.points.sortie,
         action: o.sortir,
       },
     ],

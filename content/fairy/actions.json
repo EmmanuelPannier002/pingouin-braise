@@ -413,5 +413,118 @@
       "base": "force",
       "puissance": 0.6
     }
+  },
+  "boule_de_neige": {
+    "nom": "Boule de neige",
+    "description": "Une grosse boule de neige bien tassée.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "magie",
+      "puissance": 1.2,
+      "element": "glace"
+    }
+  },
+  "griffe_sabre": {
+    "nom": "Griffe",
+    "description": "Un coup de griffe rapide.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.15
+    }
+  },
+  "morsure_sabre": {
+    "nom": "Morsure",
+    "description": "Les dents de sabre se referment. Fait beaucoup plus mal qu'une griffe.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1.4,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.8
+    }
+  },
+  "patte_ours": {
+    "nom": "Coup de patte",
+    "description": "Une patte énorme s'abat.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.15
+    }
+  },
+  "etreinte_ours": {
+    "nom": "Étreinte",
+    "description": "L'ours serre très fort. Très douloureux.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1.3,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.6
+    }
+  },
+  "griffes_ours": {
+    "nom": "Balayage",
+    "description": "Un large coup de griffes sur toute l'équipe.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1.2,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 0.75
+    }
+  },
+  "poing_colosse": {
+    "nom": "Poing de colosse",
+    "description": "Un énorme coup de poing.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.1
+    }
+  },
+  "bond_colosse": {
+    "nom": "Bond de la falaise",
+    "description": "Il saute hors d'atteinte sur la falaise, puis retombe sur sa cible.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "envol",
+      "puis": {
+        "type": "degats",
+        "base": "force",
+        "puissance": 1.7
+      }
+    }
+  },
+  "souffle_givre": {
+    "nom": "Souffle de givre",
+    "description": "Une haleine glacée sur toute l'équipe.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1.2,
+    "effet": {
+      "type": "degats",
+      "base": "magie",
+      "puissance": 0.9,
+      "element": "glace"
+    }
   }
 }

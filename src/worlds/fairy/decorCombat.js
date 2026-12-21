@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { arbre, boite, eclairage, lanterne, particulesFlottantes, pilier, rocher, sol, tonneau } from '../../engine/decor.js';
+import { creerBlizzard, tableauNeige, textureNeige, textureRocherNeige, textureSapinNeige } from './neige.js';
 import { solClairiere } from './solCombat.js';
 
 const images = Object.fromEntries(
@@ -323,4 +324,50 @@ export function construireDecorPontBateau(scene) {
       lueurs.mettreAJour(dt);
     },
   };
+}
+
+/** Le mont Hakobe : la neige sous le blizzard, les montagnes au fond (image fond_hakobe_neige, sinon dessin). */
+export function construireDecorNeige(scene) {
+  const ciel = 0xb8c9de;
+  scene.background = new THREE.Color(ciel);
+  scene.fog = new THREE.Fog(ciel, 18, 40);
+  eclairage(scene, { soleil: 0xf4f6ff, ciel: 0xdce9ff, solCouleur: 0x8fa3c4, intensiteSoleil: 1.5, position: [-6, 11, 7] }).hemi.intensity = 1.5;
+  const fond = tableauDeFond(scene, 'fond_hakobe_neige', { largeur: 24, z: -6, bas: -5.3 });
+  if (!fond) {
+    const plan = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ map: tableauNeige(), color: '#d4dbe6', fog: false }));
+    plan.position.set(0, 2.7, -6);
+    scene.add(plan);
+  }
+  const url = images.sol_neige;
+  const tex = url ? chargerTexture(url) : textureNeige();
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(50 / 5, 26 / 5);
+  const neige = new THREE.Mesh(new THREE.PlaneGeometry(50, 26), new THREE.MeshLambertMaterial({ map: tex }));
+  neige.rotation.x = -Math.PI / 2;
+  neige.position.z = 7;
+  neige.receiveShadow = true;
+  scene.add(neige);
+  // Quelques rochers et sapins sur les côtés, hors des places des combattants.
+  const rocherNeige = images.rocher_neige ? null : textureRocherNeige();
+  const sapinNeige = images.sapin_neige ? null : textureSapinNeige();
+  for (const [nom, dessin, l, x, z] of [
+    ['rocher_neige', rocherNeige, 2.2, -7.4, -3],
+    ['rocher_neige', rocherNeige, 1.5, 6.6, -3.4],
+    ['sapin_neige', sapinNeige, 2.6, 8.4, -3.8],
+    ['sapin_neige', sapinNeige, 2.9, -9.4, -3.6],
+  ]) {
+    let objet = objetImage(nom, l);
+    if (!objet) {
+      const geo = new THREE.PlaneGeometry(l, (l * dessin.image.height) / dessin.image.width);
+      geo.translate(0, geo.parameters.height / 2, 0);
+      objet = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: dessin, alphaTest: 0.5, side: THREE.DoubleSide }));
+      objet.castShadow = true;
+    }
+    objet.position.x = x;
+    objet.position.z = z;
+    scene.add(objet);
+  }
+  const blizzard = creerBlizzard({ nombre: 420, boite: [26, 9, 14], taille: 0.12, vent: [-7, -3.6, 1] });
+  scene.add(blizzard.objet);
+  return { mettreAJour: (dt) => blizzard.mettreAJour(dt, { x: 0, z: 1 }) };
 }
