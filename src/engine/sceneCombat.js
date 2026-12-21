@@ -221,6 +221,9 @@ export function creerSceneCombat(jeu, options) {
   function badgesStatuts(conteneur, u) {
     conteneur.replaceChildren();
     if (u.envol) conteneur.append(el('span', 'badge envol', 'En vol'));
+    // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
+    if (u.charge) conteneur.append(el('span', 'badge charge', 'Charge !'));
+    if (u.pv > 0 && etat.unites.some((x) => x.charge?.cibleId === u.id)) conteneur.append(el('span', 'badge vise', 'Visé !'));
     for (const { statut, valeur, tours } of effetsActifs(u)) {
       const info = STATUTS[statut];
       if (!info) continue;
@@ -762,6 +765,8 @@ export function creerSceneCombat(jeu, options) {
     }
     await Promise.all(coups);
 
+    for (const evt of suite.filter((e) => e.type === 'acceleration')) popup(evt.cible, 'Accélère !', 'statut hate');
+
     const kos = suite.filter((e) => e.type === 'ko');
     await Promise.all(
       kos.map(async (evt) => {
@@ -861,12 +866,13 @@ export function creerSceneCombat(jeu, options) {
     }
     if (action.effet.type === 'charge') {
       // Il se concentre : l'attaque partira au prochain tour.
-      message(`${acteur.nom} concentre sa magie… (${action.nom})`);
+      message(`${acteur.nom} concentre sa magie et vise ${unite(etat, act.cibles[0]).nom} ! (${action.nom} au prochain tour)`);
       va.sprite.jouer('magie', { redemarrer: true });
       for (let k = 0; k < 3; k++) {
         gerbe(scene, animateur, va.base.clone().add(new THREE.Vector3(0, 0.2, 0.1)), { couleur: 0xc05bff, nombre: 30, vitesse: 1.2, gravite: -3 });
         await animateur.attendre(0.3);
       }
+      await animateur.attendre(1); // le temps de lire qui est visé
       return finDAction();
     }
 

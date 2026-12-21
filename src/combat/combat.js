@@ -44,9 +44,11 @@
  *   resistances?: { element: valeur }   résistance élémentaire en % : négative = faiblesse (-50 : +50 % de dégâts),
  *        0 à 100 = dégâts réduits (100 : aucun dégât), au-delà de 100 = l'élément soigne
  *        (150 : soigne 50 % des dégâts qu'il aurait faits, et rend la moitié de ce soin en PM ; Natsu mange le feu)
- *   ia?: { idAction: poids }, xp? }
+ *   ia?: { idAction: poids }, xp?,
+ *   accelerationSeul?: vitesse gagnée, une seule fois, quand tous ses alliés sont tombés (Bora au port) }
  */
 import {
+  accelerer,
   appliquerStatutVitesse,
   avancerJusquAuProchain,
   debuterTourUnite,
@@ -149,6 +151,7 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     ia: def.ia ? { ...def.ia } : null,
     // IA quand il reste moins de la moitié des PV (Bora devient plus dangereux).
     iaAffaibli: def.iaAffaibli ? { ...def.iaAffaibli } : null,
+    accelerationSeul: def.accelerationSeul ?? null,
     // Menus de commandes du héros (« Magie », « Invocation »…) et attaque de base.
     menus: def.menus ?? null,
     attaque: def.attaque ?? null,
@@ -304,6 +307,18 @@ export function calculerSoin(acteur, cible, effet) {
   return Math.round(soin);
 }
 
+/** Tous ses alliés sont tombés : l'unité qui a `accelerationSeul` joue plus vite jusqu'à la fin. */
+function accelererDernier(etat, evenements) {
+  for (const u of etat.unites) {
+    if (!u.accelerationSeul || !estVivant(u)) continue;
+    const allies = camp(etat, u.camp).filter((a) => a !== u);
+    if (!allies.length || allies.some(estVivant)) continue;
+    accelerer(u, u.accelerationSeul);
+    u.accelerationSeul = null;
+    evenements.push({ type: 'acceleration', cible: u.id });
+  }
+}
+
 function verifierIssue(etat) {
   if (camp(etat, 'ennemis').every((u) => !estVivant(u))) etat.issue = 'victoire';
   // Défaite quand plus personne ne peut se battre (un héros malade ne compte pas).
@@ -451,6 +466,7 @@ export function atterrir(etat, acteurId) {
   const evenements = [{ type, acteur: acteur.id, action: actionId, cibles: cible ? [cible.id] : [] }];
   if (cible) appliquerEffet(etat, acteur, cible, effet, evenements);
   replacerApresAction(acteur, 1);
+  accelererDernier(etat, evenements);
   etat.actifId = null;
   if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
   return evenements;
@@ -505,6 +521,7 @@ export function passerTour(etat, acteurId) {
  *  { type: 'soin', cible, montant }
  *  { type: 'statut', cible, statut, duree }   ou   { type: 'rate', cible, statut }
  *  { type: 'envol', acteur }                  (l'acteur agira au début de son prochain tour : atterrir)
+ *  { type: 'acceleration', cible }            (resté seul, il joue plus vite)
  *  { type: 'fin', issue }
  */
 export function executerAction(etat, { acteurId, actionId, cibleId }) {
@@ -543,6 +560,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     for (const idCible of cibles) appliquerEffet(etat, acteur, unite(etat, idCible), effet, evenements);
   }
   replacerApresAction(acteur, action.rang ?? 1);
+  accelererDernier(etat, evenements);
   etat.actifId = null;
   if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
   return evenements;
