@@ -232,23 +232,15 @@ export async function creerSceneHargeon(jeu, o) {
     surPnj: o.surPnj,
     occupe: () => enCinematique,
     carte: decor.carte,
-    mettreAJourDecor: (dt, pos) => {
-      decor.mettreAJour(dt, pos);
+    mettreAJourDecor: (dt, pos, camera) => {
+      decor.mettreAJour(dt, pos, camera);
       flammes.mettreAJour(dt);
     },
     bornes: bloquee ? { ...BORNES_HARGEON, z2: P.sortieCarte - 0.5 } : BORNES_HARGEON,
     limiteChemin: 30000,
     decalageCamera: new THREE.Vector3(0, 9.5, 12.5),
-    // Au sud de la place, la caméra reste au-dessus de la grand-rue (sinon elle passerait dans les maisons).
-    cadrer: (pos) => {
-      const limite = THREE.MathUtils.clamp(THREE.MathUtils.mapLinear(pos.z, -8, -3, 16, 3), 3, 16);
-      return { x: THREE.MathUtils.clamp(pos.x, -limite, limite), z: Math.min(pos.z, 20) };
-    },
-    // Sur les côtés de la place, elle ne recule pas : les toits du sud cacheraient le joueur.
-    recentrage: (c, pos) => {
-      const x = Math.abs(pos.x);
-      return x <= 5 ? 4 : THREE.MathUtils.clamp(THREE.MathUtils.mapLinear(x, 5, 16, -6, -11) - c.z, 0, 4);
-    },
+    // La caméra suit le joueur partout : les maisons qui le cachent deviennent transparentes (creerEffaceur).
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -16, 16), z: Math.min(pos.z, 20) }),
     flou: [0.45, 3],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: directionDepart },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
@@ -355,8 +347,8 @@ export async function creerScenePort(jeu, o) {
     scene,
     menu: o.menu,
     carte: decor.carte,
-    mettreAJourDecor: (dt, pos) => {
-      decor.mettreAJour(dt, pos);
+    mettreAJourDecor: (dt, pos, camera) => {
+      decor.mettreAJour(dt, pos, camera);
       flammes.mettreAJour(dt);
     },
     bornes: BORNES_PORT,

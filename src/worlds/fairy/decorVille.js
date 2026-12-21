@@ -461,24 +461,138 @@ function composerFacade(nom, l, h, porte) {
   return resultat;
 }
 
-/** Mur nu en texture carrée (pour les pignons) : le morceau « mur » d'une façade, pavé. */
-const cacheMursNus = new Map();
-function murNu(nom) {
-  if (cacheMursNus.has(nom)) return cacheMursNus.get(nom);
-  const src = T[nom]?.image;
-  if (!src) return null;
-  const [sx, sy, sl, sh] = COMPOSITIONS[nom]?.mur ?? [0, 0, src.width, Math.round(src.height * 0.12)];
-  const toile = document.createElement('canvas');
-  toile.width = toile.height = src.height;
-  const ctx = toile.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  for (let y = 0; y < toile.height; y += sh) for (let x = 0; x < toile.width; x += sl) ctx.drawImage(src, sx, sy, sl, sh, x, y, sl, sh);
+/**
+ * Murs sans façade en image à eux (côtés, arrières, pignons des maisons et des grands bâtiments) :
+ * recomposés à partir de morceaux des façades. Chaque morceau : [image, [x, y, largeur, hauteur]] en pixels.
+ *  - ech : pixels par unité (la même taille de pixels que la façade d'à côté) ;
+ *  - mur : le motif du mur nu ; fenetre, socle, poutre (entre les étages) ;
+ *  - enduit : le mur est un enduit uni, posé par petites touches mélangées (aucun motif répété visible) ;
+ *  - entier : le morceau est assez grand pour être répété sans être retourné ;
+ *  - pas : largeur d'une travée (une fenêtre par travée), en unités.
+ */
+const PIERRE = ['facade_maison_c', [15, 330, 105, 50]];
+const MURS_IMAGE = {
+  facade_maison_a: {
+    ech: 64,
+    mur: ['facade_maison_a', [71, 135, 32, 8]],
+    enduit: true,
+    fenetre: ['facade_maison_a', [28, 28, 122, 90]],
+    socle: ['facade_maison_a', [16, 362, 260, 22]],
+    poutre: ['facade_maison_a', [16, 148, 352, 14]],
+    pas: 2.6,
+  },
+  facade_maison_b: {
+    ech: 64,
+    mur: ['facade_maison_b', [19, 338, 26, 8]],
+    enduit: true,
+    fenetre: ['facade_maison_b', [26, 40, 105, 118]],
+    socle: ['facade_maison_b', [18, 352, 112, 28]],
+    poutre: ['facade_maison_b', [20, 168, 344, 19]],
+    pas: 2.6,
+  },
+  facade_maison_c: { ech: 64, mur: PIERRE, fenetre: ['facade_maison_c', [14, 244, 112, 84]], pas: 2.6 },
+  facade_guilde: { ech: 43, mur: PIERRE, fenetre: ['facade_guilde', [27, 38, 172, 66]], socle: ['facade_guilde', [28, 355, 124, 28]], pas: 4.4 },
+  facade_cathedrale: { ech: 43, mur: PIERRE, fenetre: ['facade_cathedrale', [22, 385, 36, 80]], pas: 2.2 },
+  facade_gare: { ech: 64, mur: ['facade_gare', [36, 70, 108, 20]], fenetre: ['facade_gare', [18, 104, 152, 270]], pas: 3 },
+  facade_port_a: { ech: 113, mur: ['facade_port_a', COMPOSITIONS.facade_port_a.mur], entier: true },
+  facade_port_b: { ech: 113, mur: ['facade_port_b', COMPOSITIONS.facade_port_b.mur], entier: true },
+};
+
+/** Texture nette tirée d'une toile (à utiliser aussi en motif répété). */
+function textureToile(toile) {
   const tex = new THREE.CanvasTexture(toile);
   filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  cacheMursNus.set(nom, tex);
   return tex;
+}
+
+/** Remplit une toile avec un morceau d'image répété, retourné une fois sur deux (les raccords ne se voient pas). */
+function paverToile(ctx, [nom, [sx, sy, sl, sh]], y0 = 0, y1 = ctx.canvas.height, retourner = true) {
+  const src = T[nom].image;
+  for (let y = y0, j = 0; y < y1; y += sh, j++) {
+    for (let x = 0, i = 0; x < ctx.canvas.width; x += sl, i++) {
+      const mx = retourner && i % 2 === 1;
+      const my = retourner && j % 2 === 1;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, y0, ctx.canvas.width, y1 - y0);
+      ctx.clip();
+      ctx.translate(mx ? x + sl : x, my ? y + sh : y);
+      ctx.scale(mx ? -1 : 1, my ? -1 : 1);
+      ctx.drawImage(src, sx, sy, sl, sh, 0, 0, sl, sh);
+      ctx.restore();
+    }
+  }
+}
+
+/** Fond d'un mur : pierres ou briques répétées, ou enduit posé par touches de 4 pixels prises au hasard. */
+function peindreMur(ctx, M) {
+  if (!M.enduit) return paverToile(ctx, M.mur, 0, ctx.canvas.height, !M.entier);
+  const [nom, [sx, sy, sl, sh]] = M.mur;
+  const hasard = hasardGraine(17);
+  const t = 4;
+  for (let y = 0; y < ctx.canvas.height; y += t) {
+    for (let x = 0; x < ctx.canvas.width; x += t) {
+      ctx.drawImage(T[nom].image, sx + Math.floor(hasard() * (sl - t)), sy + Math.floor(hasard() * (sh - t)), t, t, x, y, t, t);
+    }
+  }
+}
+
+const cacheMurs = new Map();
+function murEnCache(cle, l, h, ech, dessin) {
+  if (!cacheMurs.has(cle)) {
+    const toile = document.createElement('canvas');
+    toile.width = Math.round(l * ech);
+    toile.height = Math.round(h * ech);
+    const ctx = toile.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    dessin(ctx, toile.width, toile.height);
+    cacheMurs.set(cle, textureToile(toile));
+  }
+  return cacheMurs.get(cle);
+}
+
+/** Les images d'un mur recomposé sont-elles toutes là ? */
+const murDisponible = (nom) => {
+  const M = MURS_IMAGE[nom];
+  return Boolean(M) && [M.mur, M.fenetre, M.socle, M.poutre].every((m) => !m || T[m[0]]);
+};
+
+/** Mur nu en texture carrée, un motif tous les 3,4 (voir geometrieToit) : pour les pignons. */
+function murNu(nom) {
+  if (!murDisponible(nom)) return null;
+  const M = MURS_IMAGE[nom];
+  return murEnCache(`${nom}|nu`, 3.4, 3.4, M.ech, (ctx) => peindreMur(ctx, M));
+}
+
+/** Mur de l × h unités avec ses fenêtres, sans porte ; null si les images manquent. */
+function murAvecFenetres(nom, l, h, etages) {
+  if (!murDisponible(nom)) return null;
+  const M = MURS_IMAGE[nom];
+  return murEnCache(`${nom}|${l}|${h}|${etages}`, l, h, M.ech, (ctx, W, H) => {
+    peindreMur(ctx, M);
+    const hSocle = M.socle ? M.socle[1][3] : 0;
+    if (M.socle) paverToile(ctx, M.socle, H - hSocle, H, false);
+    const hEtage = (H - hSocle) / etages;
+    const [nomF, [fx, fy, fl, fh]] = M.fenetre;
+    const nb = Math.max(1, Math.round(l / M.pas));
+    for (let e = 0; e < etages; e++) {
+      if (M.poutre) paverToile(ctx, M.poutre, Math.round(e * hEtage), Math.round(e * hEtage) + M.poutre[1][3], false);
+      const y = Math.round(e * hEtage + (hEtage - fh) / 2 + (M.poutre ? 6 : 0));
+      for (let i = 0; i < nb; i++) ctx.drawImage(T[nomF].image, fx, fy, fl, fh, Math.round((W / nb) * (i + 0.5) - fl / 2), y, fl, fh);
+    }
+  });
+}
+
+/** Matériau de pierre (motif répété à la bonne taille) pour une surface de l × h unités ; sinon la couleur donnée. */
+function matPierre(l, h, couleur) {
+  const base = murNu('facade_cathedrale');
+  if (!base) return couleur;
+  const tex = base.clone();
+  tex.repeat.set(l / 3.4, h / 3.4);
+  tex.needsUpdate = true;
+  return materiauMur(tex);
 }
 
 /**
@@ -664,7 +778,11 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
     mursCompo.push([avantC, 'avant'], [arriereC, 'arriere'], [cote, 'est'], [cote, 'ouest']);
   } else {
     const matFacade = facade ? materiauMur(facade, teinte) : m(avant);
-    mats = [m(cote), m(cote), plat(couleurToit), plat(mur), matFacade, m(arriere)];
+    // Les autres murs dans le style de la façade en image (sinon, dessinés en code).
+    const murC = nomFacade && murAvecFenetres(nomFacade, p, h, etages);
+    const murA = nomFacade && murAvecFenetres(nomFacade, l, h, etages);
+    const matCote = murC ? materiauMur(murC, teinte) : m(cote);
+    mats = [matCote, matCote, plat(couleurToit), plat(mur), matFacade, murA ? materiauMur(murA, teinte) : m(arriere)];
   }
   const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mats);
   corps.position.y = h / 2;
@@ -724,17 +842,96 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   return { objet: g, largeurX: tourne ? p : l, profondeurZ: tourne ? l : p, hauteur: h + hToit };
 }
 
+/**
+ * Bâtiments qui deviennent transparents quand ils sont entre la caméra et le joueur.
+ *  - ajouter(objets, boite) : les objets d'un bâtiment (murs, enseigne…) et sa place { x1, x2, z1, z2, hauteur } ;
+ *  - mettreAJour(dt, joueur, camera) : à appeler à chaque image, avec les deux positions.
+ */
+function creerEffaceur() {
+  const batiments = [];
+  const rayon = new THREE.Ray();
+  const touche = new THREE.Vector3();
+  // Au-delà des murs : les avancées du toit, et la largeur du personnage (et de son compagnon).
+  const MARGE = 1.2;
+  return {
+    ajouter(objets, { x1, x2, z1, z2, hauteur }) {
+      const copies = new Map();
+      const copier = (m) => {
+        if (!copies.has(m)) {
+          // Chaque bâtiment a ses propres matériaux, pour pouvoir s'effacer seul.
+          const c = m.clone();
+          c.onBeforeCompile = m.onBeforeCompile;
+          c.customProgramCacheKey = m.customProgramCacheKey;
+          copies.set(m, c);
+        }
+        return copies.get(m);
+      };
+      for (const objet of objets) {
+        objet.traverse((o) => {
+          if (o.isMesh || o.isSprite) o.material = Array.isArray(o.material) ? o.material.map(copier) : copier(o.material);
+        });
+      }
+      batiments.push({
+        volume: new THREE.Box3(new THREE.Vector3(x1 - MARGE, 0, z1 - MARGE), new THREE.Vector3(x2 + MARGE, hauteur, z2 + MARGE)),
+        materiaux: [...copies.values()].map((mat) => ({ mat, opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite, alphaToCoverage: mat.alphaToCoverage })),
+        opacite: 1,
+      });
+    },
+    mettreAJour(dt, joueur, camera) {
+      if (!joueur || !camera) return;
+      rayon.origin.set(joueur.x, 1, joueur.z);
+      rayon.direction.copy(camera).sub(rayon.origin);
+      const distance = rayon.direction.length();
+      rayon.direction.normalize();
+      for (const b of batiments) {
+        const cache =
+          b.volume.containsPoint(camera) ||
+          // Seulement ce qui est au sud du joueur : devant une façade, la maison reste entière.
+          (joueur.z < b.volume.min.z + MARGE && rayon.intersectBox(b.volume, touche) !== null && touche.distanceTo(rayon.origin) < distance);
+        const cible = cache ? 0.12 : 1;
+        if (b.opacite === cible) continue;
+        b.opacite = cible > b.opacite ? Math.min(cible, b.opacite + dt * 3) : Math.max(cible, b.opacite - dt * 3);
+        const entier = b.opacite >= 1;
+        for (const { mat, opacity, transparent, depthWrite, alphaToCoverage } of b.materiaux) {
+          mat.opacity = opacity * b.opacite;
+          mat.depthWrite = depthWrite && entier;
+          // Un détourage (alphaTest) laisserait disparaître l'image d'un coup : il suit l'opacité.
+          if (mat.alphaTest) mat.alphaTest = 0.5 * b.opacite;
+          if (mat.transparent !== (transparent || !entier)) {
+            mat.transparent = transparent || !entier;
+            mat.alphaToCoverage = alphaToCoverage && entier;
+            mat.needsUpdate = true;
+          }
+        }
+      }
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Grands bâtiments
 // ---------------------------------------------------------------------------
 
 /** La guilde : grand bâtiment de pierre et de bois, une tour centrale, la bannière sur la façade. */
+/** Matériau d'un toit pointu : les tuiles en image si elles existent, sinon une couleur unie. */
+function matCone(rx, ry, couleur) {
+  const map = image('toit_tuiles_orange', rx, ry);
+  return map ? new THREE.MeshLambertMaterial({ map, flatShading: true }) : plat(couleur);
+}
+
 function batimentGuilde({ texte, couleur }) {
   const g = new THREE.Group();
   const pierre = textureFacade(22, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: true, graine: 77 });
   const pierreCote = textureFacade(10, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: false, graine: 78 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 10), [m(pierreCote), m(pierreCote), plat('#7a3a2a'), plat('#d8cbb0'), m(pierre), m(pierre)]);
+  // Les murs autour de la façade en image, dans la même pierre (sinon, dessinés en code).
+  const mur = (l, h, etages, defaut) => {
+    const tex = murAvecFenetres('facade_guilde', l, h, etages);
+    return tex ? materiauMur(tex) : m(defaut);
+  };
+  const face = mur(22, 9, 3, pierre);
+  const cote = mur(10, 9, 3, pierreCote);
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 10), [cote, cote, plat('#7a3a2a'), plat('#d8cbb0'), face, face]);
   corps.position.y = 4.5;
   g.add(corps);
   // La façade en image (proportions gardées) au centre de la face avant, avec sa bannière et sa porte.
@@ -751,15 +948,15 @@ function batimentGuilde({ texte, couleur }) {
   }
   const toit = new THREE.Mesh(geometrieToit(23, 11, 4.2), [
     new THREE.MeshLambertMaterial({ map: image('toit_tuiles_orange', 23 / 4, 11 / 4) ?? textureToit(23, 11, '#9a3a2c', 5) }),
-    plat('#d8cbb0'),
+    murNu('facade_guilde') ? materiauMur(murNu('facade_guilde')) : plat('#d8cbb0'),
   ]);
   toit.position.y = 9;
   g.add(toit);
   // Tour centrale.
   const tourTex = textureFacade(5, 9, { mur: '#e6dbc2', bois: '#5a3a22', volets: couleur, colombages: true, etages: 2, porte: false, graine: 79 });
-  const tour = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 5), m(tourTex));
+  const tour = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 5), mur(5, 9, 3, tourTex));
   tour.position.set(0, 12.5, 2);
-  const fleche = new THREE.Mesh(new THREE.ConeGeometry(4.1, 5.5, 4), plat('#9a3a2c'));
+  const fleche = new THREE.Mesh(new THREE.ConeGeometry(4.1, 5.5, 4), matCone(4, 1.4, '#9a3a2c'));
   fleche.position.set(0, 19.7, 2);
   fleche.rotation.y = Math.PI / 4;
   const mat = boite(0.12, 3, 0.12, '#3a2a1a');
@@ -822,7 +1019,13 @@ function chapelle() {
   // Porte vers +z, face à la caméra. La façade en image (avec son clocher) dépasse au-dessus de la nef.
   const facade = panneau('facade_cathedrale', 9, { ombre: false });
   const hNef = facade ? 6 : 8;
-  const nef = new THREE.Mesh(new THREE.BoxGeometry(9, hNef, 16), [m(texNef), m(texNef), plat(pierre), plat(pierre), m(texFace), m(texFace)]);
+  const mur = (l, defaut) => {
+    const tex = facade && murAvecFenetres('facade_cathedrale', l, hNef, 1);
+    return tex ? materiauMur(tex) : m(defaut);
+  };
+  const murNef = mur(16, texNef);
+  const murFace = mur(9, texFace);
+  const nef = new THREE.Mesh(new THREE.BoxGeometry(9, hNef, 16), [murNef, murNef, plat(pierre), plat(pierre), murFace, murFace]);
   nef.position.y = hNef / 2;
   if (facade) {
     facade.position.z = 8.03;
@@ -834,7 +1037,7 @@ function chapelle() {
   }
   const toit = new THREE.Mesh(geometrieToit(16.6, 10, 4.5), [
     new THREE.MeshLambertMaterial({ map: image('toit_ardoise', 16.6 / 4, 10 / 4) ?? textureToit(16.6, 10, '#4f5f78', 9) }),
-    plat(pierre),
+    murNu('facade_cathedrale') ? materiauMur(murNu('facade_cathedrale')) : plat(pierre),
   ]);
   toit.rotation.y = Math.PI / 2;
   toit.position.y = hNef;
@@ -897,7 +1100,13 @@ function gare() {
   const tex = textureFacade(16, 6, { mur: '#e8d3b0', bois: '#5a3a22', volets: '#3f6f5f', colombages: false, etages: 2, porte: true, graine: 61 });
   const texCote = textureFacade(6, 6, { mur: '#e8d3b0', bois: '#5a3a22', volets: '#3f6f5f', colombages: false, etages: 2, porte: false, graine: 62 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 6), [m(texCote), m(texCote), plat('#555'), plat('#555'), m(tex), m(tex)]);
+  const mur = (l, defaut) => {
+    const map = murAvecFenetres('facade_gare', l, 6, 1);
+    return map ? materiauMur(map) : m(defaut);
+  };
+  const face = mur(16, tex);
+  const cote = mur(6, texCote);
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 6), [cote, cote, plat('#555'), plat('#555'), face, face]);
   corps.position.y = 3;
   // La façade en image des deux côtés : côté parvis (nord) et côté caméra (sud, vers les voies).
   const facade = panneau('facade_gare', 9, { ombre: false });
@@ -914,7 +1123,7 @@ function gare() {
   }
   const toit = new THREE.Mesh(geometrieToit(16.6, 7, 2.6), [
     new THREE.MeshLambertMaterial({ map: image('toit_ardoise', 16.6 / 4, 7 / 4) ?? textureToit(16.6, 7, '#3f5a4a', 3) }),
-    plat('#e8d3b0'),
+    murNu('facade_gare') ? materiauMur(murNu('facade_gare')) : plat('#e8d3b0'),
   ]);
   toit.position.y = 6;
   g.add(corps, toit);
@@ -1244,7 +1453,20 @@ function fumees(points) {
   for (let i = 0; i < n; i++) vies[i] = Math.random() * 4;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({ color: 0xe8e8ee, size: 0.55, transparent: true, opacity: 0.45, depthWrite: false });
+  // Une bouffée ronde en gros pixels (sans image, un point est un carré).
+  const bouffee = texturePixel(8, 8, (ctx) => {
+    ctx.clearRect(0, 0, 8, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(2, 0, 4, 8);
+    ctx.fillRect(0, 2, 8, 4);
+    ctx.fillRect(1, 1, 6, 6);
+  });
+  const mat = new THREE.PointsMaterial({ map: bouffee, color: 0xe8e8ee, size: 0.55, transparent: true, opacity: 0.45, depthWrite: false });
+  // La fumée disparaît tout près de la caméra, où elle ferait une grosse tache sur l'écran.
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = `varying float vLoin;\n${shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvLoin = smoothstep(9.0, 14.0, -mvPosition.z);')}`;
+    shader.fragmentShader = `varying float vLoin;\n${shader.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\ndiffuseColor.a *= vLoin;')}`;
+  };
   const objet = new THREE.Points(geo, mat);
   return {
     objet,
@@ -1578,8 +1800,9 @@ export function construireVille(scene, { banniere, textures = {} }) {
     [-7, 6.8, Math.PI],
     [7, 6.8, Math.PI],
   ]) {
-    const b = banc();
-    b.rotation.y = rot;
+    // En image (toujours de face), sinon en volumes.
+    const b = panneau('banc', 2) ?? banc();
+    if (!T.banc) b.rotation.y = rot;
     poser(b, x, z);
     carte.obstacles.push({ x1: x - 1, z1: z - 0.35, x2: x + 1, z2: z + 0.35 });
   }
@@ -1647,8 +1870,9 @@ export function construireVille(scene, { banniere, textures = {} }) {
     [-17.5, 1.5],
   ]) {
     const t = new THREE.Group();
-    const c = boite(0.8, 0.6, 0.8, '#9a6a3e');
-    c.position.y = 0.3;
+    const bois = image('caisse');
+    const c = bois ? boite(0.8, 0.8, 0.8, new THREE.MeshLambertMaterial({ map: bois, alphaTest: 0.5, alphaToCoverage: true })) : boite(0.8, 0.6, 0.8, '#9a6a3e');
+    c.position.y = bois ? 0.4 : 0.3;
     t.add(c);
     poser(ombres(t), x, z);
     carte.obstacles.push({ x, z, r: 0.55 });
@@ -1722,7 +1946,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
     [13, 25],
     [24, 29.5],
   ]) {
-    poser(banc(), x, z);
+    poser(panneau('banc', 2) ?? banc(), x, z);
     carte.obstacles.push({ x1: x - 1, z1: z - 0.35, x2: x + 1, z2: z + 0.35 });
   }
   // Le kiosque en image (planche « decors_port ») si elle existe, sinon en volumes.
@@ -1749,17 +1973,17 @@ export function construireVille(scene, { banniere, textures = {} }) {
   // ---------- Porte de la ville ----------
   const porteVille = new THREE.Group();
   for (const s of [-1, 1]) {
-    const tour = boite(2.2, 6.5, 2.2, '#a59f92');
+    const tour = boite(2.2, 6.5, 2.2, matPierre(2.2, 6.5, '#a59f92'));
     tour.position.set(s * 5.6, 3.25, 0);
-    const chapeau = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.4, 4), plat('#a8452f'));
+    const chapeau = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.4, 4), matCone(2, 0.7, '#a8452f'));
     chapeau.position.set(s * 5.6, 7.7, 0);
     chapeau.rotation.y = Math.PI / 4;
     porteVille.add(tour, chapeau);
-    const muraille = boite(30, 3.2, 1, '#b0aa9c');
+    const muraille = boite(30, 3.2, 1, matPierre(30, 3.2, '#b0aa9c'));
     muraille.position.set(s * 21.6, 1.6, 0);
     porteVille.add(muraille);
   }
-  const linteau = boite(9, 1.4, 1.4, '#a59f92');
+  const linteau = boite(9, 1.4, 1.4, matPierre(9, 1.4, '#a59f92'));
   linteau.position.y = 5.6;
   porteVille.add(linteau);
   const fanion = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshLambertMaterial({ color: banniere.couleur, side: THREE.DoubleSide }));
@@ -1845,6 +2069,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
 /** Briques de décor réutilisées par les autres lieux du monde (Hargeon…). */
 export const briques = {
   maison,
+  creerEffaceur,
   etal,
   banc,
   reverbere,

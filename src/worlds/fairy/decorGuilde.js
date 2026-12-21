@@ -437,7 +437,18 @@ export function construireGuilde(scene, { banniere: defBanniere, missionsRez, mi
   const estrade = boite(9, 0.6, 4.2, materiauTexture('parquet', 3, 1.4, '#d8b890'));
   place(estrade, -1.5, 0.3, z1 + 2.1, scene);
   place(boite(9, 0.12, 0.2, BOIS_SOMBRE), -1.5, 0.62, z1 + 4.15, scene);
-  const fondScene = boite(8.6, 3.4, 0.15, '#7a1420');
+  // Un grand rideau rouge plissé au fond de la scène.
+  const plis = canvasTexture(172, 68, (ctx, W = 172, H = 68) => {
+    for (let x = 0; x < W; x++) {
+      ctx.fillStyle = ['#4e0c16', '#6a101c', '#8a1826', '#a42232', '#b42c3a', '#a42232', '#8a1826', '#6a101c'][x % 8];
+      ctx.fillRect(x, 0, 1, H);
+    }
+    ctx.fillStyle = '#c99a2e';
+    ctx.fillRect(0, H - 4, W, 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(0, 0, W, 5);
+  });
+  const fondScene = boite(8.6, 3.4, 0.15, new THREE.MeshLambertMaterial({ map: plis }));
   place(fondScene, -1.5, 0.6 + 1.7, z1 + 0.3, scene);
   // Un piano et un tabouret sur la scène.
   place(boite(1.6, 1.0, 0.7, '#1e1a1c'), -4.6, 1.1, z1 + 1.2, scene);
@@ -451,7 +462,16 @@ export function construireGuilde(scene, { banniere: defBanniere, missionsRez, mi
   const bar = new THREE.Group();
   const comptoir = boite(0.9, 1.1, 12, materiauTexture('lambris', 0.5, 6));
   comptoir.position.y = 0.55;
-  const dessus = boite(1.1, 0.12, 12.2, BOIS_CLAIR);
+  // Le plateau : le bois des tables, planches dans la longueur du bar.
+  const boisBar = matieresTable().plateau[2].clone();
+  if (boisBar.map) {
+    boisBar.map = boisBar.map.clone();
+    boisBar.map.wrapS = boisBar.map.wrapT = THREE.MirroredRepeatWrapping;
+    boisBar.map.rotation = Math.PI / 2;
+    boisBar.map.repeat.set(3, 1);
+    boisBar.map.needsUpdate = true;
+  }
+  const dessus = boite(1.1, 0.12, 12.2, boisBar);
   dessus.position.y = 1.15;
   bar.add(comptoir, dessus);
   for (let z = -5.5; z <= 5.5; z += 1.6) {

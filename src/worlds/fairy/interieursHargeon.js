@@ -399,7 +399,8 @@ export function construireRestaurant(scene, { nuit = false, textures = {} } = {}
   poser(scene, tapis(5, 2.4, '#8a2f2a', '#4a1a14'), 0, -2.1, 0.012);
   // La grande table du repas (dans le coin ouest) et des petites tables rondes, avec chopes et bougies.
   const T = POINTS_REPAS.table;
-  const table = boite(1.8, 0.1, 1.4, BOIS_CLAIR);
+  const planches = o.morceau('panneau_bois', [6, 20, 176, 86]);
+  const table = boite(1.8, 0.1, 1.4, planches ? new THREE.MeshLambertMaterial({ map: planches }) : BOIS_CLAIR);
   poser(scene, table, T.x, T.z, 0.8);
   for (const [sx, sz] of [
     [-1, -1],

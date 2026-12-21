@@ -46,13 +46,25 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Aucun PNJ derrière un meuble ou un mur vu du sud, ni à moitié dans un objet.
 - La silhouette bleue (`activerSilhouette`) est un secours pour le joueur derrière une maison, pas une excuse pour un
   meuble mal placé.
-- Un bâtiment au sud d'une zone de marche doit s'effacer (`masquables` avec `devant`, dans `decorVille.js`).
+- Tout bâtiment qui peut se trouver entre la caméra et le joueur doit s'effacer : `creerEffaceur()` (`decorVille.js`,
+  utilisé à Hargeon et au port) ou `masquables` avec `devant` (Magnolia). L'enseigne s'efface avec son bâtiment.
+- Ne pas bloquer la caméra (`cadrer`) pour éviter un toit : le joueur sortirait de l'écran.
 
 ## 5. Aucune face oubliée
 
 Passer en revue **chaque** face de l'objet : avant, arrière, deux côtés, dessus, les deux pans du toit, **les deux
 pignons**, dessous d'auvent, tranches. Une couleur unie (`plat(...)`) sur une grande surface à côté d'une image se voit
-tout de suite. Pour un pignon : `murNu()` avec `materiauMur()`.
+tout de suite. Côtés et arrières : `murAvecFenetres()` ; pignon : `murNu()` ; muraille : `matPierre()` (`decorVille.js`).
+Une nouvelle façade = une nouvelle entrée dans `MURS_IMAGE`.
+
+Autres pièges déjà rencontrés :
+
+- le motif répété se voit : pas de fenêtre, de poutre ni d'ombre dans le morceau `mur` ; jamais de grosses pierres en
+  miroir (effet kaléidoscope) ; un enduit se pose par touches mélangées (`enduit: true`) ;
+- deux toits voisins qui ne se touchent pas laissent voir une ligne claire : les coller ;
+- deux sols qui ne se rejoignent pas laissent voir le ciel : vérifier le bord des pelouses, des quais et de l'eau ;
+- une particule (fumée) sans image est un carré, énorme près de la caméra : lui donner une image et l'estomper de près ;
+- une image existe déjà dans `assets/textures/<monde>/` mais le code dessine encore un bloc : lister le dossier avant.
 
 ## 6. Relief
 
@@ -85,6 +97,15 @@ node .claude/skills/graphismes/scripts/captures.mjs hargeon /tmp/captures "-13,-
 
 Le script prévient si un point est inaccessible au joueur : en choisir un autre. Pour un combat, ouvrir
 `?monde=fairy&lieu=mission&mission=<id>` (le script ne gère que les lieux où l'on marche).
+Avant de livrer, faire aussi **la visite complète** (tous les lieux, une à deux minutes) : une brique de
+`decorVille.js` sert dans plusieurs lieux.
+
+```
+node .claude/skills/graphismes/scripts/captures.mjs tour /tmp/tour
+```
+
+Quand Emmanuel signale un bug que la visite n'a pas montré : ajouter le point dans `TOUR` (dans le script) et la leçon ici.
+
 Puis **ouvrir et regarder chaque capture**, en cherchant : face unie ou étirée, chevauchement, objet flottant,
 personnage caché, texte à l'envers, taille incohérente avec Natsu. Regarder toute l'image, pas seulement l'objet
 modifié. Corriger, reprendre les captures, recommencer.
