@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { arbre } from '../../engine/decor.js';
 import { briques, reglerTexturesDecor } from './decorVille.js';
 
-const { maison, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, herbeHaute, avancerTemps } =
+const { maison, creerEffaceur, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, herbeHaute, avancerTemps } =
   briques;
 
 /**
@@ -573,6 +573,9 @@ function bordure(scene, carte, x1, z1, x2, z2) {
   scene.add(b);
 }
 
+/** Place d'une maison posée en (x, z), pour l'effaceur (voir creerEffaceur dans decorVille.js). */
+const emprise = (m, x, z) => ({ x1: x - m.largeurX / 2, x2: x + m.largeurX / 2, z1: z - m.profondeurZ / 2, z2: z + m.profondeurZ / 2, hauteur: m.hauteur });
+
 /**
  * Ornements des maisons du port (voir ornerMur dans decorVille.js) : de vrais tonneaux devant
  * ceux peints sur les façades, une lanterne et quelques caisses près des portes.
@@ -612,6 +615,7 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
   const carte = { zones: ZONES_HARGEON, obstacles: [] };
   const P = POINTS_HARGEON;
   const cheminees = [];
+  const effaceur = creerEffaceur();
 
   const poser = (objet, x, z, y = 0) => {
     objet.position.set(x, y, z);
@@ -619,20 +623,22 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
     return objet;
   };
   const style = styleFacades(textures);
-  const poserMaison = (def, x, z) => {
+  // avec : ce qui s'efface en même temps que la maison (enseigne).
+  const poserMaison = (def, x, z, avec = []) => {
     const m = maison({ ...style, ornements: ornementsPort, ...def });
     poser(m.objet, x, z);
     m.objet.updateMatrixWorld(true);
     if (m.objet.userData.cheminee) cheminees.push(m.objet.localToWorld(m.objet.userData.cheminee.clone()));
     // Un peu plus large que les murs : tonneaux, jardinières et marches dépassent.
     carte.obstacles.push({ x1: x - m.largeurX / 2 - 0.6, z1: z - m.profondeurZ / 2 - 0.6, x2: x + m.largeurX / 2 + 0.6, z2: z + m.profondeurZ / 2 + 0.6 });
+    effaceur.ajouter([m.objet, ...avec], emprise(m, x, z));
     return m;
   };
 
   // Sols : herbe, pavés de la ville, quai de pierre, mer au nord.
   const paves = (graine) => texSol('sol_paves', textureSol('pave', 64, graine));
   const teintePave = (c) => (image('sol_paves') ? '#ffffff' : c);
-  sol(scene, texSol('sol_herbe', textureSol('herbe', 64, 5)), -60, -32, 60, 60);
+  sol(scene, texSol('sol_herbe', textureSol('herbe', 64, 5)), -60, -34, 60, 60);
   sol(scene, paves(3), -5, -32, 5, 30, teintePave('#efe6d8'), 0.01);
   sol(scene, paves(4), -18, -10, 18, 7, teintePave('#efe6d8'), 0.01);
   sol(scene, paves(6), 5, -13, 18, -7, teintePave('#efe6d8'), 0.012);
@@ -643,15 +649,16 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
   // Maisons le long de la grand-rue (toits bleus et ocre de bord de mer).
   const toits = ['#4f6a8f', '#b4523a', '#4f6a8f', '#c0663f'];
   let graine = 40;
-  for (const z of [17, 10]) {
+  // (16,8 et 10 : les deux toits se touchent, sinon on voit le pignon dans la fente)
+  for (const z of [16.8, 10]) {
     poserMaison({ l: 6, p: 5, etages: 2, face: 'est', graine: graine++, toit: toits[graine % 4] }, -8, z);
     poserMaison({ l: 6, p: 5, etages: 2, face: 'ouest', graine: graine++, toit: toits[graine % 4] }, 8, z);
   }
   poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: graine++, toit: toits[graine % 4] }, -21, -14);
   graine++;
   // Le magasin de magie (Magie & Esprits) : toit violet et enseigne.
-  const magie = poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: 91, couleur: '#e4dcf0', toit: '#5a3a9a' }, P.magie.x, P.magie.z);
   const panneauMagie = enseigne(textes.enseigneMagie, '#e8dcff');
+  const magie = poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: 91, couleur: '#e4dcf0', toit: '#5a3a9a' }, P.magie.x, P.magie.z, [panneauMagie]);
   panneauMagie.position.set(P.magie.x, 3.4, P.magie.z + 2.56);
   scene.add(panneauMagie);
   poserMaison({ l: 6, p: 5, etages: 3, face: 'est', graine: graine++, toit: '#4f6a8f' }, -8, -20);
@@ -661,8 +668,8 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
   poserMaison({ l: 7, p: 5, etages: 2, face: 'nord', graine: graine++, toit: '#4f6a8f' }, -13, 12);
 
   // Le restaurant : grande maison à enseigne, terrasse.
-  const resto = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 77, couleur: '#f3d9b1', toit: '#a8452f' }, P.restaurant.x, P.restaurant.z);
   const panneau = enseigne(textes.enseigneRestaurant);
+  const resto = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 77, couleur: '#f3d9b1', toit: '#a8452f' }, P.restaurant.x, P.restaurant.z, [panneau]);
   panneau.position.set(P.restaurant.x, 3.6, P.restaurant.z + 3.06);
   scene.add(panneau);
   for (const dx of [-3, 3]) {
@@ -819,8 +826,9 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
     magie: magie.objet,
     boutique,
     ancre,
-    mettreAJour(dt, joueur) {
+    mettreAJour(dt, joueur, camera) {
       temps += dt;
+      effaceur.mettreAJour(dt, joueur, camera);
       avancerTemps(dt);
       pigeonsPlace.mettreAJour(dt, joueur);
       eau.offset.set((temps * 0.02) % 1, (temps * 0.01) % 1);
@@ -850,6 +858,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   const carte = { zones: ZONES_PORT, obstacles: [] };
   const P = POINTS_PORT;
   const hasard = hasardGraine(ruines ? 99 : 21);
+  const effaceur = creerEffaceur();
   const poser = (objet, x, z, y = 0) => {
     objet.position.set(x, y, z);
     scene.add(objet);
@@ -899,6 +908,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   ]) {
     const m = maison({ ...styleFacades(textures), ornements: ornementsPort, l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: ruines ? '#5a4a40' : '#4f6a8f', cheminee: false, images: !ruines });
     poser(m.objet, x, z);
+    effaceur.ajouter([m.objet], emprise(m, x, z));
     // Un peu plus large que les murs : tonneaux, jardinières et marches dépassent.
     carte.obstacles.push({ x1: x - m.largeurX / 2 - 0.6, z1: z - m.profondeurZ / 2 - 0.6, x2: x + m.largeurX / 2 + 0.6, z2: z + m.profondeurZ / 2 + 0.6 });
   }
@@ -1056,8 +1066,9 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     carte,
     bateau: navire,
     coffres,
-    mettreAJour(dt, joueur) {
+    mettreAJour(dt, joueur, camera) {
       temps += dt;
+      effaceur.mettreAJour(dt, joueur, camera);
       eau.offset.set((temps * 0.02) % 1, (temps * 0.01) % 1);
       if (!ruines) navire.rotation.z = Math.sin(temps * 0.9) * 0.02;
       if (tour.userData.feu) tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;

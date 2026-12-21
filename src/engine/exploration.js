@@ -31,7 +31,7 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {object} o
  * @param {THREE.Scene} o.scene             scène déjà décorée
  * @param {{ zones, obstacles }} o.carte    collisions
- * @param {(dt: number, pos: THREE.Vector3) => void} [o.mettreAJourDecor]
+ * @param {(dt: number, pos: THREE.Vector3) => void} [o.mettreAJourDecor]  (3e argument : position de la caméra)
  * @param {{ x1, x2, z1, z2 }} o.bornes     où l'on peut cliquer pour se déplacer
  * @param {THREE.Vector3} o.decalageCamera  position de la caméra par rapport au joueur
  * @param {(pos) => {x, z}} [o.cadrer]      point que la caméra suit (pour ne pas montrer l'envers du décor)
@@ -634,7 +634,7 @@ export function creerSceneExploration(jeu, o) {
       camera.position.lerp(vise, 1 - Math.exp(-dt * 5));
       camera.lookAt(camera.position.x, 1.5, camera.position.z - decalage.z - avanceCamera);
 
-      o.mettreAJourDecor?.(dt, pos);
+      o.mettreAJourDecor?.(dt, pos, camera.position);
       marqueur.material.opacity = 0.5 + Math.sin(performance.now() / 150) * 0.2;
 
       // L'interaction la plus proche à portée.

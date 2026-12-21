@@ -232,8 +232,8 @@ export async function creerSceneHargeon(jeu, o) {
     surPnj: o.surPnj,
     occupe: () => enCinematique,
     carte: decor.carte,
-    mettreAJourDecor: (dt, pos) => {
-      decor.mettreAJour(dt, pos);
+    mettreAJourDecor: (dt, pos, camera) => {
+      decor.mettreAJour(dt, pos, camera);
       flammes.mettreAJour(dt);
     },
     bornes: bloquee ? { ...BORNES_HARGEON, z2: P.sortieCarte - 0.5 } : BORNES_HARGEON,
@@ -350,8 +350,8 @@ export async function creerScenePort(jeu, o) {
     scene,
     menu: o.menu,
     carte: decor.carte,
-    mettreAJourDecor: (dt, pos) => {
-      decor.mettreAJour(dt, pos);
+    mettreAJourDecor: (dt, pos, camera) => {
+      decor.mettreAJour(dt, pos, camera);
       flammes.mettreAJour(dt);
     },
     bornes: BORNES_PORT,
