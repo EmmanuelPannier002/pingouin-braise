@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creerRodeurs, mettreAJourRodeurs, REGLAGES, repousserRodeur, tirerGroupe, vaincreRodeur } from '../../src/progression/rodeurs.js';
+import { creerRodeurs, mettreAJourRodeurs, REGLAGES, renvoyerRodeur, repousserRodeur, tirerGroupe, vaincreRodeur } from '../../src/progression/rodeurs.js';
 import { creerHasard } from '../../src/combat/hasard.js';
 
 const hasard = creerHasard(5);
@@ -54,6 +54,32 @@ describe('Rôdeurs', () => {
       expect(g.every((id) => def.groupe.parmi.includes(id))).toBe(true);
     }
     expect([...tailles].sort()).toEqual([2, 3]);
+  });
+
+  describe('surprise à chaque fois', () => {
+    const def = { id: 'a', x: 0, z: 0, groupe: { parmi: ['feu', 'glace', 'foudre', 'terre'], min: 2, max: 2 } };
+    const cle = (r) => [...r[0].ennemis].sort().join();
+    const reapparaitre = (r, h) => {
+      vaincreRodeur(r, 'a', 0);
+      mettreAJourRodeurs(r, { dt: 0.1, maintenant: 121, joueurs: [{ x: 50, z: 0 }], hasard: h });
+      expect(r[0].vivant).toBe(true);
+    };
+
+    it.each([['après 2 minutes', reapparaitre], ['après une défaite', (r, h) => renvoyerRodeur(r, 'a', h)], ['après une fuite', (r, h) => repousserRodeur(r, 'a', { x: 1, z: 0 }, { hasard: h })]])(
+      '%s : jamais deux fois de suite le même groupe, et les 10 paires sortent (doublons compris)',
+      (_, revenir) => {
+        const h = creerHasard(7);
+        const r = creerRodeurs([def], h);
+        const vus = new Set();
+        for (let i = 0; i < 300; i++) {
+          const avant = cle(r);
+          revenir(r, h);
+          expect(cle(r)).not.toBe(avant);
+          vus.add(cle(r));
+        }
+        expect(vus.size).toBe(10);
+      },
+    );
   });
 
   it('un rôdeur unique (les gardes du ponton) ne revient jamais', () => {

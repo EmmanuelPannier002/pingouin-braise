@@ -280,9 +280,13 @@ async function optionsRodeurs(lieu, defs) {
   for (const r of etat) if (r.def.drapeau && partie.histoire[r.def.drapeau]) Object.assign(r, { vivant: false, mortA: Infinity });
   // Un sprite par sorte d'ennemi possible (les groupes tirés au hasard changent de chef).
   const sortes = [...new Set(defs.flatMap((d) => d.ennemis ?? [...(d.chef ? [d.chef] : []), ...d.groupe.parmi]))];
-  // Le sprite montré est celui du premier ennemi du groupe, sauf si le chef est au milieu (`chefAffiche`).
-  const chefDe = (i, ids) => defs[i]?.chefAffiche ?? ids[0];
+  // Le sprite montré est celui du premier ennemi du groupe, sauf si le chef est au milieu (`chefAffiche`)
+  // ou si la composition est cachée (`apparence`).
+  const chefDe = (i, ids) => defs[i]?.apparence ?? defs[i]?.chefAffiche ?? ids[0];
   const feuillesSortes = Object.fromEntries(await Promise.all(sortes.map(async (id) => [id, await feuilleExploration({ ...E[id], id })])));
+  // Un groupe peut cacher sa composition (`apparence`) : on ne la découvre qu'au début du combat.
+  const apparences = [...new Set(defs.map((d) => d.apparence).filter(Boolean))];
+  for (const a of apparences) feuillesSortes[a] = await feuilleExploration(hargeon.personnages[a]);
   const autorite = session.role !== 'invite';
   let attente = 0;
   let arreter = null;
@@ -318,10 +322,11 @@ async function optionsRodeurs(lieu, defs) {
         const boss = defs.find((d) => d.id === r.id)?.boss;
         if (boss) {
           api.arreter?.();
-          // En cas de défaite, il attendra à sa place.
+          // En cas de défaite, il attendra à sa place, avec un nouveau groupe.
+          const { ennemis } = r;
           renvoyerRodeur(etat, r.id);
           jouerScene(api, universDuCombat(boss), boss, { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage }).then(() =>
-            preparerCombatHistoire(boss, r.ennemis),
+            preparerCombatHistoire(boss, ennemis),
           );
           return;
         }
