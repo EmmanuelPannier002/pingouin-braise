@@ -76,7 +76,23 @@ function texturePixel(largeur, hauteur, dessin) {
   ctx.imageSmoothingEnabled = false;
   dessin(ctx, c.width, c.height);
   const tex = new THREE.CanvasTexture(c);
-  filtrerDecor(tex);
+  filtrerDecor(tex, { grosPixels: true });
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Goutte d'eau : un disque à bord doux (un point sans image serait un carré blanc). */
+function textureGoutte() {
+  const t = document.createElement('canvas');
+  t.width = t.height = 32;
+  const ctx = t.getContext('2d');
+  const degrade = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  degrade.addColorStop(0, '#ffffff');
+  degrade.addColorStop(0.45, '#ffffff');
+  degrade.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = degrade;
+  ctx.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(t);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -121,14 +137,15 @@ function panneau(nom, largeur, { balance = 0, eau = false, ombre = true } = {}) 
           `#include <map_fragment>
           {
             vec3 c = diffuseColor.rgb;
-            if (c.b - c.r > 0.16 && c.b - c.g > -0.04) {
-              // Grille de gros pixels, pour rester dans le style pixel art.
-              vec2 p = floor(vMapUv * 128.0) / 128.0;
+            // Passage progressif entre l'eau et la pierre : un seuil net clignoterait au bord.
+            float estEau = smoothstep(0.1, 0.22, c.b - c.r) * smoothstep(-0.08, 0.0, c.b - c.g);
+            if (estEau > 0.0) {
+              vec2 p = vMapUv;
               // Les jets (en haut) : des reflets qui descendent ; le bassin (en bas) : des rides.
               float chute = 0.5 + 0.5 * sin(p.y * 95.0 + uTemps * 9.0 + sin(p.x * 30.0) * 2.0);
               float ride = 0.5 + 0.5 * sin(p.x * 60.0 - uTemps * 2.2 + sin(p.y * 70.0 + uTemps * 1.7) * 2.5);
               float motif = mix(ride, chute, smoothstep(0.3, 0.42, p.y));
-              diffuseColor.rgb += vec3(0.3, 0.42, 0.5) * pow(motif, 5.0);
+              diffuseColor.rgb += vec3(0.3, 0.42, 0.5) * pow(motif, 5.0) * estEau;
             }
           }`,
         );
@@ -685,7 +702,7 @@ function textureBrins() {
     ctx.fillRect(4 + Math.floor(hasard() * 24), 6 + Math.floor(hasard() * 10), 2, 2);
   }
   texBrins = new THREE.CanvasTexture(t);
-  filtrerDecor(texBrins);
+  filtrerDecor(texBrins, { grosPixels: true });
   // Sans mipmaps : les brins, trop fins, disparaîtraient dans la version réduite.
   texBrins.minFilter = THREE.LinearFilter;
   texBrins.generateMipmaps = false;
@@ -1669,7 +1686,13 @@ export function construireVille(scene, { banniere, textures = {} }) {
     const viesEclats = Array.from({ length: nEclats }, () => Math.random());
     const geoEclats = new THREE.BufferGeometry();
     geoEclats.setAttribute('position', new THREE.BufferAttribute(eclats, 3));
-    const nuage = new THREE.Points(geoEclats, new THREE.PointsMaterial({ color: 0xe8f8ff, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false }));
+    // Chaque goutte a sa propre transparence : elle apparaît et disparaît en douceur, sans clignoter.
+    const teintes = new Float32Array(nEclats * 4).fill(1);
+    geoEclats.setAttribute('color', new THREE.BufferAttribute(teintes, 4));
+    const nuage = new THREE.Points(
+      geoEclats,
+      new THREE.PointsMaterial({ color: 0xe8f8ff, map: textureGoutte(), vertexColors: true, size: 0.13, transparent: true, opacity: 0.8, depthWrite: false }),
+    );
     scene.add(nuage);
     const ecarts = Array.from({ length: nEclats }, () => (Math.random() - 0.5) * 0.9);
     animes.push((dt) => {
@@ -1679,7 +1702,9 @@ export function construireVille(scene, { banniere, textures = {} }) {
         eclats[i * 3] = chutes[i % chutes.length] + ecarts[i] * t;
         eclats[i * 3 + 1] = 1.95 + t * 0.9 - t * t * 1.1;
         eclats[i * 3 + 2] = 0.08;
+        teintes[i * 4 + 3] = Math.sin(Math.PI * t);
       }
+      geoEclats.attributes.color.needsUpdate = true;
       geoEclats.attributes.position.needsUpdate = true;
     });
   } else {
