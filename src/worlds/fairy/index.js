@@ -34,6 +34,7 @@ import { creerSceneCombat } from '../../engine/sceneCombat.js';
 import { construireDecorClairiere, construireDecorNeige, construireDecorPontBateau, construireDecorPortNuit } from './decorCombat.js';
 import { creerSceneGuilde } from './guilde.js';
 import { creerSceneCarte } from './carte.js';
+import { objectifActuel } from './objectifs.js';
 import { estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
 import {
   appliquerAction,
@@ -634,6 +635,8 @@ function sceneCarte(jeu, { arrivee }) {
     entrerForet: () => aller('foret', {}),
     hakobeOuvert: Boolean(partie.histoire[hakobe.mission]),
     entrerHakobe: () => aller('hakobe', {}),
+    objectif: () => objectifActuel(monde.objectifs, partie.histoire),
+    ami: () => (session?.reseau?.connecte && session.posAmi?.lieu === 'carte' ? session.posAmi : null),
   });
 }
 

@@ -402,6 +402,7 @@
     {
       "id": "magnolia",
       "type": "ville",
+      "nomCote": "gauche",
       "position": [
         690,
         822
@@ -427,6 +428,8 @@
     {
       "id": "foret",
       "type": "foret",
+      "nom": "Bois de Magnolia",
+      "nomCote": "haut",
       "degagement": 4,
       "position": [
         724,
@@ -452,12 +455,62 @@
       ]
     }
   ],
+  "objectifs": [
+    {
+      "lieu": "magnolia",
+      "texte": "Rendre la mission à Maître Makarov, à la guilde",
+      "si": { "imposteur_hargeon": "terminee", "lucy_membre": false }
+    },
+    {
+      "lieu": "hargeon",
+      "texte": "Trouver l'imposteur à Hargeon",
+      "si": { "imposteur_hargeon": true, "lucy_membre": false }
+    },
+    {
+      "lieu": "foret",
+      "texte": "Battre Barbak dans le bois de Magnolia",
+      "si": { "bandits_foret": true, "chef_bandits_vaincu": false }
+    },
+    {
+      "lieu": "hakobe",
+      "texte": "Retrouver le mage disparu au mont Hakobe",
+      "si": { "disparition_macao": true }
+    },
+    {
+      "lieu": "magnolia",
+      "texte": "Choisir une quête au tableau de la guilde",
+      "si": { "imposteur_hargeon": false, "lucy_membre": false }
+    },
+    {
+      "lieu": "magnolia",
+      "texte": "Choisir une nouvelle quête à la guilde",
+      "si": { "lucy_membre": true, "bandits_foret": false, "disparition_macao": false }
+    },
+    {
+      "lieu": "magnolia",
+      "texte": "Choisir une nouvelle quête à la guilde",
+      "si": { "lucy_membre": true, "chef_bandits_vaincu": true, "disparition_macao": false }
+    },
+    {
+      "lieu": "magnolia",
+      "texte": "Chasser les bandits du bois : quête à la guilde",
+      "si": { "lucy_membre": true, "bandits_foret": false }
+    }
+  ],
   "portail": [
     668,
     838
   ],
   "textes": {
-    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Menu : Échap ou M.",
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Menu : Échap ou M. Carte : C.",
+    "miniCarte": {
+      "titre": "Royaume de Fiore",
+      "objectif": "★ {texte}",
+      "aucun": "Pas d'objectif pour l'instant",
+      "ouvrir": "Agrandir la carte (C)",
+      "fermer": "Fermer (Échap)",
+      "legende": { "ville": "Villes", "foret": "Bois", "montagne": "Montagnes", "joueur": "Toi", "ami": "Ton ami" }
+    },
     "entrerVille": "Entrer à {nom}",
     "hargeon": "Entrer à Hargeon (Entrée)",
     "hargeonTexte": [

@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import monde from '../../content/fairy/monde.json';
+import { ramenerDansCadre } from '../../src/engine/minicarte.js';
+import { objectifActuel } from '../../src/worlds/fairy/objectifs.js';
+
+const lieu = (histoire) => objectifActuel(monde.objectifs, histoire)?.lieu ?? null;
+
+describe('objectif de la mini-carte', () => {
+  it('chaque objectif montre un lieu qui existe sur la carte', () => {
+    const ids = monde.lieux.map((l) => l.id);
+    for (const o of monde.objectifs) expect(ids).toContain(o.lieu);
+  });
+
+  it('suit l\'histoire : guilde, Hargeon, guilde, bois, guilde', () => {
+    expect(lieu({})).toBe('magnolia');
+    for (const etape of ['acceptee', 'rencontre', 'enlevement', 'ruines']) expect(lieu({ imposteur_hargeon: etape })).toBe('hargeon');
+    const h = { imposteur_hargeon: 'terminee' };
+    expect(lieu(h)).toBe('magnolia');
+    expect(lieu({ ...h, lucy_membre: true })).toBe('magnolia');
+    expect(lieu({ ...h, lucy_membre: true, bandits_foret: 'acceptee' })).toBe('foret');
+    expect(lieu({ ...h, lucy_membre: true, bandits_foret: 'acceptee', chef_bandits_vaincu: true })).toBe('magnolia');
+    expect(lieu({ ...h, lucy_membre: true, chef_bandits_vaincu: true, bandits_foret: 'acceptee', disparition_macao: 'annoncee' })).toBe('hakobe');
+  });
+
+  it('accepte une étape précise, une liste d\'étapes, ou rien', () => {
+    const liste = [{ lieu: 'a', si: { q: 'deux' } }, { lieu: 'b', si: { q: ['un', 'trois'] } }];
+    expect(objectifActuel(liste, { q: 'deux' }).lieu).toBe('a');
+    expect(objectifActuel(liste, { q: 'trois' }).lieu).toBe('b');
+    expect(objectifActuel(liste, {})).toBe(null);
+  });
+
+  it('hors du cadre, l\'étoile reste au bord', () => {
+    expect(ramenerDansCadre(50, 40, 200, 100, 10)).toEqual({ x: 50, y: 40, dehors: false });
+    expect(ramenerDansCadre(500, -40, 200, 100, 10)).toEqual({ x: 190, y: 10, dehors: true });
+  });
+});
