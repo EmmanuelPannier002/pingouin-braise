@@ -8,6 +8,7 @@ import {
   creerCombat,
   creerHasard,
   debuterTour,
+  effetsActifs,
   executerAction,
   resistance,
   tourImpose,
@@ -88,6 +89,24 @@ describe('Lucy et ses clés', () => {
       executerAction(etat, { acteurId: 'happy', actionId: 'defense' });
     }
     expect(resistance(happy, 'eau')).toBe(0);
+  });
+
+  it("les effets actifs donnent leur valeur et les tours restants, jusqu'à leur fin", () => {
+    const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_plue'])], ennemis: [E.bandit] });
+    const happy = unite(etat, 'happy');
+    expect(effetsActifs(happy)).toEqual([]);
+    forcerTour(etat, 'lucy');
+    executerAction(etat, { acteurId: 'lucy', actionId: 'plue' });
+    for (const tours of [3, 2, 1]) {
+      expect(effetsActifs(happy)).toEqual([{ statut: 'plue', valeur: 25, tours }]);
+      forcerTour(etat, 'happy');
+    }
+    expect(effetsActifs(happy)).toEqual([]);
+    // Le mal des transports dure tout le combat : pas de compte à rebours.
+    happy.statuts.malade = 99;
+    expect(effetsActifs(happy)).toEqual([{ statut: 'malade' }]);
+    happy.pv = 0;
+    expect(effetsActifs(happy)).toEqual([]);
   });
 
   it("Horologium : 2 tours à l'abri, ni blessé ni soigné, +10 % des PV par tour", () => {

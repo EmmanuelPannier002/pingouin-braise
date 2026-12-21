@@ -126,15 +126,15 @@ html, body {
 
 /* ---------- Combat : équipe ---------- */
 .combat-equipe {
-  position: absolute; right: 16px; bottom: 16px; width: min(330px, 46vw);
+  position: absolute; right: 16px; bottom: 16px; width: min(384px, 46vw);
   padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
   background: var(--fond); border: 2px solid var(--bord); border-radius: 6px;
 }
 .membre { padding: 4px 6px; border-radius: 4px; border: 1px solid transparent; }
 .membre.actif { border-color: var(--or); background: rgba(240, 199, 94, 0.12); }
 .membre.ko { opacity: 0.45; }
-.membre-nom { font-weight: bold; font-size: 14px; display: flex; gap: 6px; align-items: center; }
-.membre-statuts { display: inline-flex; gap: 3px; }
+.membre-nom { font-weight: bold; font-size: 14px; display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
+.membre-statuts { display: inline-flex; flex-wrap: wrap; gap: 3px; }
 .jauge { display: flex; align-items: center; gap: 6px; font-size: 11px; }
 .jauge-lib { width: 18px; opacity: 0.8; }
 .jauge-barre { flex: 1; height: 7px; background: #2a2438; border-radius: 3px; overflow: hidden; }
@@ -155,7 +155,9 @@ html, body {
 @keyframes clignote { 50% { opacity: 0.55; } }
 .jauge.pm .jauge-rempli { background: linear-gradient(#8cc8ff, #3f7fd8); }
 .jauge-val { width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
-.badge { font-size: 10px; padding: 0 4px; border-radius: 3px; font-weight: bold; color: #111; }
+.badge { font-size: 11px; line-height: 15px; padding: 0 4px; border-radius: 3px; font-weight: bold; color: #111; white-space: nowrap; text-shadow: none; }
+/* Tours restants avant la fin de l'effet. */
+.badge-tours { margin-left: 4px; padding-left: 4px; border-left: 1px solid rgba(0, 0, 0, 0.4); }
 .badge.hate { background: #7dff9a; }
 .badge.lenteur { background: #c08cff; }
 .badge.defense { background: #7db7ff; }
@@ -170,7 +172,8 @@ html, body {
   text-shadow: 1px 1px 0 #000;
 }
 .etiquette-ennemi.ko { display: none; }
-.etiquette-ennemi > div:first-child { display: flex; gap: 4px; justify-content: center; }
+.etiquette-ennemi > div:first-child { display: flex; flex-direction: column-reverse; gap: 2px; align-items: center; }
+.etiquette-ennemi .membre-statuts { flex-direction: column; align-items: center; gap: 2px; }
 .mini-jauge { width: 70px; height: 5px; margin: 2px auto 0; background: #2a2438; border: 1px solid #000; }
 .mini-jauge .jauge-rempli { background: var(--ennemis); }
 .combat-fleche {
@@ -211,6 +214,8 @@ html, body {
   .jeton.actif { width: 34px; height: 34px; }
   .frise-liste { gap: 3px; }
   .combat-message { top: 84px; font-size: 14px; }
+  .membre .badge { font-size: 10px; line-height: 13px; white-space: normal; }
+  .badge-tours { white-space: nowrap; }
   .commande { font-size: 13px; padding: 6px 8px; }
   .hub-aide { font-size: 11px; white-space: normal; width: 90vw; text-align: center; }
 }

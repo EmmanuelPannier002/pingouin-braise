@@ -16,6 +16,7 @@ import {
   creerCombat,
   creerHasard,
   debuterTour,
+  effetsActifs,
   estMagique,
   executerAction,
   frise,
@@ -34,13 +35,14 @@ import { SpriteAnime } from './spriteAnime.js';
 import { feuilleCombatProvisoire } from './spritesProvisoires.js';
 
 const COULEURS_ELEMENTS = { feu: 0xff6a2a, glace: 0x9fe3ff, ombre: 0xa45bff, eau: 0x3fa7ff, foudre: 0xffe14a, terre: 0xb08850 };
+// texte : annonce au moment où l'effet arrive ; resume(valeur) : ce qu'il fait, affiché tant qu'il dure.
 const STATUTS = {
-  hate: { texte: 'Hâte !', couleur: 0x7dff9a, classe: 'hate', court: 'Hâte' },
-  lenteur: { texte: 'Lenteur…', couleur: 0xc08cff, classe: 'lenteur', court: 'Lent' },
-  defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', court: 'Déf.' },
-  plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', court: 'Plue' },
-  horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', court: 'Horloge' },
-  malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', court: 'Malade' },
+  hate: { texte: 'Hâte !', couleur: 0x7dff9a, classe: 'hate', resume: (v) => `Vitesse ×${v}` },
+  lenteur: { texte: 'Lenteur…', couleur: 0xc08cff, classe: 'lenteur', resume: (v) => `Vitesse ÷${1 / v}` },
+  defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', resume: (v) => `Dégâts reçus −${v * 100}\u00a0%` },
+  plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', resume: (v) => `Résist. éléments +${v}\u00a0%` },
+  horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', resume: () => 'Dans l\'horloge' },
+  malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', resume: () => 'Malade' },
 };
 const NB_FRISE = 10;
 
@@ -218,12 +220,15 @@ export function creerSceneCombat(jeu, options) {
   function badgesStatuts(conteneur, u) {
     conteneur.replaceChildren();
     if (u.envol) conteneur.append(el('span', 'badge envol', 'En vol'));
-    for (const [cle, info] of Object.entries(STATUTS)) {
-      if (u.statuts[cle] > 0) {
-        const b = el('span', `badge ${info.classe}`, info.court);
-        if (cle !== 'defense') b.title = `${info.court} : encore ${u.statuts[cle]} tour(s)`;
-        conteneur.append(b);
+    for (const { statut, valeur, tours } of effetsActifs(u)) {
+      const info = STATUTS[statut];
+      if (!info) continue;
+      const b = el('span', `badge ${info.classe}`, info.resume(valeur));
+      if (tours) {
+        b.append(el('span', 'badge-tours', `${tours} tour${tours > 1 ? 's' : ''}`));
+        b.title = tours > 1 ? `S'arrête dans ${tours} tours de ${u.nom}` : `S'arrête au prochain tour de ${u.nom}`;
       }
+      conteneur.append(b);
     }
   }
 
