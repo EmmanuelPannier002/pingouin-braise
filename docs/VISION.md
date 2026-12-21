@@ -61,7 +61,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   vitalité +60 PV). Les pins se vendent au magasin de magie de Hargeon (les bracelets ne sont plus en vente
   pour l'instant). Onglet « Équipement » du menu.
 - **Bora de Prominens** (boss de Hargeon, futur personnage jouable) : Tapis écarlate (s'envole puis pique),
-  Enfer de la protubérance (un tour de charge, puis un rayon ; les autres prennent 25 %), Fouet de la protubérance
+  Enfer de la protubérance (son attaque ultime : un tour de charge où l'on voit qui est visé, puis un rayon qui met K.O.
+  la plupart des héros sans défense ; Lucy en défense avec Plue perd 40 à 50 PV ; les autres prennent 25 %), Fouet de la protubérance
   (atteint en vol, plus fort contre Happy), Douche écarlate (feu sur tous, faible), Crâne écarlate (feu, très fort).
   Il ne lance pas de feu sur Natsu. Les deux derniers seulement sous la moitié de ses PV (`iaAffaibli`).
   Résiste au feu, un peu faible à l'eau. On ne peut fuir aucun des deux combats.

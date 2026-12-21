@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   resistanceConnue,
   atterrir,
+  aUneActionEnAttente,
+  calculerDegats,
   choisirActionIA,
   ciblesObjet,
   ciblesPossibles,
@@ -149,6 +151,44 @@ describe('Bora de Prominens', () => {
     const eclat = tir.find((e) => e.type === 'degats' && e.cible === 'happy');
     expect(eclat.eclaboussure).toBe(true);
     expect(eclat.montant).toBe(Math.max(1, Math.round(lucyDegats.montant * 0.25)));
+  });
+
+  it("Enfer de la protubérance : 40 à 50 PV à Lucy en défense avec Plue, et elle tombe sans protection", () => {
+    // Bora du bateau contre Lucy niveau 1 ; Bora furieux du port contre Lucy niveaux 1 à 4.
+    for (const [bora, actionId, niveau] of [
+      [E.bora, 'enfer_protuberance', 1],
+      ...[1, 2, 3, 4].map((n) => [E.bora_furieux, 'enfer_protuberance_furieux', n]),
+    ]) {
+      const etat = combat({ heros: [definitionCombat(H.lucy, { ...creerEtatHeros(H.lucy), niveau, pv: 999 })], ennemis: [bora] });
+      const l = unite(etat, 'lucy');
+      const b = unite(etat, bora.id);
+      b.stats.chance = -100; // pas de coup critique
+      const effet = actions[actionId].effet.puis;
+      for (const h of [0, 0.5, 1]) {
+        l.statuts.defense = 0;
+        l.statuts.plue = 0;
+        expect(calculerDegats(b, l, effet, () => h).montant).toBeGreaterThan(niveau < 4 ? l.pvMax * 0.99 : 100);
+        l.statuts.defense = 1;
+        l.statuts.plue = 3;
+        const { montant } = calculerDegats(b, l, effet, () => h);
+        expect(montant).toBeGreaterThanOrEqual(39);
+        expect(montant).toBeLessThanOrEqual(51);
+      }
+    }
+  });
+
+  it("une charge est toujours suivie de l'attaque, même si la cible visée est tombée entre-temps", () => {
+    for (const bora of [E.bora, E.bora_furieux]) {
+      const enfer = bora.actions.find((a) => actions[a].effet.type === 'charge');
+      const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy()], ennemis: [bora] });
+      forcerTour(etat, bora.id);
+      executerAction(etat, { acteurId: bora.id, actionId: enfer, cibleId: 'lucy' });
+      unite(etat, 'lucy').pv = 0;
+      forcerTour(etat, bora.id);
+      expect(aUneActionEnAttente(unite(etat, bora.id))).toBe(true);
+      expect(atterrir(etat, bora.id)[0]).toMatchObject({ type: 'declenchement', action: enfer, cibles: ['happy'] });
+      expect(aUneActionEnAttente(unite(etat, bora.id))).toBe(false);
+    }
   });
 
   it('Fouet de la protubérance atteint Happy en plein vol', () => {
