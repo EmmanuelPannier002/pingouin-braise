@@ -569,6 +569,9 @@ function textureBrins() {
   }
   texBrins = new THREE.CanvasTexture(t);
   filtrerDecor(texBrins);
+  // Sans mipmaps : les brins, trop fins, disparaîtraient dans la version réduite.
+  texBrins.minFilter = THREE.LinearFilter;
+  texBrins.generateMipmaps = false;
   texBrins.colorSpace = THREE.SRGBColorSpace;
   return texBrins;
 }
