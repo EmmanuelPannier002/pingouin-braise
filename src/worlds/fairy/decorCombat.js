@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { arbre, boite, eclairage, lanterne, particulesFlottantes, pilier, rocher, sol, tonneau } from '../../engine/decor.js';
+import { solClairiere } from './solCombat.js';
 
 const images = Object.fromEntries(
   Object.entries(import.meta.glob('../../../assets/textures/fairy/*.png', { eager: true, query: '?url', import: 'default' })).map(([chemin, url]) => [
@@ -71,9 +72,7 @@ export function construireDecorClairiere(scene) {
   const herbe = sol(50, fond ? 26 : 40, 'herbe');
   if (fond) herbe.position.z = 7;
   scene.add(herbe);
-  const chemin = sol(20, 9, 'terre');
-  chemin.position.set(0, 0.01, 0.2);
-  scene.add(chemin);
+  scene.add(solClairiere());
 
   // Fond : arbres et ruines (le tableau les a déjà).
   for (let i = 0; i < (fond ? 0 : 16); i++) {
