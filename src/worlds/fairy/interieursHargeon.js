@@ -500,8 +500,26 @@ export const POINTS_BATEAU = {
 };
 
 /** Une lacryma : un cristal qui flotte et brille (sprite définitif plus tard). */
-function lacryma() {
+function lacryma(o) {
   const g = new THREE.Group();
+  // En images (planche « decors_port ») : le socle de pierre, et le cristal au-dessus qui flotte.
+  const socleImage = o?.panneau('lacryma_socle', 1.3, { ombre: false });
+  const cristalImage = o?.panneau('lacryma_cristal', 1.02, { ombre: false });
+  if (socleImage && cristalImage) {
+    const porteur = new THREE.Group();
+    porteur.add(cristalImage);
+    porteur.position.y = 0.72;
+    const halo = o.halo(1.8, 0x7fd4ff);
+    halo.position.set(0, 0.7, 0.05);
+    porteur.add(halo);
+    const lueur = new THREE.PointLight(0x7fd4ff, 6, 6, 1.6);
+    lueur.position.set(0, 1.3, 0.4);
+    g.add(o.ombreAuSol(0.7), socleImage, porteur, lueur);
+    g.userData.cristal = porteur;
+    g.userData.hauteurCristal = 0.72;
+    g.userData.image = true;
+    return g;
+  }
   const socle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.5, 8), plat('#4a3a2a'));
   socle.position.y = 0.25;
   const cristal = new THREE.Mesh(
@@ -570,7 +588,7 @@ export function construireCaleBateau(scene, { textures = {} } = {}) {
   poser(scene, new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 5, 10), plat(BOIS_SOMBRE)), -3, 0.6, 2.5);
   carte.obstacles.push({ x: -3, z: 0.6, r: 0.45 });
   const L = POINTS_BATEAU.lacryma;
-  const cristal = lacryma();
+  const cristal = lacryma(o);
   poser(scene, cristal, L.x, L.z);
   carte.obstacles.push({ x: L.x, z: L.z, r: 0.6 });
   const poussieres = particulesFlottantes({ nombre: 30, boite: [12, 3, 10], centre: [0, 2, 0], couleur: 0xbfe8ff, taille: 0.05 });
@@ -582,8 +600,9 @@ export function construireCaleBateau(scene, { textures = {} } = {}) {
     mettreAJour(dt) {
       temps += dt;
       poussieres.mettreAJour?.(dt);
-      cristal.userData.cristal.position.y = 1.25 + Math.sin(temps * 2) * 0.08;
-      cristal.userData.cristal.rotation.y += dt;
+      cristal.userData.cristal.position.y = (cristal.userData.hauteurCristal ?? 1.25) + Math.sin(temps * 2) * 0.08;
+      // Le cristal en volume tourne sur lui-même ; l'image, elle, reste de face.
+      if (!cristal.userData.image) cristal.userData.cristal.rotation.y += dt;
       // La cale tangue doucement.
       scene.rotation.z = Math.sin(temps * 0.8) * 0.012;
     },

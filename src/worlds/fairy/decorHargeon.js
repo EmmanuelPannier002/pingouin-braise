@@ -463,6 +463,14 @@ function texturePonton() {
 /** Le grand bateau de Bora (ou son épave). */
 function bateau({ epave = false } = {}) {
   const g = new THREE.Group();
+  // En image (planche « decors_port ») : le navire vu de côté, la proue à gauche, la coque dans l'eau.
+  const img = panneauImage(epave ? 'epave_bora' : 'bateau_bora', epave ? 15 : 17);
+  if (img) {
+    img.position.y = epave ? -1.6 : -1.8;
+    g.add(img);
+    g.userData.image = true;
+    return g;
+  }
   const bois = new THREE.MeshLambertMaterial({ map: textureBois() });
   bois.map.repeat.set(4, 1);
   const coque = new THREE.Mesh(new THREE.BoxGeometry(7, 2.6, 18), bois);
@@ -997,7 +1005,11 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
 
   // Le bateau au bout de la jetée (ou son épave, échouée près du quai).
   const navire = bateau({ epave: ruines });
-  if (ruines) {
+  if (navire.userData.image) {
+    // Le navire en image est amarré de côté au bout de la jetée ; l'épave échoue près du quai.
+    if (ruines) poser(navire, 14, -64);
+    else poser(navire, P.bateau.x, P.bateau.z + 5);
+  } else if (ruines) {
     poser(navire, 14, -62, -0.6);
     navire.rotation.y = 0.8;
   } else poser(navire, P.bateau.x, P.bateau.z);

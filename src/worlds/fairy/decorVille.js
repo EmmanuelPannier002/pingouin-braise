@@ -163,6 +163,14 @@ function aiguilles(rayon) {
   return g;
 }
 
+/** Ombre douce au sol sous le kiosque en image (l'image ne « flotte » plus). */
+function ombreKiosque() {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.02;
+  return m;
+}
+
 function ombres(objet) {
   objet.traverse((o) => {
     if (o.isMesh) {
@@ -1692,11 +1700,14 @@ export function construireVille(scene, { banniere, textures = {} }) {
     poser(banc(), x, z);
     carte.obstacles.push({ x1: x - 1, z1: z - 0.35, x2: x + 1, z2: z + 0.35 });
   }
+  // Le kiosque en image (planche « decors_port ») si elle existe, sinon en volumes.
+  const kiosqueImage = panneau('kiosque', 6);
   const kiosque = new THREE.Group();
+  if (kiosqueImage) kiosque.add(ombreKiosque(), kiosqueImage);
   const socle = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.4, 8), plat('#d8d0c0'));
   socle.position.y = 0.2;
-  kiosque.add(socle);
-  for (let i = 0; i < 8; i++) {
+  if (!kiosqueImage) kiosque.add(socle);
+  for (let i = 0; i < (kiosqueImage ? 0 : 8); i++) {
     const a = (i / 8) * Math.PI * 2;
     const c = boite(0.15, 2.6, 0.15, '#f4efe2');
     c.position.set(Math.cos(a) * 2.1, 1.7, Math.sin(a) * 2.1);
@@ -1704,7 +1715,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
   }
   const toitKiosque = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.6, 8), plat('#5a8a6a'));
   toitKiosque.position.y = 3.8;
-  kiosque.add(toitKiosque);
+  if (!kiosqueImage) kiosque.add(toitKiosque);
   ajouterBatiment(ombres(kiosque), 20, 27.2, 5, 5, true);
   carte.obstacles.push({ x: 20, z: 27.2, r: 2.4 });
   const pigeonsParc = pigeons(6, [16, 26.5], 1.8);
