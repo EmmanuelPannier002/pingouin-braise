@@ -109,6 +109,26 @@ describe('Lucy et ses clés', () => {
     expect(effetsActifs(happy)).toEqual([]);
   });
 
+  it('réinvoquer Plue remet le compteur à 3 tours, sans cumuler ni la durée ni la résistance', () => {
+    const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_plue'])], ennemis: [E.bandit] });
+    const happy = unite(etat, 'happy');
+    const invoquer = () => {
+      unite(etat, 'lucy').pm = 99;
+      forcerTour(etat, 'lucy');
+      executerAction(etat, { acteurId: 'lucy', actionId: 'plue' });
+    };
+    const pleine = [{ statut: 'plue', valeur: 25, tours: 3 }];
+    invoquer();
+    invoquer();
+    expect(effetsActifs(happy)).toEqual(pleine);
+    forcerTour(etat, 'happy');
+    forcerTour(etat, 'happy');
+    expect(effetsActifs(happy)[0].tours).toBe(1);
+    invoquer();
+    expect(effetsActifs(happy)).toEqual(pleine);
+    expect(resistance(happy, 'eau')).toBe(25);
+  });
+
   it("Horologium : 2 tours à l'abri, ni blessé ni soigné, +10 % des PV par tour", () => {
     const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_horologium'])], ennemis: [E.bandit] });
     const happy = unite(etat, 'happy');
