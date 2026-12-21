@@ -163,6 +163,14 @@ function aiguilles(rayon) {
   return g;
 }
 
+/** Ombre douce au sol sous le kiosque en image (l'image ne « flotte » plus). */
+function ombreKiosque() {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.02;
+  return m;
+}
+
 function ombres(objet) {
   objet.traverse((o) => {
     if (o.isMesh) {
@@ -1002,6 +1010,9 @@ function banc() {
 }
 
 function reverbere() {
+  // En image (planche « objets_guilde ») si elle existe, sinon en volumes.
+  const img = panneau('reverbere_magnolia', 1.05);
+  if (img) return img;
   const g = new THREE.Group();
   const poteau = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 3, 6), plat('#2f3a3a'));
   poteau.position.y = 1.5;
@@ -1015,6 +1026,21 @@ function reverbere() {
 }
 
 function massifFleurs(l, p, graine) {
+  // En images : un bac de fleurs rond pour un petit massif, des jardinières alignées pour un long.
+  if (T.massif_fleurs && T.jardiniere) {
+    const g = new THREE.Group();
+    if (l <= 3.5) {
+      g.add(panneau('massif_fleurs', Math.min(2.6, l * 0.85)));
+      return g;
+    }
+    const n = Math.max(1, Math.round(l / 2.3));
+    for (let i = 0; i < n; i++) {
+      const j = panneau('jardiniere', l / n);
+      j.position.x = -l / 2 + (i + 0.5) * (l / n);
+      g.add(j);
+    }
+    return g;
+  }
   const hasard = hasardGraine(graine);
   const tex = texturePixel(l * 8, p * 8, (ctx, W, H) => {
     ctx.fillStyle = '#3f7a3a';
@@ -1570,6 +1596,12 @@ export function construireVille(scene, { banniere, textures = {} }) {
     poser(reverbere(), x, z);
     carte.obstacles.push({ x, z, r: 0.2 });
   }
+  // Le poteau indicateur au coin de la place.
+  const indicateur = panneau('poteau_indicateur', 1.5);
+  if (indicateur) {
+    poser(indicateur, -4.2, 8.7);
+    carte.obstacles.push({ x: -4.2, z: 8.7, r: 0.3 });
+  }
   planter('cerisier', -15.6, -5, 4.2);
   planter('cerisier', 15.6, -5, 4.2);
   planter('buisson_baies', -16.3, 6.6, 2.2, 0.7);
@@ -1695,11 +1727,14 @@ export function construireVille(scene, { banniere, textures = {} }) {
     poser(banc(), x, z);
     carte.obstacles.push({ x1: x - 1, z1: z - 0.35, x2: x + 1, z2: z + 0.35 });
   }
+  // Le kiosque en image (planche « decors_port ») si elle existe, sinon en volumes.
+  const kiosqueImage = panneau('kiosque', 6);
   const kiosque = new THREE.Group();
+  if (kiosqueImage) kiosque.add(ombreKiosque(), kiosqueImage);
   const socle = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.4, 8), plat('#d8d0c0'));
   socle.position.y = 0.2;
-  kiosque.add(socle);
-  for (let i = 0; i < 8; i++) {
+  if (!kiosqueImage) kiosque.add(socle);
+  for (let i = 0; i < (kiosqueImage ? 0 : 8); i++) {
     const a = (i / 8) * Math.PI * 2;
     const c = boite(0.15, 2.6, 0.15, '#f4efe2');
     c.position.set(Math.cos(a) * 2.1, 1.7, Math.sin(a) * 2.1);
@@ -1707,7 +1742,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
   }
   const toitKiosque = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.6, 8), plat('#5a8a6a'));
   toitKiosque.position.y = 3.8;
-  kiosque.add(toitKiosque);
+  if (!kiosqueImage) kiosque.add(toitKiosque);
   ajouterBatiment(ombres(kiosque), 20, 27.2, 5, 5, true);
   carte.obstacles.push({ x: 20, z: 27.2, r: 2.4 });
   const pigeonsParc = pigeons(6, [16, 26.5], 1.8);

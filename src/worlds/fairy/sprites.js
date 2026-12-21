@@ -60,6 +60,34 @@ export async function feuilleExploration(def) {
 }
 
 /**
+ * Feuille d'exploration figée dans la pose « affaibli » du combat (accroupi, à genoux) :
+ * pour un héros qui ne peut plus marcher (Natsu malade dans le bateau). Toutes les lignes
+ * montrent la même pose (tournée vers la gauche ; en miroir pour droite et haut).
+ */
+export async function feuilleExplorationAffaiblie(def) {
+  const combat = await feuilleCombat(def, 'heros');
+  const taille = TAILLES_CASE[def.taille ?? 'normal'];
+  const ligneAffaibli = FEUILLE_COMBAT.lignes.length;
+  if (combat.height < taille * (ligneAffaibli + 1)) return feuilleExploration(def);
+  const toile = document.createElement('canvas');
+  toile.width = taille * FEUILLE_EXPLORATION.colonnes;
+  toile.height = taille * FEUILLE_EXPLORATION.lignes.length;
+  const ctx = toile.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  FEUILLE_EXPLORATION.lignes.forEach((ligne, j) => {
+    const miroir = ligne === 'droite' || ligne === 'haut';
+    for (let i = 0; i < FEUILLE_EXPLORATION.colonnes; i++) {
+      ctx.save();
+      ctx.translate(i * taille + (miroir ? taille : 0), j * taille);
+      if (miroir) ctx.scale(-1, 1);
+      ctx.drawImage(combat, (i % FEUILLE_COMBAT.colonnes) * taille, ligneAffaibli * taille, taille, taille, 0, 0, taille, taille);
+      ctx.restore();
+    }
+  });
+  return toile;
+}
+
+/**
  * Feuille d'exploration fabriquée avec la garde de combat (ligne « attente », tournée vers la gauche) :
  * pour les ennemis qui n'ont qu'une feuille de combat (faux mages, bandits…).
  * Lignes : bas et gauche = la garde ; droite et haut = la garde en miroir.

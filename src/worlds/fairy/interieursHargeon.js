@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { boite, particulesFlottantes, textureInterieur } from '../../engine/decor.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
-import { feuilleExploration } from './sprites.js';
+import { feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
 import { objetsDecor } from './decorHargeon.js';
 
 const SALLE = { x1: -7, x2: 7, z1: -6, z2: 6 };
@@ -36,25 +36,43 @@ export const POINTS_REPAS = {
 const plat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur });
 
 function materiauTexture(type, repetX, repetY, teinte = '#ffffff') {
+  // `type` peut être une texture image (planche « textures_port ») : on la répète en gros pixels.
+  if (type?.isTexture) {
+    const tex = type.clone();
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repetX, repetY);
+    tex.needsUpdate = true;
+    return new THREE.MeshLambertMaterial({ map: tex, color: teinte });
+  }
   const tex = textureInterieur(type);
   tex.repeat.set(repetX, repetY);
   return new THREE.MeshLambertMaterial({ map: tex, color: teinte });
 }
 
 /** Sol, murs (nord, ouest, est), lumières chaudes ; renvoie la carte de collisions. */
-function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false, salle = SALLE }) {
+/**
+ * `murImage` / `solImage` : textures images du mur et du sol (sinon les textures dessinées en code) ;
+ * une tuile image couvre `tuile` unités.
+ */
+function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false, salle = SALLE, murImage = null, solImage = null, teinteSol = '#ffffff', tuile = 2.5 }) {
   const SALLE = salle;
   scene.background = new THREE.Color(0x140e0a);
   const l = SALLE.x2 - SALLE.x1;
   const p = SALLE.z2 - SALLE.z1;
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(l, p + 2), materiauTexture('parquet', l / 2, (p + 2) / 2));
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(l, p + 2), solImage ? materiauTexture(solImage, l / tuile, (p + 2) / tuile, teinteSol) : materiauTexture('parquet', l / 2, (p + 2) / 2));
   sol.rotation.x = -Math.PI / 2;
   sol.position.set(0, 0, (SALLE.z1 + SALLE.z2) / 2 + 1);
   sol.receiveShadow = true;
   scene.add(sol);
-  const murNord = new THREE.Mesh(new THREE.PlaneGeometry(l, HAUTEUR), materiauTexture(mur, l / 2, HAUTEUR / 2, teinteMur));
+  const motif = murImage ?? mur;
+  const pas = murImage ? tuile : 2;
+  if (murImage) teinteMur = '#ffffff';
+  const murNord = new THREE.Mesh(new THREE.PlaneGeometry(l, HAUTEUR), materiauTexture(motif, l / pas, HAUTEUR / pas, teinteMur));
   murNord.position.set((SALLE.x1 + SALLE.x2) / 2, HAUTEUR / 2, SALLE.z1);
-  const murOuest = new THREE.Mesh(new THREE.PlaneGeometry(p + 2, HAUTEUR), materiauTexture(mur, (p + 2) / 2, HAUTEUR / 2, teinteMur));
+  const murOuest = new THREE.Mesh(new THREE.PlaneGeometry(p + 2, HAUTEUR), materiauTexture(motif, (p + 2) / pas, HAUTEUR / pas, teinteMur));
   murOuest.rotation.y = Math.PI / 2;
   murOuest.position.set(SALLE.x1, HAUTEUR / 2, (SALLE.z1 + SALLE.z2) / 2 + 1);
   const murEst = murOuest.clone();
@@ -263,12 +281,38 @@ function cheminee(o) {
   return g;
 }
 
+/** Cheminée en image (planche « objets_taverne ») : le feu peint, avec une lumière et un halo qui vacillent. */
+function chemineeImage(o) {
+  const g = o.objetPort('cheminee', 3);
+  const feu = new THREE.PointLight(0xff8a30, 10, 9, 1.5);
+  feu.position.set(0, 0.8, 1);
+  const h = o.halo(2.2, 0xff8a30);
+  h.position.set(0, 0.8, 0.15);
+  g.add(feu, h);
+  g.userData.animer = (t) => {
+    feu.intensity = 9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2;
+    h.scale.setScalar(2.1 + Math.sin(t * 9) * 0.12);
+  };
+  return g;
+}
+
 /** Le Goéland Doré : une taverne de marins (filets, bouée, gouvernail), comptoir, cheminée, tables. */
 export function construireRestaurant(scene, { nuit = false, textures = {} } = {}) {
   const o = objetsDecor(textures);
   const S = SALLE_TAVERNE;
-  const carte = piece(scene, { mur: 'brique', teinteMur: '#c8b09a', nuit, salle: S });
-  comptoir(scene, carte, 0, 6, ['#d9b45a', '#7a3a2a', '#3f6f8f', '#e8e2d4', '#5a8a3a'], o, S.z1);
+  const carte = piece(scene, { mur: 'brique', teinteMur: '#c8b09a', nuit, salle: S, murImage: textures.mur_taverne, solImage: textures.parquet_taverne, teinteSol: '#e6d2bf' });
+  // Le comptoir et les étagères de bouteilles en image (planche « objets_taverne »), sinon en volumes.
+  if (o.panneau('comptoir', 1)) {
+    for (const x of [-1.6, 1.6]) {
+      poser(scene, o.panneau('etagere_bouteilles', 3, { ombre: false }), x, S.z1 + 0.08);
+      poser(scene, o.objetPort('comptoir', 3.2), x, S.z1 + 1.4);
+    }
+    carte.obstacles.push({ x1: -3.2, z1: S.z1, x2: 3.2, z2: S.z1 + 1.85 });
+    for (const x of [-4, 4]) {
+      poser(scene, o.objetPort('tonneau_robinet', 1.3), x, S.z1 + 1.1);
+      carte.obstacles.push({ x, z: S.z1 + 1.1, r: 0.6 });
+    }
+  } else comptoir(scene, carte, 0, 6, ['#d9b45a', '#7a3a2a', '#3f6f8f', '#e8e2d4', '#5a8a3a'], o, S.z1);
   // Tonneaux en piles derrière et à côté du comptoir, caisses dans les coins.
   for (const [x, z, h] of [
     [-8.6, -6.2, 1.3],
@@ -292,27 +336,60 @@ export function construireRestaurant(scene, { nuit = false, textures = {} } = {}
     poser(scene, objet, x, z);
     carte.obstacles.push({ x, z, r });
   }
-  // Décor marin au mur du fond : filet, bouée, ancre, gouvernail.
-  for (const [nom, l, x, y] of [
-    ['filet', 3, -5.6, 2.2],
-    ['bouee', 1.2, 5.4, 2.6],
-    ['ancre', 1.4, 7.8, 1.9],
-  ]) {
-    const deco = o.panneau(nom, l, { ombre: false });
-    if (deco) poser(scene, deco, x, S.z1 + 0.06, y);
+  // Décor des murs. Avec les images : la cheminée et le tableau d'affiches au mur du fond,
+  // le décor marin (filet, gouvernail, ancre) au mur est. Sinon l'ancien agencement en volumes.
+  const enImages = !!o.panneau('cheminee', 1);
+  if (enImages) {
+    for (const [nom, l, x, y] of [
+      ['tableau_affiches', 2, 5.6, 1.3],
+      ['bouee', 1.1, 7.8, 2.4],
+    ])
+      poser(scene, o.panneau(nom, l, { ombre: false }), x, S.z1 + 0.06, y);
+    for (const [nom, l, z, y] of [
+      ['filet', 3, -3.6, 1.6],
+      ['gouvernail', 1.5, 3.2, 1.6],
+      ['ancre', 1.3, 5, 1.2],
+    ]) {
+      const deco = o.panneau(nom, l, { ombre: false });
+      if (!deco) continue;
+      deco.rotation.y = -Math.PI / 2;
+      poser(scene, deco, S.x2 - 0.06, z, y);
+    }
+  } else {
+    for (const [nom, l, x, y] of [
+      ['filet', 3, -5.6, 2.2],
+      ['bouee', 1.2, 5.4, 2.6],
+      ['ancre', 1.4, 7.8, 1.9],
+    ]) {
+      const deco = o.panneau(nom, l, { ombre: false });
+      if (deco) poser(scene, deco, x, S.z1 + 0.06, y);
+    }
+    const barre = gouvernail();
+    poser(scene, barre, -8.2, S.z1 + 0.15, 3);
   }
-  const barre = gouvernail();
-  poser(scene, barre, -8.2, S.z1 + 0.15, 3);
   // Une barque accrochée au mur ouest, la cheminée au mur est.
   const barque = o.panneau('barque_rames', 3.6, { ombre: false });
   if (barque) {
     barque.rotation.y = Math.PI / 2;
     poser(scene, barque, S.x1 + 0.08, 0.6, 3.1);
   }
-  const feu = cheminee(o);
-  feu.rotation.y = -Math.PI / 2;
-  poser(scene, feu, S.x2 - 0.45, 0.4);
-  carte.obstacles.push({ x1: S.x2 - 1, z1: -1, x2: S.x2, z2: 1.8 });
+  const feu = enImages ? chemineeImage(o) : cheminee(o);
+  if (enImages) {
+    poser(scene, feu, -5.8, S.z1 + 0.5);
+    carte.obstacles.push({ x1: -7.4, z1: S.z1, x2: -4.2, z2: S.z1 + 1.1 });
+  } else {
+    feu.rotation.y = -Math.PI / 2;
+    poser(scene, feu, S.x2 - 0.45, 0.4);
+    carte.obstacles.push({ x1: S.x2 - 1, z1: -1, x2: S.x2, z2: 1.8 });
+  }
+  // Le lustre aux bougies, au-dessus de la salle.
+  const lustre = o.panneau('lustre', 2, { ombre: false });
+  if (lustre) {
+    poser(scene, lustre, 5.2, 0.4, 3.3);
+    const lumiereLustre = new THREE.PointLight(0xffc070, 6, 9, 1.6);
+    lumiereLustre.position.set(5.2, 3.8, 0.6);
+    scene.add(lumiereLustre);
+  }
   // Lanternes aux murs, tapis devant le comptoir.
   for (const [x, z] of [
     [-3.4, S.z1 + 0.35],
@@ -340,6 +417,13 @@ export function construireRestaurant(scene, { nuit = false, textures = {} } = {}
     [-1.2, 4],
     [-7.4, -1.4],
   ]) {
+    const enImage = o.objetPort('table_ronde', 2.4);
+    if (enImage) {
+      // La table ronde en image, avec ses tabourets et ses chopes.
+      poser(scene, enImage, x, z);
+      carte.obstacles.push({ x, z, r: 0.95 });
+      continue;
+    }
     const ronde = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 12), plat(BOIS_CLAIR));
     poser(scene, ronde, x, z, 0.8);
     poser(scene, boite(0.12, 0.8, 0.12, BOIS_SOMBRE), x, z, 0.4);
@@ -403,15 +487,39 @@ export function construireRestaurant(scene, { nuit = false, textures = {} } = {}
 /** Points du bateau de Bora (la cale). */
 export const POINTS_BATEAU = {
   lacryma: { x: -4.6, z: 2.4 },
-  bora: [0, -4.3],
-  lucy: [1.7, -3.7],
+  // Bora (à gauche) et Lucy (assise sur le canapé, à droite) se font face.
+  bora: [-0.6, -4],
+  lucy: [1.5, -4],
+  canape: { x: 1.75, z: -4 },
+  // Assise : le sprite descend un peu, l'accoudoir de devant cache ses jambes.
+  lucyAssise: -0.12,
+  // Natsu, malade, accroupi près de l'entrée.
+  natsu: [2.6, 3.4],
   // Au-delà (vers le nord), on arrive face à Bora : la scène et le combat se lancent.
   limiteBora: -1.2,
 };
 
 /** Une lacryma : un cristal qui flotte et brille (sprite définitif plus tard). */
-function lacryma() {
+function lacryma(o) {
   const g = new THREE.Group();
+  // En images (planche « decors_port ») : le socle de pierre, et le cristal au-dessus qui flotte.
+  const socleImage = o?.panneau('lacryma_socle', 1.3, { ombre: false });
+  const cristalImage = o?.panneau('lacryma_cristal', 1.02, { ombre: false });
+  if (socleImage && cristalImage) {
+    const porteur = new THREE.Group();
+    porteur.add(cristalImage);
+    porteur.position.y = 0.72;
+    const halo = o.halo(1.8, 0x7fd4ff);
+    halo.position.set(0, 0.7, 0.05);
+    porteur.add(halo);
+    const lueur = new THREE.PointLight(0x7fd4ff, 6, 6, 1.6);
+    lueur.position.set(0, 1.3, 0.4);
+    g.add(o.ombreAuSol(0.7), socleImage, porteur, lueur);
+    g.userData.cristal = porteur;
+    g.userData.hauteurCristal = 0.72;
+    g.userData.image = true;
+    return g;
+  }
   const socle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.5, 8), plat('#4a3a2a'));
   socle.position.y = 0.25;
   const cristal = new THREE.Mesh(
@@ -449,11 +557,38 @@ export function construireCaleBateau(scene, { textures = {} } = {}) {
     poser(scene, o.caisse(t), x, z);
     carte.obstacles.push({ x, z, r: t * 0.75 });
   }
+  // Le canapé de Lucy, vu de côté : dossier à droite, accoudoirs devant et derrière.
+  const C = POINTS_BATEAU.canape;
+  const velours = '#8a1f2e';
+  const canape = new THREE.Group();
+  const assise = boite(1.3, 0.34, 1.1, velours);
+  assise.position.set(0, 0.24, 0);
+  const coussin = boite(1.2, 0.12, 1, '#a8323e');
+  coussin.position.set(-0.03, 0.46, 0);
+  const dossier = boite(0.28, 1.25, 1.2, velours);
+  dossier.position.set(0.66, 0.72, 0);
+  canape.add(assise, coussin, dossier);
+  for (const dz of [-0.62, 0.62]) {
+    const accoudoir = boite(1.5, 0.56, 0.2, velours);
+    accoudoir.position.set(0.06, 0.28, dz);
+    const bourrelet = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.5, 10), plat('#a8323e'));
+    bourrelet.rotation.z = Math.PI / 2;
+    bourrelet.position.set(0.06, 0.58, dz);
+    canape.add(accoudoir, bourrelet);
+    for (const dx of [-0.6, 0.7]) {
+      const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.14, 6), plat('#c8a040'));
+      pied.position.set(dx, 0.07, dz);
+      canape.add(pied);
+    }
+  }
+  canape.traverse((m) => m.isMesh && (m.castShadow = m.receiveShadow = true));
+  poser(scene, canape, C.x, C.z);
+  carte.obstacles.push({ x1: C.x - 0.8, z1: C.z - 0.75, x2: C.x + 0.85, z2: C.z + 0.75 });
   // Le mât traverse la cale.
   poser(scene, new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 5, 10), plat(BOIS_SOMBRE)), -3, 0.6, 2.5);
   carte.obstacles.push({ x: -3, z: 0.6, r: 0.45 });
   const L = POINTS_BATEAU.lacryma;
-  const cristal = lacryma();
+  const cristal = lacryma(o);
   poser(scene, cristal, L.x, L.z);
   carte.obstacles.push({ x: L.x, z: L.z, r: 0.6 });
   const poussieres = particulesFlottantes({ nombre: 30, boite: [12, 3, 10], centre: [0, 2, 0], couleur: 0xbfe8ff, taille: 0.05 });
@@ -465,8 +600,9 @@ export function construireCaleBateau(scene, { textures = {} } = {}) {
     mettreAJour(dt) {
       temps += dt;
       poussieres.mettreAJour?.(dt);
-      cristal.userData.cristal.position.y = 1.25 + Math.sin(temps * 2) * 0.08;
-      cristal.userData.cristal.rotation.y += dt;
+      cristal.userData.cristal.position.y = (cristal.userData.hauteurCristal ?? 1.25) + Math.sin(temps * 2) * 0.08;
+      // Le cristal en volume tourne sur lui-même ; l'image, elle, reste de face.
+      if (!cristal.userData.image) cristal.userData.cristal.rotation.y += dt;
       // La cale tangue doucement.
       scene.rotation.z = Math.sin(temps * 0.8) * 0.012;
     },
@@ -476,7 +612,7 @@ export function construireCaleBateau(scene, { textures = {} } = {}) {
 /** Magie & Esprits : deux stands (pins à gauche, clés à droite), boule de cristal, bougies, tapis. */
 export function construireMagasinMagie(scene, { textures = {} } = {}) {
   const o = objetsDecor(textures);
-  const carte = piece(scene, { mur: 'brique', teinteMur: '#b8a8d8', ambiance: 0xe0d0ff });
+  const carte = piece(scene, { mur: 'brique', teinteMur: '#b8a8d8', ambiance: 0xe0d0ff, murImage: textures.mur_magie, solImage: textures.parquet_taverne, teinteSol: '#ddd0d8' });
   // Les stands en image derrière les vendeurs (sinon des comptoirs à étagères).
   for (const [x, nom, couleurs] of [
     [-3.2, 'etal_goodies', ['#f0c850', '#c8342c', '#9fe3ff', '#7a3fb0']],
@@ -488,8 +624,18 @@ export function construireMagasinMagie(scene, { textures = {} } = {}) {
       carte.obstacles.push({ x1: x - 1.8, z1: -5.4, x2: x + 1.8, z2: -4.2 });
     } else comptoir(scene, carte, x, 3.2, couleurs);
   }
-  // Étagères de grimoires et de fioles au mur du fond, entre et autour des stands.
-  for (const x of [-6.2, 0, 6.2]) {
+  // Étagères de grimoires et de fioles au mur du fond, entre et autour des stands
+  // (en image si possible : bibliothèques et, au milieu, le présentoir de clés).
+  const enImages = !!o.panneau('bibliotheque', 1);
+  if (enImages) {
+    for (const [nom, l, x] of [
+      ['bibliotheque', 2, -6.2],
+      ['presentoir_cles', 1.8, 0],
+      ['bibliotheque', 2, 6.2],
+    ])
+      poser(scene, o.objetPort(nom, l), x, SALLE.z1 + 0.4);
+  }
+  for (const x of enImages ? [] : [-6.2, 0, 6.2]) {
     const meuble = boite(1.3, 3.2, 0.5, BOIS_SOMBRE);
     poser(scene, meuble, x, SALLE.z1 + 0.3, 1.6);
     for (let y = 0.5; y < 3; y += 0.75) {
@@ -503,22 +649,26 @@ export function construireMagasinMagie(scene, { textures = {} } = {}) {
   }
   carte.obstacles.push({ x1: -7, z1: SALLE.z1, x2: 7, z2: SALLE.z1 + 0.7 });
   // Boule de cristal au centre, sur un guéridon (verre, lueur qui pulse, halo).
+  const bouleImage = o.objetPort('boule_cristal', 1.5);
+  if (bouleImage) poser(scene, bouleImage, 0, 0.2);
   const gueridon = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.9, 10), plat('#3a2a5a'));
-  poser(scene, gueridon, 0, -1, 0.45);
   const nappe = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.18, 12), plat('#6a3a9a'));
-  poser(scene, nappe, 0, -1, 0.92);
+  if (!bouleImage) {
+    poser(scene, gueridon, 0, 0.2, 0.45);
+    poser(scene, nappe, 0, 0.2, 0.92);
+  }
   const boule = new THREE.Mesh(
     new THREE.SphereGeometry(0.38, 20, 14),
     new THREE.MeshLambertMaterial({ color: 0xc8b0ff, emissive: 0x7a50ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }),
   );
-  poser(scene, boule, 0, -1, 1.38);
+  if (!bouleImage) poser(scene, boule, 0, 0.2, 1.38);
   const aura = o.halo(2, 0xa070ff);
-  poser(scene, aura, 0, -1, 1.38);
+  poser(scene, aura, 0, 0.3, bouleImage ? 1.45 : 1.38);
   const lueur = new THREE.PointLight(0xb08aff, 10, 6, 1.5);
-  lueur.position.set(0, 1.6, -1);
+  lueur.position.set(0, 1.6, 0.2);
   scene.add(lueur);
-  carte.obstacles.push({ x: 0, z: -1, r: 0.7 });
-  poser(scene, tapis(4, 3, '#4a2a7a', '#2a1648'), 0, -0.6, 0.012);
+  carte.obstacles.push({ x: 0, z: 0.2, r: 0.7 });
+  poser(scene, tapis(4, 3, '#4a2a7a', '#2a1648'), 0, 0.6, 0.012);
   // Bougies sur pieds dans les coins, lanternes aux murs.
   const flammes = [];
   for (const [x, z] of [
@@ -527,12 +677,16 @@ export function construireMagasinMagie(scene, { textures = {} } = {}) {
     [-6.2, -2.2],
     [6.2, -2.2],
   ]) {
-    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 1.4, 6), plat('#c8a040'));
-    poser(scene, pied, x, z, 0.7);
-    const bougie = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 6), plat('#f4ecd8'));
-    poser(scene, bougie, x, z, 1.52);
+    const chandelier = o.objetPort('chandelier', 1);
+    if (chandelier) poser(scene, chandelier, x, z);
+    else {
+      const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 1.4, 6), plat('#c8a040'));
+      poser(scene, pied, x, z, 0.7);
+      const bougie = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 6), plat('#f4ecd8'));
+      poser(scene, bougie, x, z, 1.52);
+    }
     const f = o.halo(0.7, 0xffc870);
-    poser(scene, f, x, z, 1.72);
+    poser(scene, f, x, z + 0.05, chandelier ? 1.6 : 1.72);
     flammes.push(f);
     carte.obstacles.push({ x, z, r: 0.3 });
   }
@@ -559,11 +713,13 @@ export function construireMagasinMagie(scene, { textures = {} } = {}) {
  */
 export async function creerSceneInterieur(jeu, o) {
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
+  // `pose: 'affaibli'` : un personnage figé, accroupi (Natsu malade dans le bateau).
+  const feuillePour = (d) => (d.pose === 'affaibli' ? feuilleExplorationAffaiblie(d) : feuilleExploration(d));
   const [feuilleJoueur, feuillesSuite, feuillesDistants, ...feuillesPnj] = await Promise.all([
-    feuilleExploration(meneur),
-    Promise.all(suite.map((d) => feuilleExploration(d))),
-    Promise.all(distants.map((d) => feuilleExploration(d))),
-    ...o.pnj.map((d) => feuilleExploration(d)),
+    feuillePour(meneur),
+    Promise.all(suite.map(feuillePour)),
+    Promise.all(distants.map(feuillePour)),
+    ...o.pnj.map(feuillePour),
   ]);
   const depart = o.depart ?? [0, 4.4];
   const T = o.textes;
@@ -573,6 +729,7 @@ export async function creerSceneInterieur(jeu, o) {
     menu: o.menu,
     surPnj: o.surPnj,
     occupe: o.occupe,
+    vitesse: o.vitesse,
     carte: o.decor.carte,
     mettreAJourDecor: (dt) => o.decor.mettreAJour(dt),
     bornes: { x1: salle.x1 + 0.5, x2: salle.x2 - 0.5, z1: salle.z1 + 0.5, z2: SORTIE + 1 },
