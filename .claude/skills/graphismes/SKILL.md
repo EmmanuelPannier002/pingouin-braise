@@ -52,6 +52,10 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Tout bâtiment qui peut se trouver entre la caméra et le joueur doit s'effacer : `creerEffaceur()` (`decorVille.js`,
   utilisé à Hargeon et au port) ou `masquables` avec `devant` (Magnolia). L'enseigne s'efface avec son bâtiment.
 - Ne pas bloquer la caméra (`cadrer`) pour éviter un toit : le joueur sortirait de l'écran.
+- PNJ assis : `assis: true` et `feuilleAssise()` (`src/engine/assis.js`) fabriquent la pose à partir de la feuille debout.
+  Clients de la taverne : `taverne.clients` dans `hargeon.json` (table + côté), places dans `TABLES_TAVERNE`.
+- Un personnage éclairé seulement par derrière est tout noir : prévoir une lampe côté caméra (sud) près de lui.
+- `teinte` : une forte rotation tache les cheveux roux, bruns ou blonds (pris pour de la peau) ; rester sous 30°.
 
 ## 5. Aucune face oubliée
 

@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { filtrerDecor } from '../../engine/textures.js';
 import { boite, particulesFlottantes, textureInterieur } from '../../engine/decor.js';
+import { ASSISE_PIXELS, feuilleAssise } from '../../engine/assis.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
 import { objetsDecor } from './decorHargeon.js';
@@ -33,6 +34,30 @@ export const POINTS_REPAS = {
   // La nuit, la vieille dame entre réveiller Natsu et Happy endormis à table.
   vieille: [-3.4, 3.4],
 };
+
+/** Les tables rondes de la taverne : leur centre. Les clients (hargeon.json, taverne.clients) s'y assoient. */
+export const TABLES_TAVERNE = [
+  { x: -7.4, z: -1.4 },
+  { x: 2.3, z: 0 },
+  { x: 6.9, z: 1.2 },
+  { x: -5.8, z: 4.6 },
+  { x: 4, z: 4.1 },
+];
+const RAYON_TABLE = 0.75;
+/** Côtés d'une table : où est le siège, et où regarde celui qui s'y assoit. */
+const COTES_TABLE = {
+  nord: { dx: 0, dz: -1.05, direction: 'bas' },
+  sud: { dx: 0, dz: 1.05, direction: 'haut' },
+  ouest: { dx: -1.15, dz: 0, direction: 'droite' },
+  est: { dx: 1.15, dz: 0, direction: 'gauche' },
+};
+
+/** Un client de la taverne ({ table, cote }) → un PNJ assis à sa place. */
+export function asseoirClient(client) {
+  const t = TABLES_TAVERNE[client.table];
+  const c = COTES_TABLE[client.cote];
+  return { ...client, assis: true, position: [t.x + c.dx, t.z + c.dz], direction: c.direction };
+}
 
 const plat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur });
 
@@ -135,13 +160,71 @@ function pile(n) {
   return g;
 }
 
-function tabouret() {
+/** Morceaux de l'image « table_ronde » (x, y, largeur, hauteur) qui habillent la table et les tabourets en volume. */
+const BOIS_TABLE_RONDE = {
+  dessus: [60, 63, 100, 13],
+  tranche: [95, 88, 70, 8],
+  pied: [104, 104, 26, 28],
+  chope: [66, 30, 32, 26],
+  mousse: [68, 8, 28, 12],
+};
+
+/** Matière d'un morceau de la table (couleur unie si l'image manque). */
+function matiereTable(o, nom, couleur, repetX = 1, repetY = 1) {
+  const tex = o.morceau('table_ronde', BOIS_TABLE_RONDE[nom]);
+  if (!tex) return plat(couleur);
+  const t = tex.clone();
+  t.repeat.set(repetX, repetY);
+  t.needsUpdate = true;
+  return new THREE.MeshLambertMaterial({ map: t });
+}
+
+/** Cylindre : matière du tour, matière du dessus. */
+function rondin(haut, bas, hauteur, tour, dessus, y) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(haut, bas, hauteur, 20), [tour, dessus, dessus]);
+  m.position.y = y;
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+/** Tabouret en volume, à la hauteur des personnages assis. */
+function tabouret(o) {
   const g = new THREE.Group();
-  const assise = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 10), plat(BOIS_CLAIR));
-  assise.position.y = 0.5;
-  const pied = boite(0.1, 0.5, 0.1, BOIS_SOMBRE);
-  pied.position.y = 0.25;
-  g.add(assise, pied);
+  const h = ASSISE_PIXELS / 32;
+  g.add(rondin(0.28, 0.27, 0.09, matiereTable(o, 'tranche', BOIS, 2), matiereTable(o, 'dessus', BOIS_CLAIR, 0.5, 1), h - 0.045));
+  const bois = matiereTable(o, 'pied', BOIS_SOMBRE, 0.3, 0.5);
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const pied = new THREE.Mesh(new THREE.BoxGeometry(0.08, h - 0.06, 0.08), bois);
+    pied.position.set(sx * 0.15, (h - 0.06) / 2, sz * 0.15);
+    g.add(pied);
+  }
+  return g;
+}
+
+/** Table ronde en volume (on voit les clients derrière), avec une chope devant chaque côté occupé. */
+function tableRonde(o, cotes) {
+  const g = new THREE.Group();
+  const dessus = matiereTable(o, 'dessus', BOIS_CLAIR, 1, 3);
+  const tranche = matiereTable(o, 'tranche', BOIS, 5);
+  const pied = matiereTable(o, 'pied', BOIS_SOMBRE, 2);
+  g.add(rondin(RAYON_TABLE, RAYON_TABLE - 0.03, 0.12, tranche, dessus, 0.7));
+  g.add(rondin(0.14, 0.17, 0.6, pied, pied, 0.35), rondin(0.34, 0.4, 0.1, tranche, dessus, 0.05));
+  const ombre = o.ombreAuSol(1);
+  ombre.position.y = 0.02;
+  g.add(ombre);
+  const corps = matiereTable(o, 'chope', '#c9803a', 2);
+  const mousse = matiereTable(o, 'mousse', '#fbf3e0');
+  const metal = plat('#a8a098');
+  for (const cote of cotes) {
+    const { dx, dz } = COTES_TABLE[cote];
+    const chope = new THREE.Group();
+    const anse = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 10), metal);
+    anse.position.set(0.12, 0.12, 0);
+    chope.add(rondin(0.1, 0.1, 0.22, corps, mousse, 0.11), rondin(0.11, 0.1, 0.05, mousse, mousse, 0.24), anse);
+    // Un peu de côté, pour ne pas cacher celui qui est assis derrière.
+    chope.position.set(dx * 0.42 + (dx ? 0 : 0.3), 0.76, dz * 0.42 + (dx ? 0.12 : 0));
+    g.add(chope);
+  }
   return g;
 }
 
@@ -296,8 +379,11 @@ function chemineeImage(o) {
   return g;
 }
 
-/** Le Goéland Doré : une taverne de marins (filets, bouée, gouvernail), comptoir, cheminée, tables. */
-export function construireRestaurant(scene, { nuit = false, textures = {} } = {}) {
+/**
+ * Le Goéland Doré : une taverne de marins (filets, bouée, gouvernail), comptoir, cheminée, tables.
+ * `clients` : ceux qui sont attablés (hargeon.json, taverne.clients).
+ */
+export function construireRestaurant(scene, { nuit = false, textures = {}, clients = [] } = {}) {
   const o = objetsDecor(textures);
   const S = SALLE_TAVERNE;
   const carte = piece(scene, { mur: 'brique', teinteMur: '#c8b09a', nuit, salle: S, murImage: textures.mur_taverne, solImage: textures.parquet_taverne, teinteSol: '#e6d2bf' });
@@ -397,7 +483,7 @@ export function construireRestaurant(scene, { nuit = false, textures = {} } = {}
   ])
     lanterneMurale(scene, o, x, 3.3, z);
   poser(scene, tapis(5, 2.4, '#8a2f2a', '#4a1a14'), 0, -2.1, 0.012);
-  // La grande table du repas (dans le coin ouest) et des petites tables rondes, avec chopes et bougies.
+  // La grande table du repas (dans le coin ouest) et des tables rondes, avec leurs clients.
   const T = POINTS_REPAS.table;
   const planches = o.morceau('panneau_bois', [6, 20, 176, 86]);
   const table = boite(1.8, 0.1, 1.4, planches ? new THREE.MeshLambertMaterial({ map: planches }) : BOIS_CLAIR);
@@ -412,36 +498,25 @@ export function construireRestaurant(scene, { nuit = false, textures = {} } = {}
     poser(scene, pied, T.x + sx * 0.75, T.z + sz * 0.55, 0.4);
   }
   carte.obstacles.push({ x1: T.x - 0.95, z1: T.z - 0.75, x2: T.x + 0.95, z2: T.z + 0.75 });
-  for (const [x, z] of [
-    [1.6, 0.6],
-    [4.6, 2.6],
-    [-1.2, 4],
-    [-7.4, -1.4],
-  ]) {
-    const enImage = o.objetPort('table_ronde', 2.4);
-    if (enImage) {
-      // La table ronde en image, avec ses tabourets et ses chopes.
-      poser(scene, enImage, x, z);
-      carte.obstacles.push({ x, z, r: 0.95 });
-      continue;
-    }
-    const ronde = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 12), plat(BOIS_CLAIR));
-    poser(scene, ronde, x, z, 0.8);
-    poser(scene, boite(0.12, 0.8, 0.12, BOIS_SOMBRE), x, z, 0.4);
-    for (const a of [0, Math.PI]) poser(scene, tabouret(), x + Math.cos(a) * 1.1, z + Math.sin(a) * 0.4);
-    for (const [dx, dz] of [
-      [-0.25, 0.1],
-      [0.3, -0.15],
-    ]) {
-      const chope = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.2, 8), plat('#c9a46a'));
-      poser(scene, chope, x + dx, z + dz, 0.94);
-    }
-    const bougie = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 6), plat('#f4ecd8'));
-    poser(scene, bougie, x, z + 0.2, 0.92);
-    const flamme = o.halo(0.5, 0xffc060);
-    poser(scene, flamme, x, z + 0.2, 1.06);
-    carte.obstacles.push({ x, z, r: 0.85 });
+  // Deux lampes côté caméra : sans elles, les clients du sud sont éclairés de dos, donc noirs.
+  for (const x of [-5.5, 4.5]) {
+    const lampeSud = new THREE.PointLight(0xffc880, nuit ? 7 : 12, 9, 1.4);
+    lampeSud.position.set(x, 2.8, 7.4);
+    scene.add(lampeSud);
   }
+  const occupes = new Set(clients.map((c) => `${c.table} ${c.cote}`));
+  TABLES_TAVERNE.forEach(({ x, z }, i) => {
+    poser(scene, tableRonde(o, Object.keys(COTES_TABLE).filter((cote) => occupes.has(`${i} ${cote}`))), x, z);
+    carte.obstacles.push({ x, z, r: 0.85 });
+    // Un tabouret à chaque côté : les places libres montrent qu'on peut encore s'asseoir.
+    for (const [cote, { dx, dz }] of Object.entries(COTES_TABLE)) {
+      const occupe = occupes.has(`${i} ${cote}`);
+      if (!occupe && cote !== 'ouest' && cote !== 'est') continue;
+      // Le siège est juste derrière un client de profil ou de face, et devant celui qui tourne le dos.
+      poser(scene, tabouret(o), x + dx, z + dz + (occupe ? (cote === 'sud' ? 0.06 : -0.12) : 0));
+      if (!occupe) carte.obstacles.push({ x: x + dx, z: z + dz, r: 0.3 });
+    }
+  });
   // Le repas : quelques plats pleins… puis des piles d'assiettes vides.
   const repas = new THREE.Group();
   [
@@ -715,7 +790,8 @@ export function construireMagasinMagie(scene, { textures = {} } = {}) {
 export async function creerSceneInterieur(jeu, o) {
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
   // `pose: 'affaibli'` : un personnage figé, accroupi (Natsu malade dans le bateau).
-  const feuillePour = (d) => (d.pose === 'affaibli' ? feuilleExplorationAffaiblie(d) : feuilleExploration(d));
+  // `assis` : le même personnage, sur un tabouret (client de la taverne).
+  const feuillePour = async (d) => (d.pose === 'affaibli' ? feuilleExplorationAffaiblie(d) : d.assis ? feuilleAssise(await feuilleExploration(d)) : feuilleExploration(d));
   const [feuilleJoueur, feuillesSuite, feuillesDistants, ...feuillesPnj] = await Promise.all([
     feuillePour(meneur),
     Promise.all(suite.map(feuillePour)),

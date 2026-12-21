@@ -6,6 +6,7 @@ import equipements from '../../content/fairy/equipements.json';
 import missions from '../../content/fairy/missions.json';
 import monde from '../../content/fairy/monde.json';
 import { COFFRES_PORT } from '../../src/worlds/fairy/decorHargeon.js';
+import { asseoirClient, TABLES_TAVERNE } from '../../src/worlds/fairy/interieursHargeon.js';
 
 const idsEnnemis = new Set(ennemis.map((e) => e.id));
 const articles = new Set([...objets, ...equipements].map((o) => o.id));
@@ -37,6 +38,23 @@ describe('Hargeon (contenu)', () => {
     expect(ponton.unique).toBe(true);
     const tailles = Object.fromEntries(hargeon.rodeursPort.filter((x) => x !== ponton).map((r) => [r.id, [r.groupe.min, r.groupe.max]]));
     expect(tailles).toEqual({ faux_1: [2, 2], faux_2: [2, 2], faux_3: [2, 2], faux_4: [3, 3], faux_6: [3, 3] });
+  });
+
+  it('les clients de la taverne ont chacun leur place à une table, et la nuit il en reste', () => {
+    const { clients } = hargeon.taverne;
+    expect(new Set(clients.map((c) => `${c.table} ${c.cote}`)).size).toBe(clients.length);
+    expect(new Set(clients.map((c) => c.id)).size).toBe(clients.length);
+    // Aucune table vide, et des clients aussi la nuit.
+    expect(new Set(clients.map((c) => c.table)).size).toBe(TABLES_TAVERNE.length);
+    expect(clients.some((c) => c.nuit)).toBe(true);
+    for (const c of clients) {
+      const { position, direction, assis } = asseoirClient(c);
+      const t = TABLES_TAVERNE[c.table];
+      expect(assis).toBe(true);
+      expect(Math.hypot(position[0] - t.x, position[1] - t.z)).toBeLessThan(1.3);
+      expect(direction).toBeTruthy();
+      expect(c.dialogue.length).toBeGreaterThan(0);
+    }
   });
 
   it('toutes les scènes de dialogue existent', () => {

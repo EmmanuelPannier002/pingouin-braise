@@ -24,7 +24,7 @@ import foret from '../../../content/fairy/foret.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { creerSceneForet } from './foret.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene } from './hargeon.js';
-import { construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
+import { asseoirClient, construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
 import { creerReseau, lienInvitation } from '../../engine/reseau.js';
@@ -815,7 +815,9 @@ async function sceneRestaurant(jeu, { arrivee } = {}) {
   const reveil = etape === 'enlevement' && arrivee === 'reveil' && !partie.histoire.reveil_hargeon;
   const nuit = etape === 'enlevement' || etape === 'ruines' || (etape === 'terminee' && !partie.histoire.hargeon_jour);
   const scene = new THREE.Scene();
-  const decor = construireRestaurant(scene, { nuit, textures: await chargerTextures(adressesTextures) });
+  // Les clients attablés : la salle se vide la nuit. Ils viennent de content/ : à 2, chacun voit les mêmes.
+  const clients = hargeon.taverne.clients.filter((c) => !nuit || c.nuit).map(asseoirClient);
+  const decor = construireRestaurant(scene, { nuit, clients, textures: await chargerTextures(adressesTextures) });
   // La nuit, les assiettes vides du repas sont encore sur la table.
   if (etape === 'enlevement') {
     decor.repas.visible = false;
@@ -872,8 +874,8 @@ async function sceneRestaurant(jeu, { arrivee } = {}) {
     dialogue: [TH.vieilleNuit],
   };
   const pnj = repas
-    ? [{ ...hargeon.personnages.lucy, id: 'lucy', position: POINTS_REPAS.lucy, direction: 'gauche', dialogue: ['…'] }]
-    : [hargeon.taverne.aubergiste, ...(nuit && etape === 'enlevement' ? [vieilleDedans] : [])];
+    ? [{ ...hargeon.personnages.lucy, id: 'lucy', position: POINTS_REPAS.lucy, direction: 'gauche', dialogue: ['…'] }, ...clients]
+    : [hargeon.taverne.aubergiste, ...(nuit && etape === 'enlevement' ? [vieilleDedans] : []), ...clients];
   const aTable = repas || reveil;
   // À table, chacun s'assoit à sa place (à 2 aussi : pas de décalage, il mettrait l'invité dans la table).
   const j = joueurs();
