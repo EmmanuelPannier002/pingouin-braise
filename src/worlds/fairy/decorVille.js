@@ -1010,6 +1010,9 @@ function banc() {
 }
 
 function reverbere() {
+  // En image (planche « objets_guilde ») si elle existe, sinon en volumes.
+  const img = panneau('reverbere_magnolia', 1.05);
+  if (img) return img;
   const g = new THREE.Group();
   const poteau = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 3, 6), plat('#2f3a3a'));
   poteau.position.y = 1.5;
@@ -1023,6 +1026,21 @@ function reverbere() {
 }
 
 function massifFleurs(l, p, graine) {
+  // En images : un bac de fleurs rond pour un petit massif, des jardinières alignées pour un long.
+  if (T.massif_fleurs && T.jardiniere) {
+    const g = new THREE.Group();
+    if (l <= 3.5) {
+      g.add(panneau('massif_fleurs', Math.min(2.6, l * 0.85)));
+      return g;
+    }
+    const n = Math.max(1, Math.round(l / 2.3));
+    for (let i = 0; i < n; i++) {
+      const j = panneau('jardiniere', l / n);
+      j.position.x = -l / 2 + (i + 0.5) * (l / n);
+      g.add(j);
+    }
+    return g;
+  }
   const hasard = hasardGraine(graine);
   const tex = texturePixel(l * 8, p * 8, (ctx, W, H) => {
     ctx.fillStyle = '#3f7a3a';
@@ -1574,6 +1592,12 @@ export function construireVille(scene, { banniere, textures = {} }) {
   ]) {
     poser(reverbere(), x, z);
     carte.obstacles.push({ x, z, r: 0.2 });
+  }
+  // Le poteau indicateur au coin de la place.
+  const indicateur = panneau('poteau_indicateur', 1.5);
+  if (indicateur) {
+    poser(indicateur, -4.2, 8.7);
+    carte.obstacles.push({ x: -4.2, z: 8.7, r: 0.3 });
   }
   planter('cerisier', -15.6, -5, 4.2);
   planter('cerisier', 15.6, -5, 4.2);

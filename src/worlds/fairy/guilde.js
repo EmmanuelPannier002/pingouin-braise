@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { creerSceneExploration, el } from '../../engine/exploration.js';
 import { construireGuilde, HALL, POINTS } from './decorGuilde.js';
 import { estAccomplie, formaterJoyaux, missionsDuTableau, peutAccepter } from './missions.js';
-import { feuilleExploration } from './sprites.js';
+import { adressesTextures, feuilleExploration } from './sprites.js';
+import { chargerTextures } from '../../engine/textures.js';
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
@@ -24,6 +25,7 @@ export async function creerSceneGuilde(jeu, options) {
   const missionsRez = missionsDuTableau(missions, 'rez');
   const missionsEtage = missionsDuTableau(missions, 'etage');
   const decor = construireGuilde(scene, {
+    textures: await chargerTextures(adressesTextures),
     banniere: guilde.banniere,
     missionsRez,
     missionsEtage,

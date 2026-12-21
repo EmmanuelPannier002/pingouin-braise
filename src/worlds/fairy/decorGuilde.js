@@ -54,6 +54,30 @@ function canvasTexture(largeur, hauteur, dessin) {
   return tex;
 }
 
+/** Les images de assets/textures/fairy (planche « objets_guilde »…), réglées par construireGuilde. */
+let IMAGES = {};
+
+/** Objet en image debout, tourné vers la caméra (pied en bas) ; null si l'image manque. */
+function image(nom, largeur, { ombre = true } = {}) {
+  const tex = IMAGES[nom];
+  if (!tex) return null;
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const hauteur = (largeur * tex.image.height) / tex.image.width;
+  const geo = new THREE.PlaneGeometry(largeur, hauteur);
+  geo.translate(0, hauteur / 2, 0);
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide }));
+  if (!ombre) return m;
+  const g = new THREE.Group();
+  const tache = new THREE.Mesh(new THREE.CircleGeometry(largeur * 0.42, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
+  tache.rotation.x = -Math.PI / 2;
+  tache.scale.y = 0.5;
+  tache.position.y = 0.015;
+  g.add(tache, m);
+  return g;
+}
+
 function place(objet, x, y, z, parent) {
   objet.position.set(x, y, z);
   parent.add(objet);
@@ -95,8 +119,15 @@ function banniere({ texte, couleur }) {
 
 /** Un tableau de quêtes en liège, avec une affiche par mission. */
 function tableauQuetes(missions, { largeur, hauteur, couleurAffiches, titre }) {
+  const fond = IMAGES.guilde_tableau?.image;
   const tex = canvasTexture(192, Math.round((192 * hauteur) / largeur), (ctx, l, h) => {
+    if (fond) {
+      // Le cadre et le liège en image ; les affiches des missions par-dessus.
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(fond, 0, 0, l, h);
+    }
     ctx.fillStyle = '#5a3a20';
+    if (fond) ctx.globalAlpha = 0;
     ctx.fillRect(0, 0, l, h);
     ctx.fillStyle = '#b08850';
     ctx.fillRect(4, 4, l - 8, h - 8);
@@ -104,6 +135,7 @@ function tableauQuetes(missions, { largeur, hauteur, couleurAffiches, titre }) {
       ctx.fillStyle = ['#a07a44', '#c09a60', '#9a7040'][i % 3];
       ctx.fillRect(4 + ((i * 37) % (l - 8)), 4 + ((i * 53) % (h - 8)), 1, 1);
     }
+    ctx.globalAlpha = 1;
     if (titre) {
       ctx.fillStyle = '#3a2412';
       ctx.fillRect(l / 2 - 40, 6, 80, 14);
@@ -233,6 +265,21 @@ function lustre(scene, x, z, y = 7.6, visible = true) {
     f.position.set(Math.cos(a) * 0.7, 0.12, Math.sin(a) * 0.7);
     g.add(f);
   }
+  const enImage = visible ? image('guilde_lustre', 1.9, { ombre: false }) : null;
+  if (enImage) {
+    // Le lustre en image : le haut de sa chaîne monte jusqu'au plafond.
+    enImage.position.y = -0.4;
+    g.clear();
+    g.add(enImage);
+    const chaine = boite(0.04, HAUTEUR_MURS - y - 1.6, 0.04, '#2a2a2a');
+    chaine.position.y = 1.6 + (HAUTEUR_MURS - y - 1.6) / 2;
+    g.add(chaine);
+    const lumiere = new THREE.PointLight(0xffb870, 14, 13, 1.5);
+    lumiere.position.y = 0.3;
+    g.add(lumiere);
+    place(g, x, y, z, scene);
+    return lumiere;
+  }
   const chaine = boite(0.04, HAUTEUR_MURS - y, 0.04, '#2a2a2a');
   chaine.position.y = (HAUTEUR_MURS - y) / 2;
   chaine.castShadow = false;
@@ -252,7 +299,8 @@ function lustre(scene, x, z, y = 7.6, visible = true) {
  * @param {{ banniere: {texte, couleur}, missionsRez: object[], missionsEtage: object[], texteEtage: string }} donnees
  * @returns {{ carte: {zones, obstacles}, tableau: THREE.Object3D, mettreAJour(dt) }}
  */
-export function construireGuilde(scene, { banniere: defBanniere, missionsRez, missionsEtage, texteEtage }) {
+export function construireGuilde(scene, { banniere: defBanniere, missionsRez, missionsEtage, texteEtage, textures = {} }) {
+  IMAGES = textures;
   scene.background = new THREE.Color(0x1a120c);
   scene.fog = new THREE.Fog(0x1a120c, 26, 48);
 
@@ -342,18 +390,29 @@ export function construireGuilde(scene, { banniere: defBanniere, missionsRez, mi
   const poutre = boite(largeur, 0.45, 0.4, BOIS_SOMBRE);
   place(poutre, cx, HAUTEUR_ETAGE - 0.5, BORD_ETAGE + 0.1, scene);
   for (const x of [-9.2, -6.2, 3.6, 8.8, 11.6]) place(boite(0.4, HAUTEUR_ETAGE, 0.4, BOIS_SOMBRE), x, HAUTEUR_ETAGE / 2, BORD_ETAGE + 0.1, scene);
-  scene.add(gardeCorps([POINTS.escalier.x2, BORD_ETAGE + 0.1], [x2, BORD_ETAGE + 0.1], HAUTEUR_ETAGE));
+  if (IMAGES.guilde_balustrade) {
+    // La balustrade du balcon en images, posées bout à bout.
+    const debut = POINTS.escalier.x2;
+    const n = Math.round((x2 - debut) / 1.8);
+    for (let i = 0; i < n; i++) {
+      const b = image('guilde_balustrade', (x2 - debut) / n, { ombre: false });
+      place(b, debut + (i + 0.5) * ((x2 - debut) / n), HAUTEUR_ETAGE, BORD_ETAGE + 0.15, scene);
+    }
+  } else scene.add(gardeCorps([POINTS.escalier.x2, BORD_ETAGE + 0.1], [x2, BORD_ETAGE + 0.1], HAUTEUR_ETAGE));
 
   // Sur le balcon : le tableau des quêtes de rang S entre deux rideaux, des tables rondes, des tonneaux.
   const tableauS = tableauQuetes(missionsEtage, { largeur: 3.4, hauteur: 2.0, couleurAffiches: '#f0d0c0', titre: texteEtage });
   place(tableauS, -3.4, HAUTEUR_ETAGE + 1.8, z1 + 0.15, scene);
-  place(rideau(), -5.7, HAUTEUR_ETAGE + 1.9, z1 + 0.3, scene);
-  place(rideau(), -1.1, HAUTEUR_ETAGE + 1.9, z1 + 0.3, scene);
+  for (const x of [-5.7, -1.1]) {
+    const r = image('guilde_rideau', 1.4, { ombre: false });
+    if (r) place(r, x, HAUTEUR_ETAGE + 0.25, z1 + 0.3, scene);
+    else place(rideau(), x, HAUTEUR_ETAGE + 1.9, z1 + 0.3, scene);
+  }
   const lueurS = new THREE.PointLight(0xff8a70, 5, 6, 1.6);
   place(lueurS, -3.4, HAUTEUR_ETAGE + 2.4, z1 + 1.6, scene);
-  for (const x of [1.5, 5.5, 9.5]) place(tableRonde(), x, HAUTEUR_ETAGE, -13.6, scene);
-  place(tonneau(0.9), -10.6, HAUTEUR_ETAGE, -14.8, scene);
-  place(tonneau(0.9), -8.0, HAUTEUR_ETAGE, -15.0, scene);
+  for (const x of [1.5, 5.5, 9.5]) place(image('guilde_table_ronde', 2.2) ?? tableRonde(), x, HAUTEUR_ETAGE, -13.6, scene);
+  place(image('guilde_tonneau', 1.1) ?? tonneau(0.9), -10.6, HAUTEUR_ETAGE, -14.8, scene);
+  place(image('guilde_tonneau', 1.1) ?? tonneau(0.9), -8.0, HAUTEUR_ETAGE, -15.0, scene);
 
   // ---------- La scène (sous le balcon) ----------
   const estrade = boite(9, 0.6, 4.2, materiauTexture('parquet', 3, 1.4, '#d8b890'));
@@ -405,7 +464,7 @@ export function construireGuilde(scene, { banniere: defBanniere, missionsRez, mi
     [5.5, 0.9],
     [-9.6, 1],
   ])
-    place(tonneau(e), 10.8, 0, z, scene);
+    place(image('guilde_tonneau', 1.3 * e) ?? tonneau(e), 10.8, 0, z, scene);
   const lueurBar = new THREE.PointLight(0xffa860, 9, 9, 1.6);
   place(lueurBar, 9.8, 3.2, -3, scene);
 
@@ -419,8 +478,12 @@ export function construireGuilde(scene, { banniere: defBanniere, missionsRez, mi
   const lueurTableau = new THREE.PointLight(0xffd8a0, 6, 6, 1.4);
   place(lueurTableau, T.x, 3.0, T.z + 1.6, scene);
   // Caisses et tonneaux entre le tableau et le mur.
-  place(boite(1, 1, 1, '#8a6a3a'), 9.4, 0.5, -11.2, scene);
-  place(boite(0.8, 0.8, 0.8, '#7a5a30'), 9.6, 1.4, -11.2, scene);
+  const caisseBouteilles = image('guilde_caisse_bouteilles', 1.3);
+  if (caisseBouteilles) place(caisseBouteilles, 9.4, 0, -11.2, scene);
+  else {
+    place(boite(1, 1, 1, '#8a6a3a'), 9.4, 0.5, -11.2, scene);
+    place(boite(0.8, 0.8, 0.8, '#7a5a30'), 9.6, 1.4, -11.2, scene);
+  }
 
   // ---------- L'escalier vers l'étage (barré) ----------
   const E = POINTS.escalier;
@@ -469,14 +532,27 @@ export function construireGuilde(scene, { banniere: defBanniere, missionsRez, mi
   const tables = [];
   for (const x of [-5.8, -0.8, 4.2]) {
     for (const z of [-6.5, -2, 2.5, 7]) {
-      place(table(3.2), x, 0, z, scene);
+      place(image('guilde_table_longue', 3.4) ?? table(3.2), x, 0, z, scene);
       tables.push({ x1: x - 1.6, x2: x + 1.6, z1: z - 1.2, z2: z + 1.2 });
     }
   }
   // Le coin de Cana : un tonneau près de l'escalier.
-  place(tonneau(1.1), -11.1, 0, 4.4, scene);
-  place(tonneau(0.9), -11.2, 0, 9.5, scene);
-  place(tonneau(0.9), -10.4, 0, 10.2, scene);
+  place(image('guilde_tonneau', 1.4) ?? tonneau(1.1), -11.1, 0, 4.4, scene);
+  place(image('guilde_tonneau', 1.15) ?? tonneau(0.9), -11.2, 0, 9.5, scene);
+  place(image('guilde_tonneau', 1.15) ?? tonneau(0.9), -10.4, 0, 10.2, scene);
+  // Plantes en pot aux coins de l'entrée, étendards sous le balcon.
+  for (const [x, z] of [
+    [-10.8, 12.6],
+    [10.8, 12.6],
+    [-6.6, -11],
+  ]) {
+    const plante = image('plante_pot', 1.3);
+    if (plante) place(plante, x, 0, z, scene);
+  }
+  for (const x of [-7.7, 10.2]) {
+    const etendard = image('guilde_etendard', 1.2, { ombre: false });
+    if (etendard) place(etendard, x, HAUTEUR_ETAGE - 0.7 - 1.73, BORD_ETAGE + 0.35, scene);
+  }
 
   // ---------- Lustres ----------
   const lumieres = [lustre(scene, -3.3, -4.2, 6.6, false), lustre(scene, 4, -4.2, 6.6, false), lustre(scene, -3.3, 4.8), lustre(scene, 4, 4.8)];
