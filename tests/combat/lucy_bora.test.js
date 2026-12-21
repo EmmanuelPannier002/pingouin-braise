@@ -10,6 +10,7 @@ import {
   creerHasard,
   debuterTour,
   executerAction,
+  predireTours,
   resistance,
   tourImpose,
   unite,
@@ -55,6 +56,18 @@ describe('Lucy et ses clés', () => {
       const { montant } = calculerDegats(unite(etat, 'lucy'), cible, actions.coup_de_fouet.effet, () => 0.5);
       expect(montant).toBeGreaterThanOrEqual(8);
       expect(montant).toBeLessThanOrEqual(9);
+    }
+  });
+
+  it('Lucy reste la plus lente de son équipe, mais joue presque aussi souvent que Bora au port', () => {
+    for (const niveau of [1, 3, 5]) {
+      const equipe = ['natsu', 'happy', 'lucy'].map((id) => definitionCombat(H[id], { ...creerEtatHeros(H[id]), niveau }, EQ));
+      const [natsu, happy, l] = equipe.map((d) => d.stats.vitesse);
+      expect(l).toBeLessThan(Math.min(natsu, happy));
+      const etat = combat({ heros: equipe, ennemis: [E.faux_mage_glace, E.bora_furieux, E.faux_mage_foudre] });
+      const ordre = predireTours(etat.unites, 200);
+      const tours = (id) => ordre.filter((x) => x === id).length;
+      expect(tours('lucy')).toBeGreaterThanOrEqual(tours('bora_furieux') * 0.85);
     }
   });
 
