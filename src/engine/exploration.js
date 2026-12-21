@@ -45,7 +45,8 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {number} [o.vitesse]              vitesse de marche (plus rapide sur la carte du monde)
  * @param {{ feuille, nom, position: [x, z], direction }} o.joueur  le personnage qu'on dirige
  * @param {{ feuille, nom }[]} [o.compagnons]  ceux qui le suivent (Happy…)
- * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade? }
+ * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade?,
+ *        assis? (feuille « assise » de assis.js) }
  * @param {object[]} [o.interactifs]        { x, z, portee, invite, objet?, action(api) }
  * @param {object[]} [o.sorties]            { invite, proche(pos), franchie(pos), action() }
  * @param {{ titre, aide, parler, suivant }} o.textes
@@ -798,6 +799,18 @@ export function creerSceneExploration(jeu, o) {
 
       // PNJ : les immobiles regardent autour d'eux, les passants se promènent.
       for (const p of pnj) {
+        // `assis` : il respire, et boit un coup de temps en temps (voir assis.js) ;
+        // chaque joueur l'anime de son côté, rien à synchroniser.
+        if (p.def.assis) {
+          p.attente -= dt;
+          if (p.attente <= 0) {
+            const { image } = p.sprite;
+            const suivante = image === 2 ? 3 : image === 3 ? 0 : Math.random() < 0.2 ? 2 : 1 - image;
+            p.sprite.figer(p.def.direction, suivante);
+            p.attente = suivante === 2 ? 0.35 : suivante === 3 ? 1.2 : 0.8 + Math.random() * 0.8;
+          }
+          continue;
+        }
         if (lien && !lien.autorite) {
           // C'est l'autre joueur (l'hôte) qui fait vivre les habitants : on le suit.
           if (p.cible) {
@@ -857,8 +870,9 @@ export function creerSceneExploration(jeu, o) {
         ui.aide.hidden = Boolean(dialogue);
         for (const p of pnj) {
           const sp = p.sprite.objet.position;
-          // Les noms ne s'affichent que de près (les passants encore plus), pour ne pas encombrer l'écran.
-          const visible = !p.cache && sp.distanceTo(pos) < (p.def.balade ? 6 : 13);
+          // Les noms ne s'affichent que de près (les passants encore plus ; attablés : seulement
+          // celui à qui on peut parler), pour ne pas encombrer l'écran.
+          const visible = !p.cache && (p.def.assis ? proche?.pnj === p : sp.distanceTo(pos) < (p.def.balade ? 6 : 13));
           p.etiquette.hidden = !visible;
           if (visible) {
             const haut = (p.def.hauteur ?? 0) + 2.1 * (p.def.echelle ?? 1);
