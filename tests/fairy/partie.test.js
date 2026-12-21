@@ -57,4 +57,12 @@ describe('Partie : Lucy', () => {
     expect(partie.heros.lucy.equipement).toEqual(d.heros.lucy.equipement);
     expect(partie.histoire.imposteur_hargeon).toBe('enlevement');
   });
+
+  it('anciennes sauvegardes arrêtées dans les ruines : Lucy fait déjà équipe', () => {
+    const d = nouvellesDonnees();
+    d.histoire = { version_hargeon: 3, imposteur_hargeon: 'ruines' };
+    d.equipe = ['natsu', 'happy'];
+    chargerDonnees(d);
+    expect(partie.equipe).toContain('lucy');
+  });
 });

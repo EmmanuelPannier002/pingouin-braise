@@ -228,11 +228,11 @@
   {
     "id": "bora",
     "stats": {
-      "pv": 280,
+      "pv": 200,
       "pm": 0,
-      "force": 18,
+      "force": 12,
       "defense": 9,
-      "magie": 20,
+      "magie": 13,
       "esprit": 9,
       "resistance": 10,
       "precision": 10,
@@ -274,11 +274,11 @@
   {
     "id": "bora_furieux",
     "stats": {
-      "pv": 950,
+      "pv": 800,
       "pm": 0,
-      "force": 22,
+      "force": 21,
       "defense": 11,
-      "magie": 24,
+      "magie": 22,
       "esprit": 11,
       "resistance": 12,
       "precision": 12,

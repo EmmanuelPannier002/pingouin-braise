@@ -46,7 +46,7 @@ const portraitsFichiers = import.meta.glob('../../../assets/portraits/fairy/*.pn
 const PORTRAITS = Object.fromEntries(Object.entries(portraitsFichiers).map(([c, url]) => [c.split('/').pop().replace('.png', ''), url]));
 
 /** Version des scènes de Hargeon : on la monte quand l'histoire change trop pour reprendre au milieu. */
-const VERSION_HARGEON = 3;
+const VERSION_HARGEON = 4;
 
 /** Ce qu'on a au début de l'aventure. */
 /** Part des joyaux perdue en cas de game over. */
@@ -100,6 +100,8 @@ function migrerHistoire() {
   if (version < 3 && partie.heros.lucy && !partie.equipe.includes('lucy')) {
     partie.heros.lucy = { ...creerEtatHeros(H.lucy), equipement: [...partie.heros.lucy.equipement] };
   }
+  // Version 4 : Lucy fait équipe dès la victoire du bateau (avant : seulement à la fin).
+  if (version < 4 && h.imposteur_hargeon === 'ruines' && !partie.equipe.includes('lucy')) partie.equipe = [...partie.equipe, 'lucy'];
   // Version 2 (avant : on reprend juste avant la scène de la place).
   if (version < 2 && ['rencontre', 'enlevement'].includes(h.imposteur_hargeon)) partie.histoire = { ...h, imposteur_hargeon: 'acceptee' };
   partie.histoire = { ...partie.histoire, version_hargeon: VERSION_HARGEON };

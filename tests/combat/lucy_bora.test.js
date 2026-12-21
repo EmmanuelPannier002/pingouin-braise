@@ -53,9 +53,9 @@ describe('Lucy et ses clés', () => {
     const evts = executerAction(etat, { acteurId: 'lucy', actionId: 'aquarius' });
     const touches = evts.filter((e) => e.type === 'degats').map((e) => e.cible);
     expect(touches.sort()).toEqual(['bandit_1', 'bandit_2', 'lucy', 'natsu'].sort());
-    // 40 PM dépensés, puis un peu de PM rendus par les dégâts qu'elle a reçus (5 %).
+    // 40 PM dépensés (sur ses PM de départ), puis un peu de PM rendus par les dégâts qu'elle a reçus (5 %).
     const recus = evts.find((e) => e.type === 'degats' && e.cible === 'lucy');
-    expect(unite(etat, 'lucy').pm).toBe(60 - 40 + (recus.pm ?? 0));
+    expect(unite(etat, 'lucy').pm).toBe(H.lucy.stats.pm - 40 + (recus.pm ?? 0));
   });
 
   it('un héros qui prend des dégâts récupère 5 % des dégâts en PM (pas les ennemis)', () => {

@@ -125,3 +125,21 @@ describe('objets', () => {
     expect(() => retirerObjet({}, 'potion')).toThrow();
   });
 });
+
+describe('Profil de Lucy', () => {
+  const parId = Object.fromEntries(heros.map((h) => [h.id, h]));
+  const L = parId.lucy.stats;
+  const autres = heros.filter((h) => h.id !== 'lucy').map((h) => h.stats);
+  it('beaucoup de mana (plus que tout le monde), peu de PV (un peu plus que Happy)', () => {
+    for (const s of autres) expect(L.pm).toBeGreaterThan(s.pm);
+    expect(L.pv).toBeGreaterThan(parId.happy.stats.pv);
+    for (const s of autres.filter((s) => s !== parId.happy.stats)) expect(L.pv).toBeLessThan(s.pv);
+  });
+  it('grosse magie et gros esprit, mais faible force et défense, et lente', () => {
+    expect(L.magie).toBeGreaterThanOrEqual(Math.max(...autres.map((s) => s.magie)));
+    expect(L.esprit).toBeGreaterThanOrEqual(Math.max(...autres.map((s) => s.esprit)));
+    expect(L.force).toBeLessThan(parId.natsu.stats.force);
+    expect(L.defense).toBeLessThan(parId.natsu.stats.defense);
+    expect(L.vitesse).toBeLessThan(parId.natsu.stats.vitesse);
+  });
+});
