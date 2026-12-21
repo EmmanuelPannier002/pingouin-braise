@@ -26,9 +26,14 @@ describe('Hargeon (contenu)', () => {
     for (const id of hargeon.boutique.articles) expect(articles.has(id)).toBe(true);
   });
 
-  it("les faux mages du port : 2 et 2 à l'entrée, 2 puis 3 plus loin, 3 sur le ponton ouest ; le ponton, 3 gardes fixes", () => {
+  it("les faux mages du port : 2 et 2 à l'entrée, 2 puis 3 plus loin, 3 sur le ponton ouest ; le ponton, 3 gardes uniques, tous au hasard", () => {
     const ponton = hargeon.rodeursPort.find((r) => r.drapeau === 'ponton_vaincu');
-    expect(ponton.ennemis).toEqual(['faux_mage_feu', 'faux_mage_glace', 'faux_mage_foudre']);
+    expect([ponton.groupe.min, ponton.groupe.max]).toEqual([3, 3]);
+    // Les 4 éléments sont possibles partout, et la carte ne révèle pas ceux du groupe.
+    for (const r of [...hargeon.rodeursPort, ...hargeon.rodeursRuines]) {
+      expect([...r.groupe.parmi].sort()).toEqual(['faux_mage_feu', 'faux_mage_foudre', 'faux_mage_glace', 'faux_mage_terre']);
+      if (!r.boss) expect(hargeon.personnages[r.apparence]).toBeTruthy();
+    }
     expect(ponton.unique).toBe(true);
     const tailles = Object.fromEntries(hargeon.rodeursPort.filter((x) => x !== ponton).map((r) => [r.id, [r.groupe.min, r.groupe.max]]));
     expect(tailles).toEqual({ faux_1: [2, 2], faux_2: [2, 2], faux_3: [2, 2], faux_4: [3, 3], faux_6: [3, 3] });

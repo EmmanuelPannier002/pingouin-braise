@@ -273,14 +273,18 @@ async function optionsRodeurs(lieu, defs) {
   // Un sprite par sorte d'ennemi possible (les groupes tirés au hasard changent de chef).
   const sortes = [...new Set(defs.flatMap((d) => d.ennemis ?? [...(d.chef ? [d.chef] : []), ...d.groupe.parmi]))];
   const feuillesSortes = Object.fromEntries(await Promise.all(sortes.map(async (id) => [id, await feuilleExploration({ ...E[id], id })])));
+  // Un groupe peut cacher sa composition (`apparence`) : on ne la découvre qu'au début du combat.
+  const apparences = [...new Set(defs.map((d) => d.apparence).filter(Boolean))];
+  for (const a of apparences) feuillesSortes[a] = await feuilleExploration(hargeon.personnages[a]);
+  const montre = (i, ennemis) => defs[i]?.apparence ?? ennemis[0];
   const autorite = session.role !== 'invite';
   let attente = 0;
   let arreter = null;
   let touche = false;
   const nomDe = (i, ennemis) => (defs[i]?.boss ? defs[i].nom : nomGroupe(ennemis, defs[i]?.nom));
-  const placer = (api, liste) => liste.forEach((r, i) => api.placerRodeur(i, { ...r, chef: r.ennemis[0], nom: nomDe(i, r.ennemis) }));
+  const placer = (api, liste) => liste.forEach((r, i) => api.placerRodeur(i, { ...r, chef: montre(i, r.ennemis), nom: nomDe(i, r.ennemis) }));
   return {
-    rodeurs: etat.map((r, i) => ({ feuille: feuillesSortes[r.ennemis[0]], feuilles: feuillesSortes, chef: r.ennemis[0], nom: nomDe(i, r.ennemis) })),
+    rodeurs: etat.map((r, i) => ({ feuille: feuillesSortes[montre(i, r.ennemis)], feuilles: feuillesSortes, chef: montre(i, r.ennemis), nom: nomDe(i, r.ennemis) })),
     surDemarrer(api) {
       placer(api, etatRodeurs(etat));
       if (!autorite) arreter = session.reseau.sur('rodeurs', (d) => d.lieu === lieu && placer(api, d.liste));
@@ -1063,6 +1067,9 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
         sauvegarder();
         return { texte: TH.victoireFinale, bilan };
       }
+      // Bora garde sa place, mais il reviendra avec d'autres faux mages.
+      const chef = issue === 'defaite' && session.rodeurs.port?.find((r) => r.def.boss === combat);
+      if (chef) renvoyerRodeur(session.rodeurs.port, chef.id);
       const texte = issue === 'victoire' ? null : gameOver();
       sauvegarder();
       return { texte, bilan };

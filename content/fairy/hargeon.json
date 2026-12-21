@@ -556,7 +556,8 @@
         "min": 2,
         "max": 2
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_2",
@@ -572,7 +573,8 @@
         "min": 2,
         "max": 2
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_3",
@@ -588,7 +590,8 @@
         "min": 2,
         "max": 2
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_4",
@@ -604,21 +607,28 @@
         "min": 3,
         "max": 3
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_5",
       "x": 0,
       "z": -50,
       "rayon": 1.5,
-      "ennemis": [
-        "faux_mage_feu",
-        "faux_mage_glace",
-        "faux_mage_foudre"
-      ],
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "min": 3,
+        "max": 3
+      },
       "unique": true,
       "drapeau": "ponton_vaincu",
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_6",
@@ -635,7 +645,8 @@
         "min": 3,
         "max": 3
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     }
   ],
   "coffres": {
@@ -658,6 +669,16 @@
     }
   },
   "personnages": {
+    "faux_mage_inconnu": {
+      "id": "faux_mage_inconnu",
+      "nom": "Faux mage",
+      "sprite": "faux_mage",
+      "teinte": {
+        "rotation": 270,
+        "saturation": 0.3,
+        "luminosite": 0.75
+      }
+    },
     "salamandre": {
       "id": "bora",
       "nom": "Salamandre ?",
@@ -958,7 +979,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_2",
@@ -977,7 +999,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_3",
@@ -996,7 +1019,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_4",
@@ -1015,7 +1039,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_5",
@@ -1035,7 +1060,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_6",
@@ -1055,7 +1081,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "bora",
