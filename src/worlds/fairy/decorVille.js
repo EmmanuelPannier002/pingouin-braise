@@ -11,6 +11,7 @@
  * Les textes (noms des lieux, bannière) viennent de content/fairy/, pas d'ici.
  */
 import * as THREE from 'three';
+import { creerVolee } from '../../engine/volee.js';
 import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
 import { repeter, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -1306,105 +1307,45 @@ function barque(couleur) {
 function pigeons(nombre, centre, rayon) {
   if (!T.pigeon) return pigeonsVolumes(nombre, centre, rayon);
   const g = new THREE.Group();
-  const oiseaux = [];
+  const volee = creerVolee({ nombre, centre, rayon });
   const taille = 0.9;
   const geo = new THREE.PlaneGeometry(taille, taille);
   geo.translate(0, taille / 2, 0);
-  const auHasard = (a, b) => a + Math.random() * (b - a);
-  const pointAuHasard = () => {
-    const angle = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(Math.random()) * rayon;
-    return new THREE.Vector3(centre[0] + Math.cos(angle) * r, 0, centre[1] + Math.sin(angle) * r);
-  };
-  for (let i = 0; i < nombre; i++) {
+  const images = volee.oiseaux.map(() => {
     const tex = T.pigeon.clone();
     tex.repeat.set(0.25, 0.25);
     tex.needsUpdate = true;
     const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }));
     mesh.castShadow = true;
-    const pos = pointAuHasard();
-    mesh.position.copy(pos);
     g.add(mesh);
-    oiseaux.push({ mesh, tex, pos, but: null, etat: 'picore', duree: auHasard(1, 4), horloge: Math.random() * 10, gauche: Math.random() < 0.5, envol: 0, depart: null });
-  }
-  const image = (p, ligne, colonne) => {
-    p.tex.offset.set(colonne * 0.25, 1 - (ligne + 1) * 0.25);
-  };
+    return { mesh, tex };
+  });
+  // Jeu à 2 : la scène d'exploration règle `autres` et `autorite`, et envoie les changements (voir brancherPartage).
+  const partage = { autres: [], autorite: true, exporter: volee.exporter, appliquer: volee.appliquer };
+  g.userData.partage = partage;
   return {
     objet: g,
     mettreAJour(dt, joueur) {
-      for (const p of oiseaux) {
-        p.horloge += dt;
-        p.duree -= dt;
-        const proche = joueur && Math.hypot(joueur.x - p.pos.x, joueur.z - p.pos.z) < 2.4;
-        if (proche && p.etat !== 'vole') {
-          // Envol : on file à l'opposé du joueur, vers le haut.
-          p.etat = 'vole';
-          const fuite = new THREE.Vector3(p.pos.x - joueur.x, 0, p.pos.z - joueur.z).normalize();
-          p.depart = { dir: fuite, temps: 0 };
-          p.gauche = fuite.x < 0;
-        }
-        if (p.etat === 'vole') {
-          p.depart.temps += dt;
-          const t = p.depart.temps;
-          p.mesh.position.set(p.pos.x + p.depart.dir.x * t * 3.5, Math.min(7, t * t * 2.2 + t * 1.5), p.pos.z + p.depart.dir.z * t * 3.5);
-          image(p, 3, 2 + (Math.floor(p.horloge * 10) % 2));
-          p.mesh.scale.x = p.gauche ? 1 : -1;
-          // Hors de vue : il revient se poser ailleurs, un peu plus tard, quand le joueur s'est éloigné.
-          if (t > 3 && !(joueur && Math.hypot(joueur.x - centre[0], joueur.z - centre[1]) < rayon + 3)) {
-            p.pos = pointAuHasard();
-            p.etat = 'picore';
-            p.duree = auHasard(2, 5);
-          } else if (t > 3) {
-            p.mesh.visible = false;
-          }
-          continue;
-        }
-        p.mesh.visible = true;
-        if (p.duree <= 0) {
-          // Nouvelle envie : picorer, regarder autour, ou faire quelques pas.
-          const choix = Math.random();
-          if (choix < 0.45) {
-            p.etat = 'picore';
-            p.duree = auHasard(1.5, 4);
-          } else if (choix < 0.65) {
-            p.etat = 'regarde';
-            p.duree = auHasard(1, 2.5);
-          } else {
-            p.etat = 'marche';
-            p.but = pointAuHasard();
-            p.duree = 6;
-          }
-        }
+      volee.mettreAJour(dt, joueur ? [joueur, ...partage.autres] : partage.autres, partage.autorite);
+      volee.oiseaux.forEach((p, i) => {
+        const { mesh, tex } = images[i];
+        const image = (ligne, colonne) => tex.offset.set(colonne * 0.25, 1 - (ligne + 1) * 0.25);
+        const pos = volee.position(p);
+        mesh.visible = Boolean(pos);
+        if (!pos) return;
+        mesh.position.set(pos.x, pos.y, pos.z);
+        mesh.scale.x = 1;
         if (p.etat === 'marche') {
-          const dx = p.but.x - p.pos.x;
-          const dz = p.but.z - p.pos.z;
-          const d = Math.hypot(dx, dz);
-          if (d < 0.05) {
-            p.etat = 'picore';
-            p.duree = auHasard(1.5, 3);
-          } else {
-            const pas = Math.min(d, dt * 0.7);
-            p.pos.x += (dx / d) * pas;
-            p.pos.z += (dz / d) * pas;
-            const colonne = Math.floor(p.horloge * 8) % 4;
-            if (Math.abs(dx) > Math.abs(dz) * 0.6) {
-              p.gauche = dx < 0;
-              image(p, p.gauche ? 1 : 2, colonne);
-            } else image(p, 0, colonne);
-            p.mesh.scale.x = 1;
-          }
+          const deCote = Math.abs(p.but.x - p.x) > Math.abs(p.but.z - p.z) * 0.6;
+          image(deCote ? (p.gauche ? 1 : 2) : 0, Math.floor(p.horloge * 8) % 4);
+        } else if (p.etat === 'regarde') image(p.gauche ? 1 : 2, 0);
+        else {
+          // La planche picore et vole tête à gauche.
+          if (p.etat === 'vole') image(3, 2 + (Math.floor(p.horloge * 10) % 2));
+          else image(3, Math.floor(p.horloge * 3.5) % 2);
+          mesh.scale.x = p.gauche ? 1 : -1;
         }
-        if (p.etat === 'picore') {
-          image(p, 3, Math.floor(p.horloge * 3.5) % 2);
-          p.mesh.scale.x = p.gauche ? 1 : -1; // la planche picore tête à gauche
-        }
-        if (p.etat === 'regarde') {
-          image(p, p.gauche ? 1 : 2, 0);
-          p.mesh.scale.x = 1;
-        }
-        p.mesh.position.set(p.pos.x, 0, p.pos.z);
-      }
+      });
     },
   };
 }

@@ -326,6 +326,12 @@
     "fuir": "Fuir",
     "aideFuir": "Quitter le combat : l'ennemi est repoussé et reste sonné quelques secondes.",
     "fuite": "Vous prenez la fuite !",
-    "plusTard": "Un peu plus tard…"
+    "plusTard": "Un peu plus tard…",
+    "avis": {
+      "acheter": "{joueur} a acheté : {objet}",
+      "equiper": "{joueur} équipe {heros} : {objet}",
+      "desequiper": "{joueur} retire à {heros} : {objet}",
+      "utiliser": "{joueur} utilise {objet} sur {heros}"
+    }
   }
 }
