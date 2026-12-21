@@ -244,6 +244,11 @@ export async function creerSceneHargeon(jeu, o) {
       const limite = THREE.MathUtils.clamp(THREE.MathUtils.mapLinear(pos.z, -8, -3, 16, 3), 3, 16);
       return { x: THREE.MathUtils.clamp(pos.x, -limite, limite), z: Math.min(pos.z, 20) };
     },
+    // Sur les côtés de la place, elle ne recule pas : les toits du sud cacheraient le joueur.
+    recentrage: (c, pos) => {
+      const x = Math.abs(pos.x);
+      return x <= 5 ? 4 : THREE.MathUtils.clamp(THREE.MathUtils.mapLinear(x, 5, 16, -6, -11) - c.z, 0, 4);
+    },
     flou: [0.45, 3],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: directionDepart },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),

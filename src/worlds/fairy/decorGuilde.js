@@ -13,6 +13,7 @@
  * Les textes (nom de la guilde, missions) viennent de content/fairy/, pas d'ici.
  */
 import * as THREE from 'three';
+import { filtrerDecor } from '../../engine/textures.js';
 import { boite, particulesFlottantes, textureInterieur, tonneau } from '../../engine/decor.js';
 
 export const HALL = { x1: -12, x2: 12, z1: -16, z2: 14 };
@@ -47,9 +48,7 @@ function canvasTexture(largeur, hauteur, dessin) {
   ctx.imageSmoothingEnabled = false;
   dessin(ctx, largeur, hauteur);
   const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -61,13 +60,12 @@ let IMAGES = {};
 function image(nom, largeur, { ombre = true } = {}) {
   const tex = IMAGES[nom];
   if (!tex) return null;
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
   const hauteur = (largeur * tex.image.height) / tex.image.width;
   const geo = new THREE.PlaneGeometry(largeur, hauteur);
   geo.translate(0, hauteur / 2, 0);
-  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }));
   if (!ombre) return m;
   const g = new THREE.Group();
   const tache = new THREE.Mesh(new THREE.CircleGeometry(largeur * 0.42, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));

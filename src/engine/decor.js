@@ -2,6 +2,7 @@
  * Éléments de décor 3D réutilisables (formes simples, textures pixel art générées en code).
  */
 import * as THREE from 'three';
+import { filtrerDecor } from './textures.js';
 
 function aleatoire(graine) {
   let s = graine;
@@ -45,9 +46,7 @@ export function textureSol(type = 'herbe', taille = 64, graine = 7) {
     }
   }
   const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -295,9 +294,7 @@ export function textureInterieur(type = 'parquet', graine = 11) {
     ctx.fillRect(Math.floor(hasard() * taille), Math.floor(hasard() * taille), 1 + Math.floor(hasard() * 3), 1);
   }
   const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

@@ -12,7 +12,7 @@
  */
 import * as THREE from 'three';
 import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
-import { repeter } from '../../engine/textures.js';
+import { repeter, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
@@ -73,9 +73,7 @@ function texturePixel(largeur, hauteur, dessin) {
   ctx.imageSmoothingEnabled = false;
   dessin(ctx, c.width, c.height);
   const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -99,7 +97,7 @@ function panneau(nom, largeur, { balance = 0, eau = false, ombre = true } = {}) 
   const hauteur = (largeur * tex.image.height) / tex.image.width;
   const geo = new THREE.PlaneGeometry(largeur, hauteur);
   geo.translate(0, hauteur / 2, 0);
-  const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
+  const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
   if (balance || eau) {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTemps = temps;
@@ -456,8 +454,7 @@ function composerFacade(nom, l, h, porte) {
     }
   }
   const tex = new THREE.CanvasTexture(toile);
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
   const resultat = { tex, ornements };
   cacheFacades.set(cle, resultat);
@@ -477,8 +474,7 @@ function murNu(nom) {
   ctx.imageSmoothingEnabled = false;
   for (let y = 0; y < toile.height; y += sh) for (let x = 0; x < toile.width; x += sl) ctx.drawImage(src, sx, sy, sl, sh, x, y, sl, sh);
   const tex = new THREE.CanvasTexture(toile);
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   cacheMursNus.set(nom, tex);
@@ -572,7 +568,9 @@ function textureBrins() {
     ctx.fillRect(4 + Math.floor(hasard() * 24), 6 + Math.floor(hasard() * 10), 2, 2);
   }
   texBrins = new THREE.CanvasTexture(t);
-  texBrins.magFilter = texBrins.minFilter = THREE.NearestFilter;
+  filtrerDecor(texBrins);
+  // Sans mipmaps : les brins, trop fins, disparaîtraient dans la version réduite.
+  texBrins.minFilter = THREE.LinearFilter;
   texBrins.generateMipmaps = false;
   texBrins.colorSpace = THREE.SRGBColorSpace;
   return texBrins;
@@ -596,7 +594,7 @@ function herbeHaute({ zone, exclure = [], densite = 1.4, graine = 9, taille = 0.
   const b = a.clone();
   b.rotateY(Math.PI / 2);
   const geo = mergeGeometries([a, b]);
-  const mat = new THREE.MeshLambertMaterial({ map: textureBrins(), alphaTest: 0.5, side: THREE.DoubleSide });
+  const mat = new THREE.MeshLambertMaterial({ map: textureBrins(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTemps = temps;
     shader.vertexShader = 'uniform float uTemps;\n' + shader.vertexShader.replace(
@@ -1111,7 +1109,7 @@ function pigeons(nombre, centre, rayon) {
     const tex = T.pigeon.clone();
     tex.repeat.set(0.25, 0.25);
     tex.needsUpdate = true;
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }));
     mesh.castShadow = true;
     const pos = pointAuHasard();
     mesh.position.copy(pos);
@@ -1828,8 +1826,8 @@ export function construireVille(scene, { banniere, textures = {} }) {
       // « devant » (au sud d'une zone de marche, qu'ils cacheraient en entier) s'effacent.
       for (const m of masquables) {
         if (!m.devant) continue;
-        // (jusqu'à 13 unités devant : la caméra, 12,5 derrière le joueur, finirait dans le toit)
-        const cache = joueur.z < m.z1 && joueur.z > m.z1 - 13 && joueur.x > m.x1 - 4 && joueur.x < m.x2 + 4;
+        // (jusqu'à 17 unités devant : la caméra, 12,5 à 16,5 derrière le joueur, finirait dans le toit)
+        const cache = joueur.z < m.z1 && joueur.z > m.z1 - 17 && joueur.x > m.x1 - 4 && joueur.x < m.x2 + 4;
         const cible = cache ? 0.22 : 1;
         if (m.opacite === cible) continue;
         m.opacite = cible > m.opacite ? Math.min(cible, m.opacite + dt * 3) : Math.max(cible, m.opacite - dt * 3);

@@ -113,6 +113,7 @@ export async function creerSceneGuilde(jeu, options) {
     decalageCamera: new THREE.Vector3(0, 8.5, 11.5),
     // La caméra ne s'approche pas trop des murs.
     cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -7.5, 7.5), z: Math.min(pos.z, 11) }),
+    recentrage: (c) => THREE.MathUtils.clamp(11 - c.z, 0, 3.5),
     flou: [0.42, 3.5],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: arrivee === 'tableau' ? 'bas' : 'haut' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesCompagnons[i] })),

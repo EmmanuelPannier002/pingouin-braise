@@ -7,6 +7,7 @@
  * Les noms et textes sont dans content/fairy/hargeon.json.
  */
 import * as THREE from 'three';
+import { filtrerDecor } from '../../engine/textures.js';
 import { arbre } from '../../engine/decor.js';
 import { briques, reglerTexturesDecor } from './decorVille.js';
 
@@ -178,8 +179,7 @@ function morceau(textures, nom, [x, y, l, h]) {
   t.height = h;
   t.getContext('2d').drawImage(src, x, y, l, h, 0, 0, l, h);
   const tex = new THREE.CanvasTexture(t);
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
   cacheMorceaux.set(cle, tex);
@@ -402,8 +402,7 @@ function facePanneau(planches) {
   ctx.drawImage(embleme, x, y, l, h);
   ctx.globalAlpha = 1;
   const tex = new THREE.CanvasTexture(t);
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -426,8 +425,7 @@ function texturePonton() {
   // La vraie texture du ponton (planches cloutées, planche « textures_port ») si elle existe.
   if (TX.sol_ponton) {
     const tex = TX.sol_ponton.clone();
-    tex.magFilter = tex.minFilter = THREE.NearestFilter;
-    tex.generateMipmaps = false;
+    filtrerDecor(tex);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.needsUpdate = true;
@@ -453,8 +451,7 @@ function texturePonton() {
     }
   }
   const tex = new THREE.CanvasTexture(t);
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;

@@ -33,7 +33,7 @@ export class SpriteAnime {
     this.lignes = lignes;
     this.texture = new THREE.Texture(image);
     this.texture.magFilter = THREE.NearestFilter;
-    this.texture.minFilter = THREE.NearestFilter;
+    this.texture.minFilter = THREE.LinearFilter; // lissé quand le personnage est loin
     this.texture.generateMipmaps = false;
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.repeat.set(1 / colonnes, 1 / lignes.length);
