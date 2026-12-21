@@ -1,0 +1,56 @@
+{
+  "nom": "Bois de Magnolia",
+  "mission": "bandits_foret",
+  "drapeauChef": "chef_bandits_vaincu",
+  "textes": {
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Menu : Échap ou M.",
+    "parler": "Parler à {nom} (Entrée)",
+    "suivant": "Suivant",
+    "sortie": "Sortir du bois (vers la carte)",
+    "coffre": "Ouvrir le coffre (Entrée)",
+    "coffreQui": "Coffre",
+    "coffreVide": "Il est vide.",
+    "coffreTrouve": "Tu trouves : {objets} !",
+    "introChef": "Barbak et ses bandits attaquent !",
+    "missionAccomplie": "Mission accomplie ! +{joyaux} joyaux"
+  },
+  "scenes": {
+    "arrivee": [
+      { "qui": "Lucy", "texte": "Ma première quête en tant que mage de Fairy Tail ! …Pourquoi il fait si sombre, ici ?" },
+      { "qui": "Happy", "texte": "Aye ! Les bandits ont leur camp tout au fond du bois. Il suffit de suivre le sentier." },
+      { "qui": "Natsu", "texte": "Ça sent le feu de camp… et la viande grillée. On fonce !" }
+    ],
+    "chef_bandits": [
+      { "qui": "Barbak", "texte": "Halte ! Ici, c'est le bois du grand Barbak. Pour passer, c'est mille joyaux par tête. Le chat paie double." },
+      { "qui": "Happy", "texte": "Pourquoi double ?!" },
+      { "qui": "Barbak", "texte": "Il a une tête à avoir des économies." },
+      { "qui": "Lucy", "texte": "Rendez ce que vous avez volé aux marchands, et on en reste là !" },
+      { "qui": "Barbak", "texte": "Ha ! Une gamine, un chat, et… attendez. Cette marque, sur ton épaule… Fairy Tail ?!" },
+      { "qui": "Natsu", "texte": "Ouais. Et tu es assis entre moi et mon déjeuner." }
+    ],
+    "finBandits": [
+      { "qui": "Barbak", "texte": "On… on se rend ! Prenez tout ! Même le ragoût !" },
+      { "qui": "Natsu", "texte": "Le ragoût d'abord." },
+      { "qui": "Lucy", "texte": "La marchandise des marchands est là. On a réussi… Ma première quête !" },
+      { "qui": "Happy", "texte": "Aye ! Avec ta part, tu pourras t'acheter plein de poisson !" },
+      { "qui": "Lucy", "texte": "…Je pensais plutôt à payer mon loyer." }
+    ]
+  },
+  "combats": {
+    "chef_bandits": {
+      "ennemis": ["bandit", "chef_bandits", "bandit"],
+      "decor": "clairiere",
+      "intro": "introChef"
+    }
+  },
+  "coffres": {
+    "foret_ouest": { "potion": 2 },
+    "foret_est": { "ether": 1, "super_potion": 1 }
+  },
+  "rodeurs": [
+    { "id": "foret_1", "x": -6, "z": 14, "rayon": 2.5, "ennemis": ["bandit", "bandit"], "nom": "Bandits" },
+    { "id": "foret_2", "x": 9, "z": -4, "rayon": 3, "ennemis": ["bandit", "bandit_costaud"], "nom": "Bandits" },
+    { "id": "foret_3", "x": -7, "z": -26, "rayon": 2.5, "ennemis": ["bandit", "bandit_costaud", "bandit"], "nom": "Bandits" },
+    { "id": "chef_bandits", "x": 0, "z": -40, "rayon": 1.5, "ennemis": ["bandit", "chef_bandits", "bandit"], "chefAffiche": "chef_bandits", "boss": "chef_bandits", "unique": true, "drapeau": "chef_bandits_vaincu", "nom": "Barbak, le chef des bandits" }
+  ]
+}

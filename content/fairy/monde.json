@@ -364,6 +364,20 @@
         470,
         840
       ]
+    ],
+    [
+      [
+        698,
+        790
+      ],
+      [
+        710,
+        798
+      ],
+      [
+        720,
+        800
+      ]
     ]
   ],
   "lieux": [
@@ -391,6 +405,19 @@
         690,
         858
       ]
+    },
+    {
+      "id": "foret",
+      "type": "foret",
+      "degagement": 4,
+      "position": [
+        724,
+        799
+      ],
+      "arrivee": [
+        716,
+        801
+      ]
     }
   ],
   "portail": [
@@ -407,7 +434,13 @@
     ],
     "hargeonQui": "Hargeon",
     "portail": "Portail vers le hub des mondes (Entrée)",
-    "suivant": "Suivant"
+    "suivant": "Suivant",
+    "foret": "Entrer dans le bois de Magnolia (Entrée)",
+    "foretQui": "Bois de Magnolia",
+    "foretTexte": [
+      "Un petit bois touffu, à deux pas de la ville. Des traces de bottes s'enfoncent entre les arbres…",
+      "Pas de raison d'y aller pour l'instant. Le tableau des quêtes en parlera peut-être."
+    ]
   },
   "rencontres": {
     "note": "Anciens combats aléatoires (remplacés par les ennemis visibles « rodeurs ») : gardés pour d'autres lieux.",

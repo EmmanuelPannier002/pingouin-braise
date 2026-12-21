@@ -83,6 +83,8 @@ export function chargerDonnees(d) {
   partie.histoire = { ...neuves.histoire, ...d.histoire };
   // Anciennes sauvegardes : l'équipement de départ (clé d'Aquarius de Lucy).
   for (const [id, e] of Object.entries(partie.heros)) if (!e.equipement) partie.heros[id] = { ...e, equipement: [...(H[id]?.equipementDepart ?? [])] };
+  // Sauvegardes d'avant ce drapeau : Hargeon rendue, Lucy est déjà dans la guilde.
+  if (partie.guilde.accomplies.includes('imposteur_hargeon')) partie.histoire.lucy_membre = true;
   migrerHistoire();
 }
 
