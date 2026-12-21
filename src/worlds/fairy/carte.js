@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { dansPolygone } from '../../engine/collisions.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
+import { creerMiniCarte } from '../../engine/minicarte.js';
 import { avancer, creerCompteurRencontres } from '../../progression/rencontres.js';
 import { feuilleExploration } from './sprites.js';
 
@@ -327,13 +328,44 @@ function construireNuages(scene, emprise, hasard) {
   return nuages;
 }
 
+/** L'image de la mini-carte : le sol peint de la carte, avec un petit sommet blanc par montagne. */
+function peindreMiniCarte(sol, emprise, sommets) {
+  const toile = document.createElement('canvas');
+  toile.width = 1100;
+  const e = toile.width / (emprise.x2 - emprise.x1);
+  toile.height = Math.round((emprise.z2 - emprise.z1) * e);
+  const ctx = toile.getContext('2d');
+  ctx.fillStyle = COULEURS.mer;
+  ctx.fillRect(0, 0, toile.width, toile.height);
+  ctx.drawImage(sol, 0, 0, toile.width, toile.height);
+  const triangle = (x, y, l, h, couleur) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y - h);
+    ctx.lineTo(x + l, y);
+    ctx.lineTo(x - l, y);
+    ctx.closePath();
+    ctx.fillStyle = couleur;
+    ctx.fill();
+  };
+  for (const s of [...sommets].sort((a, b) => a.z - b.z)) {
+    const x = (s.x - emprise.x1) * e;
+    const y = (s.z - emprise.z1) * e;
+    const l = s.r * e;
+    triangle(x, y + l * 0.4, l, l * 1.9, '#6e6656');
+    triangle(x, y - l * 0.75, l * 0.4, l * 0.75, '#f6f8ff');
+  }
+  return toile;
+}
+
 // ---------- La scène ----------
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|'foret'|{ x, z }, menu?, entrerVille(), retourHub(),
  *           rencontre?(ennemis, position), rodeurs?(defs) => Promise<{ rodeurs, surDemarrer, chaqueImage, surQuitter }>,
- *           hargeonOuvert?: boolean, entrerHargeon?(), foretOuverte?: boolean, entrerForet?() }} options
+ *           hargeonOuvert?: boolean, entrerHargeon?(), foretOuverte?: boolean, entrerForet?(),
+ *           objectif?() => { lieu, texte } | null }} options
+ *   objectif : le lieu où aller (étoile de la mini-carte), relu en continu.
  *   rencontre : si elle est donnée, on tombe parfois sur des bandits en marchant (combat aléatoire).
  *   rodeurs : ennemis visibles (monde.rodeurs, convertis en coordonnées du monde) qui viennent vers nous.
  */
@@ -541,6 +573,17 @@ export async function creerSceneCarte(jeu, options) {
     : null;
 
   const nomVille = options.nomVille;
+  // Mini-carte : tous les lieux de monde.json y sont, un nouveau lieu s'y ajoute donc tout seul.
+  const miniCarte = creerMiniCarte({
+    fond: peindreMiniCarte(sol.material.map.image, emprise, sommets),
+    emprise,
+    zone: bornes,
+    lieux: Object.values(lieux).map((l) => ({ ...l, nom: l.nom ?? nomVille, x: l.pos[0], z: l.pos[1] })),
+    objectif: options.objectif ?? (() => null),
+    // À 2 : l'ami, tant qu'il est sur la carte.
+    ami: () => options.ami?.() ?? null,
+    textes: T.miniCarte,
+  });
   let temps = 0;
   // Combats aléatoires : on compte la distance parcourue (rien près des villes et du portail).
   const compteur = monde.rencontres && options.rencontre ? creerCompteurRencontres(monde.rencontres) : null;
@@ -599,6 +642,7 @@ export async function creerSceneCarte(jeu, options) {
     chaqueImage: (api, dt) => {
       synchro.chaqueImage?.(api, dt);
       rodeurs?.chaqueImage(api, dt, libre);
+      miniCarte.chaqueImage(dt);
     },
     surQuitter: () => {
       synchro.surQuitter?.();
@@ -608,7 +652,9 @@ export async function creerSceneCarte(jeu, options) {
       apiCarte = api;
       synchro.surDemarrer?.(api);
       rodeurs?.surDemarrer(api);
+      miniCarte.surDemarrer(api);
     },
+    surTouche: (e) => miniCarte.surTouche(e),
     pnj: [],
     interactifs: [
       {
