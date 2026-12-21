@@ -3,7 +3,7 @@
  * (faux mages de Fairy Tail, coffres, le bateau de Bora, puis les ruines).
  *
  * Jeu à 2 : les dialogues de l'histoire (o.raconter, o.fondu) s'affichent chez les deux joueurs ;
- * ceux des PNJ seulement chez celui qui leur parle.
+ * ceux des PNJ aussi, en haut de l'écran de l'autre joueur, sans l'arrêter (voir exploration.js).
  *
  * L'avancée de l'histoire est une « étape » (partie.histoire.imposteur_hargeon) :
  *   acceptee → rencontre (Lucy et le faux Salamandre vus sur la place) → enlevement (après le restaurant)
@@ -35,9 +35,9 @@ export function fondu(api, texte, duree = 2.2) {
   });
 }
 
-/** Dialogue qui renvoie une promesse (résolue quand on a tout lu). */
+/** Dialogue qui renvoie une promesse (résolue quand on a tout lu). À 2, chaque joueur l'ouvre chez lui. */
 export function raconter(api, lignes) {
-  return new Promise((resoudre) => api.ouvrirDialogue(lignes, resoudre));
+  return new Promise((resoudre) => api.ouvrirDialogue(lignes, resoudre, { chacun: true }));
 }
 
 /** Les lignes de dialogue d'une scène (sans ses effets ni ses fondus). */
@@ -256,12 +256,13 @@ export async function creerSceneHargeon(jeu, o) {
       if (o.recit) {
         // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
         enCinematique = true;
-        await jouerScene(api, H, o.recit, histoireCommune);
+        await jouerScene(api, H, o.recit, { effet: (nom) => effets[nom]?.() });
         enCinematique = false;
         o.apresRecit?.(api, o.recit);
-      } else if (etape === 'acceptee' && !o.drapeau('hargeon_arrivee')) {
+      } else if (o.meneurDeScene && etape === 'acceptee' && !o.drapeau('hargeon_arrivee')) {
         o.marquer('hargeon_arrivee');
-        api.ouvrirDialogue(lignes(H, 'arrivee'));
+        await o.attendreAmi();
+        o.raconter(api, lignes(H, 'arrivee'));
       }
     },
     pnj: pnjDefs.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
@@ -293,10 +294,14 @@ export async function creerScenePort(jeu, o) {
   const effets = {
     // Les flammes violettes de Bora s'abattent sur Natsu… qui les avale.
     flammesNatsu: async () => {
-      const p = apiScene?.joueur.objet.position;
+      // Natsu n'est pas forcément le personnage qu'on dirige (à 2).
+      const { meneur, suite, distants = [] } = o.joueurs;
+      const p = apiScene?.positionPersonnage(Math.max(0, [meneur, ...suite, ...distants].findIndex((d) => d.id === 'natsu')));
       if (p) await flammes.allumer(p.x, p.z, { taille: 1.2, duree: 1.6 });
     },
   };
+  // Un coffre s'ouvre sous les yeux des deux joueurs.
+  for (const [id, c] of Object.entries(decor.coffres)) effets[`coffre:${id}`] = () => c.userData.ouvrir();
   o.enregistrerEffets?.(effets);
 
   const pnjDefs = [];
@@ -323,7 +328,7 @@ export async function creerScenePort(jeu, o) {
     regard: 'haut',
     action: (api) => {
       if (o.coffreOuvert(id)) return api.ouvrirDialogue([{ qui: T.coffreQui, texte: T.coffreVide }]);
-      decor.coffres[id].userData.ouvrir();
+      o.effet(`coffre:${id}`);
       api.ouvrirDialogue([{ qui: T.coffreQui, texte: o.ouvrirCoffre(id) }]);
     },
   }));
@@ -377,9 +382,10 @@ export async function creerScenePort(jeu, o) {
         // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
         await jouerScene(api, H, o.recit, { effet: (nom) => effets[nom]?.() });
         o.apresRecit?.(api, o.recit);
-      } else if (etape === 'enlevement' && !o.drapeau('port_arrivee')) {
+      } else if (o.meneurDeScene && etape === 'enlevement' && !o.drapeau('port_arrivee')) {
         o.marquer('port_arrivee');
-        api.ouvrirDialogue(lignes(H, 'port'));
+        await o.attendreAmi();
+        o.raconter(api, lignes(H, 'port'));
       }
     },
     pnj: pnjDefs.map((def, i) => ({ def, feuille: feuillesPnj[i] })),

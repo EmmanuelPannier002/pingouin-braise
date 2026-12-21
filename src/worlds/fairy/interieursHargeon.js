@@ -56,7 +56,7 @@ const COTES_TABLE = {
 export function asseoirClient(client) {
   const t = TABLES_TAVERNE[client.table];
   const c = COTES_TABLE[client.cote];
-  return { ...client, assis: true, position: [t.x + c.dx, t.z + c.dz], direction: c.direction };
+  return { ...client, assis: true, fixe: true, position: [t.x + c.dx, t.z + c.dz], direction: c.direction };
 }
 
 const plat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur });

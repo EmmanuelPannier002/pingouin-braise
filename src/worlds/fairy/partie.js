@@ -26,7 +26,8 @@ import {
 } from '../../progression/progression.js';
 import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
 import { desequiper, emplacements, equiper, equipementsPortes, occupes, typeEmplacement } from '../../progression/equipement.js';
-import { creerEtatGuilde, formaterJoyaux } from './missions.js';
+import missions from '../../../content/fairy/missions.json';
+import { creerEtatGuilde, estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
 import { feuilleExploration } from './sprites.js';
 
 const H = Object.fromEntries(heros.map((d) => [d.id, d]));
@@ -124,7 +125,7 @@ export function exporterDonnees() {
 
 /**
  * Actions qui changent la partie hors combat (acheter, utiliser un objet, se reposer).
- * `surAction` est réglé par la session : l'hôte sauvegarde et prévient l'autre joueur,
+ * `surAction(action, resultat)` est réglé par la session : l'hôte sauvegarde et prévient l'autre joueur,
  * l'invité envoie l'action à l'hôte (qui la rejoue chez lui, puis renvoie la partie à jour).
  */
 let surAction = null;
@@ -134,7 +135,7 @@ export function reglerSurAction(fn) {
 
 function faire(action) {
   const r = appliquerAction(action);
-  surAction?.(action);
+  surAction?.(action, r);
   return r;
 }
 
@@ -194,7 +195,7 @@ export function appliquerAction(action) {
   }
   if (action.type === 'gameOver') {
     // Game over : on perd 10 % de ses joyaux, et on se réveille soigné à la dernière auberge.
-    const perte = Math.floor(partie.guilde.joyaux * PERTE_GAME_OVER);
+    const perte = perteGameOver(partie.guilde.joyaux);
     partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - perte };
     for (const id of Object.keys(partie.heros)) partie.heros[id] = soignerHeros(H[id], partie.heros[id], E);
     return { ok: true, perte, texte: '' };
@@ -225,7 +226,24 @@ export function appliquerAction(action) {
     if (!partie.equipe.includes(action.heros)) partie.equipe = [...partie.equipe, action.heros];
     return { ok: true, texte: '' };
   }
+  if (action.type === 'rendreMission') {
+    const mission = missions.find((m) => m.id === action.mission);
+    // Les deux joueurs l'ont rendue en même temps : une seule récompense.
+    if (estAccomplie(mission, partie.guilde)) return { ok: false, texte: '' };
+    partie.guilde = terminerMission(partie.guilde, mission);
+    return { ok: true, texte: '' };
+  }
   throw new Error(`Action inconnue : ${action.type}`);
+}
+
+/** Jeu à 2 : ce que l'autre joueur lit quand on achète, équipe ou utilise un objet (null : rien à dire). */
+export function texteAvis(action, joueur) {
+  const modele = guilde.textes.avis[action.type];
+  if (!modele) return null;
+  return modele
+    .replace('{joueur}', joueur)
+    .replace('{objet}', ARTICLES[action.objet]?.nom ?? '')
+    .replace('{heros}', H[action.heros]?.nom ?? '');
 }
 
 /** Les PV et PM actuels ne dépassent pas le maximum (après avoir retiré un Pin d'endurance…). */
@@ -414,6 +432,11 @@ export function ouvrirBoutique(api, { titre, accueil, articles }) {
   );
 }
 
+/** Rend une mission de l'histoire à la guilde (une seule fois) : la récompense va dans la bourse. */
+export function rendreMission(id) {
+  faire({ type: 'rendreMission', mission: id });
+}
+
 /** Avance l'histoire (partagé avec l'autre joueur, sauvegardé). */
 export function avancerHistoire(cle, valeur) {
   faire({ type: 'histoire', cle, valeur });
@@ -452,6 +475,8 @@ export function seReposer(prix, textes, lieu) {
 export function derniereAuberge() {
   return partie.histoire.derniere_auberge ?? null;
 }
+
+export const perteGameOver = (joyaux) => Math.floor(joyaux * PERTE_GAME_OVER);
 
 /** Game over : -10 % des joyaux, équipe soignée. Renvoie les joyaux perdus. */
 export function subirGameOver() {

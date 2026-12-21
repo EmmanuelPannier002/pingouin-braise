@@ -138,7 +138,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   Lucy arrive au niveau 1. Les deux navigateurs jouent le même combat : toute donnée qui change avant un
   combat doit être modifiée avant le changement de lieu (sinon ils se désynchronisent et le jeu se bloque).
   En solo, on dirige tout le monde.
-  Les dialogues de l'histoire s'affichent chez les deux joueurs ; ceux des PNJ seulement chez celui qui leur parle.
+  Tout ce qu'un joueur fait se voit chez l'autre : dialogues de l'histoire, dialogues des PNJ (en haut de l'écran
+  de l'autre, sans l'arrêter), écran noir de l'auberge, coffres, achats, habitants et pigeons. Une nouveauté visible
+  passe par `raconterPartage`, `fonduPartage`, `effetPartage`, ou `userData.partage` pour un objet animé du décor.
 - **Pas de boîte « Narration »** : ce qui se passe se voit (effets, fondus au noir avec un court texte).
   Les scènes de `hargeon.json` mêlent répliques `{ qui, texte }`, fondus `{ fondu }` et effets `{ effet }`.
 - **Hargeon, en ville** : après la scène de la place, des passants se baladent (comme à Magnolia) ;

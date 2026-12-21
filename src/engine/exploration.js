@@ -61,6 +61,7 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  *        api.placerRodeur(i, { x, z, dir, bouge, vivant }) ; vivant: false les cache
  * @param {(api, dt) => void} [o.chaqueImage]  appelé à chaque image (envoyer sa position au réseau…)
  * @param {() => void} [o.surQuitter]
+ * @param {() => void} [o.surRafraichir]    la partie a changé (achat de l'ami…) : mettre à jour ce qu'on affiche
  * @param {(def, api) => boolean} [o.surPnj]  parler à un PNJ « de service » (boutique, auberge…) :
  *        renvoyer vrai pour remplacer son dialogue habituel
  */
@@ -92,7 +93,7 @@ export function creerSceneExploration(jeu, o) {
     sprite.objet.position.set(o.joueur.position[0] + 0.9 * (i + 1), 0, o.joueur.position[1] + 0.6 * (i + 1));
     sprite.jouer(o.joueur.direction ?? 'bas');
     scene.add(sprite.objet);
-    return { ...c, sprite, distance: 1.1 * (i + 1) };
+    return { ...c, sprite, distance: 1.1 * (i + 1), dir: o.joueur.direction ?? 'bas', bouge: false };
   });
 
   // Les personnages des autres joueurs.
@@ -140,6 +141,8 @@ export function creerSceneExploration(jeu, o) {
     const fiche = {
       def,
       sprite,
+      dir: def.direction ?? 'bas',
+      bouge: false,
       replique: 0,
       attente: 1 + Math.random() * 4,
       maison: new THREE.Vector3(px, 0, pz),
@@ -205,9 +208,14 @@ export function creerSceneExploration(jeu, o) {
   }
 
   // ---------- Dialogues ----------
-  function ouvrirDialogue(lignes, surFin) {
+  /**
+   * À 2, l'autre joueur voit aussi le dialogue (sans être bloqué).
+   * chacun : les deux joueurs ouvrent eux-mêmes ce dialogue (histoire) : on ne l'envoie pas.
+   */
+  function ouvrirDialogue(lignes, surFin, { chacun = false } = {}) {
     fermerDialogue();
-    dialogue = { lignes, index: 0, element: el('div', 'dialogue'), surFin };
+    const indice = pnj.indexOf(pnjQuiParle);
+    dialogue = { lignes, index: 0, element: el('div', 'dialogue'), surFin, chacun, pnj: indice };
     dialogue.element.addEventListener('click', avancerDialogue);
     ui.append(dialogue.element);
     afficherLigne();
@@ -215,6 +223,7 @@ export function creerSceneExploration(jeu, o) {
   function afficherLigne() {
     const { lignes, index, element } = dialogue;
     const ligne = lignes[index];
+    envoyerDialogue();
     element.replaceChildren(
       el('div', 'dialogue-qui', ligne.qui),
       el('div', 'dialogue-texte', ligne.texte),
@@ -231,8 +240,101 @@ export function creerSceneExploration(jeu, o) {
     } else afficherLigne();
   }
   function fermerDialogue() {
-    dialogue?.element.remove();
+    if (!dialogue) return;
+    dialogue.element.remove();
+    if (!dialogue.chacun) lien?.envoyer('dialogue', null);
     dialogue = null;
+  }
+
+  // ---------- Jeu à 2 : ce que l'autre joueur voit ----------
+  // lien : { autorite, envoyer(quoi, d), sur(fn(quoi, d)) → arreter }. L'autorité (l'hôte) fait vivre les
+  // passants et les animaux ; l'autre les affiche. Dialogues et gestes partent dans les deux sens.
+  let lien = null;
+  let arreterLien = null;
+  let pnjQuiParle = null; // celui à qui on vient de parler
+  let suivi = null; // dialogue de l'autre joueur : { lignes, index, pnj, element }
+  let animaux = []; // objets du décor à partager (userData.partage : pigeons…)
+  let attenteEnvoi = 0;
+  let attenteTout = 0;
+
+  function envoyerDialogue() {
+    if (dialogue && !dialogue.chacun) lien?.envoyer('dialogue', { lignes: dialogue.lignes, index: dialogue.index, pnj: dialogue.pnj });
+  }
+
+  /** Le dialogue de l'autre joueur, en haut de l'écran : il avance avec lui et ne bloque pas la marche. */
+  function suivreDialogue(d) {
+    suivi?.element.remove();
+    suivi = null;
+    if (!d) return;
+    const ligne = d.lignes[d.index];
+    const element = el('div', 'dialogue suivi');
+    element.append(el('div', 'dialogue-qui', ligne.qui), el('div', 'dialogue-texte', ligne.texte));
+    if (distants[0]) element.append(el('div', 'dialogue-suite', `💬 ${distants[0].nom}`));
+    suivi = { ...d, element };
+    ui.append(element);
+  }
+
+  function orienter(p, dir) {
+    p.dir = dir;
+    p.sprite.jouer(dir);
+  }
+
+  function recevoir(quoi, d) {
+    if (quoi === 'bonjour') {
+      // L'autre joueur vient d'arriver : on lui envoie tout ce qui est en cours.
+      attenteTout = 0;
+      envoyerDialogue();
+    } else if (quoi === 'dialogue') suivreDialogue(d);
+    else if (quoi === 'parler') {
+      const p = pnj[d.i];
+      if (!p) return;
+      p.replique = d.replique;
+      p.attente = 6;
+      p.but = null;
+      if (d.dir) orienter(p, d.dir);
+    } else if (quoi === 'vie' && !lien.autorite) {
+      for (const [i, x, z, dir, bouge] of d.pnj) {
+        const p = pnj[i];
+        if (!p) continue;
+        // Seuls les passants changent de place : les autres peuvent être déplacés par une scène de l'histoire.
+        if (p.def.balade) p.cible = { x, z };
+        p.bouge = bouge;
+        if (!p.def.fixe) orienter(p, dir);
+      }
+      d.animaux.forEach((liste, k) => animaux[k]?.appliquer(liste));
+    }
+  }
+
+  function brancherPartage(l) {
+    lien = l;
+    animaux = [];
+    scene.traverse((objet) => objet.userData.partage && animaux.push(objet.userData.partage));
+    for (const a of animaux) a.autorite = l.autorite;
+    arreterLien = l.sur(recevoir);
+    l.envoyer('bonjour', null);
+  }
+
+  function partagerVie(dt) {
+    if (!lien) return;
+    const autres = distants.filter((d) => d.cible).map((d) => ({ x: d.sprite.objet.position.x, z: d.sprite.objet.position.z }));
+    for (const a of animaux) a.autres = autres;
+    attenteEnvoi -= dt;
+    attenteTout -= dt;
+    if (!lien.autorite || attenteEnvoi > 0) return;
+    attenteEnvoi = 0.1;
+    const tout = attenteTout <= 0;
+    if (tout) attenteTout = 3;
+    const liste = [];
+    pnj.forEach((p, i) => {
+      const { x, z } = p.sprite.objet.position;
+      const etat = [i, Math.round(x * 100) / 100, Math.round(z * 100) / 100, p.dir, p.bouge];
+      const cle = etat.join();
+      if (!tout && cle === p.envoye) return;
+      p.envoye = cle;
+      liste.push(etat);
+    });
+    const vieAnimaux = animaux.map((a) => a.exporter(tout));
+    if (liste.length || vieAnimaux.some((v) => v.length)) lien.envoyer('vie', { pnj: liste, animaux: vieAnimaux });
   }
 
   /** Quitte la scène une seule fois (sortie, mission…). */
@@ -250,12 +352,40 @@ export function creerSceneExploration(jeu, o) {
     ouvrirDialogue,
     ouvrirFenetre,
     partir,
+    brancherPartage,
+    /** Position au sol d'un personnage : le joueur, ses compagnons, puis ceux de l'autre joueur (même ordre qu'à la création). */
+    positionPersonnage(i) {
+      return [joueur, ...compagnons.map((c) => c.sprite), ...distants.map((d) => d.sprite)][i]?.objet.position ?? null;
+    },
+    /** L'autre joueur s'est déconnecté : son dialogue se ferme. */
+    oublierAmi: () => suivreDialogue(null),
+    /** Petit message qui s'efface tout seul (« Happy a acheté : Potion »). */
+    avis(texte) {
+      let pile = ui.querySelector('.avis-duo');
+      if (!pile) ui.append((pile = el('div', 'avis-duo')));
+      const ligne = el('div', '', texte);
+      pile.append(ligne);
+      setTimeout(() => ligne.remove(), 4000);
+    },
+    /** La partie a changé (joyaux, sac…) : on redessine la fenêtre ouverte. */
+    rafraichir() {
+      fenetre?.element.rafraichir?.();
+      o.surRafraichir?.();
+    },
     /** Un dialogue, une fenêtre (menu, boutique…) ou une scène est en cours. */
     occupe,
     /** Position et direction du joueur (pour l'envoyer à l'autre joueur). */
     etatJoueur() {
       const p = joueur.objet.position;
-      return { x: p.x, z: p.z, dir: directionJoueur, bouge: joueurBouge };
+      return {
+        x: p.x,
+        z: p.z,
+        dir: directionJoueur,
+        bouge: joueurBouge,
+        fenetre: Boolean(fenetre || o.occupe?.()),
+        // Ceux qui le suivent, pour que l'autre joueur les voie aussi.
+        suite: compagnons.map((c) => ({ x: c.sprite.objet.position.x, z: c.sprite.objet.position.z, dir: c.dir, bouge: c.bouge })),
+      };
     },
     deplacerDistant(i, etat) {
       const d = distants[i];
@@ -265,6 +395,8 @@ export function creerSceneExploration(jeu, o) {
         d.sprite.objet.position.set(etat.x, 0, etat.z);
       }
       d.cible = etat;
+      // Il regarde un menu, une boutique, le tableau… : on le voit à côté de son nom.
+      if (d.etiquette) d.etiquette.textContent = etat.fenetre ? `${d.nom} 📖` : d.nom;
     },
     placerRodeur(i, etat) {
       const r = rodeurs[i];
@@ -296,7 +428,10 @@ export function creerSceneExploration(jeu, o) {
       const c = compagnons[i];
       if (!c) return;
       c.sprite.objet.position.set(x, 0, z);
-      if (direction) c.sprite.jouer(direction);
+      if (direction) {
+        c.dir = direction;
+        c.sprite.jouer(direction);
+      }
     },
     /** Pose le joueur. */
     placerJoueur(x, z, direction) {
@@ -332,14 +467,17 @@ export function creerSceneExploration(jeu, o) {
   // ---------- Interactions ----------
   function interagir(i) {
     api.arreter();
+    pnjQuiParle = i.pnj ?? null;
     if (i.type === 'pnj') {
       const p = i.pnj;
       const lignes = p.def.dialogue ?? [''];
       const texte = lignes[p.replique % lignes.length];
       p.replique += 1;
       const pos = p.sprite.objet.position;
-      if (!p.def.fixe && !p.def.assis) p.sprite.jouer(versDirection(joueur.objet.position.x - pos.x, joueur.objet.position.z - pos.z));
-      joueur.jouer(versDirection(pos.x - joueur.objet.position.x, pos.z - joueur.objet.position.z));
+      if (!p.def.fixe) orienter(p, versDirection(joueur.objet.position.x - pos.x, joueur.objet.position.z - pos.z));
+      directionJoueur = versDirection(pos.x - joueur.objet.position.x, pos.z - joueur.objet.position.z);
+      joueur.jouer(directionJoueur);
+      lien?.envoyer('parler', { i: pnj.indexOf(p), replique: p.replique, dir: p.def.fixe ? null : p.dir });
       p.attente = 6;
       p.but = null;
       // Un PNJ de l'histoire peut lancer une scène au lieu d'une simple réplique.
@@ -347,7 +485,10 @@ export function creerSceneExploration(jeu, o) {
       if (o.surPnj?.(p.def, api)) return;
       ouvrirDialogue([{ qui: p.def.nom, texte }]);
     } else {
-      if (i.regard) joueur.jouer(i.regard);
+      if (i.regard) {
+        directionJoueur = i.regard;
+        joueur.jouer(i.regard);
+      }
       lancer(i.action);
     }
   }
@@ -473,8 +614,10 @@ export function creerSceneExploration(jeu, o) {
         pos.x += dir.x;
         pos.z += dir.z;
         bouge = true;
-        c.sprite.jouer(versDirection(dir.x, dir.z));
+        c.dir = versDirection(dir.x, dir.z);
+        c.sprite.jouer(c.dir);
       }
+      c.bouge = bouge;
       // Trop loin (téléporté, coincé) : il rejoint d'un coup.
       if (ecart > 8) pos.set(devant.x + 0.8, 0, devant.z + 0.6);
       c.sprite.mettreAJour(dt, bouge);
@@ -485,7 +628,11 @@ export function creerSceneExploration(jeu, o) {
   // ---------- Passants ----------
   function promener(p, dt) {
     const pos = p.sprite.objet.position;
-    const prochesDuJoueur = pos.distanceTo(joueur.objet.position) < 1.1 || (dialogue && proche?.pnj === p);
+    const prochesDuJoueur =
+      [joueur, ...distants.map((d) => d.sprite)].some((s) => pos.distanceTo(s.objet.position) < 1.1) ||
+      (dialogue && proche?.pnj === p) ||
+      (suivi && pnj[suivi.pnj] === p);
+    p.bouge = false;
     if (!p.but || prochesDuJoueur) {
       p.attente -= dt;
       if (!prochesDuJoueur && p.attente <= 0) {
@@ -520,7 +667,8 @@ export function creerSceneExploration(jeu, o) {
     if (!bouge) {
       p.but = null;
       p.attente = 0.5 + Math.random() * 2;
-    } else p.sprite.jouer(versDirection(dir.x, dir.z));
+    } else orienter(p, versDirection(dir.x, dir.z));
+    p.bouge = bouge;
     p.sprite.mettreAJour(dt, bouge);
   }
 
@@ -637,6 +785,7 @@ export function creerSceneExploration(jeu, o) {
         r.sprite.mettreAJour(dt, Boolean(r.cible?.bouge));
       }
       o.chaqueImage?.(api, dt);
+      partagerVie(dt);
 
       // Sorties franchies.
       if (!parti) {
@@ -650,13 +799,10 @@ export function creerSceneExploration(jeu, o) {
 
       // PNJ : les immobiles regardent autour d'eux, les passants se promènent.
       for (const p of pnj) {
-        if (p.def.balade && !occupe()) {
-          promener(p, dt);
-          continue;
-        }
-        p.attente -= dt;
-        // `assis` : il respire, et boit un coup de temps en temps (voir assis.js).
+        // `assis` : il respire, et boit un coup de temps en temps (voir assis.js) ;
+        // chaque joueur l'anime de son côté, rien à synchroniser.
         if (p.def.assis) {
+          p.attente -= dt;
           if (p.attente <= 0) {
             const { image } = p.sprite;
             const suivante = image === 2 ? 3 : image === 3 ? 0 : Math.random() < 0.2 ? 2 : 1 - image;
@@ -665,10 +811,27 @@ export function creerSceneExploration(jeu, o) {
           }
           continue;
         }
+        if (lien && !lien.autorite) {
+          // C'est l'autre joueur (l'hôte) qui fait vivre les habitants : on le suit.
+          if (p.cible) {
+            const sp = p.sprite.objet.position;
+            const pas = Math.hypot(p.cible.x - sp.x, p.cible.z - sp.z) > 3 ? 1 : 1 - Math.exp(-dt * 12);
+            sp.x += (p.cible.x - sp.x) * pas;
+            sp.z += (p.cible.z - sp.z) * pas;
+          }
+          p.sprite.mettreAJour(dt, p.bouge);
+          continue;
+        }
+        // À 2, les passants continuent même si l'hôte lit un dialogue ou regarde son menu.
+        if (p.def.balade && (lien || !occupe())) {
+          promener(p, dt);
+          continue;
+        }
+        p.attente -= dt;
         // `fixe` : il garde la direction donnée (il regarde quelqu'un pendant une scène).
         if (p.attente <= 0 && !p.def.balade && !p.def.fixe) {
           p.attente = 3 + Math.random() * 5;
-          p.sprite.jouer(['bas', 'bas', 'gauche', 'droite'][Math.floor(Math.random() * 4)]);
+          orienter(p, ['bas', 'bas', 'gauche', 'droite'][Math.floor(Math.random() * 4)]);
         }
         p.sprite.mettreAJour(dt, false);
       }
@@ -729,6 +892,7 @@ export function creerSceneExploration(jeu, o) {
 
     quitter() {
       parti = true;
+      arreterLien?.();
       jeu.rendu.renderer.domElement.removeEventListener('pointerdown', surPointeur);
       joueur.liberer();
       compagnons.forEach((c) => c.sprite.liberer());
