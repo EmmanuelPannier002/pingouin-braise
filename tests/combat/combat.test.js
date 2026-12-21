@@ -183,6 +183,16 @@ describe('magies', () => {
     forcerTour(etat, 'grey');
     expect(grey.statuts.defense).toBe(0);
   });
+
+  it("se défendre ne change pas l'ordre des tours annoncé par la frise", () => {
+    for (const id of ['natsu', 'grey', 'wendy']) {
+      const etat = combatTest();
+      forcerTour(etat, id);
+      const annonce = frise(etat, 10);
+      executerAction(etat, { acteurId: id, actionId: 'defense' });
+      expect(frise(etat, 9)).toEqual(annonce.slice(1));
+    }
+  });
 });
 
 describe('victoire et défaite', () => {
