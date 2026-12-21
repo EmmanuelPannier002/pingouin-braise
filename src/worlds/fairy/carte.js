@@ -555,6 +555,7 @@ export async function creerSceneCarte(jeu, options) {
     vitesse: 6,
     decalageCamera: new THREE.Vector3(0, 20, 18),
     avanceCamera: -4,
+    recentrage: 0, // vue de haut : le joueur est déjà au centre
     flou: [0.5, 1.2],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: depart, direction: 'bas' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),

@@ -6,6 +6,18 @@ import * as THREE from 'three';
 import { chargerImage } from './feuilles.js';
 
 /**
+ * Filtrage des textures de décor : gros pixels nets de près, mais version réduite et lissée (mipmaps)
+ * quand la texture est plus fine que l'écran. Sans cela, murs et pavés grésillent dès que la caméra bouge.
+ */
+export function filtrerDecor(tex) {
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 8; // garde le sol net quand il est vu de biais
+  return tex;
+}
+
+/**
  * Charge toutes les images d'une liste { nom: url } et renvoie { nom: THREE.Texture }.
  * Une image qui ne se charge pas est simplement absente du résultat.
  */
@@ -16,9 +28,7 @@ export async function chargerTextures(adresses) {
       try {
         const image = await chargerImage(url);
         const tex = new THREE.Texture(image);
-        tex.magFilter = THREE.NearestFilter;
-        tex.minFilter = THREE.NearestFilter;
-        tex.generateMipmaps = false;
+        filtrerDecor(tex);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.needsUpdate = true;

@@ -28,8 +28,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Choisir la taille réelle de l'objet, puis en déduire la taille de l'image, jamais l'inverse.
 - Ne pas étirer : garder le rapport largeur/hauteur, et répéter la texture (`repeter()`) selon la taille de la surface.
   Les pixels doivent avoir à peu près la même taille sur deux surfaces voisines.
-- Textures en `NearestFilter`, sans mipmaps, en `SRGBColorSpace` (déjà fait par `chargerTextures`, à refaire pour
-  toute `CanvasTexture`).
+- Textures de décor réglées par `filtrerDecor()` (`src/engine/textures.js`) et en `SRGBColorSpace` : déjà fait par
+  `chargerTextures`, à refaire pour toute `CanvasTexture`. Jamais `NearestFilter` en `minFilter` : murs et pavés
+  grésilleraient dès que la caméra bouge. Image découpée (`alphaTest`) : ajouter `alphaToCoverage: true`.
 
 ## 3. Placement
 
