@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
 import { repeter } from '../../engine/textures.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * Textures en images (assets/textures/fairy/, faites avec ChatGPT) quand elles existent :
@@ -311,7 +312,9 @@ function geometrieToit(l, p, hauteur) {
   const n = positions.length / 3;
   // Pignons (est et ouest).
   positions.push(x2, 0, z, x2, 0, -z, x2, hauteur, 0, x1, 0, -z, x1, 0, z, x1, hauteur, 0);
-  uvs.push(0, 0, 1, 0, 0.5, 1, 0, 0, 1, 0, 0.5, 1);
+  // UV en unités du monde (un motif tous les 3,4) : la texture du mur garde sa taille sur les pignons.
+  const t = 3.4;
+  uvs.push(0, 0, (2 * z) / t, 0, z / t, hauteur / t, 0, 0, (2 * z) / t, 0, z / t, hauteur / t);
   index.push(n, n + 1, n + 2, n + 3, n + 4, n + 5);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -334,7 +337,7 @@ function materiauMur(map, couleur = '#ffffff') {
     relief.colorSpace = THREE.NoColorSpace;
     relief.needsUpdate = true;
     mat.bumpMap = relief;
-    mat.bumpScale = 3;
+    mat.bumpScale = 6;
   }
   return mat;
 }
@@ -345,8 +348,28 @@ function materiauMur(map, couleur = '#ffffff') {
  * Rectangles [x, y, largeur, hauteur] en pixels de l'image.
  */
 const COMPOSITIONS = {
-  facade_port_a: { mur: [0, 0, 384, 84], socle: [0, 334, 384, 50], cote: [0, 96, 124, 288], fenetre: [0, 100, 124, 124] },
-  facade_port_b: { mur: [0, 0, 100, 100], socle: null, cote: [0, 104, 104, 280], fenetre: [0, 118, 104, 156] },
+  facade_port_a: {
+    mur: [0, 0, 384, 84],
+    socle: [0, 334, 384, 50],
+    cote: [0, 96, 124, 288],
+    fenetre: [0, 100, 124, 124],
+    // Repères dans l'image (pixels) : centres des fenêtres de gauche et de droite, bas des fenêtres,
+    // et l'encadrement de porte (montants et linteau) à refaire en volume.
+    fenetres: [63, 331],
+    basFenetre: 214,
+    cadre: { gauche: [122, 136], droite: [236, 250], haut: 88, couleur: '#c9c4b8' },
+    tonneaux: [],
+  },
+  facade_port_b: {
+    mur: [0, 0, 100, 100],
+    socle: null,
+    cote: [0, 104, 104, 280],
+    fenetre: [0, 118, 104, 156],
+    fenetres: [50, 337],
+    basFenetre: 228,
+    cadre: { gauche: [98, 128], droite: [260, 290], haut: 190, arc: true, couleur: '#2a52b8' },
+    tonneaux: [45, 340],
+  },
 };
 /** Hauteur réelle (en unités) du rez-de-chaussée d'une façade de 384 px : la porte fait alors ~2,3. */
 const HAUTEUR_RDC = 3.4;
@@ -378,7 +401,13 @@ function composerFacade(nom, l, h, porte) {
   if (C.socle) paver(C.socle, H - C.socle[3], H);
   // Rez-de-chaussée : la façade au centre (si porte), puis des pans sans porte vers les bords.
   const pan = C.cote;
+  // Emplacements des ornements en volume : u (unités depuis le bord gauche, vu de dehors), y (unités depuis le sol).
+  const ornements = { fenetres: [], tonneaux: [], porte: null };
+    const yRdc = (rdc - C.basFenetre) / ech;
   const pose = (x, miroir) => {
+    const dans = (cx) => (miroir ? x + pan[2] - cx : x + cx) / ech;
+    ornements.fenetres.push({ u: dans(C.fenetres[0]), y: yRdc });
+    if (C.tonneaux.length) ornements.tonneaux.push({ u: dans(C.tonneaux[0]) });
     ctx.save();
     ctx.translate(miroir ? x + pan[2] : x, H - pan[3]);
     if (miroir) ctx.scale(-1, 1);
@@ -388,6 +417,16 @@ function composerFacade(nom, l, h, porte) {
   if (porte) {
     const x0 = Math.round((W - src.width) / 2);
     ctx.drawImage(src, 0, 0, src.width, rdc, x0, H - rdc, src.width, rdc);
+    for (const cx of C.fenetres) ornements.fenetres.push({ u: (x0 + cx) / ech, y: yRdc });
+    for (const cx of C.tonneaux) ornements.tonneaux.push({ u: (x0 + cx) / ech });
+    const k = C.cadre;
+    ornements.porte = {
+      gauche: [(x0 + k.gauche[0]) / ech, (x0 + k.gauche[1]) / ech],
+      droite: [(x0 + k.droite[0]) / ech, (x0 + k.droite[1]) / ech],
+      haut: (rdc - k.haut) / ech,
+      arc: k.arc,
+      couleur: k.couleur,
+    };
     for (let x = x0 - pan[2] - 24, k = 0; x > -pan[2] * 0.6; x -= pan[2] + 90, k++) pose(x, k % 2 === 0);
     for (let x = x0 + src.width + 24, k = 0; x < W - pan[2] * 0.4; x += pan[2] + 90, k++) pose(x, k % 2 === 1);
   } else {
@@ -402,14 +441,178 @@ function composerFacade(nom, l, h, porte) {
     const n = Math.max(1, Math.floor(W / (f[2] + 130)));
     const pas = W / n;
     const y = Math.round((haut - f[3]) / 2 + 10);
-    for (let k = 0; k < n; k++) ctx.drawImage(src, f[0], f[1], f[2], f[3], Math.round(pas * (k + 0.5) - f[2] / 2), y, f[2], f[3]);
+    for (let k = 0; k < n; k++) {
+      const x = Math.round(pas * (k + 0.5) - f[2] / 2);
+      ctx.drawImage(src, f[0], f[1], f[2], f[3], x, y, f[2], f[3]);
+      ornements.fenetres.push({ u: (x + C.fenetres[0] - f[0]) / ech, y: (H - (y + C.basFenetre - f[1])) / ech });
+    }
   }
   const tex = new THREE.CanvasTexture(toile);
   tex.magFilter = tex.minFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
   tex.colorSpace = THREE.SRGBColorSpace;
-  cacheFacades.set(cle, tex);
+  const resultat = { tex, ornements };
+  cacheFacades.set(cle, resultat);
+  return resultat;
+}
+
+/** Mur nu en texture carrée (pour les pignons) : le morceau « mur » d'une façade, pavé. */
+const cacheMursNus = new Map();
+function murNu(nom) {
+  if (cacheMursNus.has(nom)) return cacheMursNus.get(nom);
+  const src = T[nom]?.image;
+  if (!src) return null;
+  const [sx, sy, sl, sh] = COMPOSITIONS[nom]?.mur ?? [0, 0, src.width, Math.round(src.height * 0.12)];
+  const toile = document.createElement('canvas');
+  toile.width = toile.height = src.height;
+  const ctx = toile.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  for (let y = 0; y < toile.height; y += sh) for (let x = 0; x < toile.width; x += sl) ctx.drawImage(src, sx, sy, sl, sh, x, y, sl, sh);
+  const tex = new THREE.CanvasTexture(toile);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  cacheMursNus.set(nom, tex);
   return tex;
+}
+
+/**
+ * Ornements en volume devant un mur recomposé : jardinières fleuries sous les fenêtres,
+ * encadrement de porte en relief, marche, lanterne, et (via `ornements`) tonneaux du lieu.
+ * face : 'avant' (+z), 'arriere' (-z), 'est' (+x), 'ouest' (-x) de la maison (avant rotation).
+ */
+function ornerMur(g, orn, face, l, p, { ornements, hasard }) {
+  const largeurMur = face === 'avant' || face === 'arriere' ? l : p;
+  // u (depuis la gauche vue de dehors) → position locale et rotation de l'objet.
+  const placer = (objet, u, y, avance = 0) => {
+    const d = u - largeurMur / 2;
+    if (face === 'avant') objet.position.set(d, y, p / 2 + avance);
+    else if (face === 'arriere') objet.position.set(-d, y, -p / 2 - avance);
+    else if (face === 'est') objet.position.set(l / 2 + avance, y, -d);
+    else objet.position.set(-l / 2 - avance, y, d);
+    objet.rotation.y = { avant: 0, arriere: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];
+    g.add(objet);
+    return objet;
+  };
+  for (const f of orn.fenetres) {
+    if (f.u < 0.6 || f.u > largeurMur - 0.6) continue;
+    const bac = new THREE.Group();
+    const caisson = boite(0.95, 0.26, 0.3, '#6b4426');
+    caisson.position.y = -0.1;
+    const appui = boite(1.15, 0.07, 0.36, '#d8d0c0');
+    appui.position.set(0, 0.06, -0.04);
+    bac.add(appui, caisson);
+    const fleurs = panneau(hasard() < 0.6 ? 'buisson_fleuri' : 'buisson_baies', 1.05, { balance: 0.02, ombre: false });
+    if (fleurs) {
+      fleurs.position.set(0, 0.0, 0.08);
+      fleurs.scale.y = 0.75;
+      bac.add(fleurs);
+    }
+    placer(ombres(bac), f.u, f.y, 0.16);
+  }
+  const P = orn.porte;
+  if (P) {
+    const c = P.couleur;
+    for (const [a, b] of [P.gauche, P.droite]) placer(ombres(boite(b - a, P.haut, 0.14, c)), (a + b) / 2, P.haut / 2, 0.05);
+    if (P.arc) {
+      const r = (P.droite[1] - P.gauche[0]) / 2;
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(r - (P.gauche[1] - P.gauche[0]) / 2, (P.gauche[1] - P.gauche[0]) / 2, 6, 16, Math.PI), plat(c));
+      arc.scale.z = 0.5;
+      placer(ombres(arc), (P.gauche[0] + P.droite[1]) / 2, P.haut, 0.05);
+    } else {
+      const linteau = boite(P.droite[1] - P.gauche[0] + 0.2, 0.16, 0.2, c);
+      placer(ombres(linteau), (P.gauche[0] + P.droite[1]) / 2, P.haut + 0.05, 0.07);
+    }
+    // Marche de pierre devant la porte.
+    const marche = boite(P.droite[1] - P.gauche[0] + 0.3, 0.16, 0.6, '#a39d90');
+    placer(ombres(marche), (P.gauche[0] + P.droite[1]) / 2, 0.08, 0.3);
+  }
+  ornements?.(placer, { tonneaux: orn.tonneaux, porte: P, face, largeurMur });
+}
+
+/**
+ * Herbe haute en volume : des milliers de touffes (deux plans croisés, brins en pixel art)
+ * qui ondulent au vent, posées sur la pelouse. Une seule géométrie instanciée : léger à afficher.
+ *  - zone : rectangle { x1, z1, x2, z2 } où semer ;
+ *  - exclure : rectangles (pavés, maisons…) ou cercles { x, z, r } où ne rien mettre ;
+ *  - densite : touffes par unité carrée.
+ */
+let texBrins = null;
+function textureBrins() {
+  if (texBrins) return texBrins;
+  const t = document.createElement('canvas');
+  t.width = 32;
+  t.height = 32;
+  const ctx = t.getContext('2d');
+  const hasard = hasardGraine(31);
+  const verts = ['#2f6a2a', '#3f7f33', '#4c8f3a', '#5fa344', '#76b852'];
+  for (let k = 0; k < 14; k++) {
+    const x0 = 3 + Math.floor(hasard() * 26);
+    const haut = 12 + Math.floor(hasard() * 18);
+    const penche = (hasard() - 0.5) * 0.5;
+    for (let y = 0; y < haut; y++) {
+      const part = y / haut;
+      ctx.fillStyle = verts[Math.min(verts.length - 1, Math.floor(part * verts.length + hasard() * 1.2))];
+      const x = Math.round(x0 + penche * y * 0.6);
+      ctx.fillRect(x, 31 - y, part < 0.6 ? 2 : 1, 1);
+    }
+  }
+  // Quelques fleurs des champs au bout des brins.
+  for (let k = 0; k < 3; k++) {
+    ctx.fillStyle = ['#f4f0e0', '#f2d14b', '#e8a0c8'][k];
+    ctx.fillRect(4 + Math.floor(hasard() * 24), 6 + Math.floor(hasard() * 10), 2, 2);
+  }
+  texBrins = new THREE.CanvasTexture(t);
+  texBrins.magFilter = texBrins.minFilter = THREE.NearestFilter;
+  texBrins.generateMipmaps = false;
+  texBrins.colorSpace = THREE.SRGBColorSpace;
+  return texBrins;
+}
+
+function herbeHaute({ zone, exclure = [], densite = 1.4, graine = 9, taille = 0.6 }) {
+  const hasard = hasardGraine(graine);
+  const dedans = (x, z) =>
+    exclure.some((e) => ('r' in e ? Math.hypot(e.x - x, e.z - z) < e.r : x > e.x1 && x < e.x2 && z > e.z1 && z < e.z2));
+  const points = [];
+  const total = Math.round((zone.x2 - zone.x1) * (zone.z2 - zone.z1) * densite);
+  for (let k = 0; k < total; k++) {
+    const x = zone.x1 + hasard() * (zone.x2 - zone.x1);
+    const z = zone.z1 + hasard() * (zone.z2 - zone.z1);
+    if (!dedans(x, z)) points.push([x, z]);
+  }
+  // Deux plans croisés en X (posés par le bas), pour que la touffe ait du volume sous tous les angles.
+  const a = new THREE.PlaneGeometry(1, 1);
+  a.translate(0, 0.5, 0);
+  a.rotateY(Math.PI / 4);
+  const b = a.clone();
+  b.rotateY(Math.PI / 2);
+  const geo = mergeGeometries([a, b]);
+  const mat = new THREE.MeshLambertMaterial({ map: textureBrins(), alphaTest: 0.5, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTemps = temps;
+    shader.vertexShader = 'uniform float uTemps;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      // Le haut des brins ondule ; chaque touffe a sa phase (selon sa place).
+      float phase = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.45;
+      transformed.x += sin(uTemps * 1.8 + phase) * 0.12 * position.y * position.y;`,
+    );
+  };
+  mat.customProgramCacheKey = () => 'herbe-haute';
+  const touffes = new THREE.InstancedMesh(geo, mat, points.length);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const couleur = new THREE.Color();
+  points.forEach(([x, z], i) => {
+    const t = taille * (0.6 + hasard() * 0.8);
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), hasard() * Math.PI);
+    m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(t * 1.2, t, t * 1.2));
+    touffes.setMatrixAt(i, m);
+    touffes.setColorAt(i, couleur.setHSL(0.27 + (hasard() - 0.5) * 0.06, 0.55, 0.32 + hasard() * 0.2).multiplyScalar(2));
+  });
+  touffes.receiveShadow = true;
+  return touffes;
 }
 
 const MURS = ['#efe3c8', '#f3d9b1', '#e9c9a6', '#dfe6d3', '#f0d4cf', '#e8dcc0', '#d9e2ea'];
@@ -420,7 +623,7 @@ const VOLETS = ['#3f6f8f', '#6b8f3f', '#8f3f3f', '#3f8f7a', '#7a5a9a', '#b08a3a'
  * Une maison posée par le centre de sa base. `face` : côté de la porte ('sud', 'nord', 'est', 'ouest').
  * Renvoie { objet, largeurX, profondeurZ }.
  */
-function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true, facades = FACADES_MAISONS, teinteFacade }) {
+function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true, facades = FACADES_MAISONS, teinteFacade, ornements }) {
   const hasard = hasardGraine(graine * 97 + 13);
   const choisir = (liste) => liste[Math.floor(hasard() * liste.length)];
   const mur = couleur ?? choisir(MURS);
@@ -444,9 +647,15 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const facade = nomFacade && !compo ? image(nomFacade) : null;
   const teinte = teinteFacade ?? '#ffffff';
   let mats;
+  // Les quatre murs recomposés, et où poser leurs ornements en volume : [compo, face].
+  const mursCompo = [];
   if (compo) {
-    const murCote = materiauMur(composerFacade(nomFacade, p, h, false), teinte);
-    mats = [murCote, murCote, plat(couleurToit), plat(mur), materiauMur(composerFacade(nomFacade, l, h, true), teinte), materiauMur(composerFacade(nomFacade, l, h, false), teinte)];
+    const cote = composerFacade(nomFacade, p, h, false);
+    const avantC = composerFacade(nomFacade, l, h, true);
+    const arriereC = composerFacade(nomFacade, l, h, false);
+    const murCote = materiauMur(cote.tex, teinte);
+    mats = [murCote, murCote, plat(couleurToit), plat(mur), materiauMur(avantC.tex, teinte), materiauMur(arriereC.tex, teinte)];
+    mursCompo.push([avantC, 'avant'], [arriereC, 'arriere'], [cote, 'est'], [cote, 'ouest']);
   } else {
     const matFacade = facade ? materiauMur(facade, teinte) : m(avant);
     mats = [m(cote), m(cote), plat(couleurToit), plat(mur), matFacade, m(arriere)];
@@ -469,13 +678,17 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const corniche = boite(l + 0.3, 0.18, p + 0.3, teinteBois);
   corniche.position.y = h - 0.09;
   g.add(socle, corniche);
+  for (const [c, face] of mursCompo) ornerMur(g, c.ornements, face, l, p, { ornements, hasard });
 
   // Toit.
   const hToit = Math.min(3.2, p * 0.55);
   const imageToit = images ? image(couleurToit === '#4f6a8f' ? 'toit_ardoise' : 'toit_tuiles_orange', (l + 0.8) / 4, p / 4) : null;
   const matToit = new THREE.MeshLambertMaterial({ map: imageToit ?? textureToit(l + 0.8, p, couleurToit, graine) });
   matToit.map.wrapS = matToit.map.wrapT = THREE.RepeatWrapping;
-  const toitMesh = new THREE.Mesh(geometrieToit(l + 0.8, p + 0.9, hToit), [matToit, plat(mur)]);
+  // Pignons : le même mur que la maison (mur nu de la façade en image), pas une couleur unie.
+  const nu = nomFacade ? murNu(nomFacade) : null;
+  const matPignon = nu ? materiauMur(nu, teinte) : plat(mur);
+  const toitMesh = new THREE.Mesh(geometrieToit(l + 0.8, p + 0.9, hToit), [matToit, matPignon]);
   toitMesh.position.y = h;
   g.add(toitMesh);
   // Pignon sous le toit, aux deux bouts (même couleur que le mur).
@@ -497,7 +710,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   marche.position.set(0, 0.07, p / 2 + 0.25);
   // Une façade en image a déjà sa porte.
   if (!facade && !compo) g.add(porte, poignee, auvent);
-  g.add(marche);
+  if (!compo) g.add(marche);
 
   g.rotation.y = { sud: 0, nord: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];
   ombres(g);
@@ -1103,7 +1316,9 @@ export function construireVille(scene, { banniere, textures = {} }) {
     scene.add(pelouse);
   }
 
+  const rectsPaves = [];
   const pave = (x1, z1, x2, z2, graine = 3) => {
+    rectsPaves.push({ x1: x1 - 0.3, z1: z1 - 0.3, x2: x2 + 0.3, z2: z2 + 0.3 });
     const tex = image('sol_paves', (x2 - x1) / 4, (z2 - z1) / 4) ?? textureSol('pave', 64, graine);
     if (!T.sol_paves) tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: T.sol_paves ? '#ffffff' : '#efe6d8' }));
@@ -1531,6 +1746,26 @@ export function construireVille(scene, { banniere, textures = {} }) {
     poser(loin, x, z);
   }
 
+  // Herbe haute en volume sur les pelouses : ni sur les pavés, les parvis, le canal et les allées,
+  // ni sous les bâtiments et les objets.
+  scene.add(
+    herbeHaute({
+      zone: { x1: -40, z1: -56, x2: 40, z2: 44 },
+      exclure: [
+        ...rectsPaves,
+        // Parvis de la guilde, de la gare et de la cathédrale (dallés).
+        { x1: -13.3, z1: -43.3, x2: 13.3, z2: -28.7 },
+        { x1: -25.3, z1: 22.2, x2: -6.7, z2: 27.3 },
+        { x1: 17.7, z1: 3.1, x2: 32.3, z2: 10.3 },
+        { x1: -80, z1: CANAL.z1 - 1, x2: 80, z2: CANAL.z2 + 1 },
+        { x1: 6.7, z1: 25.7, x2: 30.3, z2: 28.3 },
+        ...carte.obstacles.map((o) => ('r' in o ? { x: o.x, z: o.z, r: o.r + 0.4 } : { x1: o.x1 - 0.3, z1: o.z1 - 0.3, x2: o.x2 + 0.3, z2: o.z2 + 0.3 })),
+      ],
+      densite: 2.2,
+      graine: 17,
+    }),
+  );
+
   const fumee = fumees(cheminees.filter((_, i) => i % 2 === 0).slice(0, 8));
   scene.add(fumee.objet);
 
@@ -1589,6 +1824,7 @@ export const briques = {
   image,
   panneau,
   pigeons,
+  herbeHaute,
   /** À appeler à chaque image : fait avancer les animations des panneaux (balancement, eau). */
   avancerTemps: (dt) => {
     temps.value += dt;
