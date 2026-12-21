@@ -873,7 +873,7 @@ function creerEffaceur() {
       }
       batiments.push({
         volume: new THREE.Box3(new THREE.Vector3(x1 - MARGE, 0, z1 - MARGE), new THREE.Vector3(x2 + MARGE, hauteur, z2 + MARGE)),
-        materiaux: [...copies.values()].map((mat) => ({ mat, opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite })),
+        materiaux: [...copies.values()].map((mat) => ({ mat, opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite, alphaToCoverage: mat.alphaToCoverage })),
         opacite: 1,
       });
     },
@@ -888,17 +888,18 @@ function creerEffaceur() {
           b.volume.containsPoint(camera) ||
           // Seulement ce qui est au sud du joueur : devant une façade, la maison reste entière.
           (joueur.z < b.volume.min.z + MARGE && rayon.intersectBox(b.volume, touche) !== null && touche.distanceTo(rayon.origin) < distance);
-        const cible = cache ? 0.2 : 1;
+        const cible = cache ? 0.12 : 1;
         if (b.opacite === cible) continue;
         b.opacite = cible > b.opacite ? Math.min(cible, b.opacite + dt * 3) : Math.max(cible, b.opacite - dt * 3);
         const entier = b.opacite >= 1;
-        for (const { mat, opacity, transparent, depthWrite } of b.materiaux) {
+        for (const { mat, opacity, transparent, depthWrite, alphaToCoverage } of b.materiaux) {
           mat.opacity = opacity * b.opacite;
           mat.depthWrite = depthWrite && entier;
           // Un détourage (alphaTest) laisserait disparaître l'image d'un coup : il suit l'opacité.
           if (mat.alphaTest) mat.alphaTest = 0.5 * b.opacite;
           if (mat.transparent !== (transparent || !entier)) {
             mat.transparent = transparent || !entier;
+            mat.alphaToCoverage = alphaToCoverage && entier;
             mat.needsUpdate = true;
           }
         }
@@ -1452,7 +1453,20 @@ function fumees(points) {
   for (let i = 0; i < n; i++) vies[i] = Math.random() * 4;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({ color: 0xe8e8ee, size: 0.55, transparent: true, opacity: 0.45, depthWrite: false });
+  // Une bouffée ronde en gros pixels (sans image, un point est un carré).
+  const bouffee = texturePixel(8, 8, (ctx) => {
+    ctx.clearRect(0, 0, 8, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(2, 0, 4, 8);
+    ctx.fillRect(0, 2, 8, 4);
+    ctx.fillRect(1, 1, 6, 6);
+  });
+  const mat = new THREE.PointsMaterial({ map: bouffee, color: 0xe8e8ee, size: 0.55, transparent: true, opacity: 0.45, depthWrite: false });
+  // La fumée disparaît tout près de la caméra, où elle ferait une grosse tache sur l'écran.
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = `varying float vLoin;\n${shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvLoin = smoothstep(9.0, 14.0, -mvPosition.z);')}`;
+    shader.fragmentShader = `varying float vLoin;\n${shader.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\ndiffuseColor.a *= vLoin;')}`;
+  };
   const objet = new THREE.Points(geo, mat);
   return {
     objet,
@@ -1857,7 +1871,7 @@ export function construireVille(scene, { banniere, textures = {} }) {
   ]) {
     const t = new THREE.Group();
     const bois = image('caisse');
-    const c = bois ? boite(0.8, 0.8, 0.8, new THREE.MeshLambertMaterial({ map: bois, alphaTest: 0.5 })) : boite(0.8, 0.6, 0.8, '#9a6a3e');
+    const c = bois ? boite(0.8, 0.8, 0.8, new THREE.MeshLambertMaterial({ map: bois, alphaTest: 0.5, alphaToCoverage: true })) : boite(0.8, 0.6, 0.8, '#9a6a3e');
     c.position.y = bois ? 0.4 : 0.3;
     t.add(c);
     poser(ombres(t), x, z);
