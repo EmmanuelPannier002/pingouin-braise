@@ -196,9 +196,9 @@ export function vaincreRodeur(rodeurs, id, maintenant) {
 
 /**
  * Après une fuite : le rôdeur est repoussé loin du joueur (de `distance`), puis reste sonné
- * `duree` secondes avant de reprendre la chasse (si le joueur est encore à portée).
+ * `duree` secondes avant de reprendre la chasse (si le joueur est encore à portée). Son groupe est tiré à nouveau.
  */
-export function repousserRodeur(rodeurs, id, depuis, { distance = 4, duree = 3 } = {}) {
+export function repousserRodeur(rodeurs, id, depuis, { distance = 4, duree = 3, hasard = Math.random } = {}) {
   const r = rodeurs.find((x) => x.id === id);
   if (!r) return;
   let dx = r.x - depuis.x;
@@ -206,7 +206,7 @@ export function repousserRodeur(rodeurs, id, depuis, { distance = 4, duree = 3 }
   const d = Math.hypot(dx, dz);
   if (d < 0.01) [dx, dz] = [0, -1];
   else [dx, dz] = [dx / d, dz / d];
-  Object.assign(r, { recul: { x: r.x + dx * distance, z: r.z + dz * distance }, etourdi: duree, but: null, poursuit: false, bouge: false });
+  Object.assign(r, { recul: { x: r.x + dx * distance, z: r.z + dz * distance }, etourdi: duree, but: null, poursuit: false, bouge: false, ennemis: retirerGroupe(r.def, r.ennemis, hasard) });
 }
 
 /** Après une défaite : le rôdeur retourne chez lui, et son groupe est tiré à nouveau (jamais deux fois le même combat). */

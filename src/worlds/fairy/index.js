@@ -322,10 +322,11 @@ async function optionsRodeurs(lieu, defs) {
         const boss = defs.find((d) => d.id === r.id)?.boss;
         if (boss) {
           api.arreter?.();
-          // En cas de défaite, il attendra à sa place.
+          // En cas de défaite, il attendra à sa place, avec un nouveau groupe.
+          const { ennemis } = r;
           renvoyerRodeur(etat, r.id);
           jouerScene(api, universDuCombat(boss), boss, { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage }).then(() =>
-            preparerCombatHistoire(boss, r.ennemis),
+            preparerCombatHistoire(boss, ennemis),
           );
           return;
         }
@@ -1121,9 +1122,6 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
         sauvegarder();
         return { texte: TH.victoireFinale, bilan };
       }
-      // Bora garde sa place, mais il reviendra avec d'autres faux mages.
-      const chef = issue === 'defaite' && session.rodeurs.port?.find((r) => r.def.boss === combat);
-      if (chef) renvoyerRodeur(session.rodeurs.port, chef.id);
       const texte = issue === 'victoire' ? null : gameOver();
       sauvegarder();
       return { texte, bilan };

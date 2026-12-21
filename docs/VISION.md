@@ -80,8 +80,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Au port, les faux mages sont de types **tirés au hasard** à chaque apparition : 2 et 2 à l'entrée,
   puis 2 (à gauche) et 3 (à droite) plus loin, 3 sur le ponton ouest ; les 3 gardes du
   ponton sont tirés au hasard aussi, à battre une fois pour monter à bord. Le groupe change à chaque
-  réapparition et après chaque défaite (jamais deux fois de suite le même) ; après une fuite, ce sont les
-  mêmes. Sur la carte, tous les faux mages se ressemblent : on découvre leurs éléments en entrant en combat. Menu ou dialogue ouvert :
+  réapparition, après chaque défaite et après chaque fuite (jamais deux fois de suite le même). Sur la carte, tous les faux mages se ressemblent : on découvre leurs éléments en entrant en combat. Menu ou dialogue ouvert :
   les ennemis s'arrêtent. Ils ne s'acharnent plus contre un obstacle (ils changent de but).
 - **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
   l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite

@@ -65,7 +65,7 @@ describe('Rôdeurs', () => {
       expect(r[0].vivant).toBe(true);
     };
 
-    it.each([['après 2 minutes', reapparaitre], ['après une défaite', (r, h) => renvoyerRodeur(r, 'a', h)]])(
+    it.each([['après 2 minutes', reapparaitre], ['après une défaite', (r, h) => renvoyerRodeur(r, 'a', h)], ['après une fuite', (r, h) => repousserRodeur(r, 'a', { x: 1, z: 0 }, { hasard: h })]])(
       '%s : jamais deux fois de suite le même groupe, et les 10 paires sortent (doublons compris)',
       (_, revenir) => {
         const h = creerHasard(7);
@@ -80,13 +80,6 @@ describe('Rôdeurs', () => {
         expect(vus.size).toBe(10);
       },
     );
-
-    it('après une fuite, ce sont les mêmes ennemis', () => {
-      const r = creerRodeurs([def], creerHasard(7));
-      const avant = [...r[0].ennemis];
-      repousserRodeur(r, 'a', { x: 1, z: 0 });
-      expect(r[0].ennemis).toEqual(avant);
-    });
   });
 
   it('un rôdeur unique (les gardes du ponton) ne revient jamais', () => {
