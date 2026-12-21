@@ -6,6 +6,7 @@ import equipements from '../../content/fairy/equipements.json';
 import missions from '../../content/fairy/missions.json';
 import monde from '../../content/fairy/monde.json';
 import { COFFRES_PORT } from '../../src/worlds/fairy/decorHargeon.js';
+import { asseoirClient, TABLES_TAVERNE } from '../../src/worlds/fairy/interieursHargeon.js';
 
 const idsEnnemis = new Set(ennemis.map((e) => e.id));
 const articles = new Set([...objets, ...equipements].map((o) => o.id));
@@ -26,12 +27,34 @@ describe('Hargeon (contenu)', () => {
     for (const id of hargeon.boutique.articles) expect(articles.has(id)).toBe(true);
   });
 
-  it("les faux mages du port : 2 et 2 à l'entrée, 2 puis 3 plus loin, 3 sur le ponton ouest ; le ponton, 3 gardes fixes", () => {
+  it("les faux mages du port : 2 et 2 à l'entrée, 2 puis 3 plus loin, 3 sur le ponton ouest ; le ponton, 3 gardes uniques, tous au hasard", () => {
     const ponton = hargeon.rodeursPort.find((r) => r.drapeau === 'ponton_vaincu');
-    expect(ponton.ennemis).toEqual(['faux_mage_feu', 'faux_mage_glace', 'faux_mage_foudre']);
+    expect([ponton.groupe.min, ponton.groupe.max]).toEqual([3, 3]);
+    // Les 4 éléments sont possibles partout, et la carte ne révèle pas ceux du groupe.
+    for (const r of [...hargeon.rodeursPort, ...hargeon.rodeursRuines]) {
+      expect([...r.groupe.parmi].sort()).toEqual(['faux_mage_feu', 'faux_mage_foudre', 'faux_mage_glace', 'faux_mage_terre']);
+      if (!r.boss) expect(hargeon.personnages[r.apparence]).toBeTruthy();
+    }
     expect(ponton.unique).toBe(true);
     const tailles = Object.fromEntries(hargeon.rodeursPort.filter((x) => x !== ponton).map((r) => [r.id, [r.groupe.min, r.groupe.max]]));
     expect(tailles).toEqual({ faux_1: [2, 2], faux_2: [2, 2], faux_3: [2, 2], faux_4: [3, 3], faux_6: [3, 3] });
+  });
+
+  it('les clients de la taverne ont chacun leur place à une table, et la nuit il en reste', () => {
+    const { clients } = hargeon.taverne;
+    expect(new Set(clients.map((c) => `${c.table} ${c.cote}`)).size).toBe(clients.length);
+    expect(new Set(clients.map((c) => c.id)).size).toBe(clients.length);
+    // Aucune table vide, et des clients aussi la nuit.
+    expect(new Set(clients.map((c) => c.table)).size).toBe(TABLES_TAVERNE.length);
+    expect(clients.some((c) => c.nuit)).toBe(true);
+    for (const c of clients) {
+      const { position, direction, assis } = asseoirClient(c);
+      const t = TABLES_TAVERNE[c.table];
+      expect(assis).toBe(true);
+      expect(Math.hypot(position[0] - t.x, position[1] - t.z)).toBeLessThan(1.3);
+      expect(direction).toBeTruthy();
+      expect(c.dialogue.length).toBeGreaterThan(0);
+    }
   });
 
   it('toutes les scènes de dialogue existent', () => {

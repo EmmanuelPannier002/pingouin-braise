@@ -27,12 +27,20 @@ export class Jeu {
     requestAnimationFrame(this.boucle);
   }
 
-  /** Change de scène avec un fondu au noir. `fabrique` crée la nouvelle scène (peut être asynchrone). */
-  async changerScene(fabrique) {
+  /** Un changement de scène demandé maintenant serait ignoré (l'ancienne scène est en train de se fermer). */
+  get ferme() {
+    return this.enTransition && !this.entreeEnCours;
+  }
+
+  /**
+   * Change de scène avec un fondu au noir. `fabrique` crée la nouvelle scène (peut être asynchrone).
+   * garder : pendant une transition, la demande attend toujours son tour (l'invité qui suit l'hôte).
+   */
+  async changerScene(fabrique, { garder = false } = {}) {
     if (this.enTransition) {
       // La nouvelle scène tourne déjà pendant le fondu d'entrée (ex. un ennemi nous touche dès l'arrivée) :
       // on garde la demande pour la fin du fondu, sinon la scène resterait figée.
-      if (this.entreeEnCours) this.enAttente = fabrique;
+      if (this.entreeEnCours || garder) this.enAttente = fabrique;
       return;
     }
     this.enTransition = true;

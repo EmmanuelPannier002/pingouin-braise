@@ -6,11 +6,83 @@
     "lieu": "Hargeon (au sud de Magnolia)",
     "client": "Les habitants du port de Hargeon",
     "description": "Un mage se fait passer pour « le Salamandre » de Fairy Tail dans le port de Hargeon. Allez voir qui se cache derrière ce nom !",
-    "recompense": 20000,
+    "recompense": 5000,
     "etage": "rez",
     "histoire": {
       "etape": "acceptee",
       "depart": "Mission acceptée ! Hargeon est au sud de Magnolia : sortez de la ville et suivez la route sur la carte du royaume."
+    }
+  },
+  {
+    "id": "bandits_foret",
+    "titre": "Chasse aux bandits du bois de Magnolia",
+    "rang": "D",
+    "lieu": "Bois de Magnolia (à l'est de la ville)",
+    "client": "Guilde des marchands",
+    "description": "Des bandits détroussent les marchands et se cachent dans le petit bois. Trouvez leur camp et corrigez leur chef, un certain Barbak !",
+    "recompense": 2500,
+    "etage": "rez",
+    "si": "lucy_membre",
+    "histoire": {
+      "etape": "acceptee",
+      "depart": "Mission acceptée ! Le bois de Magnolia est juste à l'est de la ville : sortez de Magnolia et cherchez le panneau à la lisière, sur la carte du royaume."
+    }
+  },
+  {
+    "id": "disparition_macao",
+    "titre": "Avis de recherche : Macao",
+    "rang": "C",
+    "lieu": "Mont Hakobe",
+    "client": "Roméo, son fils",
+    "description": "Macao, mage de Fairy Tail, est parti en mission au mont Hakobe pour trois jours. Une semaine plus tard, il n'est toujours pas rentré.",
+    "recompense": 6000,
+    "etage": "rez",
+    "si": "lucy_membre",
+    "histoire": {
+      "etape": "annoncee",
+      "depart": "",
+      "scene": [
+        {
+          "qui": "Roméo",
+          "texte": "Maître ! Mon père n'est toujours pas rentré ! Il avait dit trois jours… ça fait une semaine !"
+        },
+        {
+          "qui": "Maître Makarov",
+          "texte": "Macao est un mage de Fairy Tail, petit. Il sait se débrouiller tout seul. Rentre chez toi et bois un bon lait chaud."
+        },
+        {
+          "qui": "Roméo",
+          "texte": "Vous ne comprenez rien ! Tout le monde se moque de moi, à l'école… On dit que les mages ne sont que des ivrognes !"
+        },
+        {
+          "qui": "Roméo",
+          "texte": "Alors mon père est parti chasser des Vulcains au mont Hakobe. Pour me montrer qu'il est un héros. C'est ma faute…"
+        },
+        {
+          "qui": "Lucy",
+          "texte": "Pauvre petit… Hein ? Natsu, pourquoi tu serres les poings comme ça ?"
+        },
+        {
+          "qui": "Mirajane",
+          "texte": "Natsu aussi a attendu quelqu'un qui n'est jamais revenu. Igneel, le dragon qui l'a élevé. Alors, quand un enfant attend son père…"
+        },
+        {
+          "qui": "Natsu",
+          "texte": "Roméo. Arrête de pleurer. Ton père, je vais te le ramener."
+        },
+        {
+          "qui": "Happy",
+          "texte": "Aye, sir ! Direction le mont Hakobe !"
+        },
+        {
+          "qui": "Lucy",
+          "texte": "Attendez-moi ! …Il fait froid, là-haut, non ?"
+        },
+        {
+          "qui": "Mirajane",
+          "texte": "La route du mont Hakobe est bloquée par la neige pour l'instant. Préparez-vous bien : dès qu'elle s'ouvre, vous partez chercher Macao !"
+        }
+      ]
     }
   },
   {

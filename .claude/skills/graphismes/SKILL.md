@@ -38,6 +38,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   porte et panneau.
 - Déplacer ou redimensionner un objet = mettre à jour **aussi** son rectangle de collision et les PNJ autour
   (positions dans `content/<monde>/*.json`).
+- Un objet qui bouge (barque, passant) : suivre tout son trajet, il ne doit traverser aucun décor. Sous un pont, il faut
+  une vraie ouverture plus haute que lui (`profilPont.js`), pas un tablier plat posé au ras de l'eau.
+- Sol en relief (pont bombé) : le décrire dans `carte.hauteurSol(x, z)` ; les personnages, leur ombre et le clic suivent.
 - Rien ne flotte ni ne s'enfonce : base à y = 0, ombre au sol. Deux surfaces au même endroit clignotent :
   les décaler de 0,02.
 
@@ -49,6 +52,10 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Tout bâtiment qui peut se trouver entre la caméra et le joueur doit s'effacer : `creerEffaceur()` (`decorVille.js`,
   utilisé à Hargeon et au port) ou `masquables` avec `devant` (Magnolia). L'enseigne s'efface avec son bâtiment.
 - Ne pas bloquer la caméra (`cadrer`) pour éviter un toit : le joueur sortirait de l'écran.
+- PNJ assis : `assis: true` et `feuilleAssise()` (`src/engine/assis.js`) fabriquent la pose à partir de la feuille debout.
+  Clients de la taverne : `taverne.clients` dans `hargeon.json` (table + côté), places dans `TABLES_TAVERNE`.
+- Un personnage éclairé seulement par derrière est tout noir : prévoir une lampe côté caméra (sud) près de lui.
+- `teinte` : une forte rotation tache les cheveux roux, bruns ou blonds (pris pour de la peau) ; rester sous 30°.
 
 ## 5. Aucune face oubliée
 
@@ -64,6 +71,8 @@ Autres pièges déjà rencontrés :
 - deux toits voisins qui ne se touchent pas laissent voir une ligne claire : les coller ;
 - deux sols qui ne se rejoignent pas laissent voir le ciel : vérifier le bord des pelouses, des quais et de l'eau ;
 - une particule (fumée) sans image est un carré, énorme près de la caméra : lui donner une image et l'estomper de près ;
+- retourner une image avec une échelle négative (`scale.x = -1`, `InstancedMesh`) la rend toute noire, car sa face
+  éclairée passe derrière : retourner les UV, ou s'en passer ;
 - une image existe déjà dans `assets/textures/<monde>/` mais le code dessine encore un bloc : lister le dossier avant.
 
 ## 6. Relief

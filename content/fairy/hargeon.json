@@ -556,7 +556,8 @@
         "min": 2,
         "max": 2
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_2",
@@ -572,7 +573,8 @@
         "min": 2,
         "max": 2
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_3",
@@ -588,7 +590,8 @@
         "min": 2,
         "max": 2
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_4",
@@ -604,21 +607,28 @@
         "min": 3,
         "max": 3
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_5",
       "x": 0,
       "z": -50,
       "rayon": 1.5,
-      "ennemis": [
-        "faux_mage_feu",
-        "faux_mage_glace",
-        "faux_mage_foudre"
-      ],
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "min": 3,
+        "max": 3
+      },
       "unique": true,
       "drapeau": "ponton_vaincu",
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "faux_6",
@@ -635,7 +645,8 @@
         "min": 3,
         "max": 3
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     }
   ],
   "coffres": {
@@ -658,6 +669,16 @@
     }
   },
   "personnages": {
+    "faux_mage_inconnu": {
+      "id": "faux_mage_inconnu",
+      "nom": "Faux mage",
+      "sprite": "faux_mage",
+      "teinte": {
+        "rotation": 305,
+        "saturation": 0.35,
+        "luminosite": 1.5
+      }
+    },
     "salamandre": {
       "id": "bora",
       "nom": "Salamandre ?",
@@ -842,9 +863,180 @@
       ]
     },
     "prix": 100,
-    "repose": "Une bonne sieste au Goéland Doré ! Toute l'équipe est en pleine forme. Ça fera {prix} joyaux.",
-    "pasAssez": "Une chambre, c'est {prix} joyaux… Reviens quand tu auras de quoi payer !",
-    "enForme": "Vous avez l'air en pleine forme ! Asseyez-vous, prenez un verre d'eau."
+    "repose": "Une bonne sieste au Goéland Doré ! Toute l'équipe est en pleine forme. Ça fera {prix} joyaux. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
+    "pasAssez": "Une chambre, c'est {prix} joyaux… Reviens quand tu auras de quoi payer ! (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
+    "enForme": "Vous avez l'air en pleine forme ! Asseyez-vous, prenez un verre d'eau. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
+    "clients": [
+      {
+        "id": "docker_attable",
+        "nom": "Docker",
+        "sprite": "jeune_sacoche",
+        "teinte": {
+          "rotation": -10,
+          "saturation": 0.8,
+          "luminosite": 0.9
+        },
+        "table": 0,
+        "cote": "nord",
+        "nuit": true,
+        "dialogue": [
+          "Douze heures à porter des caisses. Cette chope, je l'ai méritée !",
+          "Chut… mon chef croit que je suis encore sur le quai."
+        ]
+      },
+      {
+        "id": "matelot_attable",
+        "nom": "Vieux loup de mer",
+        "sprite": "passant_3",
+        "teinte": {
+          "rotation": 60,
+          "saturation": 0.9,
+          "luminosite": 1.1
+        },
+        "table": 0,
+        "cote": "est",
+        "nuit": true,
+        "dialogue": [
+          "J'ai vu un poisson grand comme cette taverne ! Bon… comme cette table. Enfin, il était gros.",
+          "La mer est trop calme. Je n'aime pas ça."
+        ]
+      },
+      {
+        "id": "pecheur_attable",
+        "nom": "Pêcheur en pause",
+        "sprite": "pecheur",
+        "teinte": {
+          "rotation": 170,
+          "saturation": 0.7,
+          "luminosite": 1
+        },
+        "table": 1,
+        "cote": "ouest",
+        "dialogue": [
+          "Les poissons mordent mieux après une bonne chope. C'est prouvé.",
+          "Et là, elle me dit : « C'est moi ou les filets ? » Tu devines où je dors, maintenant."
+        ]
+      },
+      {
+        "id": "poissonniere_attablee",
+        "nom": "Poissonnière",
+        "sprite": "passante_3",
+        "table": 1,
+        "cote": "est",
+        "dialogue": [
+          "Il me raconte la même histoire tous les jours. Tous. Les. Jours.",
+          "Prends le poisson grillé, c'est moi qui les fournis !"
+        ]
+      },
+      {
+        "id": "voyageur_attable",
+        "nom": "Colporteur fatigué",
+        "sprite": "colporteur",
+        "teinte": {
+          "rotation": 15,
+          "saturation": 0.9,
+          "luminosite": 1.1
+        },
+        "table": 1,
+        "cote": "nord",
+        "dialogue": [
+          "De Magnolia à Hargeon à pied, avec tout ce barda… Mes pauvres genoux.",
+          "La prochaine fois, je prends le train."
+        ]
+      },
+      {
+        "id": "apprenti_attable",
+        "nom": "Apprenti mage",
+        "sprite": "apprenti_mage",
+        "table": 2,
+        "cote": "ouest",
+        "dialogue": [
+          "Un jour, j'entrerai dans une vraie guilde ! Pour l'instant, j'arrive à refroidir ma soupe.",
+          "Tu es mage ? Un vrai ? Tu peux signer ma serviette ?"
+        ]
+      },
+      {
+        "id": "amie_attablee",
+        "nom": "Voyageuse",
+        "sprite": "fleuriste",
+        "teinte": {
+          "rotation": 25,
+          "saturation": 1,
+          "luminosite": 1
+        },
+        "table": 2,
+        "cote": "nord",
+        "dialogue": [
+          "Je suis venue pour la mer, je reste pour la tarte aux pommes.",
+          "Mon ami s'entraîne à la magie. Ne t'assois pas trop près."
+        ]
+      },
+      {
+        "id": "marin_attable",
+        "nom": "Marin joyeux",
+        "sprite": "jeune_sacoche",
+        "teinte": {
+          "rotation": -20,
+          "saturation": 1.1,
+          "luminosite": 1.15
+        },
+        "table": 3,
+        "cote": "est",
+        "nuit": true,
+        "dialogue": [
+          "À la santé du Goéland Doré ! Et à la tienne, tiens !",
+          "On lève l'ancre demain. Ou après-demain. On verra selon la chope."
+        ]
+      },
+      {
+        "id": "musicienne_attablee",
+        "nom": "Chanteuse du port",
+        "sprite": "villageoise_chale",
+        "teinte": {
+          "rotation": 15,
+          "saturation": 1,
+          "luminosite": 1.2
+        },
+        "table": 3,
+        "cote": "nord",
+        "dialogue": [
+          "Je chante ici le soir. Si on me lance des poissons, c'est que ça a plu.",
+          "Tu as une demande ? Je connais trois chansons, dont deux sur les sardines."
+        ]
+      },
+      {
+        "id": "marchande_attablee",
+        "nom": "Marchande de tissus",
+        "sprite": "habitante_pommes",
+        "teinte": {
+          "rotation": -18,
+          "saturation": 0.9,
+          "luminosite": 1
+        },
+        "table": 4,
+        "cote": "est",
+        "dialogue": [
+          "Affaire conclue ! Il ne le sait pas encore, c'est tout.",
+          "Ici, on vend plus de tissu autour d'une table que sur le marché."
+        ]
+      },
+      {
+        "id": "armateur_attable",
+        "nom": "Armateur",
+        "sprite": "passant_3",
+        "teinte": {
+          "rotation": -25,
+          "saturation": 1,
+          "luminosite": 1.2
+        },
+        "table": 4,
+        "cote": "nord",
+        "dialogue": [
+          "Trois bateaux, vingt marins, et pas un seul qui rame droit.",
+          "Elle négocie dur, celle-là. J'ai déjà perdu ma chemise."
+        ]
+      }
+    ]
   },
   "passants": [
     {
@@ -958,7 +1150,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_2",
@@ -977,7 +1170,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_3",
@@ -996,7 +1190,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_4",
@@ -1015,7 +1210,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_5",
@@ -1035,7 +1231,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "fuite_6",
@@ -1055,7 +1252,8 @@
           "2": 2
         }
       },
-      "nom": "Faux mages"
+      "nom": "Faux mages",
+      "apparence": "faux_mage_inconnu"
     },
     {
       "id": "bora",

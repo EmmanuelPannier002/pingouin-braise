@@ -45,7 +45,23 @@
         "Tu veux boire quelque chose ? C'est la maison qui offre, pour ton premier jour.",
         "Le tableau des quêtes est juste à gauche du bar. Les missions accomplies rapportent des joyaux !"
       ],
-      "portee": 3.2
+      "portee": 3.2,
+      "dialogueSi": [
+        {
+          "si": "disparition_macao",
+          "dialogue": [
+            "Pauvre Roméo… Je garde un lait chaud pour lui. Ramenez-nous Macao, d'accord ?",
+            "La route du mont Hakobe est encore sous la neige. Profitez-en pour gagner des niveaux et acheter des potions !"
+          ]
+        },
+        {
+          "si": "lucy_membre",
+          "dialogue": [
+            "Lucy, la marque te va à ravir ! Deux nouvelles demandes sont arrivées au tableau.",
+            "Si tu cherches un toit, Lucy, il y a de jolis appartements au bord du canal. Le loyer, par contre…"
+          ]
+        }
+      ]
     },
     {
       "id": "makarov",
@@ -61,6 +77,22 @@
       "dialogue": [
         "Hé hé ! Un nouveau mage ! Bienvenue dans la famille Fairy Tail.",
         "L'étage ? Seuls les mages de rang S peuvent y prendre des quêtes. Deviens plus fort, et on en reparlera."
+      ],
+      "dialogueSi": [
+        {
+          "si": "disparition_macao",
+          "dialogue": [
+            "Macao est solide… Mais je serai plus tranquille quand vous l'aurez retrouvé.",
+            "Un mage de Fairy Tail ne laisse jamais tomber un membre de sa famille."
+          ]
+        },
+        {
+          "si": "lucy_membre",
+          "dialogue": [
+            "Le Conseil de la magie m'a encore envoyé une pile de plaintes. Le port de Hargeon, c'était vous, hein ? Hé hé… Ne changez rien !",
+            "Regardez le tableau des quêtes, il y a du nouveau."
+          ]
+        }
       ]
     },
     {
@@ -75,6 +107,21 @@
       "dialogue": [
         "Tête brûlée… Bon, choisis une mission et on y va.",
         "Hein ? Où sont passés mes vêtements ?!"
+      ],
+      "dialogueSi": [
+        {
+          "si": "disparition_macao",
+          "dialogue": [
+            "Hakobe ? De la neige, du vent… Le paradis. Tête brûlée, tu vas geler sur place."
+          ]
+        },
+        {
+          "si": "lucy_membre",
+          "dialogue": [
+            "Alors c'est toi, la nouvelle ? Moi, c'est Grey. …Pourquoi tu te caches les yeux ?",
+            "Natsu ! Tu me cherches ? On règle ça dehors !"
+          ]
+        }
       ]
     },
     {
@@ -89,7 +136,8 @@
       "dialogue": [
         "Bonjour ! Je soigne et je renforce l'équipe avec ma magie du vent.",
         "Mon sort Vernier rend tout le monde plus rapide en combat, tu verras !"
-      ]
+      ],
+      "absent": true
     },
     {
       "id": "erza",
@@ -103,7 +151,8 @@
       "dialogue": [
         "Je suis Erza Scarlet. Ici, on respecte les règles de la guilde.",
         "Une mission acceptée doit être menée à son terme. Compris ?"
-      ]
+      ],
+      "absent": true
     },
     {
       "id": "cana",
@@ -117,6 +166,21 @@
       "dialogue": [
         "Tu veux que je te tire les cartes ? Hmm… je vois une grande aventure.",
         "Ce tonneau est à moi, trouve-toi le tien."
+      ],
+      "dialogueSi": [
+        {
+          "si": "disparition_macao",
+          "dialogue": [
+            "Les cartes disent que Macao est vivant. Elles disent aussi qu'il y a un gros singe avec lui."
+          ]
+        },
+        {
+          "si": "lucy_membre",
+          "dialogue": [
+            "La nouvelle ! Viens boire avec moi. Non ? Alors ne touche pas à mon tonneau.",
+            "Une bagarre à midi, une autre à seize heures. Tu t'y feras."
+          ]
+        }
       ]
     },
     {
@@ -131,6 +195,101 @@
       "dialogue": [
         "Un vrai homme prend les missions les plus dures !",
         "Les mages de rang S, ça, c'est des hommes !"
+      ],
+      "dialogueSi": [
+        {
+          "si": "disparition_macao",
+          "dialogue": [
+            "Un père qui se bat pour son fils… ÇA, c'est un homme !"
+          ]
+        },
+        {
+          "si": "lucy_membre",
+          "dialogue": [
+            "Bienvenue, Lucy ! Entrer à Fairy Tail, c'est un acte d'homme !",
+            "Des bandits dans le bois ? Un vrai homme leur ferait face !"
+          ]
+        }
+      ],
+      "apparence": {
+        "peau": "#d9a276",
+        "cheveux": "#f4f1ea",
+        "coiffure": "herisse",
+        "haut": "#2e3440",
+        "tenue": "manteau",
+        "bas": "#26324a",
+        "chaussures": "#2a1a14",
+        "carrure": "large"
+      }
+    },
+    {
+      "id": "loki",
+      "nom": "Loki",
+      "couleur": "#3f6b4a",
+      "cheveux": "#d9772b",
+      "position": [
+        6.6,
+        2.5
+      ],
+      "dialogue": [
+        "Salut. Les filles de Magnolia n'ont qu'à bien se tenir : Loki est de retour.",
+        "Une mission ? Plus tard. J'ai trois rendez-vous ce soir."
+      ],
+      "dialogueSi": [
+        {
+          "si": "disparition_macao",
+          "dialogue": [
+            "Macao a disparu ? …Même moi, ça ne me donne pas envie de plaisanter. Retrouvez-le."
+          ]
+        },
+        {
+          "si": "lucy_membre",
+          "dialogue": [
+            "Enchanté, belle Lucy. Tes yeux brillent comme… Attends. Ce sont des clés d'esprits célestes ?!",
+            "U-une constellationniste ?! Désolé, je viens de me rappeler un truc urgent. Très loin d'ici !"
+          ]
+        }
+      ],
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#d9772b",
+        "coiffure": "herisse",
+        "haut": "#3f6b4a",
+        "tenue": "manteau",
+        "bas": "#2a2a34",
+        "chaussures": "#2a1a14",
+        "accessoire": "#c9a53a"
+      }
+    },
+    {
+      "id": "romeo",
+      "nom": "Roméo",
+      "si": "lucy_membre",
+      "echelle": 0.78,
+      "position": [
+        3.7,
+        -8.7
+      ],
+      "apparence": {
+        "peau": "#f1c79a",
+        "cheveux": "#2b2f5a",
+        "coiffure": "herisse",
+        "haut": "#d8b13a",
+        "bas": "#5a6a7a",
+        "chaussures": "#3a2a1a",
+        "carrure": "fine"
+      },
+      "dialogue": [
+        "Mon père, c'est Macao… Il n'est pas rentré de mission. Personne ne veut m'écouter ! S'il te plaît, regarde l'avis au tableau des quêtes."
+      ],
+      "dialogueSi": [
+        {
+          "si": "disparition_macao",
+          "dialogue": [
+            "Tu vas ramener mon père, Natsu ? C'est promis ?",
+            "Mon père est le plus fort. Il a dit qu'il battrait dix-neuf Vulcains, rien que pour moi."
+          ]
+        }
       ]
     }
   ],
@@ -142,7 +301,7 @@
     "sortir": "Sortir de la guilde (vers la ville)",
     "etageInterdit": "Une corde barre l'escalier. Un écriteau dit : « Étage réservé aux mages de rang S ».",
     "tableauTitre": "Tableau des quêtes",
-    "tableauAide": "Choisis une mission : Natsu et Happy partent ensemble.",
+    "tableauAide": "Choisis une mission : toute l'équipe part ensemble.",
     "tableauS": "Quêtes de rang S (à l'étage)",
     "tableauSVerrou": "Réservé aux mages de rang S",
     "accepter": "Accepter",
@@ -166,6 +325,13 @@
     "retourAuberge": "Retourner à l'auberge",
     "fuir": "Fuir",
     "aideFuir": "Quitter le combat : l'ennemi est repoussé et reste sonné quelques secondes.",
-    "fuite": "Vous prenez la fuite !"
+    "fuite": "Vous prenez la fuite !",
+    "plusTard": "Un peu plus tard…",
+    "avis": {
+      "acheter": "{joueur} a acheté : {objet}",
+      "equiper": "{joueur} équipe {heros} : {objet}",
+      "desequiper": "{joueur} retire à {heros} : {objet}",
+      "utiliser": "{joueur} utilise {objet} sur {heros}"
+    }
   }
 }

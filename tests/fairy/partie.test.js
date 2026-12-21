@@ -12,6 +12,24 @@ describe('Partie : auberge et game over', () => {
     expect(derniereAuberge()).toBe('hargeon');
   });
 
+  it("parler à l'aubergiste suffit pour y revenir, même en pleine forme ou sans assez de joyaux", () => {
+    chargerDonnees(nouvellesDonnees());
+    expect(seReposer(100, textes, 'hargeon')).toEqual({ ok: false, texte: 'En forme' });
+    expect(derniereAuberge()).toBe('hargeon');
+    partie.heros.natsu = { ...partie.heros.natsu, pv: 1 };
+    partie.guilde = { ...partie.guilde, joyaux: 0 };
+    expect(seReposer(100, textes, 'magnolia').ok).toBe(false);
+    expect(derniereAuberge()).toBe('magnolia');
+    expect(partie.heros.natsu.pv).toBe(1);
+  });
+
+  it("l'auberge remplace le point de sauvegarde de la lacryma (le dernier touché compte)", () => {
+    chargerDonnees(nouvellesDonnees());
+    partie.histoire = { ...partie.histoire, point_controle: 'bateau' };
+    seReposer(100, textes, 'hargeon');
+    expect(partie.histoire.point_controle).toBeNull();
+  });
+
   it('game over : -10 % des joyaux, équipe soignée', () => {
     chargerDonnees(nouvellesDonnees());
     partie.guilde = { ...partie.guilde, joyaux: 1234 };
@@ -34,6 +52,36 @@ describe('Partie : mana après un combat', () => {
     // Au-dessus de 80 %, on garde ce qu'on a.
     finDeCombat({ ...etatCombat, unites: [{ ...etatCombat.unites[0], pm: pmMax }] }, []);
     expect(partie.heros.natsu.pm).toBe(pmMax);
+  });
+});
+
+describe('Partie : soin après un combat', () => {
+  const unite = (modele, pv, statuts = {}) => ({ camp: 'heros', modele, pv, pm: 0, statuts });
+
+  it.each(['victoire', 'fuite'])('chaque héros récupère 25 %% de ses PV max, pas plus (%s)', async (issue) => {
+    const { finDeCombat } = await import('../../src/worlds/fairy/partie.js');
+    chargerDonnees(nouvellesDonnees());
+    const natsuMax = partie.heros.natsu.pv;
+    const happyMax = partie.heros.happy.pv;
+    finDeCombat({ issue, unites: [unite('natsu', 10), unite('happy', 0)] }, []);
+    expect(partie.heros.natsu.pv).toBe(10 + Math.round(natsuMax * 0.25));
+    // Un héros K.O. se relève avec 1 PV, puis reçoit le soin.
+    expect(partie.heros.happy.pv).toBe(1 + Math.round(happyMax * 0.25));
+    finDeCombat({ issue, unites: [unite('natsu', natsuMax - 1), unite('happy', happyMax)] }, []);
+    expect(partie.heros.natsu.pv).toBe(natsuMax);
+    expect(partie.heros.happy.pv).toBe(happyMax);
+  });
+
+  it("soigne aussi un héros malade et Lucy avant qu'elle rejoigne l'équipe", async () => {
+    const { finDeCombat } = await import('../../src/worlds/fairy/partie.js');
+    chargerDonnees(nouvellesDonnees());
+    const natsuMax = partie.heros.natsu.pv;
+    const lucyMax = partie.heros.lucy.pv;
+    expect(partie.equipe).not.toContain('lucy');
+    partie.heros.natsu = { ...partie.heros.natsu, pv: 5 };
+    finDeCombat({ issue: 'victoire', unites: [unite('natsu', 5, { malade: 99 }), unite('lucy', 5)] }, []);
+    expect(partie.heros.natsu.pv).toBe(5 + Math.round(natsuMax * 0.25));
+    expect(partie.heros.lucy.pv).toBe(5 + Math.round(lucyMax * 0.25));
   });
 });
 

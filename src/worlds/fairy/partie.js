@@ -18,6 +18,7 @@ import {
   definitionCombat,
   NIVEAU_MAX,
   recupererPm,
+  recupererPv,
   resistancesDuHeros,
   soignerHeros,
   statsDuHeros,
@@ -26,7 +27,8 @@ import {
 } from '../../progression/progression.js';
 import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
 import { desequiper, emplacements, equiper, equipementsPortes, occupes, typeEmplacement } from '../../progression/equipement.js';
-import { creerEtatGuilde, formaterJoyaux } from './missions.js';
+import missions from '../../../content/fairy/missions.json';
+import { creerEtatGuilde, estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
 import { feuilleExploration } from './sprites.js';
 
 const H = Object.fromEntries(heros.map((d) => [d.id, d]));
@@ -83,6 +85,8 @@ export function chargerDonnees(d) {
   partie.histoire = { ...neuves.histoire, ...d.histoire };
   // Anciennes sauvegardes : l'équipement de départ (clé d'Aquarius de Lucy).
   for (const [id, e] of Object.entries(partie.heros)) if (!e.equipement) partie.heros[id] = { ...e, equipement: [...(H[id]?.equipementDepart ?? [])] };
+  // Sauvegardes d'avant ce drapeau : Hargeon rendue, Lucy est déjà dans la guilde.
+  if (partie.guilde.accomplies.includes('imposteur_hargeon')) partie.histoire.lucy_membre = true;
   migrerHistoire();
 }
 
@@ -122,7 +126,7 @@ export function exporterDonnees() {
 
 /**
  * Actions qui changent la partie hors combat (acheter, utiliser un objet, se reposer).
- * `surAction` est réglé par la session : l'hôte sauvegarde et prévient l'autre joueur,
+ * `surAction(action, resultat)` est réglé par la session : l'hôte sauvegarde et prévient l'autre joueur,
  * l'invité envoie l'action à l'hôte (qui la rejoue chez lui, puis renvoie la partie à jour).
  */
 let surAction = null;
@@ -132,7 +136,7 @@ export function reglerSurAction(fn) {
 
 function faire(action) {
   const r = appliquerAction(action);
-  surAction?.(action);
+  surAction?.(action, r);
   return r;
 }
 
@@ -176,6 +180,9 @@ export function appliquerAction(action) {
   }
   if (action.type === 'reposer') {
     const { prix, textes } = action;
+    // Parler à l'aubergiste suffit (même sans dormir) : on reprendra la partie, et on reviendra après
+    // un game over, dans cette auberge. Elle remplace aussi le point de sauvegarde d'une lacryma.
+    if (action.lieu) partie.histoire = { ...partie.histoire, derniere_auberge: action.lieu, point_controle: null };
     const tousEnForme = partie.equipe.every((id) => {
       const e = partie.heros[id];
       const s = statsDuHeros(H[id], e, E);
@@ -185,13 +192,11 @@ export function appliquerAction(action) {
     if (partie.guilde.joyaux < prix) return { ok: false, texte: textes.pasAssez.replace('{prix}', formaterJoyaux(prix)) };
     partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - prix };
     for (const id of partie.equipe) partie.heros[id] = soignerHeros(H[id], partie.heros[id], E);
-    // On reprendra la partie (et on reviendra après un game over) dans cette auberge.
-    if (action.lieu) partie.histoire = { ...partie.histoire, derniere_auberge: action.lieu };
     return { ok: true, texte: textes.repose.replace('{prix}', formaterJoyaux(prix)) };
   }
   if (action.type === 'gameOver') {
     // Game over : on perd 10 % de ses joyaux, et on se réveille soigné à la dernière auberge.
-    const perte = Math.floor(partie.guilde.joyaux * PERTE_GAME_OVER);
+    const perte = perteGameOver(partie.guilde.joyaux);
     partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - perte };
     for (const id of Object.keys(partie.heros)) partie.heros[id] = soignerHeros(H[id], partie.heros[id], E);
     return { ok: true, perte, texte: '' };
@@ -222,7 +227,24 @@ export function appliquerAction(action) {
     if (!partie.equipe.includes(action.heros)) partie.equipe = [...partie.equipe, action.heros];
     return { ok: true, texte: '' };
   }
+  if (action.type === 'rendreMission') {
+    const mission = missions.find((m) => m.id === action.mission);
+    // Les deux joueurs l'ont rendue en même temps : une seule récompense.
+    if (estAccomplie(mission, partie.guilde)) return { ok: false, texte: '' };
+    partie.guilde = terminerMission(partie.guilde, mission);
+    return { ok: true, texte: '' };
+  }
   throw new Error(`Action inconnue : ${action.type}`);
+}
+
+/** Jeu à 2 : ce que l'autre joueur lit quand on achète, équipe ou utilise un objet (null : rien à dire). */
+export function texteAvis(action, joueur) {
+  const modele = guilde.textes.avis[action.type];
+  if (!modele) return null;
+  return modele
+    .replace('{joueur}', joueur)
+    .replace('{objet}', ARTICLES[action.objet]?.nom ?? '')
+    .replace('{heros}', H[action.heros]?.nom ?? '');
 }
 
 /** Les PV et PM actuels ne dépassent pas le maximum (après avoir retiré un Pin d'endurance…). */
@@ -243,7 +265,8 @@ export function equipeDeCombat(ids = partie.equipe, statuts = {}) {
 }
 
 /**
- * Fin d'un combat : expérience pour ceux qui y étaient, PV/PM gardés.
+ * Fin d'un combat (victoire, défaite ou fuite) : expérience pour ceux qui y étaient,
+ * puis un peu de PV et de PM rendus.
  * Renvoie le bilan pour l'écran de fin (avec noms et barres d'XP).
  */
 export function finDeCombat(etatCombat, ennemis) {
@@ -257,6 +280,9 @@ export function finDeCombat(etatCombat, ennemis) {
   });
   // Entre deux combats, la mana revient à 80 % (au moins).
   partie.heros = Object.fromEntries(Object.entries(etats).map(([id, e]) => [id, H[id] ? recupererPm(H[id], e, E) : e]));
+  // Toute l'équipe récupère 25 % de ses PV max, ainsi que ceux qui ont combattu sans en faire partie (Lucy au bateau).
+  const combattants = etatCombat.unites.filter((u) => u.camp === 'heros').map((u) => u.modele);
+  for (const id of new Set([...partie.equipe, ...combattants])) partie.heros[id] = recupererPv(H[id], partie.heros[id], E);
   return bilan.map((b) => {
     const e = partie.heros[b.id];
     return {
@@ -411,6 +437,11 @@ export function ouvrirBoutique(api, { titre, accueil, articles }) {
   );
 }
 
+/** Rend une mission de l'histoire à la guilde (une seule fois) : la récompense va dans la bourse. */
+export function rendreMission(id) {
+  faire({ type: 'rendreMission', mission: id });
+}
+
 /** Avance l'histoire (partagé avec l'autre joueur, sauvegardé). */
 export function avancerHistoire(cle, valeur) {
   faire({ type: 'histoire', cle, valeur });
@@ -440,15 +471,17 @@ export function rejoindreEquipe(id) {
   faire({ type: 'rejoindre', heros: id });
 }
 
-/** Se reposer (auberge) : soigne toute l'équipe contre quelques joyaux. Renvoie { ok, texte }. */
+/** Parler à l'aubergiste : retient le lieu, et soigne l'équipe contre quelques joyaux si besoin. Renvoie { ok, texte }. */
 export function seReposer(prix, textes, lieu) {
   return faire({ type: 'reposer', prix, textes, lieu });
 }
 
-/** La dernière auberge où l'on a dormi : 'magnolia' (par défaut) ou 'hargeon'. */
+/** La dernière auberge où l'on a parlé à l'aubergiste : 'magnolia' (par défaut) ou 'hargeon'. */
 export function derniereAuberge() {
   return partie.histoire.derniere_auberge ?? null;
 }
+
+export const perteGameOver = (joyaux) => Math.floor(joyaux * PERTE_GAME_OVER);
 
 /** Game over : -10 % des joyaux, équipe soignée. Renvoie les joyaux perdus. */
 export function subirGameOver() {

@@ -6,7 +6,7 @@
  *
  *   node .claude/skills/graphismes/scripts/captures.mjs tour <dossier>     tous les lieux, aux points de TOUR
  *
- * lieu : ville, guilde, hargeon, port, restaurant, magie, bateau, carte. On peut y ajouter des paramètres : "port&etape=fin".
+ * lieu : ville, guilde, hargeon, port, restaurant, magie, bateau, foret, carte. On peut y ajouter des paramètres : "port&etape=fin".
  * Playwright n'est pas une dépendance du jeu : il est cherché dans le projet, puis dans les paquets globaux.
  */
 import { execSync } from 'node:child_process';
@@ -16,13 +16,14 @@ import { join } from 'node:path';
 
 /** Points de la visite complète : à compléter quand un lieu change ou quand un bug a échappé à la visite. */
 const TOUR = {
-  ville: ['0,33', '-22,24', '22,24', '22,5', '-24,-3', '0,8', '0,-10', '0,-30'],
+  ville: ['0,33', '0,16.5', '-14,21', '-22,24', '22,24', '22,5', '-24,-3', '0,8', '0,-10', '0,-30'],
   hargeon: ['0,20', '-20,2', '14,5', '-5,-8', '20,-6', '-13,-20', '0,-20', '18,-24'],
   port: ['0,24', '-15,8', '18,5', '-18,-10', '0,-35', '-20,-48', '0,-68'],
   guilde: ['0,12', '-9,3', '0,3', '4,-9'],
   restaurant: ['-6,0', '6,0'],
   magie: ['0,4', '-4,0', '4,0'],
   bateau: ['0,2'],
+  foret: ['0,27', '-6,16', '-17,12', '8,-4', '18,-9', '-7,-27', '0,-38', '4,-45'],
 };
 
 const [lieu, dossier, ...points] = process.argv.slice(2);

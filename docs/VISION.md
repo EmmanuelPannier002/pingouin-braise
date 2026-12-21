@@ -61,14 +61,16 @@ D'autres mondes pourront s'ajouter comme des modules.
   vitalité +60 PV). Les pins se vendent au magasin de magie de Hargeon (les bracelets ne sont plus en vente
   pour l'instant). Onglet « Équipement » du menu.
 - **Bora de Prominens** (boss de Hargeon, futur personnage jouable) : Tapis écarlate (s'envole puis pique),
-  Enfer de la protubérance (un tour de charge, puis un rayon ; les autres prennent 25 %), Fouet de la protubérance
+  Enfer de la protubérance (son attaque ultime : un tour de charge où l'on voit qui est visé, puis un rayon qui met K.O.
+  la plupart des héros sans défense ; Lucy en défense avec Plue perd 40 à 50 PV ; les autres prennent 25 %), Fouet de la protubérance
   (atteint en vol, plus fort contre Happy), Douche écarlate (feu sur tous, faible), Crâne écarlate (feu, très fort).
   Il ne lance pas de feu sur Natsu. Les deux derniers seulement sous la moitié de ses PV (`iaAffaibli`).
   Résiste au feu, un peu faible à l'eau. On ne peut fuir aucun des deux combats.
   Phase 1 sur le pont du bateau (fond `fond_pont_bateau`) : Natsu a le **mal des transports**, il est hors combat ;
   Lucy (niveau 1) et Happy se battent seuls, il faut Happy au moins niveau 2 pour avoir une chance (réglé par simulation).
   Phase 2 dans les ruines du port : Bora furieux **rôde** comme un ennemi normal, avec deux faux mages tirés au hasard ;
-  le toucher lance la scène puis le combat, très dur (pensé pour une équipe de niveau 3 à 4).
+  le toucher lance la scène puis le combat, très dur (pensé pour une équipe de niveau 3 à 4). Il a 350 PV, et sa
+  vitesse passe de 12 à 14 quand ses deux faux mages sont tombés (`accelerationSeul`).
 - **Faux mages de Fairy Tail** (port de Hargeon) : feu, glace, foudre, terre, plus forts que les bandits.
 - **Esquive** : contre les attaques physiques, selon la vitesse (par rapport à l'attaquant) et la chance, 30 % au plus.
 - **Ennemis visibles** (décembre 2026, à la place des combats aléatoires) : sur la carte du royaume (bandits)
@@ -79,16 +81,18 @@ D'autres mondes pourront s'ajouter comme des modules.
   positions dans `content/fairy/monde.json` (« rodeurs ») et `content/fairy/hargeon.json`.
   Au port, les faux mages sont de types **tirés au hasard** à chaque apparition : 2 et 2 à l'entrée,
   puis 2 (à gauche) et 3 (à droite) plus loin, 3 sur le ponton ouest ; les 3 gardes du
-  ponton (feu, glace, foudre) sont fixes, à battre une fois pour monter à bord. Menu ou dialogue ouvert :
+  ponton sont tirés au hasard aussi, à battre une fois pour monter à bord. Le groupe change à chaque
+  réapparition, après chaque défaite et après chaque fuite (jamais deux fois de suite le même). Sur la carte, tous les faux mages se ressemblent : on découvre leurs éléments en entrant en combat. Menu ou dialogue ouvert :
   les ennemis s'arrêtent. Ils ne s'acharnent plus contre un obstacle (ils changent de but).
 - **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
   l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite
   dans les combats de l'histoire.
+- **Soin** : après chaque combat (fuite comprise), chaque héros de l'équipe récupère **25 % de ses PV max**, sans dépasser le maximum.
 - **Mana** : après chaque combat, chaque héros retrouve au moins **80 % de ses PM** ; en combat, un héros
   qui prend des dégâts récupère **5 % des dégâts en PM** (« +X PM » s'affiche).
 - **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
 - **Game over** : on perd **10 % des joyaux** et l'équipe se réveille, soignée, à la **dernière auberge où
-  l'on a dormi** (Magnolia par défaut). On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).
+  l'on a parlé à l'aubergiste** (même sans se faire soigner ; Magnolia par défaut) ou à la dernière lacryma touchée. On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).
 - **IA et résistances** : les ennemis ne connaissent pas les résistances des héros. Ils essaient (une boule de
   feu sur Natsu…), voient qu'elle ne marche pas, puis évitent cet élément sur lui et l'attaquent avec ce
   qu'ils ont de plus puissant. La mémoire dure le temps du combat.
@@ -97,11 +101,22 @@ D'autres mondes pourront s'ajouter comme des modules.
   vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
   de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
   équipement.
-- **Tableau des quêtes** : une seule mission pour l'instant, celle de l'histoire : l'imposteur qui se fait passer
-  pour le Salamandre à Hargeon. Les anciennes missions restent dans `missions.json` (`"affichee": false`) pour les tests.
+- **Tableau des quêtes** : au début, une seule mission, l'imposteur de Hargeon (5 000 J). Quand Lucy est entrée dans la
+  guilde (`"si": "lucy_membre"`), deux autres apparaissent : la chasse aux bandits (2 500 J) et l'avis de recherche de Macao.
+  Récompenses volontairement modestes : de quoi s'équiper un peu, pas devenir riche (demande d'Emmanuel).
+  Les anciennes missions restent dans `missions.json` (`"affichee": false`) pour les tests.
+- **Chasse aux bandits** (quête secondaire, `content/fairy/foret.json`, `foret.js`, `decorForet.js`) : le bois de Magnolia,
+  à l'est de la ville sur la carte du royaume. Un sentier, trois groupes de bandits visibles, deux coffres, et au fond
+  le camp de Barbak (Coup de gourdin, Moulinet sur toute l'équipe). La récompense est versée à la victoire ; le bois
+  reste ouvert, les bandits y reviennent, pas Barbak. À remplacer par des images plus tard : sapin, tente, rocher,
+  souche, feu de camp (dessinés en code), et Barbak (bandit recoloré).
+- **Disparition de Macao** : accepter l'avis joue la scène de Roméo et de Maître Makarov à la guilde, puis la quête reste
+  « En cours ». Elle prépare la **prochaine grande quête : le mont Hakobe** (Vulcains), pas encore faite.
+- **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki est arrivé.
+  Les répliques changent avec l'histoire (`dialogueSi`).
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
   forêts et montagnes (`content/fairy/monde.json`, coordonnées de la carte de référence). Pour l'instant :
-  Magnolia, Hargeon au sud (ouverte une fois la mission acceptée), et un portail vers le hub.
+  Magnolia, Hargeon au sud et le bois de Magnolia à l'est (ouverts une fois leur mission acceptée), et un portail vers le hub.
 - **Hargeon, 1re mission de l'histoire** (`content/fairy/hargeon.json`, scènes dans `src/worlds/fairy/hargeon.js`) :
   sur la place, Lucy et des admiratrices autour du faux Salamandre (ses flammes violettes, puis tout le monde
   disparaît dans les flammes, sauf Lucy) ; Lucy invite Natsu et Happy au Goéland Doré (le port est fermé :
@@ -126,7 +141,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   Lucy arrive au niveau 1. Les deux navigateurs jouent le même combat : toute donnée qui change avant un
   combat doit être modifiée avant le changement de lieu (sinon ils se désynchronisent et le jeu se bloque).
   En solo, on dirige tout le monde.
-  Les dialogues de l'histoire s'affichent chez les deux joueurs ; ceux des PNJ seulement chez celui qui leur parle.
+  Tout ce qu'un joueur fait se voit chez l'autre : dialogues de l'histoire, dialogues des PNJ (en haut de l'écran
+  de l'autre, sans l'arrêter), écran noir de l'auberge, coffres, achats, habitants et pigeons. Une nouveauté visible
+  passe par `raconterPartage`, `fonduPartage`, `effetPartage`, ou `userData.partage` pour un objet animé du décor.
 - **Pas de boîte « Narration »** : ce qui se passe se voit (effets, fondus au noir avec un court texte).
   Les scènes de `hargeon.json` mêlent répliques `{ qui, texte }`, fondus `{ fondu }` et effets `{ effet }`.
 - **Hargeon, en ville** : après la scène de la place, des passants se baladent (comme à Magnolia) ;

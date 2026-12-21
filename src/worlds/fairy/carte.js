@@ -280,6 +280,34 @@ function construirePortail() {
 }
 
 /** Nuages qui passent au-dessus de la carte (et leur ombre légère). */
+/** L'entrée du bois, vue de haut : des sapins serrés et un panneau indicateur. */
+function construireEntreeForet() {
+  const g = new THREE.Group();
+  const bois = new THREE.MeshStandardMaterial({ color: 0x6b4526, flatShading: true });
+  const cone = new THREE.ConeGeometry(1, 1, 7);
+  cone.translate(0, 0.5, 0);
+  for (const [x, z, h] of [[0, -1.7, 4], [0.4, 1.8, 3.6], [2, 0, 4.4]]) {
+    const vert = new THREE.MeshStandardMaterial({ color: x > 1 ? 0x24502f : 0x2f6338, flatShading: true });
+    for (let k = 0; k < 3; k++) {
+      const c = new THREE.Mesh(cone, vert);
+      const r = 1.25 - k * 0.32;
+      c.scale.set(r, h * 0.45, r);
+      c.position.set(x, 0.4 + k * h * 0.22, z);
+      g.add(c);
+    }
+    const tronc = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.6, 6), bois);
+    tronc.position.set(x, 0.3, z);
+    g.add(tronc);
+  }
+  const poteau = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.3, 0.14), bois);
+  poteau.position.set(-1.4, 0.65, -1.3);
+  const planche = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.45, 0.12), new THREE.MeshStandardMaterial({ color: 0xb58148, flatShading: true }));
+  planche.position.set(-1.3, 1.2, -1.2);
+  g.add(poteau, planche);
+  g.traverse((o) => (o.castShadow = true));
+  return g;
+}
+
 function construireNuages(scene, emprise, hasard) {
   const nuages = [];
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, flatShading: true });
@@ -303,9 +331,9 @@ function construireNuages(scene, emprise, hasard) {
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|{ x, z }, menu?, entrerVille(), retourHub(),
+ * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|'foret'|{ x, z }, menu?, entrerVille(), retourHub(),
  *           rencontre?(ennemis, position), rodeurs?(defs) => Promise<{ rodeurs, surDemarrer, chaqueImage, surQuitter }>,
- *           hargeonOuvert?: boolean, entrerHargeon?() }} options
+ *           hargeonOuvert?: boolean, entrerHargeon?(), foretOuverte?: boolean, entrerForet?() }} options
  *   rencontre : si elle est donnée, on tombe parfois sur des bandits en marchant (combat aléatoire).
  *   rodeurs : ennemis visibles (monde.rodeurs, convertis en coordonnées du monde) qui viennent vers nous.
  */
@@ -395,7 +423,7 @@ export async function creerSceneCarte(jeu, options) {
     return res;
   });
   const reserve = (x, z, marge) =>
-    Object.values(lieux).some((l) => Math.hypot(x - l.pos[0], z - l.pos[1]) < 9 + marge) ||
+    Object.values(lieux).some((l) => Math.hypot(x - l.pos[0], z - l.pos[1]) < (l.degagement ?? 9) + marge) ||
     Math.hypot(x - portail[0], z - portail[1]) < 4 + marge ||
     pointsRoutes.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 1.6 + marge) ||
     !dansPolygone(x, z, terre);
@@ -484,6 +512,13 @@ export async function creerSceneCarte(jeu, options) {
   scene.add(anneau.groupe);
   bloquerDisque(portail[0], portail[1], 0.9);
 
+  // L'entrée du bois : un panneau et deux grands sapins de chaque côté du sentier.
+  const foret = lieux.foret;
+  const entreeForet = construireEntreeForet();
+  entreeForet.position.set(foret.pos[0], 0, foret.pos[1]);
+  scene.add(entreeForet);
+  for (const [dx, dz] of [[0, -1.7], [0.4, 1.8], [2, 0]]) bloquerDisque(foret.pos[0] + dx, foret.pos[1] + dz, 0.8);
+
   const nuages = construireNuages(scene, emprise, hasard);
 
   // Héros.
@@ -494,7 +529,7 @@ export async function creerSceneCarte(jeu, options) {
     Promise.all(distants.map((d) => feuilleExploration(d))),
   ]);
   const arr =
-    typeof options.arrivee === 'object' ? [options.arrivee.x, options.arrivee.z] : options.arrivee === 'hargeon' ? hargeon.arr : magnolia.arr;
+    typeof options.arrivee === 'object' ? [options.arrivee.x, options.arrivee.z] : (lieux[options.arrivee] ?? magnolia).arr;
   const depart = [arr[0] + decalage[0], arr[1] + decalage[1]];
 
   // Ennemis visibles sur la carte (bandits…).
@@ -588,6 +623,17 @@ export async function creerSceneCarte(jeu, options) {
           options.hargeonOuvert
             ? api.partir(options.entrerHargeon)
             : api.ouvrirDialogue(T.hargeonTexte.map((texte) => ({ qui: T.hargeonQui, texte }))),
+      },
+      {
+        x: foret.arr[0],
+        z: foret.arr[1],
+        portee: 2.6,
+        invite: T.foret,
+        objet: entreeForet,
+        regard: 'droite',
+        // Le bois s'ouvre quand on a accepté la chasse aux bandits.
+        action: (api) =>
+          options.foretOuverte ? api.partir(options.entrerForet) : api.ouvrirDialogue(T.foretTexte.map((texte) => ({ qui: T.foretQui, texte }))),
       },
       {
         x: portail[0],

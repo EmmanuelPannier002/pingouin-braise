@@ -12,7 +12,8 @@
  *   - soit groupe: { parmi: [ids], min, max } (groupe tiré au hasard à chaque apparition),
  *     ou groupe: { parmi: [ids], tailles: { "3": 3, "4": 2, "2": 1 } } (taille tirée selon ces poids) ;
  *   chef?: id (toujours en tête du groupe tiré : Bora et ses faux mages), boss?: id d'un combat de l'histoire,
- *   unique?: true (ne revient jamais une fois vaincu), nom? (nom du groupe affiché) }
+ *   unique?: true (ne revient jamais une fois vaincu), nom? (nom du groupe affiché),
+ *   apparence?: nom du personnage montré en exploration (la composition reste une surprise jusqu'au combat) }
  */
 
 export const REGLAGES = {
@@ -32,6 +33,14 @@ export function tirerGroupe(def, hasard = Math.random) {
   const n = tailles ? tirerTaille(tailles, hasard) : min + Math.floor(hasard() * (max - min + 1));
   const tires = Array.from({ length: n }, () => parmi[Math.floor(hasard() * parmi.length)]);
   return def.chef ? [def.chef, ...tires] : tires;
+}
+
+/** Tire un nouveau groupe, différent du précédent (à l'ordre près) dès que c'est possible. */
+export function retirerGroupe(def, precedent, hasard = Math.random) {
+  const cle = (ids) => [...ids].sort().join();
+  let groupe = tirerGroupe(def, hasard);
+  for (let essai = 0; def.groupe && essai < 20 && cle(groupe) === cle(precedent); essai++) groupe = tirerGroupe(def, hasard);
+  return groupe;
 }
 
 /** Taille d'un groupe tirée selon des poids : { "3": 3, "4": 2, "2": 1 } → 3 le plus souvent. */
@@ -90,7 +99,7 @@ export function mettreAJourRodeurs(rodeurs, { dt, maintenant, joueurs, libre = (
       const loin = joueurs.every((j) => Math.hypot(j.x - r.origine.x, j.z - r.origine.z) > R.vision);
       if (maintenant - r.mortA >= R.reapparition && loin) {
         // Un autre groupe revient (s'il est tiré au hasard).
-        Object.assign(r, { vivant: true, mortA: null, x: r.origine.x, z: r.origine.z, but: null, poursuit: false, ennemis: tirerGroupe(r.def, hasard) });
+        Object.assign(r, { vivant: true, mortA: null, x: r.origine.x, z: r.origine.z, but: null, poursuit: false, ennemis: retirerGroupe(r.def, r.ennemis, hasard) });
       }
       continue;
     }
@@ -187,9 +196,9 @@ export function vaincreRodeur(rodeurs, id, maintenant) {
 
 /**
  * Après une fuite : le rôdeur est repoussé loin du joueur (de `distance`), puis reste sonné
- * `duree` secondes avant de reprendre la chasse (si le joueur est encore à portée).
+ * `duree` secondes avant de reprendre la chasse (si le joueur est encore à portée). Son groupe est tiré à nouveau.
  */
-export function repousserRodeur(rodeurs, id, depuis, { distance = 4, duree = 3 } = {}) {
+export function repousserRodeur(rodeurs, id, depuis, { distance = 4, duree = 3, hasard = Math.random } = {}) {
   const r = rodeurs.find((x) => x.id === id);
   if (!r) return;
   let dx = r.x - depuis.x;
@@ -197,13 +206,13 @@ export function repousserRodeur(rodeurs, id, depuis, { distance = 4, duree = 3 }
   const d = Math.hypot(dx, dz);
   if (d < 0.01) [dx, dz] = [0, -1];
   else [dx, dz] = [dx / d, dz / d];
-  Object.assign(r, { recul: { x: r.x + dx * distance, z: r.z + dz * distance }, etourdi: duree, but: null, poursuit: false, bouge: false });
+  Object.assign(r, { recul: { x: r.x + dx * distance, z: r.z + dz * distance }, etourdi: duree, but: null, poursuit: false, bouge: false, ennemis: retirerGroupe(r.def, r.ennemis, hasard) });
 }
 
-/** Après une défaite ou une fuite : le rôdeur retourne chez lui (pour ne pas relancer le combat aussitôt). */
-export function renvoyerRodeur(rodeurs, id) {
+/** Après une défaite : le rôdeur retourne chez lui, et son groupe est tiré à nouveau (jamais deux fois le même combat). */
+export function renvoyerRodeur(rodeurs, id, hasard = Math.random) {
   const r = rodeurs.find((x) => x.id === id);
-  if (r) Object.assign(r, { x: r.origine.x, z: r.origine.z, but: null, pause: 3, poursuit: false });
+  if (r) Object.assign(r, { x: r.origine.x, z: r.origine.z, but: null, pause: 3, poursuit: false, ennemis: retirerGroupe(r.def, r.ennemis, hasard) });
 }
 
 /** Ce qu'on envoie à l'autre joueur (l'hôte fait bouger les rôdeurs). */

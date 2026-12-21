@@ -316,7 +316,7 @@
   },
   "enfer_protuberance": {
     "nom": "Enfer de la protubérance",
-    "description": "Bora concentre sa magie pendant un tour, puis lâche un énorme rayon sur une cible ; les autres reçoivent un quart des dégâts.",
+    "description": "L'attaque ultime de Bora. Il concentre sa magie pendant un tour, puis lâche un énorme rayon sur sa cible : mieux vaut se défendre. Les autres reçoivent un quart des dégâts.",
     "cible": "ennemi",
     "cout": 0,
     "rang": 1,
@@ -325,7 +325,24 @@
       "puis": {
         "type": "degats",
         "base": "magie",
-        "puissance": 2.4,
+        "puissance": 10,
+        "element": "feu",
+        "eclaboussure": 0.25
+      }
+    }
+  },
+  "enfer_protuberance_furieux": {
+    "nom": "Enfer de la protubérance",
+    "description": "L'attaque ultime de Bora. Il concentre sa magie pendant un tour, puis lâche un énorme rayon sur sa cible : mieux vaut se défendre. Les autres reçoivent un quart des dégâts.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "charge",
+      "puis": {
+        "type": "degats",
+        "base": "magie",
+        "puissance": 6,
         "element": "feu",
         "eclaboussure": 0.25
       }
@@ -371,6 +388,30 @@
       "base": "magie",
       "puissance": 2.6,
       "element": "feu"
+    }
+  },
+  "coup_de_gourdin": {
+    "nom": "Coup de gourdin",
+    "description": "Un grand coup de gourdin.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1.2,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.4
+    }
+  },
+  "moulinet": {
+    "nom": "Moulinet",
+    "description": "Le gourdin tourne et frappe toute l'équipe.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1.3,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 0.6
     }
   }
 }

@@ -90,6 +90,83 @@
     "joyaux": 120
   },
   {
+    "id": "bandit_costaud",
+    "nom": "Bandit costaud",
+    "couleur": "#7a5a3a",
+    "cheveux": "#2a1a10",
+    "taille": "normal",
+    "stats": {
+      "pv": 105,
+      "pm": 0,
+      "force": 19,
+      "defense": 7,
+      "magie": 4,
+      "esprit": 4,
+      "resistance": 6,
+      "precision": 6,
+      "chance": 5,
+      "vitesse": 8
+    },
+    "actions": [
+      "attaque",
+      "coup_de_gourdin"
+    ],
+    "ia": {
+      "attaque": 3,
+      "coup_de_gourdin": 1
+    },
+    "xp": 60,
+    "joyaux": 250,
+    "sprite": "bandit",
+    "teinte": {
+      "rotation": 95,
+      "saturation": 0.8,
+      "luminosite": 0.95
+    }
+  },
+  {
+    "id": "chef_bandits",
+    "nom": "Barbak",
+    "couleur": "#7a5a3a",
+    "cheveux": "#2a1a10",
+    "taille": "normal",
+    "stats": {
+      "pv": 230,
+      "pm": 0,
+      "force": 19,
+      "defense": 8,
+      "magie": 4,
+      "esprit": 4,
+      "resistance": 9,
+      "precision": 9,
+      "chance": 5,
+      "vitesse": 10
+    },
+    "actions": [
+      "attaque",
+      "coup_de_gourdin",
+      "moulinet"
+    ],
+    "ia": {
+      "attaque": 3,
+      "coup_de_gourdin": 2,
+      "moulinet": 1
+    },
+    "xp": 330,
+    "joyaux": 0,
+    "sprite": "bandit",
+    "teinte": {
+      "rotation": 235,
+      "saturation": 1.1,
+      "luminosite": 0.9
+    },
+    "iaAffaibli": {
+      "attaque": 1,
+      "coup_de_gourdin": 3,
+      "moulinet": 2
+    }
+  },
+  {
     "id": "faux_mage_feu",
     "sprite": "faux_mage",
     "nom": "Faux mage du feu",
@@ -125,7 +202,11 @@
   {
     "id": "faux_mage_glace",
     "sprite": "faux_mage",
-    "teinte": { "rotation": 195, "saturation": 0.9, "luminosite": 1.15 },
+    "teinte": {
+      "rotation": 195,
+      "saturation": 0.9,
+      "luminosite": 1.15
+    },
     "nom": "Faux mage de glace",
     "couleur": "#6fb7d8",
     "taille": "normal",
@@ -159,7 +240,11 @@
   {
     "id": "faux_mage_foudre",
     "sprite": "faux_mage",
-    "teinte": { "rotation": 50, "saturation": 1.0, "luminosite": 1.25 },
+    "teinte": {
+      "rotation": 50,
+      "saturation": 1.0,
+      "luminosite": 1.25
+    },
     "nom": "Faux mage de la foudre",
     "couleur": "#d8c23a",
     "taille": "normal",
@@ -193,7 +278,11 @@
   {
     "id": "faux_mage_terre",
     "sprite": "faux_mage",
-    "teinte": { "rotation": 25, "saturation": 0.55, "luminosite": 0.8 },
+    "teinte": {
+      "rotation": 25,
+      "saturation": 0.55,
+      "luminosite": 0.8
+    },
     "nom": "Faux mage de la terre",
     "couleur": "#8a6a3a",
     "taille": "normal",
@@ -254,14 +343,14 @@
     ],
     "ia": {
       "tapis_ecarlate": 3,
-      "enfer_protuberance": 2,
+      "enfer_protuberance": 1,
       "fouet_protuberance": 3,
       "douche_ecarlate": 0,
       "crane_ecarlate": 0
     },
     "iaAffaibli": {
       "tapis_ecarlate": 2,
-      "enfer_protuberance": 2,
+      "enfer_protuberance": 1,
       "fouet_protuberance": 2,
       "douche_ecarlate": 3,
       "crane_ecarlate": 3
@@ -274,7 +363,7 @@
   {
     "id": "bora_furieux",
     "stats": {
-      "pv": 800,
+      "pv": 350,
       "pm": 0,
       "force": 21,
       "defense": 11,
@@ -293,21 +382,21 @@
     "taille": "normal",
     "actions": [
       "tapis_ecarlate",
-      "enfer_protuberance",
+      "enfer_protuberance_furieux",
       "fouet_protuberance",
       "douche_ecarlate",
       "crane_ecarlate"
     ],
     "ia": {
       "tapis_ecarlate": 3,
-      "enfer_protuberance": 2,
+      "enfer_protuberance_furieux": 2,
       "fouet_protuberance": 3,
       "douche_ecarlate": 0,
       "crane_ecarlate": 0
     },
     "iaAffaibli": {
       "tapis_ecarlate": 2,
-      "enfer_protuberance": 2,
+      "enfer_protuberance_furieux": 2,
       "fouet_protuberance": 2,
       "douche_ecarlate": 3,
       "crane_ecarlate": 3
@@ -316,6 +405,7 @@
       "feu": 50,
       "eau": -25
     },
+    "accelerationSeul": 2,
     "sprite": "bora"
   }
 ]

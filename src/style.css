@@ -320,6 +320,8 @@ html, body {
 .popup.gain.pm { color: #7db7ff; margin-top: -24px; }
 .popup.niveau { font-size: 24px; color: #ffd34a; margin-top: -30px; letter-spacing: 1px; }
 .badge.envol { background: #ffe58a; }
+.badge.charge { background: #c05bff; color: #fff; }
+.badge.vise { background: #ff6b5e; }
 .fin-bilan { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 10px; text-align: left; min-width: 320px; }
 .bilan-tete { display: flex; gap: 8px; align-items: baseline; }
 .bilan-nom { font-weight: bold; }
@@ -416,6 +418,12 @@ html, body {
   background: var(--fond); border: 1px solid var(--bord); pointer-events: none;
 }
 .bandeau-duo.coupe { color: #ff8a8a; }
+/* Jeu à 2 : le dialogue de l'autre joueur (en haut, sans bloquer) et ce qu'il achète ou utilise */
+.dialogue.suivi { top: 14px; bottom: auto; width: min(440px, 46vw); padding: 8px 12px 6px; pointer-events: none; border-color: #ffd27f; }
+.dialogue.suivi .dialogue-texte { font-size: 15px; min-height: 0; }
+.avis-duo { position: absolute; top: 98px; right: 18px; display: grid; gap: 6px; justify-items: end; pointer-events: none; }
+.avis-duo div { padding: 5px 10px; font-size: 13px; background: var(--fond); border: 1px solid #ffd27f; border-radius: 6px; animation: apparition 0.2s ease-out; }
+@media (max-width: 720px) { .dialogue.suivi { top: 132px; width: 92vw; } }
 .combat-attente { color: #8fd8ff; }
 .popup.esquive { font-size: 18px; color: #e8f4ff; }
 

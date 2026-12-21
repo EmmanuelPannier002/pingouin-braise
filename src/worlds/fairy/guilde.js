@@ -15,15 +15,26 @@ import { chargerTextures } from '../../engine/textures.js';
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ guilde, missions, ennemisParId, joueurs, etat: () => object, arrivee: 'porte'|'tableau', accueil: boolean,
- *           lancerMission(mission), sortir() }} options
+ *           lancerMission(mission), histoire(cle), drapeaux() → partie.histoire, raconter(api, lignes), sortir() }} options
  */
 export async function creerSceneGuilde(jeu, options) {
   const { guilde, missions, arrivee, lancerMission } = options;
   const T = guilde.textes;
   const scene = new THREE.Scene();
 
-  const missionsRez = missionsDuTableau(missions, 'rez');
-  const missionsEtage = missionsDuTableau(missions, 'etage');
+  // Certains mages, missions et répliques n'apparaissent qu'à partir d'un moment de l'histoire (`si`).
+  const vrai = (cle) => !cle || Boolean(options.drapeaux()[cle]);
+  const missionsRez = missionsDuTableau(missions, 'rez', options.drapeaux());
+  const pnj = guilde.pnj
+    .filter((p) => !p.absent && vrai(p.si))
+    .map((p) => ({
+      ...p,
+      // Relu à chaque conversation : l'histoire avance pendant qu'on est dans la salle.
+      get dialogue() {
+        return p.dialogueSi?.find((d) => vrai(d.si))?.dialogue ?? p.dialogue;
+      },
+    }));
+  const missionsEtage = missionsDuTableau(missions, 'etage', options.drapeaux());
   const decor = construireGuilde(scene, {
     textures: await chargerTextures(adressesTextures),
     banniere: guilde.banniere,
@@ -38,11 +49,13 @@ export async function creerSceneGuilde(jeu, options) {
     feuilleExploration(meneur),
     Promise.all(suite.map((def) => feuilleExploration(def))),
     Promise.all(distants.map((def) => feuilleExploration(def))),
-    ...guilde.pnj.map((def) => feuilleExploration(def)),
+    ...pnj.map((def) => feuilleExploration(def)),
   ]);
 
   let panneau = null; // tableau des quêtes ouvert
   let exploration = null;
+  let bourse = null;
+  const texteBourse = () => T.bourse.replace('{joyaux}', formaterJoyaux(options.etat().joyaux));
 
   // ---------- Tableau des quêtes ----------
   function ouvrirTableau(api) {
@@ -96,7 +109,8 @@ export async function creerSceneGuilde(jeu, options) {
       // Mission de l'histoire : on note qu'elle est acceptée, puis il faut y aller.
       fermerTableau();
       options.accepterHistoire(mission);
-      api.ouvrirDialogue([{ qui: T.tableauTitre, texte: mission.histoire.depart }]);
+      if (mission.histoire.scene) options.raconter(api, mission.histoire.scene);
+      else api.ouvrirDialogue([{ qui: T.tableauTitre, texte: mission.histoire.depart }]);
       return;
     }
     api.partir(() => lancerMission(mission));
@@ -120,7 +134,7 @@ export async function creerSceneGuilde(jeu, options) {
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
     chaqueImage: synchro.chaqueImage,
     surQuitter: synchro.surQuitter,
-    pnj: guilde.pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
+    pnj: pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
     interactifs: [
       {
         x: POINTS.tableau.x,
@@ -150,6 +164,7 @@ export async function creerSceneGuilde(jeu, options) {
     ],
     textes: { titre: guilde.nom, aide: T.aide, parler: T.parler, suivant: T.suivant },
     occupe: () => Boolean(panneau),
+    surRafraichir: () => bourse && (bourse.textContent = texteBourse()),
     surTouche: (e) => {
       if (!panneau) return false;
       if (e.code === 'Escape') fermerTableau();
@@ -157,7 +172,7 @@ export async function creerSceneGuilde(jeu, options) {
     },
     surDemarrer(api) {
       synchro.surDemarrer?.(api);
-      const bourse = el('div', 'guilde-bourse', T.bourse.replace('{joyaux}', formaterJoyaux(options.etat().joyaux)));
+      bourse = el('div', 'guilde-bourse', texteBourse());
       api.ui.append(bourse);
       if (options.accueil) {
         const a = el('div', 'guilde-accueil');
@@ -165,7 +180,7 @@ export async function creerSceneGuilde(jeu, options) {
         api.ui.append(a);
         setTimeout(() => a.remove(), 4300);
         setTimeout(() => {
-          if (!panneau) api.ouvrirDialogue(guilde.accueil.dialogue);
+          if (!panneau) api.ouvrirDialogue(guilde.accueil.dialogue, undefined, { chacun: true });
         }, 1600);
       }
     },

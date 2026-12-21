@@ -206,6 +206,8 @@ export function creerMenu(o, fermer) {
   }
 
   dessiner();
+  // Jeu à 2 : l'autre joueur a changé la partie (joyaux, sac…) pendant que la fenêtre est ouverte.
+  fond.rafraichir = dessiner;
   return fond;
 }
 
@@ -254,5 +256,7 @@ export function creerBoutique(o, fermer) {
   }
 
   dessiner();
+  // Jeu à 2 : l'autre joueur a changé la partie (joyaux, sac…) pendant que la fenêtre est ouverte.
+  fond.rafraichir = dessiner;
   return fond;
 }
