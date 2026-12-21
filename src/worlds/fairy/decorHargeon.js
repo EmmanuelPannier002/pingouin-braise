@@ -423,6 +423,16 @@ function panneauBois() {
 
 /** Texture du ponton : rangées de planches tirées de l'image du panneau de bois, avec des joints sombres. */
 function texturePonton() {
+  // La vraie texture du ponton (planches cloutées, planche « textures_port ») si elle existe.
+  if (TX.sol_ponton) {
+    const tex = TX.sol_ponton.clone();
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    return tex;
+  }
   const src = TX.panneau_bois?.image;
   if (!src) return textureBois();
   const t = document.createElement('canvas');
@@ -501,6 +511,16 @@ function bateau({ epave = false } = {}) {
 
 function phare() {
   const g = new THREE.Group();
+  // En image (planche « objets_taverne ») avec un halo sur la lanterne, sinon en volumes.
+  const img = panneauImage('phare', 5);
+  if (img) {
+    const h = (5 * TX.phare.image.height) / TX.phare.image.width;
+    const lueur = halo(3.5);
+    lueur.position.set(0, h * 0.84, 0.2);
+    g.add(ombreAuSol(2.2), img, lueur);
+    g.userData.lueur = lueur;
+    return g;
+  }
   const tour = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 9, 10), plat('#f2efe8'));
   tour.position.y = 4.5;
   const bande = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 1.4, 10), plat('#c8342c'));
@@ -800,7 +820,8 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
         b.position.y = -0.3 + Math.sin(temps * 1.6 + k) * 0.05;
         b.rotation.z = Math.sin(temps * 1.2 + k) * 0.05;
       });
-      tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
+      if (tour.userData.feu) tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
+      tour.userData.lueur?.scale.setScalar(3.3 + Math.sin(temps * 2.5) * 0.4);
       fumee.mettreAJour(dt);
       if (joueur) {
         soleil.position.set(joueur.x + 14, 30, joueur.z + 12);
@@ -838,7 +859,9 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     [14.5, -53, 25, -41],
   ]) {
     const tex = texturePonton();
-    tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 2);
+    // Avec la vraie texture, une tuile couvre toute la largeur de la jetée (les clous tombent sur les bords).
+    if (TX.sol_ponton) tex.repeat.set((x2 - x1) / 6.4, (z2 - z1) / 6.4);
+    else tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 2);
     const dessus = matImage(tex);
     const flanc = plat('#4a3020');
     const plateau = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, 0.3, z2 - z1), [flanc, flanc, dessus, flanc, flanc, flanc]);
@@ -1025,7 +1048,8 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
       temps += dt;
       eau.offset.set((temps * 0.02) % 1, (temps * 0.01) % 1);
       if (!ruines) navire.rotation.z = Math.sin(temps * 0.9) * 0.02;
-      tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
+      if (tour.userData.feu) tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
+      tour.userData.lueur?.scale.setScalar(3.3 + Math.sin(temps * 2.5) * 0.4);
       fumeesRuines?.mettreAJour(dt);
       flammes.forEach((f, k) => {
         f.scale.y = 1 + Math.sin(temps * 9 + k) * 0.25;
