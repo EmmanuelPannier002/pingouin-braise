@@ -25,9 +25,9 @@
     "titreRuines": "Ruines du port de Hargeon",
     "plusTard": "Plus tard…",
     "auRestaurant": "Au Goéland Doré…",
-    "introBateau": "Le bateau tangue… Natsu est cloué au sol par le mal des transports !",
-    "introRuines": "Bora surgit des ruines du port, furieux, avec deux de ses faux mages !",
-    "victoireFinale": "Mission accomplie ! +{joyaux} joyaux",
+    "introBateau": "Natsu, terrassé par le mal des transports, ne peut pas se battre : Lucy et Happy affrontent Bora !",
+    "introRuines": "Bora, furieux, surgit des ruines du port avec deux de ses faux mages !",
+    "victoireFinale": "Bora est vaincu ! Rentrez à la guilde de Magnolia : Maître Makarov attend votre rapport.",
     "retourGuilde": "Rentrer à Magnolia",
     "choixTitre": "Qui joue qui ?",
     "choixTexte": "Clique sur un personnage pour le jouer, reclique pour le laisser à ton ami. Ceux que personne ne prend sont joués par l'hôte.",
@@ -50,11 +50,16 @@
     "pontonGardeQui": "Happy",
     "introPort": "Des faux mages de « Fairy Tail » vous barrent la route !",
     "titreBateau": "Bateau de Bora",
-    "natsuMalade": ["Urgh… ça tangue… Vas-y, Happy… je… je te suis… plus tard…", "Ne… me parle pas… de bateau…"],
+    "natsuMalade": [
+      "Urgh… ça tangue… Vas-y, Happy… je… je te suis… plus tard…",
+      "Ne… me parle pas… de bateau…"
+    ],
     "sortieBateau": "Sortir du bateau (Entrée)",
     "lacryma": "Toucher la lacryma (Entrée)",
     "lacrymaQui": "Lacryma",
-    "lacrymaTexte": "La lacryma brille… Toute l'équipe est soignée. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)"
+    "lacrymaTexte": "La lacryma brille… Toute l'équipe est soignée. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
+    "missionRendue": "Mission accomplie ! +{joyaux} joyaux",
+    "missionRendueQui": "Maître Makarov"
   },
   "boutique": {
     "nom": "Marchand du port",
@@ -391,21 +396,29 @@
       },
       {
         "qui": "Bora",
-        "texte": "Sales gamins… Vous avez détruit mon bateau ! Je vous attends sur les quais… et cette fois, je ne retiendrai pas mes flammes !"
+        "texte": "Sales gamins… Vous avez détruit mon bateau ! Vous me le paierez !"
       },
       {
         "qui": "Happy",
-        "texte": "Les filles sont sauves ! Elles se sont enfuies. Natsu, Lucy… tout le monde est soigné ?"
+        "texte": "Il s'est sauvé dans les ruines du port ! Il rôde avec ses faux mages, il faut le trouver !"
       },
       {
         "qui": "Lucy",
-        "texte": "Oui… Les gens du port nous ont donné des potions. Allons-y, finissons-en avec lui !"
+        "texte": "Les filles sont sauves, les gens du port nous ont soignés. Je viens avec vous : finissons-en avec lui !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Ouais ! On est trois, maintenant. Ses faux mages traînent partout sur le port : on fonce !"
+      },
+      {
+        "fondu": "Lucy fait équipe avec Natsu et Happy !",
+        "duree": 1.6
       }
     ],
     "ruines": [
       {
         "qui": "Bora",
-        "texte": "Gamin… Tu oses te mêler des affaires du grand Salamandre de Fairy Tail ?"
+        "texte": "Encore vous ?! Tu oses te mêler des affaires du grand Salamandre de Fairy Tail ?"
       },
       {
         "qui": "Natsu",
@@ -462,7 +475,7 @@
       },
       {
         "qui": "Natsu",
-        "texte": "Alors viens avec nous ! On rentre à Magnolia !"
+        "texte": "Alors viens avec nous ! On rentre à Magnolia, et tu demandes au Maître !"
       },
       {
         "qui": "Lucy",
@@ -470,11 +483,7 @@
       },
       {
         "qui": "Happy",
-        "texte": "Aye ! Bienvenue dans l'équipe, Lucy !"
-      },
-      {
-        "fondu": "Lucy rejoint l'équipe !",
-        "duree": 1.8
+        "texte": "Aye ! Direction la guilde : il faut parler à Maître Makarov !"
       }
     ],
     "defaite": [
@@ -503,6 +512,32 @@
       {
         "qui": "Happy",
         "texte": "Bora et Lucy sont au fond de la cale. Une lacryma brille là-bas : elle peut nous soigner !"
+      }
+    ],
+    "lucyGuilde": [
+      {
+        "qui": "Maître Makarov",
+        "texte": "Hé hé ! Alors c'est vous qui avez démasqué ce faux Salamandre ? Bon travail… même si le port de Hargeon a pris cher."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Pépé ! Voici Lucy. Elle veut entrer à Fairy Tail !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Bon… bonjour, Maître ! Je suis une constellationniste. Je… je peux rejoindre la guilde ?"
+      },
+      {
+        "qui": "Maître Makarov",
+        "texte": "Bien sûr ! Bienvenue dans la famille. Mirajane va te poser la marque de la guilde."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "La marque de Fairy Tail… sur ma main ! Je suis vraiment une mage de Fairy Tail !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Bienvenue, Lucy !"
       }
     ]
   },
@@ -697,9 +732,7 @@
       "ennemis": [
         "bora"
       ],
-      "malades": [
-        "natsu"
-      ],
+      "decor": "pont",
       "intro": "introBateau"
     },
     "ruines": {
@@ -708,7 +741,7 @@
         "bora_furieux",
         "faux_mage_foudre"
       ],
-      "malades": [],
+      "decor": "port",
       "intro": "introRuines"
     }
   },
@@ -905,6 +938,144 @@
         "Poisson frais ! Tout frais ! Enfin… frais de ce matin.",
         "Ton chat bleu louche sur mes sardines."
       ]
+    }
+  ],
+  "rodeursRuines": [
+    {
+      "id": "fuite_1",
+      "x": -6,
+      "z": 10,
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "tailles": {
+          "3": 5,
+          "4": 3,
+          "2": 2
+        }
+      },
+      "nom": "Faux mages"
+    },
+    {
+      "id": "fuite_2",
+      "x": 8,
+      "z": -2,
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "tailles": {
+          "3": 5,
+          "4": 3,
+          "2": 2
+        }
+      },
+      "nom": "Faux mages"
+    },
+    {
+      "id": "fuite_3",
+      "x": -12,
+      "z": -18,
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "tailles": {
+          "3": 5,
+          "4": 3,
+          "2": 2
+        }
+      },
+      "nom": "Faux mages"
+    },
+    {
+      "id": "fuite_4",
+      "x": 12,
+      "z": -28,
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "tailles": {
+          "3": 5,
+          "4": 3,
+          "2": 2
+        }
+      },
+      "nom": "Faux mages"
+    },
+    {
+      "id": "fuite_5",
+      "x": -19,
+      "z": -46,
+      "rayon": 2,
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "tailles": {
+          "3": 5,
+          "4": 3,
+          "2": 2
+        }
+      },
+      "nom": "Faux mages"
+    },
+    {
+      "id": "fuite_6",
+      "x": 19,
+      "z": -46,
+      "rayon": 2,
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "tailles": {
+          "3": 5,
+          "4": 3,
+          "2": 2
+        }
+      },
+      "nom": "Faux mages"
+    },
+    {
+      "id": "bora",
+      "x": 0,
+      "z": -58,
+      "rayon": 2.5,
+      "chef": "bora_furieux",
+      "groupe": {
+        "parmi": [
+          "faux_mage_feu",
+          "faux_mage_glace",
+          "faux_mage_foudre",
+          "faux_mage_terre"
+        ],
+        "min": 2,
+        "max": 2
+      },
+      "boss": "ruines",
+      "unique": true,
+      "nom": "Bora et ses faux mages"
     }
   ]
 }

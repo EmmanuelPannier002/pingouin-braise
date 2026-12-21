@@ -81,7 +81,8 @@ const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
  *  - rencontre : Lucy attend devant le Goéland Doré ; des passants se baladent ;
  *  - enlevement, ruines : la nuit. Natsu et Happy se réveillent dans la taverne (la vieille dame),
  *    on ne peut plus quitter la ville, le port est ouvert ;
- *  - terminee : de nouveau le jour.
+ *  - terminee : encore la nuit, mais on peut partir ; au retour (drapeau « hargeon_jour »), il fait jour.
+ * `recit` : une scène jouée à l'arrivée (la fin, après la victoire sur la place), puis apresRecit(api, recit).
  * @param {{ hargeon, joueurs, arrivee: 'carte'|'port'|'place'|'restaurant'|'magie', etape: () => string,
  *           avancer(etape), drapeau(cle) → bool, marquer(cle), menu, surPnj, allerCarte(), allerPort(), recharger(arrivee),
  *           entrerRestaurant(), entrerMagie(), effet(nom), enregistrerEffets(effets), meneurDeScene: boolean }} o
@@ -90,7 +91,10 @@ export async function creerSceneHargeon(jeu, o) {
   const H = o.hargeon;
   const T = H.textes;
   const etape = o.etape();
-  const nuit = etape === 'enlevement' || etape === 'ruines';
+  // La ville est bloquée la nuit de l'enlèvement et de la fuite de Bora ; après sa défaite, il fait
+  // encore nuit, mais on peut partir, et au retour il fait jour.
+  const bloquee = etape === 'enlevement' || etape === 'ruines';
+  const nuit = bloquee || (etape === 'terminee' && !o.drapeau('hargeon_jour'));
   const scene = new THREE.Scene();
   const textures = await chargerTextures(adressesTextures);
   const decor = construireHargeon(scene, { textes: T, textures, nuit });
@@ -134,6 +138,7 @@ export async function creerSceneHargeon(jeu, o) {
     api.partir(o.entrerRestaurant);
   };
 
+  let enCinematique = false;
   // Les personnages présents selon l'étape.
   const histoire = [];
   if (etape === 'acceptee') {
@@ -146,6 +151,7 @@ export async function creerSceneHargeon(jeu, o) {
   } else if (etape === 'rencontre') {
     histoire.push({ ...H.personnages.lucy, position: [P.porteRestaurant.x - 1.8, P.porteRestaurant.z + 0.6], direction: 'droite', action: entrerRestaurant });
   }
+
   // La nuit, seuls les habitants qui ne se promènent pas sont dehors (la vieille dame est dans la taverne) ;
   // le jour, des passants arrivent.
   const habitants = nuit ? H.pnj.filter((p) => !p.balade) : H.pnj.concat(etape === 'acceptee' ? [] : H.passants ?? []);
@@ -173,6 +179,7 @@ export async function creerSceneHargeon(jeu, o) {
   if (etape === 'acceptee') {
     interactifs.push({ x: P.foule.x, z: P.foule.z + 2.2, portee: 3.2, invite: T.foule, regard: 'haut', action: voirFoule });
   }
+
   interactifs.push({
     x: P.porteRestaurant.x,
     z: P.porteRestaurant.z,
@@ -196,13 +203,13 @@ export async function creerSceneHargeon(jeu, o) {
     const message = etape === 'rencontre' ? { qui: T.portLucyQui, texte: T.portLucy } : { qui: H.nom, texte: T.portFerme };
     interactifs.push({ x: 0, z: -30, portee: 2.5, invite: T.sortiePort, regard: 'haut', action: (api) => api.ouvrirDialogue([message]) });
   }
-  if (nuit) {
+  if (bloquee) {
     // La nuit, on ne quitte pas la ville : quelque chose de louche se trame.
     interactifs.push({ x: 0, z: 23.5, portee: 2.6, invite: T.nuitSortie, regard: 'bas', action: (api) => api.ouvrirDialogue([{ qui: T.nuitBloqueeQui, texte: T.nuitBloquee }]) });
   }
 
   const sorties = [];
-  if (!nuit) {
+  if (!bloquee) {
     sorties.push({
       invite: T.sortieCarte,
       proche: (pos) => pos.z > P.sortieCarte - 2,
@@ -219,7 +226,6 @@ export async function creerSceneHargeon(jeu, o) {
     });
   }
 
-  let enCinematique = false;
   return creerSceneExploration(jeu, {
     scene,
     menu: o.menu,
@@ -230,7 +236,7 @@ export async function creerSceneHargeon(jeu, o) {
       decor.mettreAJour(dt, pos);
       flammes.mettreAJour(dt);
     },
-    bornes: nuit ? { ...BORNES_HARGEON, z2: P.sortieCarte - 0.5 } : BORNES_HARGEON,
+    bornes: bloquee ? { ...BORNES_HARGEON, z2: P.sortieCarte - 0.5 } : BORNES_HARGEON,
     limiteChemin: 30000,
     decalageCamera: new THREE.Vector3(0, 9.5, 12.5),
     // Au sud de la place, la caméra reste au-dessus de la grand-rue (sinon elle passerait dans les maisons).
@@ -250,7 +256,13 @@ export async function creerSceneHargeon(jeu, o) {
       apiScene = api;
       synchro.surDemarrer?.(api);
       // Première arrivée : Natsu et Happy découvrent la ville.
-      if (etape === 'acceptee' && !o.drapeau('hargeon_arrivee')) {
+      if (o.recit) {
+        // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
+        enCinematique = true;
+        await jouerScene(api, H, o.recit, histoireCommune);
+        enCinematique = false;
+        o.apresRecit?.(api, o.recit);
+      } else if (etape === 'acceptee' && !o.drapeau('hargeon_arrivee')) {
         o.marquer('hargeon_arrivee');
         api.ouvrirDialogue(lignes(H, 'arrivee'));
       }
@@ -274,7 +286,8 @@ export async function creerScenePort(jeu, o) {
   const ruines = etape === 'ruines' || etape === 'terminee';
   const scene = new THREE.Scene();
   const textures = await chargerTextures(adressesTextures);
-  const nuit = etape === 'enlevement' || etape === 'ruines';
+  // Après la défaite de Bora, il fait encore nuit jusqu'à ce qu'on quitte Hargeon (drapeau « hargeon_jour »).
+  const nuit = etape === 'enlevement' || etape === 'ruines' || (etape === 'terminee' && !o.drapeau('hargeon_jour'));
   const decor = construirePortHargeon(scene, { textes: T, textures, ruines, nuit });
   const P = POINTS_PORT;
   for (const [id, c] of Object.entries(decor.coffres)) if (o.coffreOuvert(id)) c.userData.ouvrir();
@@ -288,15 +301,12 @@ export async function creerScenePort(jeu, o) {
     },
   };
   o.enregistrerEffets?.(effets);
-  const commun = { raconter: o.raconter, fondu: o.fondu, effet: (nom) => (o.effet ? o.effet(nom) : effets[nom]?.()) };
 
-  // Bora attend dans les ruines : lui parler (ou s'approcher) lance la 2e phase.
-  const affronterBora = async (api) => {
-    await jouerScene(api, H, 'ruines', commun);
-    o.affronterBora(api);
-  };
-  const pnjDefs = etape === 'ruines' ? [{ ...H.personnages.bora, position: [P.bora.x, P.bora.z], direction: 'bas', action: affronterBora }] : [];
-  const rodeurs = etape === 'enlevement' && o.rodeurs ? await o.rodeurs(H.rodeursPort) : null;
+  const pnjDefs = [];
+  // Des faux mages rôdent la nuit : avant le bateau, puis (plus nombreux) après : Bora rôde avec eux,
+  // furieux, accompagné de deux faux mages (le combat contre lui est le dernier de l'histoire).
+  const defsRodeurs = { enlevement: H.rodeursPort, ruines: H.rodeursRuines }[etape];
+  const rodeurs = defsRodeurs && o.rodeurs ? await o.rodeurs(defsRodeurs) : null;
 
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
   const [feuilleJoueur, feuillesSuite, feuillesDistants, ...feuillesPnj] = await Promise.all([
@@ -333,16 +343,6 @@ export async function creerScenePort(jeu, o) {
         if (!o.drapeau('ponton_vaincu')) return api.ouvrirDialogue([{ qui: T.pontonGardeQui, texte: T.pontonGarde }]);
         o.entrerBateau(api);
       },
-    });
-  }
-  if (etape === 'ruines') {
-    interactifs.push({
-      x: P.bora.x,
-      z: P.bora.z + 2,
-      portee: 3,
-      invite: T.bora,
-      regard: 'haut',
-      action: affronterBora,
     });
   }
 

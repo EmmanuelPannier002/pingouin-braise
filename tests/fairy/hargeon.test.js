@@ -59,4 +59,22 @@ describe('Hargeon (contenu)', () => {
     expect(cles.articles).toEqual(['cle_horologium']);
     expect(hargeon.taverne.prix).toBe(100);
   });
+
+  it('après le bateau : des groupes de 2 à 4 faux mages, et Bora qui rôde avec deux faux mages', () => {
+    const bora = hargeon.rodeursRuines.find((r) => r.boss);
+    expect(bora.boss).toBe('ruines');
+    expect(bora.chef).toBe('bora_furieux');
+    expect([bora.groupe.min, bora.groupe.max]).toEqual([2, 2]);
+    for (const r of hargeon.rodeursRuines.filter((d) => !d.boss)) {
+      expect(Object.keys(r.groupe.tailles).map(Number).sort()).toEqual([2, 3, 4]);
+      for (const id of r.groupe.parmi) expect(idsEnnemis.has(id)).toBe(true);
+    }
+  });
+
+  it('les deux combats contre Bora : le pont du bateau, puis le port', () => {
+    expect(hargeon.combats.bateau.ennemis).toEqual(['bora']);
+    expect(hargeon.combats.bateau.decor).toBe('pont');
+    expect(hargeon.combats.ruines.ennemis).toContain('bora_furieux');
+    expect(hargeon.scenes.lucyGuilde.length).toBeGreaterThan(0);
+  });
 });

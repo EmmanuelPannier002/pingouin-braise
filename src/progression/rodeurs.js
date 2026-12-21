@@ -9,7 +9,9 @@
  *
  * Définition d'un rôdeur (content/…) : { id, x, z, rayon? (balade), et
  *   - soit ennemis: [ids] (groupe fixe),
- *   - soit groupe: { parmi: [ids], min, max } (groupe tiré au hasard à chaque apparition) ;
+ *   - soit groupe: { parmi: [ids], min, max } (groupe tiré au hasard à chaque apparition),
+ *     ou groupe: { parmi: [ids], tailles: { "3": 3, "4": 2, "2": 1 } } (taille tirée selon ces poids) ;
+ *   chef?: id (toujours en tête du groupe tiré : Bora et ses faux mages), boss?: id d'un combat de l'histoire,
  *   unique?: true (ne revient jamais une fois vaincu), nom? (nom du groupe affiché) }
  */
 
@@ -26,9 +28,22 @@ export const REGLAGES = {
 /** Tire la composition d'un groupe (fixe, ou au hasard parmi `groupe.parmi`). */
 export function tirerGroupe(def, hasard = Math.random) {
   if (def.ennemis) return [...def.ennemis];
-  const { parmi, min = 1, max = min } = def.groupe;
-  const n = min + Math.floor(hasard() * (max - min + 1));
-  return Array.from({ length: n }, () => parmi[Math.floor(hasard() * parmi.length)]);
+  const { parmi, min = 1, max = min, tailles } = def.groupe;
+  const n = tailles ? tirerTaille(tailles, hasard) : min + Math.floor(hasard() * (max - min + 1));
+  const tires = Array.from({ length: n }, () => parmi[Math.floor(hasard() * parmi.length)]);
+  return def.chef ? [def.chef, ...tires] : tires;
+}
+
+/** Taille d'un groupe tirée selon des poids : { "3": 3, "4": 2, "2": 1 } → 3 le plus souvent. */
+function tirerTaille(tailles, hasard) {
+  const entrees = Object.entries(tailles);
+  const total = entrees.reduce((s, [, p]) => s + p, 0);
+  let r = hasard() * total;
+  for (const [n, p] of entrees) {
+    r -= p;
+    if (r < 0) return Number(n);
+  }
+  return Number(entrees[entrees.length - 1][0]);
 }
 
 /** Crée l'état des rôdeurs d'un lieu. */

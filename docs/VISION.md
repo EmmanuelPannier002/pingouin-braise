@@ -64,8 +64,11 @@ D'autres mondes pourront s'ajouter comme des modules.
   Enfer de la protubérance (un tour de charge, puis un rayon ; les autres prennent 25 %), Fouet de la protubérance
   (atteint en vol, plus fort contre Happy), Douche écarlate (feu sur tous, faible), Crâne écarlate (feu, très fort).
   Il ne lance pas de feu sur Natsu. Les deux derniers seulement sous la moitié de ses PV (`iaAffaibli`).
-  Résiste au feu, un peu faible à l'eau. Phase 1 sur le bateau : Natsu a le **mal des transports**
-  (on ne peut pas le viser, il ne joue pas) ; phase 2 dans les ruines du port, avec beaucoup plus de PV.
+  Résiste au feu, un peu faible à l'eau. On ne peut fuir aucun des deux combats.
+  Phase 1 sur le pont du bateau (fond `fond_pont_bateau`) : Natsu a le **mal des transports**, il est hors combat ;
+  Lucy (niveau 1) et Happy se battent seuls, il faut Happy au moins niveau 2 pour avoir une chance (réglé par simulation).
+  Phase 2 dans les ruines du port : Bora furieux **rôde** comme un ennemi normal, avec deux faux mages tirés au hasard ;
+  le toucher lance la scène puis le combat, très dur (pensé pour une équipe de niveau 3 à 4).
 - **Faux mages de Fairy Tail** (port de Hargeon) : feu, glace, foudre, terre, plus forts que les bandits.
 - **Esquive** : contre les attaques physiques, selon la vitesse (par rapport à l'attaquant) et la chance, 30 % au plus.
 - **Ennemis visibles** (décembre 2026, à la place des combats aléatoires) : sur la carte du royaume (bandits)
@@ -108,11 +111,16 @@ D'autres mondes pourront s'ajouter comme des modules.
   le port, de nuit (faux mages visibles, 5 coffres, combats sur les quais de nuit) ;
   le bateau : on entre dans la cale (une **lacryma** soigne l'équipe et sert de **point de sauvegarde** :
   après une défaite, on revient là ; on peut ressortir sur le port), en avançant on arrive face à Bora et Lucy,
-  la scène, puis « Qui joue qui ? » (Natsu compris) et la phase 1 (Happy et Lucy contre Bora, Natsu malade) ; le raz-de-marée d'Aquarius projette le bateau
-  sur les quais ; les ruines du port (phase 2, équipe soignée) ; la fin : Natsu révèle qu'il est de Fairy Tail
-  et invite Lucy, qui **rejoint l'équipe pour de bon**. L'avancée est dans `partie.histoire` (sauvegardée).
+  la scène, puis « Qui joue qui ? » et la phase 1 (Happy et Lucy contre Bora ; Natsu, malade, reste accroupi
+  dans la cale et ne combat pas) ; le raz-de-marée d'Aquarius projette le bateau sur les quais, Bora s'enfuit ;
+  Natsu se remet et **Lucy fait équipe** (l'expérience se partage en trois) ; les ruines du port, la nuit :
+  des groupes de 2 à 4 faux mages (3 le plus souvent, puis 4, puis 2) et Bora qui rôde (phase 2) ;
+  la fin : Natsu révèle qu'il est de Fairy Tail et invite Lucy. Il fait encore nuit, mais on peut quitter
+  Hargeon ; au retour, il fait jour et il n'y a plus de faux mages. Pour continuer, il faut parler à
+  **Maître Makarov** à la guilde : la mission est rendue (récompense) et Lucy entre dans la guilde.
+  L'avancée est dans `partie.histoire` (sauvegardée).
 - **Jeu à 2 : qui joue qui ?** Au salon, un clic sur une carte prend le personnage, un 2e clic le laisse.
-  Avant chaque combat de l'histoire (Natsu, Happy et Lucy ; au bateau, Natsu malade passe ses tours mais il est quand même attribué), la même
+  Avant chaque combat de l'histoire (au bateau : Happy et Lucy ; au port : Natsu, Happy et Lucy), la même
   sélection s'ouvre chez les deux joueurs ; ceux que personne ne prend sont joués par l'hôte, qui lance le
   combat (quel que soit le joueur qui a parlé au bateau ou à Bora). Le choix est gardé pour les combats suivants.
   Lucy arrive au niveau 1. Les deux navigateurs jouent le même combat : toute donnée qui change avant un
@@ -126,7 +134,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   (pins ; clés : Horologium) ; le marchand du port ne vend que des objets.
 - **Sauvegardes** : `partie.histoire.version_hargeon` ; une sauvegarde plus ancienne arrêtée entre la place et
   le port reprend juste avant la scène de la place.
-- **Phase 2 contre Bora** : il est accompagné d'un faux mage de glace et d'un faux mage de la foudre.
+- **Phase 2 contre Bora** : il est accompagné de deux faux mages tirés au hasard.
+- **Lucy** : grosse magie et gros esprit, le plus de PM de l'équipe, peu de PV (un peu plus que Happy),
+  faible force et défense, lente.
 
 ## Style graphique : HD-2D
 

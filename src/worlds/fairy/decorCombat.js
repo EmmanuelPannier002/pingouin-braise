@@ -254,3 +254,51 @@ export function construireDecorPortNuit(scene) {
     },
   };
 }
+
+/**
+ * Le pont du bateau de Bora, la nuit (premier combat contre Bora) : le tableau du pont peint
+ * (fond_pont_bateau), et devant, un plancher fait de ses propres planches (plancher_pont).
+ */
+export function construireDecorPontBateau(scene) {
+  const fond = tableauDeFond(scene, 'fond_pont_bateau', { largeur: 24, z: -6, bas: -5.3 });
+  if (!fond) return construireDecorPortNuit(scene);
+  scene.background = new THREE.Color(0x0c1230);
+  scene.fog = new THREE.Fog(0x0c1230, 16, 36);
+  eclairage(scene, { soleil: 0xb8c4ff, ciel: 0x6a78c8, intensiteSoleil: 1.2, position: [5, 9, 6] });
+  const url = images.plancher_pont;
+  const plancher = new THREE.Mesh(
+    new THREE.PlaneGeometry(50, 26),
+    new THREE.MeshLambertMaterial({ color: url ? '#ffffff' : '#8a5a34' }),
+  );
+  if (url) {
+    plancher.material.map = chargerTexture(url);
+    plancher.material.map.wrapS = plancher.material.map.wrapT = THREE.RepeatWrapping;
+    // Une bande de planches peintes couvre la largeur du tableau ; on la répète vers la caméra.
+    plancher.material.map.repeat.set(50 / 24, 26 / 2);
+  }
+  plancher.rotation.x = -Math.PI / 2;
+  plancher.position.z = 7;
+  plancher.receiveShadow = true;
+  scene.add(plancher);
+  // Les guirlandes de lanternes éclairent le pont : lumières chaudes qui vacillent un peu.
+  const lumieres = [
+    [-5, 4, -2],
+    [0, 4.5, -2.5],
+    [5, 4, -2],
+  ].map(([x, y, z]) => {
+    const l = new THREE.PointLight(0xffb060, 9, 14, 1.4);
+    l.position.set(x, y, z);
+    scene.add(l);
+    return l;
+  });
+  const lueurs = particulesFlottantes({ nombre: 50, boite: [18, 4, 8], centre: [0, 2.5, -1], couleur: 0xd0a0ff, taille: 0.06 });
+  scene.add(lueurs.objet);
+  let t = 0;
+  return {
+    mettreAJour(dt) {
+      t += dt;
+      lumieres.forEach((l, k) => (l.intensity = 9 + Math.sin(t * 6 + k * 2) * 0.8));
+      lueurs.mettreAJour(dt);
+    },
+  };
+}

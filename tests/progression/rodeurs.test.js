@@ -84,4 +84,21 @@ describe('Rôdeurs', () => {
     for (let i = 0; i < 20; i++) mettreAJourRodeurs(r, { dt: 0.1, maintenant: 0, joueurs: [{ x: 50, z: 50 }], libre, hasard });
     expect(r[0].but?.x === 2.5 && r[0].but?.z === 0).toBe(false);
   });
+
+  it('tire la taille d\'un groupe selon des poids (3 le plus souvent, puis 4, puis 2)', () => {
+    const def = { id: 'g', x: 0, z: 0, groupe: { parmi: ['a', 'b'], tailles: { 3: 5, 4: 3, 2: 2 } } };
+    const h = creerHasard(11);
+    const compte = { 2: 0, 3: 0, 4: 0 };
+    for (let i = 0; i < 3000; i++) compte[tirerGroupe(def, h).length] += 1;
+    expect(compte[3]).toBeGreaterThan(compte[4]);
+    expect(compte[4]).toBeGreaterThan(compte[2]);
+    expect(compte[2]).toBeGreaterThan(0);
+  });
+
+  it('un chef est toujours en tête du groupe (Bora et deux faux mages)', () => {
+    const def = { id: 'bora', x: 0, z: 0, chef: 'bora_furieux', groupe: { parmi: ['a', 'b'], min: 2, max: 2 } };
+    const groupe = tirerGroupe(def, creerHasard(3));
+    expect(groupe).toHaveLength(3);
+    expect(groupe[0]).toBe('bora_furieux');
+  });
 });
