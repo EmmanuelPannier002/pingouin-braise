@@ -12,6 +12,24 @@ describe('Partie : auberge et game over', () => {
     expect(derniereAuberge()).toBe('hargeon');
   });
 
+  it("parler à l'aubergiste suffit pour y revenir, même en pleine forme ou sans assez de joyaux", () => {
+    chargerDonnees(nouvellesDonnees());
+    expect(seReposer(100, textes, 'hargeon')).toEqual({ ok: false, texte: 'En forme' });
+    expect(derniereAuberge()).toBe('hargeon');
+    partie.heros.natsu = { ...partie.heros.natsu, pv: 1 };
+    partie.guilde = { ...partie.guilde, joyaux: 0 };
+    expect(seReposer(100, textes, 'magnolia').ok).toBe(false);
+    expect(derniereAuberge()).toBe('magnolia');
+    expect(partie.heros.natsu.pv).toBe(1);
+  });
+
+  it("l'auberge remplace le point de sauvegarde de la lacryma (le dernier touché compte)", () => {
+    chargerDonnees(nouvellesDonnees());
+    partie.histoire = { ...partie.histoire, point_controle: 'bateau' };
+    seReposer(100, textes, 'hargeon');
+    expect(partie.histoire.point_controle).toBeNull();
+  });
+
   it('game over : -10 % des joyaux, équipe soignée', () => {
     chargerDonnees(nouvellesDonnees());
     partie.guilde = { ...partie.guilde, joyaux: 1234 };

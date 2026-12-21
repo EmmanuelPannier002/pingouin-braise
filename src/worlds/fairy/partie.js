@@ -179,6 +179,9 @@ export function appliquerAction(action) {
   }
   if (action.type === 'reposer') {
     const { prix, textes } = action;
+    // Parler à l'aubergiste suffit (même sans dormir) : on reprendra la partie, et on reviendra après
+    // un game over, dans cette auberge. Elle remplace aussi le point de sauvegarde d'une lacryma.
+    if (action.lieu) partie.histoire = { ...partie.histoire, derniere_auberge: action.lieu, point_controle: null };
     const tousEnForme = partie.equipe.every((id) => {
       const e = partie.heros[id];
       const s = statsDuHeros(H[id], e, E);
@@ -188,8 +191,6 @@ export function appliquerAction(action) {
     if (partie.guilde.joyaux < prix) return { ok: false, texte: textes.pasAssez.replace('{prix}', formaterJoyaux(prix)) };
     partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - prix };
     for (const id of partie.equipe) partie.heros[id] = soignerHeros(H[id], partie.heros[id], E);
-    // On reprendra la partie (et on reviendra après un game over) dans cette auberge.
-    if (action.lieu) partie.histoire = { ...partie.histoire, derniere_auberge: action.lieu };
     return { ok: true, texte: textes.repose.replace('{prix}', formaterJoyaux(prix)) };
   }
   if (action.type === 'gameOver') {
@@ -465,12 +466,12 @@ export function rejoindreEquipe(id) {
   faire({ type: 'rejoindre', heros: id });
 }
 
-/** Se reposer (auberge) : soigne toute l'équipe contre quelques joyaux. Renvoie { ok, texte }. */
+/** Parler à l'aubergiste : retient le lieu, et soigne l'équipe contre quelques joyaux si besoin. Renvoie { ok, texte }. */
 export function seReposer(prix, textes, lieu) {
   return faire({ type: 'reposer', prix, textes, lieu });
 }
 
-/** La dernière auberge où l'on a dormi : 'magnolia' (par défaut) ou 'hargeon'. */
+/** La dernière auberge où l'on a parlé à l'aubergiste : 'magnolia' (par défaut) ou 'hargeon'. */
 export function derniereAuberge() {
   return partie.histoire.derniere_auberge ?? null;
 }

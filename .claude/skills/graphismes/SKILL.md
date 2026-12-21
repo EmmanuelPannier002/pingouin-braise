@@ -38,6 +38,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   porte et panneau.
 - Déplacer ou redimensionner un objet = mettre à jour **aussi** son rectangle de collision et les PNJ autour
   (positions dans `content/<monde>/*.json`).
+- Un objet qui bouge (barque, passant) : suivre tout son trajet, il ne doit traverser aucun décor. Sous un pont, il faut
+  une vraie ouverture plus haute que lui (`profilPont.js`), pas un tablier plat posé au ras de l'eau.
+- Sol en relief (pont bombé) : le décrire dans `carte.hauteurSol(x, z)` ; les personnages, leur ombre et le clic suivent.
 - Rien ne flotte ni ne s'enfonce : base à y = 0, ombre au sol. Deux surfaces au même endroit clignotent :
   les décaler de 0,02.
 

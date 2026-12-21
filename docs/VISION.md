@@ -89,7 +89,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   qui prend des dégâts récupère **5 % des dégâts en PM** (« +X PM » s'affiche).
 - **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
 - **Game over** : on perd **10 % des joyaux** et l'équipe se réveille, soignée, à la **dernière auberge où
-  l'on a dormi** (Magnolia par défaut). On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).
+  l'on a parlé à l'aubergiste** (même sans se faire soigner ; Magnolia par défaut) ou à la dernière lacryma touchée. On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).
 - **IA et résistances** : les ennemis ne connaissent pas les résistances des héros. Ils essaient (une boule de
   feu sur Natsu…), voient qu'elle ne marche pas, puis évitent cet élément sur lui et l'attaquent avec ce
   qu'ils ont de plus puissant. La mémoire dure le temps du combat.

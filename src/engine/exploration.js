@@ -30,7 +30,8 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {import('./jeu.js').Jeu} jeu
  * @param {object} o
  * @param {THREE.Scene} o.scene             scène déjà décorée
- * @param {{ zones, obstacles }} o.carte    collisions
+ * @param {{ zones, obstacles, hauteurSol?(x, z), hauteurMax? }} o.carte  collisions, et relief du sol s'il n'est pas
+ *        plat (pont bombé…) : les personnages montent et descendent avec lui
  * @param {(dt: number, pos: THREE.Vector3) => void} [o.mettreAJourDecor]  (3e argument : position de la caméra)
  * @param {{ x1, x2, z1, z2 }} o.bornes     où l'on peut cliquer pour se déplacer
  * @param {THREE.Vector3} o.decalageCamera  position de la caméra par rapport au joueur
@@ -67,6 +68,7 @@ export function creerSceneExploration(jeu, o) {
   const { scene, carte, textes: T } = o;
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 260);
   const decalage = o.decalageCamera;
+  const hauteurSol = carte.hauteurSol ?? (() => 0);
   const cadrer = o.cadrer ?? ((p) => p);
   const vitesseMarche = o.vitesse ?? VITESSE;
   const avanceCamera = o.avanceCamera ?? 4; // la caméra regarde un peu devant le joueur (vers le nord)
@@ -516,11 +518,12 @@ export function creerSceneExploration(jeu, o) {
         return;
       }
     }
-    const point = rayon.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    const point = pointAuSol(rayon.ray);
     if (point) {
       allerVers(point.x, point.z);
       aFaireEnArrivant = null;
-      marqueur.position.set(point.x, 0.04, point.z);
+      marqueur.position.set(point.x, hauteurSol(point.x, point.z) + 0.04, point.z);
+      marqueur.rotation.x = -Math.PI / 2 - Math.atan(pente(point.x, point.z));
       marqueur.visible = true;
     }
   }
@@ -570,6 +573,29 @@ export function creerSceneExploration(jeu, o) {
     const p = jeu.rendu.versEcran(point);
     element.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
     element.style.visibility = p.devant ? '' : 'hidden';
+  }
+
+  // ---------- Relief du sol ----------
+  /** Pente du sol vers le sud en (x, z). */
+  const pente = (x, z) => (hauteurSol(x, z + 0.1) - hauteurSol(x, z - 0.1)) / 0.2;
+
+  /** Pose un personnage sur le sol (pont bombé…), son ombre à plat dans la pente. */
+  function poserAuSol(sprite) {
+    const p = sprite.objet.position;
+    p.y = hauteurSol(p.x, p.z);
+    sprite.pencherOmbre(pente(p.x, p.z));
+  }
+
+  /** Point du sol sous le pointeur, relief compris : on descend le long du rayon jusqu'à toucher le sol. */
+  function pointAuSol(ray) {
+    const plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    for (let y = carte.hauteurMax ?? 0; y > 0; y -= 0.05) {
+      plan.constant = -y;
+      const point = ray.intersectPlane(plan, new THREE.Vector3());
+      if (point && hauteurSol(point.x, point.z) >= y) return point;
+    }
+    plan.constant = 0;
+    return ray.intersectPlane(plan, new THREE.Vector3());
   }
 
   // ---------- Compagnons ----------
@@ -795,6 +821,10 @@ export function creerSceneExploration(jeu, o) {
           orienter(p, ['bas', 'bas', 'gauche', 'droite'][Math.floor(Math.random() * 4)]);
         }
         p.sprite.mettreAJour(dt, false);
+      }
+
+      if (carte.hauteurSol) {
+        for (const p of [{ sprite: joueur }, ...compagnons, ...distants, ...rodeurs, ...pnj.filter((q) => q.def.balade)]) poserAuSol(p.sprite);
       }
 
       // Caméra qui suit en douceur.
