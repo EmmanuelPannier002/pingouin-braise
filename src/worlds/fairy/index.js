@@ -23,7 +23,7 @@ import hargeon from '../../../content/fairy/hargeon.json';
 import foret from '../../../content/fairy/foret.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { creerSceneForet } from './foret.js';
-import { creerSceneHargeon, creerScenePort, fondu, jouerScene } from './hargeon.js';
+import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
@@ -42,6 +42,7 @@ import {
   ouvrirCoffre,
   preparerLucy,
   rejoindreEquipe,
+  rendreMission,
   soignerTous,
   equipeDeCombat,
   exporterDonnees,
@@ -50,6 +51,7 @@ import {
   nouvellesDonnees,
   objetsDeCombat,
   ouvrirBoutique,
+  perteGameOver,
   partie,
   portrait,
   preparerPortraits,
@@ -57,6 +59,7 @@ import {
   seReposer,
   derniereAuberge,
   subirGameOver,
+  texteAvis,
 } from './partie.js';
 import { adressesTextures, feuilleExploration, feuillesCombat } from './sprites.js';
 import { chargerTextures } from '../../engine/textures.js';
@@ -169,8 +172,13 @@ function lancerPartie(jeu, retourHub, p, local) {
 
 function demarrerSession(s) {
   // horloge : temps passé en exploration (s'arrête pendant les combats), pour la réapparition des ennemis.
-  session = { role: null, reseau: null, choix: { hote: guilde.meneur, invite: null }, horloge: 0, rodeurs: {}, posAmi: null, ...s };
-  reglerSurAction((action) => {
+  session = { role: null, reseau: null, choix: { hote: guilde.meneur, invite: null }, horloge: 0, rodeurs: {}, posAmi: null, numero: 0, arriveAmi: 0, recits: [], ...s };
+  reglerSurAction((action, resultat) => {
+    if (session?.reseau && resultat?.ok) {
+      const texte = texteAvis(action, H[session.choix[session.role]]?.nom ?? '');
+      if (texte) session.reseau.envoyer('avis', texte);
+    }
+    session?.api?.rafraichir();
     if (session?.role === 'invite') session.reseau.envoyer('action', action);
     else {
       sauvegarder();
@@ -199,6 +207,9 @@ function aller(nom, params = {}) {
     session.reseau.envoyer('aller', { nom, params });
     return;
   }
+  // À 2 : on est déjà en train de partir ailleurs (les deux ont pris une sortie en même temps).
+  // Sans cette garde, l'invité irait là où l'hôte ne va pas.
+  if (session.role === 'hote' && session.jeu.ferme) return;
   sauvegarder();
   if (nom === 'hub') {
     session.reseau?.envoyer('fin', {});
@@ -206,15 +217,18 @@ function aller(nom, params = {}) {
     terminerSession();
     return retour();
   }
-  session.reseau?.envoyer('scene', { nom, params, donnees: exporterDonnees() });
-  return session.jeu.changerScene(() => fabriquer(nom, params));
+  const numero = (session.compteur = (session.compteur ?? 0) + 1);
+  session.reseau?.envoyer('scene', { nom, params, numero, donnees: exporterDonnees() });
+  return session.jeu.changerScene(() => fabriquer(nom, params, numero));
 }
 
 // En développement seulement : changer de lieu depuis la console (tests à 2).
 if (import.meta.env?.DEV && typeof window !== 'undefined') window.__aller = (nom, params) => aller(nom, params);
 
-function fabriquer(nom, params) {
+/** numero : le numéro du changement de lieu, le même chez les deux joueurs (les messages le portent). */
+function fabriquer(nom, params, numero = 0) {
   session.scene = nom;
+  session.numero = numero;
   const jeu = session.jeu;
   if (nom === 'ville') return sceneVille(jeu, params);
   if (nom === 'guilde') return sceneGuilde(jeu, params);
@@ -246,7 +260,8 @@ function joueurs() {
     meneur: H[moi],
     // Les héros qui ne sont dirigés par personne (Lucy) suivent l'hôte.
     suite: session.role === 'hote' ? partie.equipe.filter((id) => id !== moi && id !== ami).map((id) => H[id]) : [],
-    distants: [H[ami]],
+    // L'invité voit aussi ceux qui suivent l'hôte (Lucy).
+    distants: [H[ami], ...(session.role === 'invite' ? partie.equipe.filter((id) => id !== moi && id !== ami).map((id) => H[id]) : [])],
     decalage: session.role === 'invite' ? [1.2, 0.4] : [0, 0],
     synchro: {
       ...synchro,
@@ -351,6 +366,7 @@ async function optionsRodeurs(lieu, defs) {
 function synchroPositions() {
   const { reseau } = session;
   const lieu = session.scene;
+  const numero = session.numero;
   let attente = 0;
   let arreter = null;
   let bandeau = null;
@@ -360,16 +376,28 @@ function synchroPositions() {
       session.api = api;
       arreter = reseau.sur('pos', (p) => {
         session.posAmi = p;
-        if (p.lieu === lieu) api.deplacerDistant(0, p);
+        if (p.lieu !== lieu) return;
+        api.deplacerDistant(0, p);
+        p.suite?.forEach((c, i) => api.deplacerDistant(i + 1, c));
       });
       bandeau = el('div', 'bandeau-duo');
       const maj = (etat) => {
         bandeau.textContent = etat.connecte ? '👥 À 2' : '👥 Ton ami s\'est déconnecté…';
         bandeau.classList.toggle('coupe', !etat.connecte);
+        if (!etat.connecte) api.oublierAmi();
       };
       maj(reseau.etat);
       arreterEtat = reseau.surEtat(maj);
       api.ui.append(bandeau);
+      // Dialogues, habitants, pigeons… : les mêmes chez les deux joueurs.
+      api.brancherPartage({
+        autorite: session.role === 'hote',
+        envoyer: (quoi, d) => reseau.envoyer('partage', { numero, quoi, d }),
+        sur: (fn) => reseau.sur('partage', (m) => m.numero === numero && fn(m.quoi, m.d)),
+      });
+      session.numeroApi = numero;
+      reseau.envoyer('arrive', numero);
+      viderRecits();
     },
     chaqueImage(api, dt) {
       attente -= dt;
@@ -437,7 +465,7 @@ async function salonHote(jeu, retourHub, p, local) {
       if (session.scene) {
         // Il revient en cours de partie (page rechargée…) : on le remet dans le même lieu.
         reseau.envoyer('debut', { choix: session.choix });
-        reseau.envoyer('scene', { nom: session.scene, params: session.dernierLieu ?? {}, donnees: exporterDonnees() });
+        reseau.envoyer('scene', { nom: session.scene, params: session.dernierLieu ?? {}, numero: session.numero, donnees: exporterDonnees() });
       } else envoyerSalon();
     }
     if (!session?.scene) salon.rafraichir();
@@ -457,6 +485,7 @@ async function salonHote(jeu, retourHub, p, local) {
     appliquerAction(action);
     sauvegarder();
     reseau.envoyer('partie', exporterDonnees());
+    session.api?.rafraichir();
   });
   return salon;
 }
@@ -489,11 +518,15 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
     session.choix = choix;
     salon.rafraichir();
   });
-  reseau.sur('partie', (donnees) => chargerDonnees(donnees));
-  reseau.sur('debut', ({ choix }) => (session.choix = choix));
-  reseau.sur('scene', ({ nom, params, donnees }) => {
+  reseau.sur('partie', (donnees) => {
     chargerDonnees(donnees);
-    jeu.changerScene(() => fabriquer(nom, params));
+    session?.api?.rafraichir();
+  });
+  reseau.sur('debut', ({ choix }) => (session.choix = choix));
+  reseau.sur('scene', ({ nom, params, numero, donnees }) => {
+    chargerDonnees(donnees);
+    // On suit toujours l'hôte, même s'il change de lieu pendant qu'on charge encore le précédent.
+    jeu.changerScene(() => fabriquer(nom, params, numero), { garder: true });
   });
   reseau.sur('fin', () => {
     terminerSession();
@@ -521,7 +554,7 @@ function surPnjVille(def, api) {
 /** Auberge : on paie, l'écran devient noir un instant (une nuit de sommeil), puis l'aubergiste parle. */
 async function reposerALAuberge(api, qui, prix, textes, lieu) {
   const r = seReposer(prix, textes, lieu);
-  if (r.ok) await fondu(api, '', 0.9);
+  if (r.ok) await fonduPartage(api, '', 0.9);
   api.ouvrirDialogue([{ qui, texte: r.texte }]);
 }
 
@@ -540,8 +573,8 @@ function allerAuberge({ debut = false } = {}) {
 
 /** Game over : -10 % des joyaux (une seule fois, chez l'hôte), l'équipe se réveille soignée. Renvoie le texte. */
 function gameOver() {
-  if (session.role === 'invite') return null;
-  const perte = subirGameOver();
+  // L'invité affiche la même perte, calculée sur la bourse d'avant le combat ; seul l'hôte l'applique.
+  const perte = session.role === 'invite' ? perteGameOver(session.joyauxAvantCombat) : subirGameOver();
   return guilde.textes.gameOver.replace('{joyaux}', formaterJoyaux(perte));
 }
 
@@ -629,17 +662,10 @@ function presenterLucy(def, api) {
   const mission = missions.find((m) => m.id === hargeon.mission);
   if (etapeHargeon() !== 'terminee' || estAccomplie(mission, partie.guilde)) return false;
   const TH = hargeon.textes;
-  if (session.role !== 'invite') {
-    partie.guilde = terminerMission(partie.guilde, mission);
-    avancerHistoire('lucy_membre', true);
-    sauvegarder();
-  }
+  rendreMission(mission.id);
+  avancerHistoire('lucy_membre', true);
   const scene = hargeon.scenes.lucyGuilde.filter((l) => l.texte);
   const lignes = [...scene, { qui: TH.missionRendueQui, texte: TH.missionRendue.replace('{joyaux}', formaterJoyaux(mission.recompense)) }];
-  if (session.role === 'invite') {
-    api.ouvrirDialogue(lignes);
-    return true;
-  }
   raconterPartage(api, lignes).then(async () => {
     // Le tableau a de nouvelles quêtes et Roméo arrive : on recharge la salle.
     await fonduPartage(api, guilde.textes.plusTard, 1.4);
@@ -740,22 +766,47 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, ret
 const etapeHargeon = () => partie.histoire[hargeon.mission];
 /** Jeu à 2 : un dialogue ou une ellipse de l'histoire s'affiche aussi chez l'autre joueur. */
 function raconterPartage(api, lignes) {
-  session.reseau?.envoyer('recit', { lignes });
-  return new Promise((resoudre) => api.ouvrirDialogue(lignes, resoudre));
+  envoyerRecit('recit', { lignes });
+  return raconter(api, lignes);
 }
 function fonduPartage(api, texte, duree) {
-  session.reseau?.envoyer('fondu', { texte, duree });
+  envoyerRecit('fondu', { texte, duree });
   return fondu(api, texte, duree);
 }
 /** Jeu à 2 : un effet de l'histoire (flammes violettes, assiettes vides…) se joue aussi chez l'autre joueur. */
 function effetPartage(nom) {
-  session.reseau?.envoyer('effet', { nom });
+  envoyerRecit('effet', { nom });
   return session.effets?.[nom]?.();
 }
+function envoyerRecit(quoi, d) {
+  session.reseau?.envoyer('histoire', { numero: session.numero, quoi, d });
+}
 function ecouterRecits(reseau) {
-  reseau.sur('recit', ({ lignes }) => session?.api?.ouvrirDialogue(lignes));
-  reseau.sur('fondu', ({ texte, duree }) => session?.api && fondu(session.api, texte, duree));
-  reseau.sur('effet', ({ nom }) => session?.effets?.[nom]?.());
+  reseau.sur('histoire', (m) => {
+    if (!session) return;
+    session.recits.push(m);
+    viderRecits();
+  });
+  reseau.sur('avis', (texte) => session?.api?.avis(texte));
+  reseau.sur('arrive', (numero) => session && (session.arriveAmi = numero));
+}
+/** Joue ce que l'autre a envoyé pour ce lieu ; ce qui concerne le lieu qu'on charge encore attend. */
+function viderRecits() {
+  if (!session.api) return;
+  const recus = session.recits;
+  session.recits = recus.filter((m) => m.numero > session.numeroApi);
+  for (const { numero, quoi, d } of recus) {
+    if (numero !== session.numeroApi) continue;
+    if (quoi === 'recit') raconter(session.api, d.lignes);
+    if (quoi === 'fondu') fondu(session.api, d.texte, d.duree);
+    if (quoi === 'effet') session.effets?.[d.nom]?.();
+  }
+}
+/** Avant une scène qui démarre toute seule, l'hôte attend que l'autre joueur soit arrivé (10 s au plus). */
+async function attendreAmi() {
+  if (!session?.reseau) return;
+  const { numero } = session;
+  for (let k = 0; k < 50 && session?.reseau?.connecte && session.numero === numero && session.arriveAmi < numero; k++) await attendre(0.2);
 }
 
 const optionsHistoire = () => ({
@@ -772,6 +823,7 @@ const optionsHistoire = () => ({
   },
   // Jeu à 2 : c'est l'hôte qui lance les scènes qui démarrent toutes seules (l'invité les voit aussi).
   meneurDeScene: session?.role !== 'invite',
+  attendreAmi,
   menu: menuPartie,
 });
 
@@ -905,6 +957,7 @@ async function sceneRestaurant(jeu, { arrivee } = {}) {
         if (reveil) enCinematique = false;
         return;
       }
+      await attendreAmi();
       await attendre(0.8);
       if (repas) {
         await jouerScene(api, hargeon, 'restaurant', histoire);
@@ -933,11 +986,12 @@ async function sceneBateau(jeu) {
   const scene = new THREE.Scene();
   const decor = construireCaleBateau(scene, { textures: await chargerTextures(adressesTextures) });
   const histoire = optionsHistoire();
-  histoire.enregistrerEffets({});
   const P = POINTS_BATEAU;
   let enCinematique = false;
   let faceABora = false;
   const affronter = async (api) => {
+    // À 2, c'est l'hôte qui mène la scène : l'invité lui demande de la lancer (sinon elle se jouerait deux fois).
+    if (!histoire.meneurDeScene) return void envoyerRecit('effet', { nom: 'affronter' });
     if (faceABora) return;
     faceABora = true;
     enCinematique = true;
@@ -946,6 +1000,7 @@ async function sceneBateau(jeu) {
     // Puis « Qui joue qui ? » (à 2) et le combat : on ne revient pas en arrière.
     await preparerCombatHistoire('bateau');
   };
+  histoire.enregistrerEffets({ affronter: () => histoire.meneurDeScene && session.api && affronter(session.api) });
   // Natsu a le mal des transports : il reste accroupi près de l'entrée, on ne joue que Happy.
   // Seul : Happy mène, Natsu est un personnage figé. À deux : le joueur de Natsu ne peut plus bouger.
   const j = joueurs();
@@ -989,14 +1044,16 @@ async function sceneBateau(jeu) {
         action: async (api) => {
           soignerTous(partie.equipe);
           avancerHistoire('point_controle', 'bateau');
-          await fondu(api, '', 0.6);
+          await fonduPartage(api, '', 0.6);
           api.ouvrirDialogue([{ qui: TH.lacrymaQui, texte: TH.lacrymaTexte }]);
         },
       },
     ],
-    // En avançant vers le fond de la cale, on arrive face à Bora (à 2 : c'est l'hôte qui mène la scène).
+    // En avançant vers le fond de la cale, on arrive face à Bora (à 2 : l'un ou l'autre ; c'est l'hôte qui mène la scène).
     chaqueImage: (api) => {
-      if (histoire.meneurDeScene && !faceABora && !api.occupe() && api.joueur.objet.position.z < P.limiteBora) affronter(api);
+      if (!histoire.meneurDeScene || faceABora || api.occupe()) return;
+      const amiArrive = session.posAmi?.lieu === 'bateau' && session.posAmi.z < P.limiteBora;
+      if (amiArrive || api.joueur.objet.position.z < P.limiteBora) affronter(api);
     },
     sortir: () => aller('port', { arrivee: 'bateau' }),
     textes: { aide: TH.aide, parler: TH.parler, suivant: TH.suivant, sortie: TH.sortieBateau },
@@ -1004,6 +1061,7 @@ async function sceneBateau(jeu) {
       if (partie.histoire.entree_bateau || !histoire.meneurDeScene) return;
       histoire.marquer('entree_bateau');
       enCinematique = true;
+      await attendreAmi();
       await attendre(0.6);
       await jouerScene(api, hargeon, 'entreeBateau', histoire);
       enCinematique = false;
@@ -1056,18 +1114,25 @@ function scenePort(jeu, { arrivee, recit }) {
 function sceneForet(jeu, { arrivee, recit }) {
   retenir('foret', { arrivee, recit });
   return creerSceneForet(jeu, {
+    ...optionsHistoire(),
     foret,
     joueurs: joueurs(),
     arrivee,
     recit,
-    drapeau: (cle) => Boolean(partie.histoire[cle]),
-    marquer: (cle) => avancerHistoire(cle, true),
-    menu: menuPartie,
     rodeurs: (defs) => optionsRodeurs('foret', defs),
     coffreOuvert,
     ouvrirCoffre: (id) => foret.textes.coffreTrouve.replace('{objets}', ouvrirCoffre(id, foret.coffres[id])),
     sortir: () => aller('carte', { arrivee: 'foret' }),
   });
+}
+
+/** Le texte de l'écran de fin d'un combat de l'histoire (une défaite applique le game over chez l'hôte). */
+function texteFinHistoire(issue, combat) {
+  if (issue !== 'victoire') return gameOver();
+  if (combat === 'bateau') return null;
+  if (combat !== 'chef_bandits') return hargeon.textes.victoireFinale;
+  const mission = missions.find((m) => m.id === foret.mission);
+  return foret.textes.missionAccomplie.replace('{joyaux}', formaterJoyaux(mission.recompense));
 }
 
 /** Les textes, scènes et combats d'un combat de l'histoire : ceux du bois ou ceux de Hargeon. */
@@ -1101,14 +1166,15 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     surFin: (issue, etatCombat) => {
       issueFinale = issue;
       const bilan = finDeCombat(etatCombat, ennemisCombat);
-      if (session.role === 'invite') return { bilan };
+      // L'invité lit le même texte de fin ; seul l'hôte change la partie.
+      if (session.role === 'invite') return { texte: texteFinHistoire(issue, combat), bilan };
       if (issue === 'victoire' && combat === 'chef_bandits') {
         // Le chef des bandits est vaincu : la mission est payée tout de suite.
         const mission = missions.find((m) => m.id === foret.mission);
         partie.guilde = terminerMission(partie.guilde, mission);
         avancerHistoire(foret.drapeauChef, true);
         sauvegarder();
-        return { texte: foret.textes.missionAccomplie.replace('{joyaux}', formaterJoyaux(mission.recompense)), bilan };
+        return { texte: texteFinHistoire(issue, combat), bilan };
       }
       if (issue === 'victoire' && combat === 'bateau') {
         // Le bateau est détruit, Bora s'enfuit ; Natsu se remet, Lucy fait équipe avec eux
@@ -1120,9 +1186,9 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
         // Bora est vaincu. La mission sera rendue à Maître Makarov, à la guilde (Lucy y entre).
         avancerHistoire(hargeon.mission, 'terminee');
         sauvegarder();
-        return { texte: TH.victoireFinale, bilan };
+        return { texte: texteFinHistoire(issue, combat), bilan };
       }
-      const texte = issue === 'victoire' ? null : gameOver();
+      const texte = texteFinHistoire(issue, combat);
       sauvegarder();
       return { texte, bilan };
     },
@@ -1248,6 +1314,7 @@ function ecouterChoixRoles(reseau) {
 function optionsDuo(recommencer) {
   if (session.mode !== 'duo') return {};
   const moi = session.choix[session.role];
+  session.joyauxAvantCombat = partie.guilde.joyaux;
   return {
     // Chaque personnage est joué par celui qui l'a pris au choix « Qui joue qui ? » ; sinon chacun
     // joue son héros, et l'hôte joue les autres (Lucy, si personne ne l'a prise).

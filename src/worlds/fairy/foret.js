@@ -13,7 +13,7 @@ import { adressesTextures, feuilleExploration } from './sprites.js';
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ foret, joueurs, arrivee?: {x, z}, recit?: string, drapeau(cle), marquer(cle), menu, rodeurs(defs) → Promise<hooks>,
- *           coffreOuvert(id), ouvrirCoffre(id) → texte, sortir() }} o
+ *           coffreOuvert(id), ouvrirCoffre(id) → texte, sortir(), et optionsHistoire() pour le jeu à 2 }} o
  */
 export async function creerSceneForet(jeu, o) {
   const F = o.foret;
@@ -21,6 +21,8 @@ export async function creerSceneForet(jeu, o) {
   const scene = new THREE.Scene();
   const decor = construireForet(scene, { textures: await chargerTextures(adressesTextures) });
   for (const [id, c] of Object.entries(decor.coffres)) if (o.coffreOuvert(id)) c.userData.ouvrir();
+  // Un coffre s'ouvre sous les yeux des deux joueurs.
+  o.enregistrerEffets(Object.fromEntries(Object.entries(decor.coffres).map(([id, c]) => [`coffre:${id}`, () => c.userData.ouvrir()])));
   const rodeurs = await o.rodeurs(F.rodeurs);
 
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
@@ -57,11 +59,13 @@ export async function creerSceneForet(jeu, o) {
     surDemarrer: async (api) => {
       synchro.surDemarrer?.(api);
       rodeurs.surDemarrer(api);
-      // Chacun des deux joueurs joue ces scènes chez lui (elles arrivent avec le changement de lieu).
+      // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
       if (o.recit) await jouerScene(api, F, o.recit);
-      else if (!o.drapeau('foret_arrivee')) {
+      else if (o.meneurDeScene && !o.drapeau('foret_arrivee')) {
+        // À 2, l'hôte lance cette scène pour les deux.
         o.marquer('foret_arrivee');
-        await jouerScene(api, F, 'arrivee');
+        await o.attendreAmi();
+        await jouerScene(api, F, 'arrivee', { raconter: o.raconter, fondu: o.fondu });
       }
     },
     pnj: [],
@@ -74,7 +78,7 @@ export async function creerSceneForet(jeu, o) {
       regard: 'haut',
       action: (api) => {
         if (o.coffreOuvert(id)) return api.ouvrirDialogue([{ qui: T.coffreQui, texte: T.coffreVide }]);
-        decor.coffres[id].userData.ouvrir();
+        o.effet(`coffre:${id}`);
         api.ouvrirDialogue([{ qui: T.coffreQui, texte: o.ouvrirCoffre(id) }]);
       },
     })),

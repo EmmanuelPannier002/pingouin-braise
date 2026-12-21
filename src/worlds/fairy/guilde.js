@@ -54,6 +54,8 @@ export async function creerSceneGuilde(jeu, options) {
 
   let panneau = null; // tableau des quêtes ouvert
   let exploration = null;
+  let bourse = null;
+  const texteBourse = () => T.bourse.replace('{joyaux}', formaterJoyaux(options.etat().joyaux));
 
   // ---------- Tableau des quêtes ----------
   function ouvrirTableau(api) {
@@ -162,6 +164,7 @@ export async function creerSceneGuilde(jeu, options) {
     ],
     textes: { titre: guilde.nom, aide: T.aide, parler: T.parler, suivant: T.suivant },
     occupe: () => Boolean(panneau),
+    surRafraichir: () => bourse && (bourse.textContent = texteBourse()),
     surTouche: (e) => {
       if (!panneau) return false;
       if (e.code === 'Escape') fermerTableau();
@@ -169,7 +172,7 @@ export async function creerSceneGuilde(jeu, options) {
     },
     surDemarrer(api) {
       synchro.surDemarrer?.(api);
-      const bourse = el('div', 'guilde-bourse', T.bourse.replace('{joyaux}', formaterJoyaux(options.etat().joyaux)));
+      bourse = el('div', 'guilde-bourse', texteBourse());
       api.ui.append(bourse);
       if (options.accueil) {
         const a = el('div', 'guilde-accueil');
@@ -177,7 +180,7 @@ export async function creerSceneGuilde(jeu, options) {
         api.ui.append(a);
         setTimeout(() => a.remove(), 4300);
         setTimeout(() => {
-          if (!panneau) api.ouvrirDialogue(guilde.accueil.dialogue);
+          if (!panneau) api.ouvrirDialogue(guilde.accueil.dialogue, undefined, { chacun: true });
         }, 1600);
       }
     },
