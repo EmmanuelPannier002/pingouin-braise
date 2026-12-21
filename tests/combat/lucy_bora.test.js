@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   resistanceConnue,
   atterrir,
+  calculerDegats,
   choisirActionIA,
   ciblesObjet,
   ciblesPossibles,
@@ -45,6 +46,16 @@ describe('Lucy et ses clés', () => {
     const [invocation] = d.menus;
     expect(invocation.sous.map((m) => m.actions)).toEqual([['aquarius'], ['plue']]);
     expect(lucy([]).actions).toEqual(['coup_de_fouet', 'defense']);
+  });
+
+  it('au niveau 1, son attaque normale fait environ 8 dégâts aux ennemis courants', () => {
+    const etat = combat({ heros: [lucy()], ennemis: [E.bandit, E.bandit_costaud, E.faux_mage_feu] });
+    for (const cible of etat.unites.filter((u) => u.camp !== 'heros')) {
+      // Hasard à 0,5 : dégâts moyens, sans coup critique.
+      const { montant } = calculerDegats(unite(etat, 'lucy'), cible, actions.coup_de_fouet.effet, () => 0.5);
+      expect(montant).toBeGreaterThanOrEqual(8);
+      expect(montant).toBeLessThanOrEqual(9);
+    }
   });
 
   it('Aquarius frappe tout le monde, Lucy et ses alliés compris', () => {
