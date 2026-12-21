@@ -16,6 +16,7 @@ import {
   creerCombat,
   creerHasard,
   debuterTour,
+  effetsActifs,
   estMagique,
   executerAction,
   frise,
@@ -34,13 +35,14 @@ import { SpriteAnime } from './spriteAnime.js';
 import { feuilleCombatProvisoire } from './spritesProvisoires.js';
 
 const COULEURS_ELEMENTS = { feu: 0xff6a2a, glace: 0x9fe3ff, ombre: 0xa45bff, eau: 0x3fa7ff, foudre: 0xffe14a, terre: 0xb08850 };
+// texte : annonce au moment où l'effet arrive ; resume(valeur) : ce qu'il fait, affiché tant qu'il dure.
 const STATUTS = {
-  hate: { texte: 'Hâte !', couleur: 0x7dff9a, classe: 'hate', court: 'Hâte' },
-  lenteur: { texte: 'Lenteur…', couleur: 0xc08cff, classe: 'lenteur', court: 'Lent' },
-  defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', court: 'Déf.' },
-  plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', court: 'Plue' },
-  horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', court: 'Horloge' },
-  malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', court: 'Malade' },
+  hate: { texte: 'Hâte !', couleur: 0x7dff9a, classe: 'hate', resume: (v) => `Vitesse ×${v}` },
+  lenteur: { texte: 'Lenteur…', couleur: 0xc08cff, classe: 'lenteur', resume: (v) => `Vitesse ÷${1 / v}` },
+  defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', resume: (v) => `Dégâts reçus −${v * 100}\u00a0%` },
+  plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', resume: (v) => `Résist. éléments +${v}\u00a0%` },
+  horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', resume: () => 'Dans l\'horloge' },
+  malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', resume: () => 'Malade' },
 };
 const NB_FRISE = 10;
 
@@ -182,9 +184,10 @@ export function creerSceneCombat(jeu, options) {
         nom.append(statuts);
         const barre = el('div', 'mini-jauge');
         const { rempli, trace } = interieurJauge(barre);
-        bloc.append(nom, barre);
+        const valeur = el('div', 'etiquette-pv');
+        bloc.append(nom, barre, valeur);
         ui.etiquettes.append(bloc);
-        ui.barresEnnemis[u.id] = { bloc, rempli, trace, statuts };
+        ui.barresEnnemis[u.id] = { bloc, rempli, trace, valeur, statuts };
       }
     }
   }
@@ -221,24 +224,39 @@ export function creerSceneCombat(jeu, options) {
     // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
     if (u.charge) conteneur.append(el('span', 'badge charge', 'Charge !'));
     if (u.pv > 0 && etat.unites.some((x) => x.charge?.cibleId === u.id)) conteneur.append(el('span', 'badge vise', 'Visé !'));
-    for (const [cle, info] of Object.entries(STATUTS)) {
-      if (u.statuts[cle] > 0) {
-        const b = el('span', `badge ${info.classe}`, info.court);
-        if (cle !== 'defense') b.title = `${info.court} : encore ${u.statuts[cle]} tour(s)`;
-        conteneur.append(b);
+    for (const { statut, valeur, tours } of effetsActifs(u)) {
+      const info = STATUTS[statut];
+      if (!info) continue;
+      const b = el('span', `badge ${info.classe}`, info.resume(valeur));
+      if (tours) {
+        b.append(el('span', 'badge-tours', `${tours} tour${tours > 1 ? 's' : ''}`));
+        b.title = tours > 1 ? `S'arrête dans ${tours} tours de ${u.nom}` : `S'arrête au prochain tour de ${u.nom}`;
       }
+      conteneur.append(b);
     }
+  }
+
+  /** Jauge et nombre de PV d'une unité (mis à jour dès que le coup porte). */
+  function majPv(u) {
+    if (u.camp !== 'heros') {
+      const b = ui.barresEnnemis[u.id];
+      reglerJauge(b, u.pv / u.pvMax);
+      b.valeur.textContent = `${u.pv}/${u.pvMax} PV`;
+      return;
+    }
+    const { pv } = ui.lignesEquipe[u.id];
+    reglerJauge(pv, u.pv / u.pvMax);
+    pv.valeur.textContent = `${u.pv}/${u.pvMax}`;
+    // Jauge verte, puis jaune sous la moitié, rouge quand le héros est affaibli.
+    pv.el.classList.toggle('moyen', u.pv / u.pvMax < 0.5 && u.pv / u.pvMax >= SEUIL_AFFAIBLI);
+    pv.el.classList.toggle('critique', u.pv > 0 && u.pv / u.pvMax < SEUIL_AFFAIBLI);
   }
 
   function majEquipe() {
     for (const u of etat.unites) {
+      majPv(u);
       if (u.camp === 'heros') {
         const l = ui.lignesEquipe[u.id];
-        reglerJauge(l.pv, u.pv / u.pvMax);
-        l.pv.valeur.textContent = `${u.pv}/${u.pvMax}`;
-        // Jauge verte, puis jaune sous la moitié, rouge quand le héros est affaibli.
-        l.pv.el.classList.toggle('moyen', u.pv / u.pvMax < 0.5 && u.pv / u.pvMax >= SEUIL_AFFAIBLI);
-        l.pv.el.classList.toggle('critique', u.pv > 0 && u.pv / u.pvMax < SEUIL_AFFAIBLI);
         reglerJauge(l.pm, u.pmMax ? u.pm / u.pmMax : 0);
         l.pm.valeur.textContent = `${u.pm}/${u.pmMax}`;
         l.ligne.classList.toggle('ko', u.pv <= 0);
@@ -246,7 +264,6 @@ export function creerSceneCombat(jeu, options) {
         badgesStatuts(l.statuts, u);
       } else {
         const b = ui.barresEnnemis[u.id];
-        reglerJauge(b, u.pv / u.pvMax);
         b.bloc.classList.toggle('ko', u.pv <= 0);
         badgesStatuts(b.statuts, u);
       }
@@ -302,11 +319,23 @@ export function creerSceneCombat(jeu, options) {
       p.style.opacity = String(Math.max(0, 1 - Math.max(0, p.age - 0.8) / 0.4));
       if (p.age > 1.2) p.remove();
     }
-    for (const [id, b] of Object.entries(ui.barresEnnemis)) {
-      const v = visuels[id];
-      const e = jeu.rendu.versEcran(v.base.clone().add(new THREE.Vector3(0, v.sprite.hauteur * 0.84, 0)));
-      b.bloc.style.transform = `translate(${e.x}px, ${e.y}px) translate(-50%, -100%)`;
-    }
+    // Étiquettes des ennemis, de la plus basse à la plus haute : celle qui en couvrirait une autre
+    // est remontée juste au-dessus, pour que tous les noms et les PV restent lisibles.
+    const etiquettes = Object.entries(ui.barresEnnemis)
+      .filter(([, b]) => !b.bloc.classList.contains('ko'))
+      .map(([id, { bloc }]) => {
+        const v = visuels[id];
+        const e = jeu.rendu.versEcran(v.base.clone().add(new THREE.Vector3(0, v.sprite.hauteur * 0.84, 0)));
+        return { bloc, x: e.x, bas: e.y, l: bloc.offsetWidth, h: bloc.offsetHeight };
+      })
+      .sort((a, b) => b.bas - a.bas);
+    etiquettes.forEach((e, i) => {
+      for (const autre of etiquettes.slice(0, i)) {
+        const memeColonne = Math.abs(e.x - autre.x) < (e.l + autre.l) / 2;
+        if (memeColonne && e.bas > autre.bas - autre.h && e.bas - e.h < autre.bas) e.bas = autre.bas - autre.h - 2;
+      }
+      e.bloc.style.transform = `translate(${e.x}px, ${e.bas}px) translate(-50%, -100%)`;
+    });
     if (ui.flecheCible) {
       const v = visuels[ui.flecheCible];
       const e = jeu.rendu.versEcran(v.sprite.objet.position.clone().add(new THREE.Vector3(0, v.sprite.hauteur * 0.95, 0)));
@@ -562,6 +591,7 @@ export function creerSceneCombat(jeu, options) {
 
   async function encaisser(evt) {
     const v = visuels[evt.cible];
+    majPv(unite(etat, evt.cible));
     v.sprite.jouer('degats', { redemarrer: true });
     popup(evt.cible, String(evt.montant), evt.faiblesse || evt.critique ? 'degats faiblesse' : 'degats');
     if (evt.faiblesse) popup(evt.cible, 'Faiblesse !', 'info');

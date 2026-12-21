@@ -102,6 +102,24 @@ export function resistance(unite, element) {
   return (unite.resistances[element] ?? 0) + (unite.statuts.plue > 0 ? BONUS_PLUE : 0);
 }
 
+/**
+ * Effets en cours sur une unité, pour l'affichage : [{ statut, valeur?, tours? }].
+ *   valeur : multiplicateur de vitesse (hâte, lenteur), part des dégâts en moins (défense), points de résistance (plue)
+ *   tours  : tours de l'unité avant la fin (1 = s'arrête au début de son prochain tour) ;
+ *            absent quand l'effet dure tout le combat (malade)
+ */
+export function effetsActifs(unite) {
+  if (!estVivant(unite)) return [];
+  const valeurs = { ...MULTIPLICATEURS_VITESSE, defense: 1 - REDUCTION_DEFENSE, plue: BONUS_PLUE };
+  return Object.entries(unite.statuts)
+    .filter(([, tours]) => tours > 0)
+    .map(([statut, tours]) => ({
+      statut,
+      ...(statut in valeurs ? { valeur: valeurs[statut] } : {}),
+      ...(statut === 'malade' ? {} : { tours }),
+    }));
+}
+
 /** Une unité qu'on peut viser : vivante, pas envolée, pas clouée par le mal des transports. */
 export function estCiblable(unite) {
   return estVivant(unite) && !unite.envol && !(unite.statuts.malade > 0);

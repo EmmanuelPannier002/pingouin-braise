@@ -10,6 +10,7 @@ import {
   creerCombat,
   creerHasard,
   debuterTour,
+  effetsActifs,
   executerAction,
   predireTours,
   resistance,
@@ -113,6 +114,44 @@ describe('Lucy et ses clés', () => {
       executerAction(etat, { acteurId: 'happy', actionId: 'defense' });
     }
     expect(resistance(happy, 'eau')).toBe(0);
+  });
+
+  it("les effets actifs donnent leur valeur et les tours restants, jusqu'à leur fin", () => {
+    const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_plue'])], ennemis: [E.bandit] });
+    const happy = unite(etat, 'happy');
+    expect(effetsActifs(happy)).toEqual([]);
+    forcerTour(etat, 'lucy');
+    executerAction(etat, { acteurId: 'lucy', actionId: 'plue' });
+    for (const tours of [3, 2, 1]) {
+      expect(effetsActifs(happy)).toEqual([{ statut: 'plue', valeur: 25, tours }]);
+      forcerTour(etat, 'happy');
+    }
+    expect(effetsActifs(happy)).toEqual([]);
+    // Le mal des transports dure tout le combat : pas de compte à rebours.
+    happy.statuts.malade = 99;
+    expect(effetsActifs(happy)).toEqual([{ statut: 'malade' }]);
+    happy.pv = 0;
+    expect(effetsActifs(happy)).toEqual([]);
+  });
+
+  it('réinvoquer Plue remet le compteur à 3 tours, sans cumuler ni la durée ni la résistance', () => {
+    const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_plue'])], ennemis: [E.bandit] });
+    const happy = unite(etat, 'happy');
+    const invoquer = () => {
+      unite(etat, 'lucy').pm = 99;
+      forcerTour(etat, 'lucy');
+      executerAction(etat, { acteurId: 'lucy', actionId: 'plue' });
+    };
+    const pleine = [{ statut: 'plue', valeur: 25, tours: 3 }];
+    invoquer();
+    invoquer();
+    expect(effetsActifs(happy)).toEqual(pleine);
+    forcerTour(etat, 'happy');
+    forcerTour(etat, 'happy');
+    expect(effetsActifs(happy)[0].tours).toBe(1);
+    invoquer();
+    expect(effetsActifs(happy)).toEqual(pleine);
+    expect(resistance(happy, 'eau')).toBe(25);
   });
 
   it("Horologium : 2 tours à l'abri, ni blessé ni soigné, +10 % des PV par tour", () => {
