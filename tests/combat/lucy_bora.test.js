@@ -191,6 +191,40 @@ describe('Bora de Prominens', () => {
     }
   });
 
+  it('au port, Bora joue un peu plus vite quand ses deux faux mages sont tombés, et la frise suit', () => {
+    const etat = combat({
+      heros: [definitionCombat(H.natsu, creerEtatHeros(H.natsu)), lucy()],
+      ennemis: [E.bora_furieux, E.faux_mage_glace, E.faux_mage_terre],
+    });
+    const b = unite(etat, 'bora_furieux');
+    expect(b.pvMax).toBe(350);
+    const tomber = (id) => {
+      const mage = unite(etat, id);
+      mage.pv = 1;
+      mage.stats.vitesse = 0;
+      mage.stats.chance = 0;
+      forcerTour(etat, 'natsu');
+      return executerAction(etat, { acteurId: 'natsu', actionId: 'coup_de_poing', cibleId: id });
+    };
+    // Rejoue le même coup si le mage l'a esquivé.
+    const abattre = (id) => {
+      let evts;
+      do evts = tomber(id);
+      while (unite(etat, id).pv > 0);
+      return evts;
+    };
+    expect(abattre('faux_mage_glace').some((e) => e.type === 'acceleration')).toBe(false);
+    expect(b.stats.vitesse).toBe(12);
+    const evts = abattre('faux_mage_terre');
+    expect(evts).toContainEqual({ type: 'acceleration', cible: 'bora_furieux' });
+    expect(b.stats.vitesse).toBe(15);
+    expect(b.attente).toBeCloseTo(9999 * (12 / 15)); // il avance tout de suite sur la frise
+    // Une seule fois.
+    forcerTour(etat, 'lucy');
+    executerAction(etat, { acteurId: 'lucy', actionId: 'defense' });
+    expect(b.stats.vitesse).toBe(15);
+  });
+
   it('Fouet de la protubérance atteint Happy en plein vol', () => {
     const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy))], ennemis: [E.bora] });
     forcerTour(etat, 'happy');

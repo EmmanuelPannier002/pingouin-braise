@@ -735,6 +735,8 @@ export function creerSceneCombat(jeu, options) {
     }
     await Promise.all(coups);
 
+    for (const evt of suite.filter((e) => e.type === 'acceleration')) popup(evt.cible, 'Accélère !', 'statut hate');
+
     const kos = suite.filter((e) => e.type === 'ko');
     await Promise.all(
       kos.map(async (evt) => {

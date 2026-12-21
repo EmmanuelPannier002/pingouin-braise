@@ -363,7 +363,7 @@
   {
     "id": "bora_furieux",
     "stats": {
-      "pv": 800,
+      "pv": 350,
       "pm": 0,
       "force": 21,
       "defense": 11,
@@ -405,6 +405,7 @@
       "feu": 50,
       "eau": -25
     },
+    "accelerationSeul": 1.25,
     "sprite": "bora"
   }
 ]
