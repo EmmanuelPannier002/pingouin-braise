@@ -1041,6 +1041,8 @@ function barque(couleur) {
     const groupe = new THREE.Group();
     image.position.y = -0.18;
     groupe.add(image);
+    // Sens de la proue dans l'image : la barque bleue regarde à gauche, celle à rames à droite.
+    groupe.userData.versDroite = nom !== 'barque_bleue';
     return groupe;
   }
   const g = new THREE.Group();
@@ -1414,7 +1416,8 @@ export function construireVille(scene, { banniere, textures = {} }) {
       if (b.x > 34 || b.x < -34) b.vitesse *= -1;
       b.b.position.x = b.x;
       b.b.position.y = -0.62 + Math.sin(performance.now() / 600 + b.z) * 0.04;
-      b.b.rotation.y = b.vitesse > 0 ? 0 : Math.PI;
+      // La proue toujours vers l'avant (l'image est retournée quand il le faut).
+      b.b.rotation.y = b.vitesse > 0 === (b.b.userData.versDroite ?? true) ? 0 : Math.PI;
     }
   });
 

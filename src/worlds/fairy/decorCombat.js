@@ -93,21 +93,34 @@ export function construireDecorClairiere(scene) {
       p.position.set(x, 0, z);
       scene.add(p);
     });
-  [
-    [-7.5, 3.5, 1.2],
-    [7.8, 3.8, 1.0],
-    [-1.0, -2.6, 0.6],
-  ].forEach(([x, z, e]) => {
-    const r = rocher(e);
-    r.position.x = x;
-    r.position.z = z;
-    scene.add(r);
-  });
-  const l1 = lanterne(0xffa060, 5);
-  l1.position.set(6.2, 0, -1.8);
-  const l2 = lanterne(0x9a6bff, 5);
-  l2.position.set(-6.6, 0, -1.2);
-  scene.add(l1, l2);
+  // Sans tableau peint : rochers et lanternes en volumes. Avec lui, rien en 3D qui jure :
+  // seulement deux lueurs chaudes (lumières sans objet) pour l'ambiance.
+  if (!fond) {
+    [
+      [-7.5, 3.5, 1.2],
+      [7.8, 3.8, 1.0],
+      [-1.0, -2.6, 0.6],
+    ].forEach(([x, z, e]) => {
+      const r = rocher(e);
+      r.position.x = x;
+      r.position.z = z;
+      scene.add(r);
+    });
+    const l1 = lanterne(0xffa060, 5);
+    l1.position.set(6.2, 0, -1.8);
+    const l2 = lanterne(0x9a6bff, 5);
+    l2.position.set(-6.6, 0, -1.2);
+    scene.add(l1, l2);
+  } else {
+    for (const [x, z, c] of [
+      [6.2, -1.8, 0xffa060],
+      [-6.6, -1.2, 0x9a6bff],
+    ]) {
+      const lueur = new THREE.PointLight(c, 4, 7, 1.6);
+      lueur.position.set(x, 2, z);
+      scene.add(lueur);
+    }
+  }
 
   const poussiere = particulesFlottantes({
     nombre: 90,
@@ -230,11 +243,21 @@ export function construireDecorPortNuit(scene) {
     o.position.set(x, 0, z);
     scene.add(o);
   }
-  const l1 = lanterne(0xffd8a0, 9);
-  l1.position.set(-5.2, 0, -3.6);
-  const l2 = lanterne(0xffd8a0, 9);
-  l2.position.set(6, 0, -3.4);
-  scene.add(l1, l2);
+  // Lampadaires du port en image (planche d'objets), avec leur lumière ; en volumes sans l'image.
+  for (const [x, z] of [
+    [-5.2, -3.6],
+    [6, -3.4],
+  ]) {
+    const image = objetImage('lampadaire_port', 1.1);
+    const lampe = image ?? lanterne(0xffd8a0, 9);
+    lampe.position.set(x, 0, z);
+    scene.add(lampe);
+    if (image) {
+      const lumiere = new THREE.PointLight(0xffd8a0, 9, 7, 1.6);
+      lumiere.position.set(x, 3.1, z + 0.3);
+      scene.add(lumiere);
+    }
+  }
 
   const embruns = particulesFlottantes({
     nombre: 70,
