@@ -13,10 +13,10 @@
   },
   "defense": {
     "nom": "Défense",
-    "description": "Divise les dégâts reçus par deux jusqu'au prochain tour. Rejoue un peu plus vite.",
+    "description": "Divise les dégâts reçus par deux jusqu'au prochain tour.",
     "cible": "soi",
     "cout": 0,
-    "rang": 0.6,
+    "rang": 1,
     "effet": {
       "type": "statut",
       "statut": "defense",
