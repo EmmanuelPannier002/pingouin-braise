@@ -34,6 +34,7 @@ import { creerSceneCombat } from '../../engine/sceneCombat.js';
 import { construireDecorClairiere, construireDecorPontBateau, construireDecorPortNuit } from './decorCombat.js';
 import { creerSceneGuilde } from './guilde.js';
 import { creerSceneCarte } from './carte.js';
+import { objectifActuel } from './objectifs.js';
 import { estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
 import {
   appliquerAction,
@@ -743,6 +744,8 @@ function sceneCarte(jeu, { arrivee }) {
     entrerHargeon: () => aller('hargeon', { arrivee: 'carte' }),
     foretOuverte: Boolean(partie.histoire[foret.mission]),
     entrerForet: () => aller('foret', {}),
+    objectif: () => objectifActuel(monde.objectifs, partie.histoire),
+    ami: () => (session?.reseau?.connecte && session.posAmi?.lieu === 'carte' ? session.posAmi : null),
   });
 }
 
