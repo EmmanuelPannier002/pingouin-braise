@@ -330,7 +330,7 @@ export function creerSceneExploration(jeu, o) {
       const texte = lignes[p.replique % lignes.length];
       p.replique += 1;
       const pos = p.sprite.objet.position;
-      p.sprite.jouer(versDirection(joueur.objet.position.x - pos.x, joueur.objet.position.z - pos.z));
+      if (!p.def.fixe) p.sprite.jouer(versDirection(joueur.objet.position.x - pos.x, joueur.objet.position.z - pos.z));
       joueur.jouer(versDirection(pos.x - joueur.objet.position.x, pos.z - joueur.objet.position.z));
       p.attente = 6;
       p.but = null;
@@ -620,7 +620,8 @@ export function creerSceneExploration(jeu, o) {
           continue;
         }
         p.attente -= dt;
-        if (p.attente <= 0 && !p.def.balade) {
+        // `fixe` : il garde la direction donnée (il regarde quelqu'un pendant une scène).
+        if (p.attente <= 0 && !p.def.balade && !p.def.fixe) {
           p.attente = 3 + Math.random() * 5;
           p.sprite.jouer(['bas', 'bas', 'gauche', 'droite'][Math.floor(Math.random() * 4)]);
         }

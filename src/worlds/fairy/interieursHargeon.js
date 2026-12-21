@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { boite, particulesFlottantes, textureInterieur } from '../../engine/decor.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
-import { feuilleExploration } from './sprites.js';
+import { feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
 import { objetsDecor } from './decorHargeon.js';
 
 const SALLE = { x1: -7, x2: 7, z1: -6, z2: 6 };
@@ -487,8 +487,14 @@ export function construireRestaurant(scene, { nuit = false, textures = {} } = {}
 /** Points du bateau de Bora (la cale). */
 export const POINTS_BATEAU = {
   lacryma: { x: -4.6, z: 2.4 },
-  bora: [0, -4.3],
-  lucy: [1.7, -3.7],
+  // Bora (à gauche) et Lucy (assise sur le canapé, à droite) se font face.
+  bora: [-0.6, -4],
+  lucy: [1.5, -4],
+  canape: { x: 1.75, z: -4 },
+  // Assise : le sprite descend un peu, l'accoudoir de devant cache ses jambes.
+  lucyAssise: -0.12,
+  // Natsu, malade, accroupi près de l'entrée.
+  natsu: [2.6, 3.4],
   // Au-delà (vers le nord), on arrive face à Bora : la scène et le combat se lancent.
   limiteBora: -1.2,
 };
@@ -533,6 +539,33 @@ export function construireCaleBateau(scene, { textures = {} } = {}) {
     poser(scene, o.caisse(t), x, z);
     carte.obstacles.push({ x, z, r: t * 0.75 });
   }
+  // Le canapé de Lucy, vu de côté : dossier à droite, accoudoirs devant et derrière.
+  const C = POINTS_BATEAU.canape;
+  const velours = '#8a1f2e';
+  const canape = new THREE.Group();
+  const assise = boite(1.3, 0.34, 1.1, velours);
+  assise.position.set(0, 0.24, 0);
+  const coussin = boite(1.2, 0.12, 1, '#a8323e');
+  coussin.position.set(-0.03, 0.46, 0);
+  const dossier = boite(0.28, 1.25, 1.2, velours);
+  dossier.position.set(0.66, 0.72, 0);
+  canape.add(assise, coussin, dossier);
+  for (const dz of [-0.62, 0.62]) {
+    const accoudoir = boite(1.5, 0.56, 0.2, velours);
+    accoudoir.position.set(0.06, 0.28, dz);
+    const bourrelet = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.5, 10), plat('#a8323e'));
+    bourrelet.rotation.z = Math.PI / 2;
+    bourrelet.position.set(0.06, 0.58, dz);
+    canape.add(accoudoir, bourrelet);
+    for (const dx of [-0.6, 0.7]) {
+      const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.14, 6), plat('#c8a040'));
+      pied.position.set(dx, 0.07, dz);
+      canape.add(pied);
+    }
+  }
+  canape.traverse((m) => m.isMesh && (m.castShadow = m.receiveShadow = true));
+  poser(scene, canape, C.x, C.z);
+  carte.obstacles.push({ x1: C.x - 0.8, z1: C.z - 0.75, x2: C.x + 0.85, z2: C.z + 0.75 });
   // Le mât traverse la cale.
   poser(scene, new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 5, 10), plat(BOIS_SOMBRE)), -3, 0.6, 2.5);
   carte.obstacles.push({ x: -3, z: 0.6, r: 0.45 });
@@ -661,11 +694,13 @@ export function construireMagasinMagie(scene, { textures = {} } = {}) {
  */
 export async function creerSceneInterieur(jeu, o) {
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
+  // `pose: 'affaibli'` : un personnage figé, accroupi (Natsu malade dans le bateau).
+  const feuillePour = (d) => (d.pose === 'affaibli' ? feuilleExplorationAffaiblie(d) : feuilleExploration(d));
   const [feuilleJoueur, feuillesSuite, feuillesDistants, ...feuillesPnj] = await Promise.all([
-    feuilleExploration(meneur),
-    Promise.all(suite.map((d) => feuilleExploration(d))),
-    Promise.all(distants.map((d) => feuilleExploration(d))),
-    ...o.pnj.map((d) => feuilleExploration(d)),
+    feuillePour(meneur),
+    Promise.all(suite.map(feuillePour)),
+    Promise.all(distants.map(feuillePour)),
+    ...o.pnj.map(feuillePour),
   ]);
   const depart = o.depart ?? [0, 4.4];
   const T = o.textes;
@@ -675,6 +710,7 @@ export async function creerSceneInterieur(jeu, o) {
     menu: o.menu,
     surPnj: o.surPnj,
     occupe: o.occupe,
+    vitesse: o.vitesse,
     carte: o.decor.carte,
     mettreAJourDecor: (dt) => o.decor.mettreAJour(dt),
     bornes: { x1: salle.x1 + 0.5, x2: salle.x2 - 0.5, z1: salle.z1 + 0.5, z2: SORTIE + 1 },

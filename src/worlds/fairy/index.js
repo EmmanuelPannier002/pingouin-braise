@@ -880,14 +880,35 @@ async function sceneBateau(jeu) {
     // Puis « Qui joue qui ? » (à 2) et le combat : on ne revient pas en arrière.
     await preparerCombatHistoire('bateau');
   };
+  // Natsu a le mal des transports : il reste accroupi près de l'entrée, on ne joue que Happy.
+  // Seul : Happy mène, Natsu est un personnage figé. À deux : le joueur de Natsu ne peut plus bouger.
+  const j = joueurs();
+  const natsuMalade = { ...H.natsu, pose: 'affaibli' };
+  const estNatsu = (d) => d?.id === 'natsu';
+  let vitesse;
+  const pnjBateau = [];
+  if (session?.mode === 'duo') {
+    if (estNatsu(j.meneur)) {
+      j.meneur = natsuMalade;
+      vitesse = 0;
+    }
+    j.distants = (j.distants ?? []).map((d) => (estNatsu(d) ? natsuMalade : d));
+  } else if (estNatsu(j.meneur) || j.suite.some(estNatsu)) {
+    if (estNatsu(j.meneur)) j.meneur = H.happy;
+    j.suite = j.suite.filter((d) => !estNatsu(d) && d.id !== j.meneur.id);
+    pnjBateau.push({ ...natsuMalade, id: 'natsu', position: P.natsu, direction: 'gauche', fixe: true, dialogue: TH.natsuMalade });
+  }
   return creerSceneInterieur(jeu, {
     scene,
     decor,
     titre: TH.titreBateau,
-    joueurs: joueurs(),
+    joueurs: j,
+    vitesse,
     pnj: [
-      { ...hargeon.personnages.bora, id: 'bora', position: P.bora, direction: 'bas', action: affronter },
-      { ...hargeon.personnages.lucy, id: 'lucy', position: P.lucy, direction: 'gauche', action: affronter },
+      // Lucy, assise sur le canapé, regarde à gauche ; en face d'elle, Bora la regarde.
+      { ...hargeon.personnages.bora, id: 'bora', position: P.bora, direction: 'droite', fixe: true, action: affronter },
+      { ...hargeon.personnages.lucy, id: 'lucy', position: P.lucy, direction: 'gauche', fixe: true, hauteur: P.lucyAssise, action: affronter },
+      ...pnjBateau,
     ],
     menu: menuPartie,
     occupe: () => enCinematique,
