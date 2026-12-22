@@ -23,7 +23,8 @@ Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'
    contrôle** : sens du regard (gauche pour tout le monde, le jeu retourne les ennemis), poses, taille constante.
 3. `python3 outils/recaler_sprites.py … --sortie assets/sprites/fairy` avec les options conseillées. Repasser `planche.py` sur le résultat.
 4. Rien à brancher : le jeu trouve `assets/sprites/fairy/<id>_*.png` d'après l'`id`, sinon d'après `sprite`. Une vraie
-   feuille remplace le dessin fait en code (`bete`, `apparence`). `"taille": "grand"` si et seulement si la feuille de combat est en cases de 128.
+   feuille remplace le dessin fait en code (`bete`, `apparence`). `"taille": "grand"` si et seulement si la feuille de combat est en cases de 128 (ou `"fin"` : cases de 128 affichées à la taille d'un héros,
+   quand les détails se perdent en 64).
 5. `combat.mjs` : regarder les six images. **Affaibli = à genoux, K.O. = couché.** Si la pose fabriquée est laide,
    faire `<id>_affaibli.png` (256 × 64, ou 512 × 128) avec la meilleure image à genoux de la planche.
 

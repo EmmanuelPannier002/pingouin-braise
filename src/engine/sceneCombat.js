@@ -35,7 +35,7 @@ import { feuilleAvecAbrite, REDUCTION_ABRI } from './abri.js';
 import { creerEcranVictoire } from './finCombat.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
-import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
+import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE, tailleAffichee } from './formatSprites.js';
 import { creerIcone, installerBulle, preparerIcones } from './icones.js';
 import { habillerJauges } from './jauges.js';
 import { creerPanneauEnnemi } from './panneauEnnemi.js';
@@ -198,7 +198,7 @@ export function creerSceneCombat(jeu, options) {
     const image = options.feuilles?.[`${u.camp}:${def.id}`] ?? feuilleCombatProvisoire(def, u.camp);
     // Les vraies feuilles ont une 6e ligne « affaibli » (voir formatSprites.js).
     const lignes = image.height / taille > FEUILLE_COMBAT.lignes.length ? [...FEUILLE_COMBAT.lignes, LIGNE_AFFAIBLI] : FEUILLE_COMBAT.lignes;
-    const sprite = new SpriteAnime(image, { taille, colonnes: FEUILLE_COMBAT.colonnes, lignes });
+    const sprite = new SpriteAnime(image, { taille: tailleAffichee(def.taille), colonnes: FEUILLE_COMBAT.colonnes, lignes });
     sprite.objet.position.set(x, 0, z);
     sprite.image = Math.floor(Math.random() * 4); // pour qu'ils ne respirent pas tous en même temps
     sprite.maillage.userData.idUnite = u.id;
@@ -822,7 +822,7 @@ export function creerSceneCombat(jeu, options) {
   async function apparaitreEsprit(idActeur, invocation) {
     const va = visuels[idActeur];
     const image = options.feuilles?.[`esprit:${invocation.id}`] ?? feuilleCombatProvisoire(invocation, 'heros');
-    const sprite = new SpriteAnime(image, { taille: TAILLES_CASE[invocation.taille ?? 'normal'], colonnes: FEUILLE_COMBAT.colonnes, lignes: FEUILLE_COMBAT.lignes });
+    const sprite = new SpriteAnime(image, { taille: tailleAffichee(invocation.taille), colonnes: FEUILLE_COMBAT.colonnes, lignes: FEUILLE_COMBAT.lignes });
     const sens = va.base.x > 0 ? 1 : -1;
     // Derrière le héros, ou devant lui (côté ennemis, un peu plus près de la caméra) : `position: "devant"`.
     const decalage = invocation.position === 'devant' ? new THREE.Vector3(-1.4 * sens, 0, 0.7) : new THREE.Vector3(1.3 * sens, 0, -0.4);

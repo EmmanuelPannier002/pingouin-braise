@@ -98,6 +98,8 @@ Utilisée dans le hub et les mondes (le personnage se déplace dans le décor).
 - Les fichiers vont dans `assets/sprites/<monde>/`, par exemple `assets/sprites/fairy/natsu_combat.png`.
 - `<id>` = l'identifiant du personnage dans `content/<monde>/*.json`
   (`natsu`, `grey`, `wendy`, `vulcain`, `mage_noir`…), en minuscules, sans accent ni espace.
+- `"taille": "fin"` (Kross, Lyra, Cancer) : feuille en cases de 128 × 128 comme un grand, mais affichée à la taille d'un héros,
+  donc deux fois plus détaillée. À choisir quand le visage devient illisible en 64 × 64.
 - Les grands ennemis sont marqués `"taille": "grand"` dans `content/<monde>/ennemis.json`.
 
 ---

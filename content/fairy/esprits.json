@@ -44,6 +44,7 @@
   {
     "id": "cancer",
     "nom": "Cancer",
+    "taille": "fin",
     "couleur": "#d9534a",
     "cheveux": "#2a2230",
     "maitre": "lucy",

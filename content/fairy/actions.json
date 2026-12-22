@@ -304,6 +304,7 @@
     "invocation": {
       "id": "kross",
       "nom": "Kross",
+      "taille": "fin",
       "couleur": "#8fa3b8",
       "cheveux": "#e9edf2"
     },
@@ -320,6 +321,7 @@
     "invocation": {
       "id": "lyra",
       "nom": "Lyra",
+      "taille": "fin",
       "position": "devant",
       "couleur": "#5f8fd6",
       "cheveux": "#f0a35a"

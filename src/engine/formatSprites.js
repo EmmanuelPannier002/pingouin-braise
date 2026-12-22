@@ -8,7 +8,11 @@
 export const TAILLES_CASE = {
   normal: 64,
   grand: 128,
+  fin: 128,
 };
+
+/** Côté d'une case à l'écran, en pixels de personnage normal : « fin » a la taille d'un héros, avec deux fois plus de détails. */
+export const tailleAffichee = (taille = 'normal') => (taille === 'fin' ? TAILLES_CASE.normal : TAILLES_CASE[taille]);
 
 /** Feuille d'exploration : une ligne par direction, 4 images de marche par ligne (l'image 0 = immobile). */
 export const FEUILLE_EXPLORATION = {
