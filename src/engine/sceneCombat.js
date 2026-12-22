@@ -57,6 +57,13 @@ const POSITIONS_HEROS = [
   [3.9, 1.7],
   [2.1, -3.1],
 ];
+/** À quatre, un peu plus vers le centre : la liste de l'équipe, en bas à droite, prend plus de place. */
+const POSITIONS_HEROS_4 = [
+  [1.9, -1.8],
+  [2.6, -0.5],
+  [3.3, 0.8],
+  [1, -3.2],
+];
 
 function positionsEnnemis(defs) {
   // Les grands au fond au centre, les autres devant, répartis.
@@ -132,7 +139,7 @@ export function creerSceneCombat(jeu, options) {
     visuels = {};
     const posE = positionsEnnemis(options.ennemis);
     const defs = [...options.heros, ...options.ennemis];
-    etat.unites.forEach((u, i) => creerVisuel(u, defs[i], u.camp === 'heros' ? POSITIONS_HEROS[i] : posE[i - options.heros.length]));
+    etat.unites.forEach((u, i) => creerVisuel(u, defs[i], u.camp === 'heros' ? (options.heros.length > 3 ? POSITIONS_HEROS_4 : POSITIONS_HEROS)[i] : posE[i - options.heros.length]));
     // Pour déboguer depuis la console du navigateur : pingouinDebug.etat
     if (new URLSearchParams(location.search).has('debug')) window.pingouinDebug = { etat, visuels };
   }
@@ -619,6 +626,7 @@ export function creerSceneCombat(jeu, options) {
 
   /** Couleur d'un effet (particules). */
   function couleurEffet(effet) {
+    if (effet.couleur) return new THREE.Color(effet.couleur).getHex();
     if (effet.type === 'degats') return COULEURS_ELEMENTS[effet.element] ?? 0xffffff;
     if (effet.type === 'soin') return 0x8dffb0;
     if (effet.type === 'charge') return couleurEffet(effet.puis);
@@ -641,6 +649,46 @@ export function creerSceneCombat(jeu, options) {
         }),
       ),
     );
+  }
+
+  /** Un petit projectile de feu tombe du ciel sur une cible (pluie de coups). */
+  async function projectile(id, couleur) {
+    const v = visuels[id];
+    const vers = v.base.clone().add(new THREE.Vector3(0, v.sprite.hauteur * 0.5, 0.2));
+    const de = vers.clone().add(new THREE.Vector3(v.base.x > 0 ? -2 : 2, 4.5, 0));
+    const boule = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), new THREE.MeshBasicMaterial({ color: couleur }));
+    scene.add(boule);
+    await animateur.interpoler(0.24, (t) => {
+      boule.position.lerpVectors(de, vers, t);
+      boule.rotation.z = t * 9;
+    }, lineaire);
+    scene.remove(boule);
+    boule.geometry.dispose();
+    boule.material.dispose();
+  }
+
+  /** Un filet de cordes tombe sur une cible et se resserre. */
+  async function lancerFilet(id, couleur) {
+    const v = visuels[id];
+    const points = [];
+    // Des cordes en diagonale, dans les deux sens, coupées aux bords d'un carré de côté 1.
+    for (let c = -0.8; c <= 0.81; c += 0.2) {
+      const [x1, x2] = [Math.max(-0.5, c - 0.5), Math.min(0.5, c + 0.5)];
+      points.push(x1, c - x1, 0, x2, c - x2, 0, x1, x1 - c, 0, x2, x2 - c, 0);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    const filet = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: couleur, transparent: true }));
+    const h = v.sprite.hauteur;
+    scene.add(filet);
+    await animateur.interpoler(0.45, (t) => {
+      filet.position.copy(v.base).add(new THREE.Vector3(0, h * 0.45 + (1 - t) * 2.4, 0.35));
+      filet.scale.setScalar(h * (1.5 - t * 0.45));
+    });
+    await animateur.interpoler(0.6, (t) => (filet.material.opacity = 1 - t));
+    scene.remove(filet);
+    geo.dispose();
+    filet.material.dispose();
   }
 
   /** S'envoler (Vol, Poisson…) : le sprite monte et s'efface jusqu'à son retour. */
@@ -947,6 +995,17 @@ export function creerSceneCombat(jeu, options) {
       await animateur.attendre(0.3);
     }
 
+    if (action.effet.coups) {
+      // Les coups arrivent l'un après l'autre, puis le reste (fin du tour, victoire).
+      for (let k = 0; k < action.effet.coups; k++) {
+        const evts = suite.filter((e) => e.coup === k);
+        if (!evts.length) break;
+        await projectile(evts[0].cible, couleur);
+        await animerEffets(evts, { couleur, physique });
+      }
+      suite.splice(0, suite.length, ...suite.filter((e) => e.coup === undefined));
+    }
+    if (action.visuel === 'filet') await Promise.all(act.cibles.map((id) => lancerFilet(id, couleur)));
     await animerEffets(suite, { couleur, physique });
     if (physique && va.sprite.objet.visible) await avancerVers(act.acteur, act.cibles[0], false);
     if (renvoyerEsprit) await renvoyerEsprit();

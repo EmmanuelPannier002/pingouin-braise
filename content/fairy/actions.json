@@ -562,5 +562,49 @@
       "base": "force",
       "puissance": 0.8
     }
+  },
+  "flammes_violettes": {
+    "nom": "Flammes violettes",
+    "description": "Des flammes violettes sur un ennemi. Magique, de feu.",
+    "cible": "ennemi",
+    "cout": 6,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "magie",
+      "puissance": 1.25,
+      "element": "feu",
+      "couleur": "#a44bff"
+    }
+  },
+  "filet_violet": {
+    "nom": "Filet violet",
+    "description": "Des cordes de feu violet s'enroulent autour de tous les ennemis : lenteur pendant 2 tours (peut rater).",
+    "cible": "tous_ennemis",
+    "cout": 14,
+    "rang": 1,
+    "visuel": "filet",
+    "effet": {
+      "type": "statut",
+      "statut": "lenteur",
+      "duree": 2,
+      "couleur": "#a44bff"
+    }
+  },
+  "pluie_violette": {
+    "nom": "Pluie violette",
+    "description": "5 petits projectiles de feu violet, chacun sur un ennemi au hasard. Chacun vaut un tiers des Flammes violettes.",
+    "cible": "tous_ennemis",
+    "cout": 18,
+    "rang": 1.2,
+    "effet": {
+      "type": "degats",
+      "base": "magie",
+      "puissance": 1.25,
+      "part": 0.34,
+      "coups": 5,
+      "element": "feu",
+      "couleur": "#a44bff"
+    }
   }
 }

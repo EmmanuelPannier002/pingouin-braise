@@ -256,5 +256,64 @@
       "cle_aquarius",
       "cle_plue"
     ]
+  },
+  {
+    "id": "mauvefeu",
+    "nom": "Mauvefeu",
+    "niveau": 2,
+    "couleur": "#8f5bd6",
+    "cheveux": "#b9b3c9",
+    "sprite": "macao",
+    "stats": {
+      "pv": 105,
+      "pm": 44,
+      "force": 15,
+      "defense": 9,
+      "magie": 19,
+      "esprit": 12,
+      "resistance": 10,
+      "precision": 13,
+      "chance": 8,
+      "vitesse": 11
+    },
+    "croissance": {
+      "pv": 17,
+      "pm": 9,
+      "force": 2,
+      "defense": 2,
+      "magie": 4,
+      "esprit": 3,
+      "resistance": 1,
+      "precision": 1,
+      "chance": 1,
+      "vitesse": 1
+    },
+    "actions": [
+      "coup_de_poing",
+      "flammes_violettes",
+      "defense"
+    ],
+    "competences": [
+      {
+        "action": "filet_violet",
+        "niveau": 3
+      },
+      {
+        "action": "pluie_violette",
+        "niveau": 5
+      }
+    ],
+    "attaque": "coup_de_poing",
+    "menus": [
+      {
+        "nom": "Magie",
+        "actions": [
+          "flammes_violettes",
+          "filet_violet",
+          "pluie_violette"
+        ]
+      }
+    ],
+    "bete": "mage_violet"
   }
 ]

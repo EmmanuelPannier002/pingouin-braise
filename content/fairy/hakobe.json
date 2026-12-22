@@ -37,7 +37,10 @@
     "introColosse3": "Grondegivre voit rouge ! Dernier assaut !",
     "victoireColosse2": "Tonnecorne et Lucy ont fait plier le colosse !",
     "victoireColosse3": "Grondegivre s'effondre. Le vent se tait enfin.",
-    "choixEsprit": "Lucy se bat seule, mais elle va appeler Tonnecorne : celui qui ne joue pas Lucy jouera l'esprit taureau. Si personne ne la prend, l'hôte joue Lucy et l'ami joue l'esprit."
+    "choixEsprit": "Lucy se bat seule, mais elle va appeler Tonnecorne : celui qui ne joue pas Lucy jouera l'esprit taureau. Si personne ne la prend, l'hôte joue Lucy et l'ami joue l'esprit.",
+    "missionRendueQui": "Mirajane",
+    "missionRendue": "Mission accomplie ! Voilà votre récompense : {joyaux} joyaux. Et un lait chaud pour tout le monde !",
+    "mageRejoint": "{nom} rejoint l'équipe !"
   },
   "scenes": {
     "arrivee": [
@@ -188,7 +191,7 @@
     ],
     "malediction": [
       {
-        "fondu": "La fourrure tombe en flocons. À la place du colosse, un homme est étendu.",
+        "fondu": "La fourrure tombe en flocons. À la place du colosse, un homme est à genoux.",
         "duree": 3
       },
       {
@@ -206,6 +209,40 @@
       {
         "qui": "Natsu",
         "texte": "C'est fini. Quelqu'un t'attend à la maison. On rentre."
+      }
+    ],
+    "retourGuilde": [
+      {
+        "qui": "Roméo",
+        "texte": "Papa !! …C'est toi ? C'est vraiment toi ?"
+      },
+      {
+        "qui": "Mauvefeu",
+        "texte": "C'est moi, bonhomme. Pardon d'avoir été si long. La montagne ne voulait plus me lâcher."
+      },
+      {
+        "qui": "Roméo",
+        "texte": "Je leur ai dit que tu reviendrais ! Je l'ai dit à tout le monde !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Mauvefeu, c'est ton vrai nom ?"
+      },
+      {
+        "qui": "Mauvefeu",
+        "texte": "Mon nom de mage. À cause de mes flammes : elles sont violettes, et elles s'accrochent comme des cordes."
+      },
+      {
+        "qui": "Maître Makarov",
+        "texte": "Une malédiction dans la neige du mont Hakobe… Voilà qui n'est pas arrivé là tout seul. Il faudra ouvrir l'œil."
+      },
+      {
+        "qui": "Mauvefeu",
+        "texte": "Alors je viens avec vous. Je vous dois une montagne entière."
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Et il porte les bagages !"
       }
     ]
   },
@@ -426,6 +463,24 @@
       "unique": true,
       "drapeau": "colosse_vaincu",
       "nom": "Grondegivre"
+    }
+  },
+  "guildeRetour": {
+    "mauvefeu": {
+      "position": [
+        1.7,
+        10
+      ],
+      "direction": "gauche",
+      "fixe": true
+    },
+    "romeo": {
+      "position": [
+        -0.2,
+        9.8
+      ],
+      "direction": "droite",
+      "fixe": true
     }
   }
 }

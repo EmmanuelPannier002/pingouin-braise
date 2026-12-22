@@ -136,6 +136,10 @@ html, body {
 .membre.ko { opacity: 0.45; }
 .membre-nom { font-weight: bold; font-size: 14px; display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
 .membre-statuts { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+/* À quatre et plus (ou avec un esprit) : PV et PM côte à côte, pour ne pas cacher les combattants. */
+.combat-equipe:has(.membre:nth-child(4)) { gap: 2px; padding: 5px 8px; }
+.combat-equipe:has(.membre:nth-child(4)) .membre { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; padding: 2px 5px; }
+.combat-equipe:has(.membre:nth-child(4)) .membre-nom { grid-column: 1 / -1; font-size: 13px; }
 .jauge { display: flex; align-items: center; gap: 6px; font-size: 11px; }
 .jauge-lib { width: 18px; opacity: 0.8; }
 .jauge-barre { flex: 1; height: 7px; background: #2a2438; border-radius: 3px; overflow: hidden; }

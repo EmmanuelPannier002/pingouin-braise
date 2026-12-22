@@ -48,6 +48,12 @@
       "portee": 3.2,
       "dialogueSi": [
         {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Regardez Roméo : il n'a pas lâché son père depuis son retour. Bravo à vous quatre."
+          ]
+        },
+        {
           "si": "disparition_macao",
           "dialogue": [
             "Pauvre Roméo… Je garde un lait chaud pour lui. Ramenez-nous Macao, d'accord ?",
@@ -80,6 +86,12 @@
       ],
       "dialogueSi": [
         {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Du beau travail, les enfants. Cette malédiction ne me plaît pas, mais ce soir, on fête un retour."
+          ]
+        },
+        {
           "si": "disparition_macao",
           "dialogue": [
             "Macao est solide… Mais je serai plus tranquille quand vous l'aurez retrouvé.",
@@ -109,6 +121,12 @@
         "Hein ? Où sont passés mes vêtements ?!"
       ],
       "dialogueSi": [
+        {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Une malédiction dans la neige ? La glace, c'est mon rayon. La prochaine fois, emmenez-moi."
+          ]
+        },
         {
           "si": "disparition_macao",
           "dialogue": [
@@ -169,6 +187,12 @@
       ],
       "dialogueSi": [
         {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Je l'avais dit, que les cartes le voyaient vivant. À sa santé !"
+          ]
+        },
+        {
           "si": "disparition_macao",
           "dialogue": [
             "Les cartes disent que Macao est vivant. Elles disent aussi qu'il y a un gros singe avec lui."
@@ -197,6 +221,12 @@
         "Les mages de rang S, ça, c'est des hommes !"
       ],
       "dialogueSi": [
+        {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Tenir bon dans la montagne pour revenir voir son fils… Ça, c'est un homme !"
+          ]
+        },
         {
           "si": "disparition_macao",
           "dialogue": [
@@ -236,6 +266,12 @@
         "Une mission ? Plus tard. J'ai trois rendez-vous ce soir."
       ],
       "dialogueSi": [
+        {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Tout est bien qui finit bien. Et Lucy a une nouvelle clé d'or ? …Je vais prendre l'air."
+          ]
+        },
         {
           "si": "disparition_macao",
           "dialogue": [
@@ -283,6 +319,13 @@
         "Mon père, c'est Macao… Il n'est pas rentré de mission. Personne ne veut m'écouter ! S'il te plaît, regarde l'avis au tableau des quêtes."
       ],
       "dialogueSi": [
+        {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Mon père est rentré ! Et il part en mission avec vous ? Trop fort !",
+            "Quand je serai grand, mes flammes seront violettes aussi."
+          ]
+        },
         {
           "si": "disparition_macao",
           "dialogue": [

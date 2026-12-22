@@ -117,8 +117,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   Bêtes : mini-yéti (beaucoup de PV, tape peu), tigre à dents de sabre (très rapide, fragile, griffe et morsure), ours blanc
   (gros PV, vitesse normale, trois attaques). Une lacryma au pied (soin et point de retour), trois coffres.
   Partie 1 (faite) : du pied à la grotte, premier combat contre le colosse des neiges (niveau 3 conseillé), qui enlève Lucy :
-  elle quitte l'équipe. Partie 2 (à faire) : la suite de la montagne et la grotte, l'esprit taureau qui reste 3 tours sur le terrain,
-  les deux derniers combats. Partie 3 (à faire) : le mage aux flammes violettes, jouable au niveau 2, et le retour à la guilde.
+  elle quitte l'équipe. Partie 2 (faite) : la suite de la montagne et la grotte, l'esprit taureau qui reste 3 tours sur le terrain,
+  les deux derniers combats. Partie 3 (faite) : le mage aux flammes violettes, jouable au niveau 2, et le retour à la guilde.
   Le colosse, l'esprit et le mage dessinés ici sont des créations originales : leur nom est dans `content/`, et une image
   nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`, `balkan_exploration.png`) remplace le dessin.
 - **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
@@ -129,6 +129,10 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
   propres PV, puis repart ; un seul à la fois ; il a l'attribut `invocateur` et ne gagne pas d'XP. À deux, il est joué par le joueur
   de Lucy, sauf dans `colosse_2` où l'autre joueur le prend.
+- **Mauvefeu, le mage retrouvé** (`heros.json`, dessin `mage_violet` dans `betes.js`) : après le 3e combat, on rentre tout droit à la
+  guilde (`ramenerMage`, drapeau `mage_rentre`) : récompense, puis il rejoint l'équipe au niveau 2. Coup de poing et Flammes violettes,
+  Filet violet au niveau 3 (lenteur sur tous les ennemis), Pluie violette au niveau 5 : 5 petits coups au hasard (`coups` et `part` d'un
+  effet de dégâts), environ 1,7 fois les Flammes en tout. Ses images : `mauvefeu_combat.png` ou `macao_combat.png`, et `_exploration`.
 - **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki est arrivé.
   Les répliques changent avec l'histoire (`dialogueSi`).
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
