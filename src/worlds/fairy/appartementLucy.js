@@ -11,7 +11,7 @@ import { objetsDecor } from './decorHargeon.js';
 import { chemineeImage, HAUTEUR, materiauTexture, piece, poser, tableRonde, tabouret, tapis } from './interieursHargeon.js';
 import { toile } from './interieursVille.js';
 import { enRelief, meubleEnCouches } from './relief.js';
-import { baignoire, carrelage, faience, lavabo, porteServiettes } from './salleDeBain.js';
+import { baignoire, carrelage, etagereBain, faience, lavabo, panierLinge, porteServiettes } from './salleDeBain.js';
 
 const BOIS_CLAIR = '#8a5a34';
 const BOIS_SOMBRE = '#4a2c18';
@@ -24,6 +24,8 @@ export const PLAN_APPARTEMENT = {
   porte: [0.3, 1.8],
   baignoire: { x: -9.1, z: -3.6 },
   lavabo: { x: -7.1, z: -4.6 },
+  panier: { x: -10.5, z: 1.4 },
+  etagereBain: -2.2, // sa place le long de la cloison
   entree: [0, 4.4],
   milieu: [0.4, 1.8], // où l'on se retrouve après la scène d'arrivée
   cheminee: { x: -2.6, z: -4.5 },
@@ -72,7 +74,9 @@ export const PLAN_APPARTEMENT = {
     { x: 5.2, z: 0.4, r: 0.4 },
     { x1: -10.5, z1: -4.5, x2: -7.7, z2: -2.9 },
     { x1: -7.75, z1: -5, x2: -6.4, z2: -4.1 },
-    { x1: -11, z1: -1.2, x2: -10.5, z2: 0.8 },
+    { x1: -11, z1: -1.2, x2: -10.6, z2: 0.8 },
+    { x: -10.5, z: 1.4, r: 0.42 },
+    { x1: -6.85, z1: -3.1, x2: -6.3, z2: -1.3 },
   ],
 };
 
@@ -452,9 +456,15 @@ export function construireAppartement(scene, { textures = {}, etiquettes = [], f
     sansOmbre(poser(scene, boite(e, h, pb + 5, c), B2.x1 + e / 2, (B2.z1 + B2.z2) / 2 + 2.5, y));
   }
   poserTapis(scene, tapisDeBain(), 1.9, 1.1, '#b8909a', P.baignoire.x, P.baignoire.z + 1.75);
-  const bain = poser(scene, baignoire(), P.baignoire.x, P.baignoire.z);
-  poser(scene, lavabo(o, textures), P.lavabo.x, B2.z1);
-  poser(scene, porteServiettes(), B2.x1, -0.2);
+  // Sans la planche de meubles (image absente), la pièce reste vide mais praticable.
+  let bain = null;
+  if (textures.meubles_salle_de_bain?.image) {
+    bain = poser(scene, baignoire(o), P.baignoire.x, P.baignoire.z);
+    poser(scene, lavabo(o), P.lavabo.x, B2.z1);
+    poser(scene, panierLinge(o), P.panier.x, P.panier.z).rotation.y = 0.25;
+    poser(scene, porteServiettes(o), B2.x1, -0.2).rotation.y = Math.PI / 2;
+    poser(scene, etagereBain(o), B2.x2, P.etagereBain).rotation.y = -Math.PI / 2;
+  }
   const vapeur = particulesFlottantes({ nombre: 14, boite: [2, 1.4, 0.8], centre: [P.baignoire.x, 1.6, P.baignoire.z], couleur: 0xffffff, taille: 0.09 });
   scene.add(vapeur.objet);
 

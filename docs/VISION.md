@@ -205,7 +205,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   les retrouvailles de Macao et Roméo, un fondu mène chez Lucy, qui vient d'emménager dans la maison rose de la place de la fontaine.
   Scène avec Natsu, Lucy et Happy seulement (drapeau `appartement_lucy`) : Macao est resté avec son fils. Il y fait
   grand jour (demande d'Emmanuel) : six fenêtres, taches de soleil, parquet clair, option `jour` de `piece()`. Tout y est en relief (`relief.js`), avec
-  des ombres portées. Une porte à gauche mène à la salle de bain (`salleDeBain.js`, dessinée en code en attendant une planche). Meubles dessinés par Emmanuel : `canape_rose`,
+  des ombres portées. Une porte à gauche mène à la salle de bain (`salleDeBain.js`, meubles remontés en volume avec la planche `meubles_salle_de_bain`). Meubles dessinés par Emmanuel : `canape_rose`,
   `carton_ferme`, `carton_ouvert`, `fenetre_cathedrale` (une seule, au-dessus du bureau), `fenetre_toits` (la même sans la cathédrale, partout ailleurs), `buffet`, `bureau`.
   Ensuite on y entre librement (`mage_rentre`). Partie où la quête était déjà finie : Lucy l'annonce une fois en ville
   (`appartement_annonce`), l'étoile de la mini-carte montre Magnolia, et la scène se joue en entrant.

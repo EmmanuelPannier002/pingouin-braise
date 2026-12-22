@@ -1,4 +1,7 @@
-/** Les meubles de la salle de bain de Lucy : baignoire sur pieds, lavabo et miroir, serviettes, carrelage et faïence. */
+/**
+ * Les meubles de la salle de bain de Lucy, faits avec la planche d'Emmanuel : chaque meuble est remonté en vrai volume avec
+ * des morceaux de son image (baignoire, lavabo, miroir, serviettes, panier, étagère). Carrelage et faïence sont dessinés en code.
+ */
 import * as THREE from 'three';
 import { boite } from '../../engine/decor.js';
 import { toile } from './interieursVille.js';
@@ -52,163 +55,244 @@ export const faience = () =>
     }
   }).map;
 
-/** Émail blanc, bleuté vers le bas, avec un reflet et un filet doré. */
-const email = () =>
-  toile(64, 64, (ctx, l, h) => {
-    for (let y = 0; y < h; y += 2) {
-      const t = y / h;
-      ctx.fillStyle = `rgb(${Math.round(226 - 62 * t)}, ${Math.round(226 - 46 * t)}, ${Math.round(230 - 22 * t)})`;
-      ctx.fillRect(0, y, l, 2);
-    }
-    ctx.fillStyle = '#ffffff';
-    for (const [x, y, a, b] of [[8, 18, 2, 16], [12, 20, 1, 10], [40, 18, 2, 14], [44, 22, 1, 8]]) ctx.fillRect(x, y, a, b);
-  });
+/** Où est chaque morceau dans la planche d'Emmanuel, déjà détourée et rangée (`meubles_salle_de_bain.png`) : [x, y, l, h]. */
+const PLANCHE = 'meubles_salle_de_bain';
+const M = {
+  miroir_cadre: [0, 0, 176, 212],
+  miroir_glace: [362, 0, 117, 150],
+  serviette_rose: [178, 0, 93, 163],
+  serviette_creme: [273, 0, 87, 163],
+  barre: [285, 535, 224, 26],
+  linge: [0, 214, 159, 149],
+  linge_haut: [18, 214, 130, 50],
+  tissu: [90, 262, 26, 40],
+  osier: [161, 214, 100, 132],
+  corde: [0, 575, 60, 16],
+  lavabo_meuble: [263, 214, 204, 123],
+  lavabo_dessus: [0, 467, 204, 66],
+  lavabo_bord: [62, 575, 204, 14],
+  lavabo_robinet: [206, 467, 28, 57],
+  lavabo_croix: [256, 535, 27, 29],
+  cuve: [228, 365, 200, 66],
+  pied_g: [258, 467, 36, 52],
+  pied_d: [296, 467, 37, 51],
+  robinet: [133, 365, 53, 75],
+  mousse_g: [54, 535, 64, 34],
+  mousse_d: [120, 535, 64, 34],
+  flacon_rose: [188, 365, 38, 69],
+  flacon_bleu: [97, 365, 34, 77],
+  flacon_violet: [335, 467, 39, 51],
+  plante: [0, 365, 95, 100],
+  savons: [0, 535, 52, 38],
+  pot: [438, 467, 39, 45],
+  rouleaux: [376, 467, 60, 46],
+  etagere_pied_g: [186, 535, 33, 31],
+  etagere_pied_d: [221, 535, 33, 31],
+  montant: [236, 467, 20, 56],
+  planche_haut: [268, 575, 120, 11],
+  planche_bas: [0, 593, 216, 11],
+  fond: [218, 593, 46, 10],
+};
 
-/** Une forme tournée (profil [rayon, hauteur]), étirée dans la longueur. */
-function tournee(profil, mat, etirement = 1) {
-  const m = new THREE.Mesh(new THREE.LatheGeometry(profil.map(([r, y]) => new THREE.Vector2(r, y)), 32), mat);
-  mat.side = THREE.DoubleSide;
+/** Un morceau de la planche en relief, posé en (x, y, z) dans le groupe. `u` : unités du jeu par pixel d'image. */
+function ajouter(g, o, nom, u, [x, y, z], profondeur, bosses = 0, eclat = 0) {
+  const m = enRelief(o.morceau(PLANCHE, M[nom]), { largeur: M[nom][2] * u, profondeur, bosses, eclat });
+  if (m) m.position.set(x, y, z);
+  if (m) g.add(m);
+  return m;
+}
+
+const habille = (o, nom, options) => new THREE.MeshLambertMaterial({ map: o.morceau(PLANCHE, M[nom]), ...options });
+
+/**
+ * Une forme tournée habillée d'un morceau d'image, comme projeté de face : `profil` = [rayon, hauteur, rangée de l'image].
+ * `placeImage(x)` : place dans l'image (0 à 1) pour x de -1 (bord gauche) à 1 (bord droit).
+ */
+function tournee(profil, rangees, mat, placeImage, etirement = 1) {
+  const cotes = 48;
+  const geo = new THREE.LatheGeometry(profil.map(([r, y]) => new THREE.Vector2(r, y)), cotes);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i <= cotes; i++) {
+    const cote = Math.sin((i / cotes) * Math.PI * 2);
+    profil.forEach(([, , rangee], j) => uv.setXY(i * profil.length + j, placeImage(cote), 1 - (rangee + 0.5) / rangees));
+  }
+  const m = new THREE.Mesh(geo, mat);
   m.scale.x = etirement;
   return m;
 }
 
-/** Baignoire ancienne sur pieds dorés, remplie d'eau et de mousse, avec son robinet et un canard. */
-export function baignoire() {
+/** Baignoire ancienne sur ses pattes dorées, remplie d'eau et de mousse, avec son robinet et un canard. */
+export function baignoire(o) {
   const g = new THREE.Group();
-  const cuve = tournee([[0.02, 0.2], [0.4, 0.2], [0.55, 0.34], [0.62, 0.62], [0.64, 0.86], [0.7, 0.9], [0.7, 0.95], [0.62, 0.97], [0.57, 0.9], [0.54, 0.6]], email(), 1.95);
-  const filet = new THREE.Mesh(new THREE.TorusGeometry(0.645, 0.018, 6, 40), lambert(OR));
-  filet.rotation.x = Math.PI / 2;
-  filet.scale.x = 1.95;
-  filet.position.y = 0.8;
-  const eau = new THREE.Mesh(new THREE.CircleGeometry(0.57, 32), toile(64, 64, (ctx, l, h) => {
-    ctx.fillStyle = '#7cc8dc';
+  const etirement = 1.95;
+  const u = (0.72 * 2 * etirement) / 226;
+  g.add(tournee(
+    [[0.02, 0.32, 65], [0.4, 0.32, 65], [0.5, 0.4, 60], [0.57, 0.6, 45], [0.61, 0.8, 30], [0.63, 0.92, 16], [0.7, 0.95, 13], [0.72, 1, 8], [0.7, 1.05, 3], [0.64, 1.06, 1], [0.6, 1, 10], [0.54, 0.7, 18]],
+    66, habille(o, 'cuve', { side: THREE.DoubleSide }), (c) => 0.5 + 0.49 * c, etirement,
+  ));
+  const eau = new THREE.Mesh(new THREE.CircleGeometry(0.6, 40), toile(96, 48, (ctx, l, h) => {
+    ctx.fillStyle = '#5fb3b5';
     ctx.fillRect(0, 0, l, h);
-    ctx.fillStyle = '#b4e6ee';
-    for (let k = 0; k < 22; k++) ctx.fillRect((k * 23) % 60, (k * 13) % 62, 5 + (k % 3) * 2, 1);
+    for (const [c, n, d] of [['#3f9299', 40, 7], ['#8fd4d2', 46, 3], ['#c4ecea', 16, 11]]) {
+      ctx.fillStyle = c;
+      for (let k = 0; k < n; k++) ctx.fillRect((k * 29 + d * 5) % l, (k * 17 + d) % h, 4 + (k % 3) * 3, 1);
+    }
   }));
   eau.rotation.x = -Math.PI / 2;
-  eau.scale.x = 1.95;
-  eau.position.y = 0.84;
-  g.add(cuve, filet, eau);
-  // La mousse : des bulles serrées à gauche et au bord.
-  const blanc = lambert('#dfe6ea');
-  const bleu = lambert('#c4dce6');
-  for (let k = 0; k < 34; k++) {
-    const a = k * 2.4;
-    const r = 0.12 + ((k * 37) % 40) / 100;
-    const bulle = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + ((k * 7) % 5) * 0.018, 1), k % 3 ? blanc : bleu);
-    bulle.position.set(-0.35 + Math.cos(a) * r * 1.35, 0.86 + ((k * 11) % 4) * 0.02, Math.sin(a) * r * 0.85);
-    g.add(bulle);
+  eau.scale.x = etirement;
+  eau.position.y = 0.95;
+  g.add(eau);
+  // La mousse : ses deux nuages de bulles, sur plusieurs rangs.
+  for (const [nom, x, z] of [['mousse_d', -0.62, -0.36], ['mousse_g', 0.3, -0.38], ['mousse_g', -0.72, -0.06], ['mousse_d', 0.5, -0.1], ['mousse_g', -0.45, 0.2]]) ajouter(g, o, nom, u, [x, 0.92, z], 0.14, 0.04, 0.16);
+  for (const [nom, cote] of [['pied_g', -1], ['pied_d', 1]]) {
+    ajouter(g, o, nom, u, [cote * 0.82, 0, 0.24], 0.2, 0.06);
+    ajouter(g, o, nom, u, [cote * 0.72, 0, -0.45], 0.16);
   }
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const pied = tournee([[0.02, 0], [0.09, 0.01], [0.1, 0.07], [0.05, 0.13], [0.09, 0.27], [0.02, 0.3]], lambert(OR));
-      pied.position.set(sx * 0.78, 0, sz * 0.34);
-      g.add(pied);
-    }
-  }
-  // Robinet doré au bout de droite.
-  const tuyau = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 8), lambert(OR));
-  tuyau.position.set(1.28, 1.13, 0);
-  const bec = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 12, Math.PI), lambert(OR));
-  bec.position.set(1.15, 1.34, 0);
-  g.add(tuyau, bec);
-  for (const [z, c] of [[-0.14, '#d8584e'], [0.14, '#4a88c8']]) {
-    const robinet = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), lambert(c));
-    robinet.position.set(1.28, 1.08, z);
-    g.add(robinet);
-  }
+  ajouter(g, o, 'robinet', u, [0.98, 0.98, -0.2], 0.12, 0.05);
   // Le canard.
-  const jaune = lambert('#f8cc3a');
-  const corps = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), jaune);
+  const jaune = lambert('#f0bc34');
+  const corps = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), jaune);
   corps.scale.set(1.25, 0.8, 1);
-  corps.position.set(0.55, 0.91, 0.12);
-  const tete = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), jaune);
-  tete.position.set(0.63, 1.03, 0.12);
+  corps.position.set(0.3, 0.99, 0.26);
+  const tete = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), jaune);
+  tete.position.set(0.38, 1.1, 0.26);
   const becCanard = boite(0.06, 0.025, 0.05, '#e8762a');
-  becCanard.position.set(0.71, 1.02, 0.12);
+  becCanard.position.set(0.45, 1.09, 0.26);
   const oeil = boite(0.02, 0.025, 0.012, '#2a1a14');
-  oeil.position.set(0.66, 1.05, 0.186);
+  oeil.position.set(0.405, 1.12, 0.32);
   g.add(corps, tete, becCanard, oeil);
   return ombrer(g);
 }
 
-/** Lavabo sur un meuble en bois (les portes du buffet), miroir encadré et flacons. Dos en z = 0. */
-export function lavabo(o, textures) {
+/** Meuble lavabo (portes, colonnes et socle qui avancent, vasque creusée), et le miroir au-dessus. Dos en z = 0. */
+export function lavabo(o) {
   const g = new THREE.Group();
-  const portes = textures.buffet && enRelief(o.morceau('buffet', [28, 32, 180, 115]), { largeur: 1.1, profondeur: 0.6 });
-  if (portes) {
-    portes.position.y = 0.05;
-    g.add(portes);
+  const l = 1.3;
+  const [lm, hm] = [204, 123];
+  const u = l / lm;
+  const haut = hm * u;
+  const [mx, my] = M.lavabo_meuble;
+  for (const [[x, y, dl, dh], z, p] of [[[2, 0, 200, 123], 0, 0.55], [[6, 13, 19, 83], 0.5, 0.12], [[181, 13, 19, 83], 0.5, 0.12], [[25, 10, 76, 83], 0.5, 0.08], [[103, 10, 76, 83], 0.5, 0.08], [[1, 95, 202, 13], 0.5, 0.15], [[0, 0, 204, 9], 0.5, 0.14]]) {
+    const m = enRelief(o.morceau(PLANCHE, [mx + x, my + y, dl, dh]), { largeur: dl * u, profondeur: p });
+    m.position.set((x + dl / 2 - lm / 2) * u, (hm - y - dh) * u, z);
+    g.add(m);
   }
-  const plan = boite(1.2, 0.08, 0.72, '#d6cec0');
-  plan.position.set(0, 0.79, 0.35);
-  const vasque = tournee([[0.05, 0.02], [0.2, 0.03], [0.3, 0.14], [0.33, 0.17], [0.28, 0.17], [0.2, 0.07], [0.02, 0.06]], email(), 1.15);
-  vasque.position.set(0, 0.82, 0.38);
-  const robinet = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 10, Math.PI), lambert(OR));
-  robinet.rotation.y = Math.PI / 2;
-  robinet.position.set(0, 1.08, 0.12);
-  g.add(plan, vasque, robinet);
-  for (const [x, h, c] of [[-0.46, 0.2, '#b06ac8'], [-0.33, 0.14, '#e08aa0'], [0.46, 0.17, '#5aa88a']]) {
-    const flacon = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, h, 8), lambert(c));
-    flacon.position.set(x, 0.83 + h / 2, 0.24);
-    const bouchon = boite(0.05, 0.05, 0.05, OR);
-    bouchon.position.set(x, 0.85 + h, 0.24);
-    g.add(flacon, bouchon);
+  for (const x of [93, 110]) {
+    const bouton = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), lambert(OR));
+    bouton.position.set((x - lm / 2) * u, (hm - 51) * u, 0.61);
+    g.add(bouton);
   }
-  const glace = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 1.0), toile(38, 50, (ctx, l, h) => {
-    ctx.fillStyle = '#b4d8e4';
-    ctx.fillRect(0, 0, l, h);
-    ctx.fillStyle = '#d6eef4';
-    for (let y = 0; y < h; y++) ctx.fillRect(26 - y / 2, y, 9, 1);
-    ctx.fillStyle = '#f4fcff';
-    for (let y = 0; y < h; y++) ctx.fillRect(38 - y / 2, y, 2, 1);
-  }));
-  glace.position.set(0, 1.95, 0.04);
+  // Le dessus : sa cuvette est vraiment creusée.
+  const [p, e] = [0.7, 0.1];
+  const dessus = new THREE.PlaneGeometry(l, p, 68, 36);
+  dessus.rotateX(-Math.PI / 2);
+  const pos = dessus.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const d = Math.max(Math.abs(pos.getX(i)) / (l * 0.335), Math.abs(pos.getZ(i) - 0.03) / (p * 0.3));
+    pos.setY(i, -0.095 * THREE.MathUtils.smoothstep(1 - d, 0, 0.35));
+  }
+  dessus.computeVertexNormals();
+  const plan = new THREE.Mesh(dessus, habille(o, 'lavabo_dessus'));
+  plan.position.set(0, haut + e, p / 2);
+  g.add(plan);
+  for (const [dl, dp, x, z] of [[0.05, p - 0.02, -l / 2 + 0.03, p / 2], [0.05, p - 0.02, l / 2 - 0.03, p / 2], [l - 0.02, 0.05, 0, 0.03]]) {
+    const cote = boite(dl, e - 0.004, dp, '#dcc8ac');
+    cote.position.set(x, haut + e / 2 - 0.002, z);
+    g.add(cote);
+  }
+  ajouter(g, o, 'lavabo_bord', u, [0, haut + 0.005, p - 0.05], 0.06, 0.02);
+  ajouter(g, o, 'lavabo_robinet', u, [0.02, haut + e, 0.05], 0.09, 0.04);
+  for (const x of [-0.19, 0.2]) ajouter(g, o, 'lavabo_croix', u, [x, haut + e, 0.06], 0.07, 0.03);
+  // Le miroir : la glace au fond de son cadre, les coins sculptés encore devant.
+  const v = 0.98 / 176;
+  const glace = new THREE.Mesh(new THREE.PlaneGeometry(117 * v, 150 * v), habille(o, 'miroir_glace'));
+  glace.position.set(0, 1.42 + 106 * v, 0.03);
   g.add(glace);
-  for (const [l, h, x, y] of [[0.92, 0.09, 0, 2.48], [0.92, 0.09, 0, 1.42], [0.09, 1.1, -0.42, 1.95], [0.09, 1.1, 0.42, 1.95]]) {
-    const cadre = boite(l, h, 0.1, '#a8703c');
-    cadre.position.set(x, y, 0.05);
-    g.add(cadre);
+  ajouter(g, o, 'miroir_cadre', v, [0, 1.42, 0], 0.12, 0.03);
+  for (const [x, y] of [[0, 0], [130, 0], [0, 163], [130, 163]]) {
+    const coin = enRelief(o.morceau(PLANCHE, [x, y, 46, 49]), { largeur: 46 * v, profondeur: 0.07, bosses: 0.03 });
+    coin.position.set((x + 23 - 88) * v, 1.42 + (212 - y - 49) * v, 0.1);
+    g.add(coin);
   }
   return ombrer(g);
 }
 
-/** Barre dorée contre le mur ouest (dos en x = 0), avec deux serviettes ; un panier de linge dessous. */
-export function porteServiettes() {
+/** La barre dorée et ses deux serviettes brodées. Dos en z = 0 (à tourner contre son mur). */
+export function porteServiettes(o) {
   const g = new THREE.Group();
-  const barre = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.8, 8), lambert(OR));
-  barre.rotation.x = Math.PI / 2;
-  barre.position.set(0.16, 1.7, 0);
-  g.add(barre);
-  for (const z of [-0.86, 0.86]) {
-    const fixation = boite(0.18, 0.07, 0.07, OR);
-    fixation.position.set(0.08, 1.7, z);
-    g.add(fixation);
+  const u = 1.9 / 224;
+  const base = 0.5;
+  const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 8), lambert('#c98a2c'));
+  tige.rotation.z = Math.PI / 2;
+  tige.position.set(0, base + 154 * u, 0.12);
+  g.add(tige);
+  ajouter(g, o, 'barre', u, [0, base + 142 * u, 0.06], 0.1, 0.04);
+  ajouter(g, o, 'serviette_rose', u, [(68 - 112) * u, base, 0.03], 0.18, 0.09);
+  ajouter(g, o, 'serviette_creme', u, [(158 - 112) * u, base, 0.03], 0.18, 0.09);
+  return ombrer(g);
+}
+
+/** Le panier d'osier rond, son linge qui déborde devant. */
+export function panierLinge(o) {
+  const g = new THREE.Group();
+  const [r, h] = [0.38, 0.62];
+  const profil = Array.from({ length: 7 }, (_, k) => [r * (0.8 + (0.2 * k) / 6), (h * k) / 6, 131 - (131 * k) / 6]);
+  g.add(tournee(profil, 132, habille(o, 'osier', { side: THREE.DoubleSide }), (c) => 0.99 - 0.98 * Math.abs(c)));
+  for (const [y, rayon, e] of [[h, r, 0.05], [0.04, r * 0.82, 0.04]]) {
+    const corde = habille(o, 'corde');
+    corde.map = corde.map.clone();
+    corde.map.repeat.set(8, 1);
+    const anneau = new THREE.Mesh(new THREE.TorusGeometry(rayon, e, 8, 32), corde);
+    anneau.rotation.x = Math.PI / 2;
+    anneau.position.y = y;
+    g.add(anneau);
   }
-  for (const [z, fond, bande, pli] of [[-0.4, '#d98a9c', '#ecd0cc', '#b86a80'], [0.4, '#d8ceb8', '#e8b84a', '#dccdb0']]) {
-    const tissu = toile(32, 48, (ctx, l, h) => {
-      ctx.fillStyle = fond;
-      ctx.fillRect(0, 0, l, h);
-      ctx.fillStyle = pli;
-      for (const x of [6, 15, 25]) ctx.fillRect(x, 4, 1, h);
-      for (let y = 0; y < h; y += 3) for (let x = y % 2; x < l; x += 5) ctx.fillRect(x, y, 1, 1);
-      ctx.fillStyle = bande;
-      ctx.fillRect(0, h - 12, l, 4);
-      ctx.fillRect(0, h - 5, l, 1);
-    });
-    const serviette = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.95, 0.62), tissu);
-    serviette.position.set(0.18, 1.26, z);
-    g.add(serviette);
+  const tas = new THREE.Mesh(new THREE.SphereGeometry(r - 0.03, 18, 10), habille(o, 'tissu'));
+  tas.scale.y = 0.42;
+  tas.position.y = h;
+  g.add(tas);
+  // Ses plis, en deux rangs derrière celui qui retombe.
+  for (const [x, z, t] of [[-0.04, -0.2, 0.0036], [0.03, 0, 0.0044]]) ajouter(g, o, 'linge_haut', t, [x, h - 0.03, z], 0.2, 0.09);
+  ajouter(g, o, 'linge', (2 * r) / 178, [0.02, 0.2, r - 0.1], 0.14, 0.07);
+  return ombrer(g);
+}
+
+/** L'étagère : deux planches, des montants, quatre pieds ; flacons, savons, serviettes roulées et une plante qui retombe. */
+export function etagereBain(o) {
+  const g = new THREE.Group();
+  const u = 1.7 / 226;
+  const p = 0.44;
+  const Y = (y) => (196 - y) * u; // hauteur d'une rangée de l'image d'origine
+  const X = (x) => (x - 113) * u;
+  const planche = (nom, y, l) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(l * u, 11 * u, p), habille(o, nom));
+    m.position.set(0, Y(y) + 5.5 * u, p / 2);
+    g.add(m);
+  };
+  planche('planche_haut', 90, 218);
+  planche('planche_bas', 162, 218);
+  const fond = new THREE.Mesh(new THREE.PlaneGeometry(200 * u, 61 * u), habille(o, 'fond'));
+  fond.position.set(0, Y(151) + 30.5 * u, 0.03);
+  const rebord = boite(214 * u, 0.09, 0.04, '#b8701f');
+  rebord.position.set(0, Y(79) + 0.045, 0.02);
+  g.add(fond, rebord);
+  for (const x of [-1, 1]) ajouter(g, o, 'montant', (61 / 56) * u, [x * 94 * u, Y(151), 0.02], p - 0.06);
+  for (const z of [0.02, p - 0.17]) {
+    ajouter(g, o, 'etagere_pied_g', u * 1.06, [X(24), 0, z], 0.14);
+    ajouter(g, o, 'etagere_pied_d', u * 1.06, [X(202), 0, z], 0.14);
   }
-  const osier = toile(32, 32, (ctx, l, h) => {
-    for (let y = 0; y < h; y += 4) for (let x = 0; x < l; x += 4) (ctx.fillStyle = (x + y) % 8 ? '#b98a4e' : '#d8ac6a'), ctx.fillRect(x, y, 4, 4), (ctx.fillStyle = '#8a6030'), ctx.fillRect(x, y + 3, 4, 1);
-  });
-  const panier = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.42, 14), osier);
-  panier.position.set(0.3, 0.21, 0.4);
-  const linge = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), lambert('#f0a4b4'));
-  linge.scale.y = 0.5;
-  linge.position.set(0.3, 0.43, 0.4);
-  g.add(panier, linge);
+  // Posée contre la cloison, l'étagère se voit de côté : ce qu'elle porte est tourné vers la pièce, donc vers la caméra.
+  for (const [nom, x, y, z, e, taille = 1] of [
+    ['flacon_rose', 32, 79, 0.24, 0.16],
+    ['flacon_bleu', 72, 79, 0.24, 0.16],
+    ['flacon_violet', 112, 79, 0.24, 0.16],
+    ['plante', 180, 100, 0.3, 0.16, 0.85],
+    ['savons', 44, 151, 0.24, 0.2],
+    ['pot', 108, 151, 0.26, 0.2],
+    ['rouleaux', 172, 151, 0.24, 0.2],
+  ]) {
+    const m = ajouter(g, o, nom, u * taille, [X(x), Y(y), z], e, 0.05);
+    m.rotation.y = 1.25;
+  }
   return ombrer(g);
 }
