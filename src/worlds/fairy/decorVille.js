@@ -17,6 +17,7 @@ import { repeter, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { construirePont } from './pontBombe.js';
 import { hauteurSolVille, PONT, PONTS_X } from './profilPont.js';
+import { facadeGuilde, hauteurMarches, MARCHES, U as PIXEL_GUILDE } from './reliefGuilde.js';
 
 /**
  * Textures en images (assets/textures/fairy/, faites avec ChatGPT) quand elles existent :
@@ -952,15 +953,16 @@ function creerEffaceur() {
 // Grands bâtiments
 // ---------------------------------------------------------------------------
 
-/** La guilde : grand bâtiment de pierre et de bois, une tour centrale, la bannière sur la façade. */
 /** Matériau d'un toit pointu : les tuiles en image si elles existent, sinon une couleur unie. */
 function matCone(rx, ry, couleur) {
   const map = image('toit_tuiles_orange', rx, ry);
   return map ? new THREE.MeshLambertMaterial({ map, flatShading: true }) : plat(couleur);
 }
 
+/** La guilde : grand bâtiment de pierre et de bois, une tour centrale, la bannière sur la façade. */
 function batimentGuilde({ texte, couleur }) {
   const g = new THREE.Group();
+  const relief = facadeGuilde(T.facade_guilde);
   const pierre = textureFacade(22, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: true, graine: 77 });
   const pierreCote = textureFacade(10, 9, { mur: '#d8cbb0', bois: '#5a3a22', volets: couleur, colombages: false, etages: 3, porte: false, graine: 78 });
   const m = (map) => new THREE.MeshLambertMaterial({ map });
@@ -971,23 +973,20 @@ function batimentGuilde({ texte, couleur }) {
   };
   const face = mur(22, 9, 3, pierre);
   const cote = mur(10, 9, 3, pierreCote);
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 10), [cote, cote, plat('#7a3a2a'), plat('#d8cbb0'), face, face]);
-  corps.position.y = 4.5;
-  g.add(corps);
-  // La façade en image (proportions gardées) au centre de la face avant, avec sa bannière et sa porte.
-  const facade = panneau('facade_guilde', 13.5, { ombre: false });
-  if (facade) {
-    facade.position.z = 5.03;
-    g.add(facade);
+  if (relief) murerGuilde(g, relief);
+  else {
+    const corps = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 10), [cote, cote, plat('#7a3a2a'), plat('#d8cbb0'), face, face]);
+    corps.position.y = 4.5;
+    g.add(corps);
+    // Ailes plus basses.
+    for (const s of [-1, 1]) {
+      const aile = boite(0.6, 9.4, 10.4, '#6b4a30');
+      aile.position.set(s * 11, 4.7, 0);
+      g.add(aile);
+    }
   }
-  // Ailes plus basses.
-  for (const s of [-1, 1]) {
-    const aile = boite(0.6, 9.4, 10.4, '#6b4a30');
-    aile.position.set(s * 11, 4.7, 0);
-    g.add(aile);
-  }
-  const toit = new THREE.Mesh(geometrieToit(23, 11, 4.2), [
-    new THREE.MeshLambertMaterial({ map: image('toit_tuiles_orange', 23 / 4, 11 / 4) ?? textureToit(23, 11, '#9a3a2c', 5) }),
+  const toit = new THREE.Mesh(geometrieToit(24.4, 12.2, 4.2), [
+    new THREE.MeshLambertMaterial({ map: image('toit_tuiles_orange', 24.4 / 4, 12.2 / 4) ?? textureToit(24.4, 12.2, '#9a3a2c', 5) }),
     murNu('facade_guilde') ? materiauMur(murNu('facade_guilde')) : plat('#d8cbb0'),
   ]);
   toit.position.y = 9;
@@ -996,14 +995,26 @@ function batimentGuilde({ texte, couleur }) {
   const tourTex = textureFacade(5, 9, { mur: '#e6dbc2', bois: '#5a3a22', volets: couleur, colombages: true, etages: 2, porte: false, graine: 79 });
   const tour = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 5), mur(5, 9, 3, tourTex));
   tour.position.set(0, 12.5, 2);
-  const fleche = new THREE.Mesh(new THREE.ConeGeometry(4.1, 5.5, 4), matCone(4, 1.4, '#9a3a2c'));
+  if (relief) {
+    // Les mêmes murs en relief que la façade, sur les trois côtés que l'on peut voir.
+    for (const [x, z, tourne] of [[0, 4.6, 0], [-2.6, 2, -1], [2.6, 2, 1]]) {
+      const pan = relief.pan([[0, 21], tourne ? [373, 555] : [21, 203], [555, 576]]);
+      pan.position.set(x, 8, z);
+      pan.rotation.y = (tourne * Math.PI) / 2;
+      g.add(pan);
+    }
+    const corniche = relief.bloc(6, 0.3, 6, relief.BOIS);
+    corniche.position.set(0, 16.95, 2);
+    g.add(corniche);
+  }
+  const fleche = new THREE.Mesh(new THREE.ConeGeometry(relief ? 4.6 : 4.1, 5.5, 4), matCone(4, 1.4, '#9a3a2c'));
   fleche.position.set(0, 19.7, 2);
   fleche.rotation.y = Math.PI / 4;
   const mat = boite(0.12, 3, 0.12, '#3a2a1a');
   mat.position.set(0, 23.5, 2);
   g.add(tour, fleche, mat);
   // Drapeau (animé).
-  const drapeau = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.2, 8, 1), new THREE.MeshLambertMaterial({ color: couleur, side: THREE.DoubleSide }));
+  const drapeau = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.2, 8, 1), new THREE.MeshLambertMaterial({ map: textureDrapeau(couleur), side: THREE.DoubleSide }));
   drapeau.position.set(1.05, 24.3, 2);
   g.add(drapeau);
   g.userData.drapeau = drapeau;
@@ -1022,8 +1033,8 @@ function batimentGuilde({ texte, couleur }) {
   });
   const banniere = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.6), new THREE.MeshLambertMaterial({ map: tex }));
   banniere.position.set(0, 6.6, 5.08);
-  // Une façade en image a déjà sa bannière et sa porte.
-  if (!facade) g.add(banniere);
+  // La façade en relief a déjà sa bannière, sa porte et ses marches.
+  if (!relief) g.add(banniere);
   // Grande porte à deux battants, arche et marches.
   const porte = boite(3.2, 3.4, 0.2, '#4e2e18');
   porte.position.set(0, 1.7, 5.05);
@@ -1031,15 +1042,14 @@ function batimentGuilde({ texte, couleur }) {
   arche.position.set(0, 3.4, 5.15);
   const jointure = boite(0.08, 3.4, 0.25, '#2a180c');
   jointure.position.set(0, 1.7, 5.1);
-  if (!facade) g.add(porte, arche, jointure);
-  for (let i = 0; i < 3; i++) {
+  if (!relief) g.add(porte, arche, jointure);
+  for (let i = 0; i < (relief ? 0 : 3); i++) {
     const marche = boite(6 - i * 0.8, 0.18, 0.7, '#a59f92');
     marche.position.set(0, 0.09 + i * 0.18, 5.9 - i * 0.45);
     g.add(marche);
   }
   // Colonnes et lanternes de part et d'autre.
-  // (la façade en image a déjà les siennes)
-  for (const s of facade ? [] : [-1, 1]) {
+  for (const s of relief ? [] : [-1, 1]) {
     const col = boite(0.7, 4, 0.7, '#a59f92');
     col.position.set(s * 2.6, 2, 5.3);
     const lan = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.45, 0.35), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(1.6) }));
@@ -1047,6 +1057,61 @@ function batimentGuilde({ texte, couleur }) {
     g.add(col, lan);
   }
   return ombres(g);
+}
+
+/** Le drapeau de la tour : l'emblème de la guilde, s'il existe en image, sur sa couleur bordée d'or. */
+function textureDrapeau(couleur) {
+  return texturePixel(120, 72, (ctx, l, h) => {
+    ctx.fillStyle = '#e9b43a';
+    ctx.fillRect(0, 0, l, h);
+    ctx.fillStyle = couleur;
+    ctx.fillRect(4, 4, l - 8, h - 8);
+    const embleme = T.embleme_guilde?.image;
+    if (embleme) ctx.drawImage(embleme, l / 2 - 24, 7, 48, 58);
+  });
+}
+
+/** Murs, piliers, corniche et marches de la guilde, tous tirés de son image de façade (voir reliefGuilde.js). */
+function murerGuilde(g, { devant, pan, bloc, animer, BOIS }) {
+  const SOCLE = [70, 357, 80, 26];
+  // Le corps, derrière les pans en relief.
+  const corps = boite(22, 9, 9.2, '#6b5648');
+  corps.position.set(0, 4.5, -0.45);
+  devant.position.z = 4.7;
+  g.add(corps, devant);
+  // Les ailes, un peu en retrait : la même maçonnerie que le centre, une travée et un pilier d'angle.
+  // (chacune prend la travée de l'autre côté : les fenêtres allumées ne se répètent pas)
+  const largeurAile = 203 * PIXEL_GUILDE;
+  for (const [s, morceaux] of [[-1, [[0, 21], [373, 555]]], [1, [[21, 203], [555, 576]]]]) {
+    const aile = pan(morceaux);
+    aile.position.set(s * (6.75 + largeurAile / 2), 0, 4.5);
+    const cote = pan([[0, 21], [21, 203], [555, 576], [373, 555], [555, 576]]);
+    cote.rotation.y = (s * Math.PI) / 2;
+    cote.position.set(s * 11.13, 0, -0.16);
+    g.add(aile, cote);
+  }
+  // Corniche sous le toit, sur des corbeaux de bois.
+  const corniche = bloc(23.6, 0.3, 11.1, BOIS);
+  corniche.position.set(0, 8.95, 0.1);
+  g.add(corniche);
+  for (let k = 0; k <= 20; k++) {
+    const x = -11 + k * 1.1;
+    const corbeau = bloc(0.24, 0.34, 0.7, BOIS);
+    corbeau.position.set(x, 8.66, Math.abs(x) < 6.9 ? 5.25 : 5.05);
+    g.add(corbeau);
+  }
+  // Marches de pierre : une dalle qui déborde sur chaque contremarche.
+  const { hauteur, largeurs, nez } = MARCHES;
+  largeurs.forEach((l, i) => {
+    const avant = nez[i] + 47;
+    const fond = 4.42;
+    const contre = bloc(l - 0.12, hauteur, avant - fond - 0.06, SOCLE, '#d6d2cc');
+    contre.position.set(0, hauteur * (i + 0.5) - 0.02, (avant + fond) / 2 - 0.03);
+    const dalle = bloc(l, 0.07, avant - fond, SOCLE, '#ffffff');
+    dalle.position.set(0, hauteur * (i + 1) - 0.035, (avant + fond) / 2);
+    g.add(contre, dalle);
+  });
+  g.userData.animerBanniere = animer;
 }
 
 /** La cathédrale : nef de pierre, rosace colorée, clocher pointu. La porte regarde le sud (la place). */
@@ -1488,7 +1553,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   soleil.shadow.bias = -0.0006;
   scene.add(soleil, soleil.target);
 
-  const carte = { zones: ZONES_VILLE, obstacles: [], hauteurSol: hauteurSolVille, hauteurMax: PONT.sommet };
+  const carte = { zones: ZONES_VILLE, obstacles: [], hauteurSol: (x, z) => hauteurSolVille(x, z) + hauteurMarches(x, z), hauteurMax: PONT.sommet };
   const animes = [];
   const masquables = []; // bâtiments (seuls ceux marqués « devant » s'effacent, voir mettreAJour)
   const cheminees = [];
@@ -1645,6 +1710,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   // ---------- La guilde ----------
   const guilde = batimentGuilde(banniere);
   ajouterBatiment(guilde, 0, -47, 22, 10);
+  if (guilde.userData.animerBanniere) animes.push(guilde.userData.animerBanniere);
   const animDrapeau = guilde.userData.drapeau;
   const posDrapeau = animDrapeau.geometry.attributes.position;
   const xBase = Array.from({ length: posDrapeau.count }, (_, i) => posDrapeau.getX(i));
@@ -1653,7 +1719,9 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     for (let i = 0; i < posDrapeau.count; i++) posDrapeau.setZ(i, Math.sin(t + xBase[i] * 2.5) * 0.15 * (xBase[i] + 1));
     posDrapeau.needsUpdate = true;
   });
-  carte.obstacles.push({ x1: -11.3, z1: -52.5, x2: 11.3, z2: -42.3 });
+  carte.obstacles.push({ x1: -11.6, z1: -52.5, x2: 11.6, z2: -42.3 });
+  // De part et d'autre de la porte, les piliers et les poutres dépassent du mur.
+  for (const s of [-1, 1]) carte.obstacles.push({ x1: s > 0 ? 2.2 : -11.6, z1: -43, x2: s > 0 ? 11.6 : -2.2, z2: -42 });
   // Les marches devant la porte restent franchissables (la porte est la sortie vers la guilde).
   for (const s of [-1, 1]) carte.obstacles.push({ x: s * 2.6, z: -41.7, r: 0.4 });
   // Haies et arbres sur la colline autour de la guilde.
@@ -1677,7 +1745,8 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   // ---------- Maisons de la Grand-Rue ----------
   let graine = 1;
   const rangee = (xc, faces, zs, l, p, etages = 2) =>
-    zs.forEach((z) => poserMaison({ l, p, etages: Array.isArray(etages) ? etages[graine % etages.length] : etages, face: faces, graine: graine++ }, xc, z));
+    // Les plus au nord s'effacent (tout près d'elles seulement) quand on est sur le parvis : la caméra finirait dans leur toit.
+    zs.forEach((z) => poserMaison({ l, p, etages: Array.isArray(etages) ? etages[graine % etages.length] : etages, face: faces, graine: graine++ }, xc, z, z < -20 && 1.5));
   // Ouest de la Grand-Rue (portes vers l'est).
   rangee(-9.5, 'est', [-24.5, -16.5], 7, 8, [2, 3]);
   // Est de la Grand-Rue (portes vers l'ouest).
@@ -2038,8 +2107,9 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
       for (const m of masquables) {
         if (!m.devant) continue;
         // (jusqu'à 17 unités devant : la caméra, 12,5 à 16,5 derrière le joueur, finirait dans le toit)
-        const cache = joueur.z < m.z1 && joueur.z > m.z1 - 17 && joueur.x > m.x1 - 4 && joueur.x < m.x2 + 4;
-        const cible = cache ? 0.22 : 1;
+        const marge = m.devant === true ? 4 : m.devant; // `devant` peut donner la marge, à l'est et à l'ouest
+        const cache = joueur.z < m.z1 && joueur.z > m.z1 - 17 && joueur.x > m.x1 - marge && joueur.x < m.x2 + marge;
+        const cible = !cache ? 1 : m.devant === true ? 0.22 : 0.06;
         if (m.opacite === cible) continue;
         m.opacite = cible > m.opacite ? Math.min(cible, m.opacite + dt * 3) : Math.max(cible, m.opacite - dt * 3);
         for (const mat of m.materiaux) {
