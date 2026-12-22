@@ -76,6 +76,14 @@ export class SpriteAnime {
     this.jouer(lignes[0]);
   }
 
+  /** Change de personnage sur place (même découpage de feuille). */
+  changerFeuille(image) {
+    // dispose : la nouvelle feuille n'a pas forcément la même taille, la carte graphique repart de zéro.
+    this.texture.dispose();
+    this.texture.image = image;
+    this.texture.needsUpdate = true;
+  }
+
   /** Lance une animation. Renvoie une promesse résolue à la fin (animations non bouclées). */
   jouer(nom, { redemarrer = false } = {}) {
     if (!this.lignes.includes(nom)) throw new Error(`Animation inconnue : ${nom}`);
