@@ -227,6 +227,19 @@ export function appliquerAction(action) {
     if (!partie.equipe.includes(action.heros)) partie.equipe = [...partie.equipe, action.heros];
     return { ok: true, texte: '' };
   }
+  if (action.type === 'garantirCle') {
+    // Le combat de l'histoire a besoin de cette clé : si le joueur ne l'a pas équipée, Lucy la prend à la place de sa clé d'or.
+    const e = partie.heros[action.heros];
+    if (e.equipement.includes(action.cle)) return { ok: true, texte: '' };
+    const memeRang = e.equipement.find((id) => E[id]?.type === 'cle' && E[id].rang === E[action.cle].rang);
+    let objets = partie.objets[action.cle] > 0 ? partie.objets : ajouterObjet(partie.objets, action.cle, 1);
+    let etat = e;
+    if (memeRang) ({ etat, inventaire: objets } = desequiper(etat, objets, memeRang));
+    ({ etat, inventaire: objets } = equiper(H[action.heros], etat, objets, E[action.cle], E));
+    partie.heros[action.heros] = etat;
+    partie.objets = objets;
+    return { ok: true, texte: '' };
+  }
   if (action.type === 'quitter') {
     partie.equipe = partie.equipe.filter((id) => id !== action.heros);
     return { ok: true, texte: '' };
@@ -279,13 +292,13 @@ export function finDeCombat(etatCombat, ennemis) {
     defs: H,
     etats: partie.heros,
     // Un héros malade (mal des transports) n'a rien fait : pas d'expérience.
-    unites: etatCombat.unites.filter((u) => !(u.statuts.malade > 0)),
+    unites: etatCombat.unites.filter((u) => !(u.statuts.malade > 0) && !u.invocateur),
     xp: victoire ? xpDesEnnemis(ennemis) : 0,
   });
   // Entre deux combats, la mana revient à 80 % (au moins).
   partie.heros = Object.fromEntries(Object.entries(etats).map(([id, e]) => [id, H[id] ? recupererPm(H[id], e, E) : e]));
   // Toute l'équipe récupère 25 % de ses PV max, ainsi que ceux qui ont combattu sans en faire partie (Lucy au bateau).
-  const combattants = etatCombat.unites.filter((u) => u.camp === 'heros').map((u) => u.modele);
+  const combattants = etatCombat.unites.filter((u) => u.camp === 'heros' && !u.invocateur).map((u) => u.modele);
   for (const id of new Set([...partie.equipe, ...combattants])) partie.heros[id] = recupererPv(H[id], partie.heros[id], E);
   return bilan.map((b) => {
     const e = partie.heros[b.id];
@@ -401,6 +414,9 @@ function ficheEquipement(id) {
   };
 }
 
+/** L'équipe, et Lucy derrière le mur de glace : on lui passe ses clés avant son combat. */
+const equipables = () => (partie.histoire.lucy_retrouvee && !partie.equipe.includes('lucy') ? [...partie.equipe, 'lucy'] : partie.equipe);
+
 /** Onglet « Attribuer personnages » du menu : réglé par la session (elle sait qui joue avec qui). */
 let attribution = null;
 export function reglerAttribution(a) {
@@ -415,7 +431,7 @@ export const menuPartie = {
       {
         equipe: () => partie.equipe.map(ficheHeros),
         objets: objetsDeCombat.liste,
-        equipement: () => partie.equipe.map(ficheEquipement),
+        equipement: () => equipables().map(ficheEquipement),
         equiper: (idObjet, idHeros) => faire({ type: 'equiper', objet: idObjet, heros: idHeros }),
         desequiper: (idObjet, idHeros) => faire({ type: 'desequiper', objet: idObjet, heros: idHeros }),
         attribution: attribution && {
@@ -484,6 +500,11 @@ export function soignerTous(heros) {
 /** Un héros rejoint l'équipe pour de bon (Lucy après Hargeon). */
 export function rejoindreEquipe(id) {
   faire({ type: 'rejoindre', heros: id });
+}
+
+/** Ce héros a la clé et la porte (combat de l'histoire qui en a besoin). */
+export function garantirCle(id, cle) {
+  faire({ type: 'garantirCle', heros: id, cle });
 }
 
 /** Un héros n'est plus dans l'équipe (Lucy enlevée) ; il garde son niveau et son équipement. */

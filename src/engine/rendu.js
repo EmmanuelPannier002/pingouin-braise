@@ -43,7 +43,12 @@ export class Rendu {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.6, 0.82);
     this.flouH = new ShaderPass(HorizontalTiltShiftShader);
     this.flouV = new ShaderPass(VerticalTiltShiftShader);
-    this.vignette = new ShaderPass(VignetteShader);
+    // Le vignettage descend sous zéro sur les fonds déjà sombres, ce que la mise en couleurs finale rend en ocre :
+    // on s'arrête au noir.
+    this.vignette = new ShaderPass({
+      ...VignetteShader,
+      fragmentShader: VignetteShader.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb = max( gl_FragColor.rgb, 0.0 );\n}'),
+    });
     this.vignette.uniforms.offset.value = 0.95;
     this.vignette.uniforms.darkness.value = 1.15;
     this.composer.addPass(this.passeRendu);

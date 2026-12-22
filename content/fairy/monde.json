@@ -474,7 +474,7 @@
     {
       "lieu": "hakobe",
       "texte": "Retrouver le mage disparu au mont Hakobe",
-      "si": { "disparition_macao": true }
+      "si": { "disparition_macao": true, "colosse_vaincu": false }
     },
     {
       "lieu": "magnolia",

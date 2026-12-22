@@ -45,6 +45,8 @@ const STATUTS = {
   malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', resume: () => 'Malade' },
 };
 const NB_FRISE = 10;
+/** Où se place un esprit venu en renfort : devant l'équipe. */
+const POSITION_RENFORT = [0.9, 0.5];
 
 /** En dessous de cette part de PV, un combattant est affaibli (jauge rouge, pose à moitié à terre). */
 export const SEUIL_AFFAIBLI = 0.25;
@@ -91,6 +93,7 @@ function el(tag, classe, texte) {
  *     « Recommencer » (pour que les deux joueurs relancent ensemble).
  *   `fuir` (facultatif) : ajoute la commande « Fuir » (textes.fuir, textes.aideFuir, textes.fuite) ;
  *     surFin('fuite', etat) puis fuir() sont appelées, sans écran de fin.
+ *   `renforts` (facultatif) : { id: définition } des esprits qu'un effet 'renfort' fait venir (feuille « heros:<id> »).
  *   `meteo` (facultatif) : { nom, resume, elements } (voir creerCombat), rappelée sous l'ordre des tours.
  *   `objets` (facultatif) : { liste() → [{ id, nom, description, effet, quantite }], utiliser(id) }
  *     pour la commande « Objets » (l'inventaire reste au monde).
@@ -124,27 +127,29 @@ export function creerSceneCombat(jeu, options) {
       actions,
       hasard: creerHasard(options.graine ?? Date.now()),
       meteo: options.meteo,
+      renforts: options.renforts,
     });
     visuels = {};
     const posE = positionsEnnemis(options.ennemis);
     const defs = [...options.heros, ...options.ennemis];
-    etat.unites.forEach((u, i) => {
-      const def = defs[i];
-      const taille = TAILLES_CASE[def.taille ?? 'normal'];
-      // Vraie feuille fournie par le monde (options.feuilles), sinon sprite provisoire.
-      const image = options.feuilles?.[`${u.camp}:${def.id}`] ?? feuilleCombatProvisoire(def, u.camp);
-      // Les vraies feuilles ont une 6e ligne « affaibli » (voir formatSprites.js).
-      const lignes = image.height / taille > FEUILLE_COMBAT.lignes.length ? [...FEUILLE_COMBAT.lignes, LIGNE_AFFAIBLI] : FEUILLE_COMBAT.lignes;
-      const sprite = new SpriteAnime(image, { taille, colonnes: FEUILLE_COMBAT.colonnes, lignes });
-      const [x, z] = u.camp === 'heros' ? POSITIONS_HEROS[i] : posE[i - options.heros.length];
-      sprite.objet.position.set(x, 0, z);
-      sprite.image = Math.floor(Math.random() * 4); // pour qu'ils ne respirent pas tous en même temps
-      sprite.maillage.userData.idUnite = u.id;
-      scene.add(sprite.objet);
-      visuels[u.id] = { sprite, def, base: sprite.objet.position.clone(), portrait: portrait(image, image.width / FEUILLE_COMBAT.colonnes) };
-    });
+    etat.unites.forEach((u, i) => creerVisuel(u, defs[i], u.camp === 'heros' ? POSITIONS_HEROS[i] : posE[i - options.heros.length]));
     // Pour déboguer depuis la console du navigateur : pingouinDebug.etat
     if (new URLSearchParams(location.search).has('debug')) window.pingouinDebug = { etat, visuels };
+  }
+
+  /** Le sprite d'une unité, posé à sa place. */
+  function creerVisuel(u, def, [x, z]) {
+    const taille = TAILLES_CASE[def.taille ?? 'normal'];
+    // Vraie feuille fournie par le monde (options.feuilles), sinon sprite provisoire.
+    const image = options.feuilles?.[`${u.camp}:${def.id}`] ?? feuilleCombatProvisoire(def, u.camp);
+    // Les vraies feuilles ont une 6e ligne « affaibli » (voir formatSprites.js).
+    const lignes = image.height / taille > FEUILLE_COMBAT.lignes.length ? [...FEUILLE_COMBAT.lignes, LIGNE_AFFAIBLI] : FEUILLE_COMBAT.lignes;
+    const sprite = new SpriteAnime(image, { taille, colonnes: FEUILLE_COMBAT.colonnes, lignes });
+    sprite.objet.position.set(x, 0, z);
+    sprite.image = Math.floor(Math.random() * 4); // pour qu'ils ne respirent pas tous en même temps
+    sprite.maillage.userData.idUnite = u.id;
+    scene.add(sprite.objet);
+    visuels[u.id] = { sprite, def, base: sprite.objet.position.clone(), portrait: portrait(image, image.width / FEUILLE_COMBAT.colonnes) };
   }
 
   // ---------- Interface ----------
@@ -166,31 +171,34 @@ export function creerSceneCombat(jeu, options) {
 
     ui.lignesEquipe = {};
     ui.barresEnnemis = {};
-    for (const u of etat.unites) {
-      if (u.camp === 'heros') {
-        const ligne = el('div', 'membre');
-        const nom = el('div', 'membre-nom', u.nom);
-        const niveau = options.heros.find((d) => d.id === u.id)?.niveau;
-        if (niveau) nom.append(el('span', 'membre-niveau', `Nv ${niveau}`));
-        const statuts = el('span', 'membre-statuts');
-        nom.append(statuts);
-        const pv = jauge('PV', 'pv');
-        const pm = jauge('PM', 'pm');
-        ligne.append(nom, pv.el, pm.el);
-        ui.equipe.append(ligne);
-        ui.lignesEquipe[u.id] = { ligne, pv, pm, statuts };
-      } else {
-        const bloc = el('div', 'etiquette-ennemi');
-        const nom = el('div', '', u.nom);
-        const statuts = el('span', 'membre-statuts');
-        nom.append(statuts);
-        const barre = el('div', 'mini-jauge');
-        const { rempli, trace } = interieurJauge(barre);
-        const valeur = el('div', 'etiquette-pv');
-        bloc.append(nom, barre, valeur);
-        ui.etiquettes.append(bloc);
-        ui.barresEnnemis[u.id] = { bloc, rempli, trace, valeur, statuts };
-      }
+    for (const u of etat.unites) ajouterFiche(u);
+  }
+
+  /** Sa ligne dans l'équipe (nom, PV, PM), ou son étiquette au-dessus de lui pour un ennemi. */
+  function ajouterFiche(u) {
+    if (u.camp === 'heros') {
+      const ligne = el('div', 'membre');
+      const nom = el('div', 'membre-nom', u.nom);
+      const niveau = options.heros.find((d) => d.id === u.id)?.niveau;
+      if (niveau) nom.append(el('span', 'membre-niveau', `Nv ${niveau}`));
+      const statuts = el('span', 'membre-statuts');
+      nom.append(statuts);
+      const pv = jauge('PV', 'pv');
+      const pm = jauge('PM', 'pm');
+      ligne.append(nom, pv.el, ...(u.pmMax ? [pm.el] : []));
+      ui.equipe.append(ligne);
+      ui.lignesEquipe[u.id] = { ligne, pv, pm, statuts };
+    } else {
+      const bloc = el('div', 'etiquette-ennemi');
+      const nom = el('div', '', u.nom);
+      const statuts = el('span', 'membre-statuts');
+      nom.append(statuts);
+      const barre = el('div', 'mini-jauge');
+      const { rempli, trace } = interieurJauge(barre);
+      const valeur = el('div', 'etiquette-pv');
+      bloc.append(nom, barre, valeur);
+      ui.etiquettes.append(bloc);
+      ui.barresEnnemis[u.id] = { bloc, rempli, trace, valeur, statuts };
     }
   }
 
@@ -222,6 +230,7 @@ export function creerSceneCombat(jeu, options) {
 
   function badgesStatuts(conteneur, u) {
     conteneur.replaceChildren();
+    if (u.toursRestants >= 0 && u.pv > 0) conteneur.append(el('span', 'badge plue', u.toursRestants ? `Encore ${u.toursRestants} tour${u.toursRestants > 1 ? 's' : ''}` : 'Dernier tour'));
     if (u.envol) conteneur.append(el('span', 'badge envol', 'En vol'));
     // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
     if (u.charge) conteneur.append(el('span', 'badge charge', 'Charge !'));
@@ -613,6 +622,7 @@ export function creerSceneCombat(jeu, options) {
     if (effet.type === 'degats') return COULEURS_ELEMENTS[effet.element] ?? 0xffffff;
     if (effet.type === 'soin') return 0x8dffb0;
     if (effet.type === 'charge') return couleurEffet(effet.puis);
+    if (effet.type === 'renfort') return 0xffe48a;
     return STATUTS[effet.statut]?.couleur ?? 0xffffff;
   }
 
@@ -689,6 +699,30 @@ export function creerSceneCombat(jeu, options) {
       esprits.delete(sprite);
       sprite.liberer();
     };
+  }
+
+  /** Un esprit vient se battre : il apparaît dans une gerbe d'étoiles, avec sa ligne dans l'équipe. */
+  async function entrerEnRenfort(id) {
+    const u = unite(etat, id);
+    creerVisuel(u, options.renforts[u.modele], POSITION_RENFORT);
+    ajouterFiche(u);
+    majEquipe();
+    const { sprite, base } = visuels[id];
+    sprite.opacite = 0;
+    for (const [y, nombre] of [[0.2, 60], [1.6, 40]]) gerbe(scene, animateur, base.clone().add(new THREE.Vector3(0, y, 0.2)), { couleur: 0xffe48a, nombre, vitesse: 2.4, gravite: -2 });
+    await animateur.interpoler(0.6, (t) => (sprite.opacite = t));
+    sprite.jouer('magie', { redemarrer: true });
+    await animateur.attendre(0.7);
+  }
+
+  /** Il s'en va (dernier tour joué, ou K.O.) : il s'efface, et sa ligne aussi. */
+  async function repartir(id) {
+    const { sprite, base } = visuels[id];
+    if (unite(etat, id).parti) message(`${unite(etat, id).nom} repart dans le monde des esprits.`);
+    gerbe(scene, animateur, base.clone().add(new THREE.Vector3(0, 1.2, 0.2)), { couleur: 0xffe48a, nombre: 60, vitesse: 2, gravite: -2 });
+    await animateur.interpoler(0.6, (t) => (sprite.opacite = 1 - t));
+    sprite.objet.visible = false;
+    ui.lignesEquipe[id].ligne.remove();
   }
 
   /** Anime les conséquences d'une action sur les cibles (dégâts, soins, statuts…). */
@@ -768,6 +802,9 @@ export function creerSceneCombat(jeu, options) {
     }
     await Promise.all(coups);
 
+    for (const evt of suite.filter((e) => e.type === 'renfort')) await entrerEnRenfort(evt.cible);
+    for (const evt of suite.filter((e) => e.type === 'depart')) await repartir(evt.cible);
+
     for (const evt of suite.filter((e) => e.type === 'acceleration')) popup(evt.cible, 'Accélère !', 'statut hate');
 
     const kos = suite.filter((e) => e.type === 'ko');
@@ -776,6 +813,7 @@ export function creerSceneCombat(jeu, options) {
         const v = visuels[evt.cible];
         v.sprite.objet.visible = true;
         await v.sprite.jouer('ko', { redemarrer: true });
+        if (unite(etat, evt.cible).invocateur) return repartir(evt.cible);
         if (unite(etat, evt.cible).camp === 'ennemis') {
           await animateur.interpoler(0.5, (t) => (v.sprite.opacite = 1 - t));
           v.sprite.objet.visible = false;
@@ -805,6 +843,7 @@ export function creerSceneCombat(jeu, options) {
     if (act.type === 'passe') {
       message(`${acteur.nom} ne trouve personne à viser…`);
       await animateur.attendre(0.9);
+      await animerEffets(suite, { couleur: 0xffffff, physique: false });
       return finDAction();
     }
 
@@ -909,7 +948,7 @@ export function creerSceneCombat(jeu, options) {
     }
 
     await animerEffets(suite, { couleur, physique });
-    if (physique) await avancerVers(act.acteur, act.cibles[0], false);
+    if (physique && va.sprite.objet.visible) await avancerVers(act.acteur, act.cibles[0], false);
     if (renvoyerEsprit) await renvoyerEsprit();
     return finDAction();
   }

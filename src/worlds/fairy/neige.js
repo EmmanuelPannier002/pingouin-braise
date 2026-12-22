@@ -208,3 +208,109 @@ export function creerBlizzard({ nombre = 900, boite = [34, 13, 26], taille = 0.1
     },
   };
 }
+
+// ---------- La grotte ----------
+
+const GLACES = ['#2b4a78', '#4474a6', '#74aad2', '#b4dcf0', '#f0fbff'];
+
+/** Sol de la grotte, répétable : roche sombre, fissures et plaques de givre. */
+export function textureSolGrotte() {
+  const hasard = creerHasard(77);
+  return texture(
+    toile(128, 128, (p) => {
+      p(0, 0, '#565d6c', 128, 128);
+      for (let k = 0; k < 900; k++) p(hasard() * 128, hasard() * 128, ['#4a505f', '#626a7a', '#707888'][Math.floor(hasard() * 3)], 2, 1);
+      for (let k = 0; k < 9; k++) {
+        let [x, y] = [hasard() * 128, hasard() * 128];
+        for (let i = 0; i < 22; i++) {
+          p((x + 128) % 128, (y + 128) % 128, '#383d4a');
+          x += hasard() < 0.6 ? 1 : 0;
+          y += hasard() < 0.5 ? 1 : -1;
+        }
+      }
+      for (let k = 0; k < 26; k++) p(hasard() * 124, hasard() * 126, '#93a5bb', 3, 1);
+    }),
+    true,
+  );
+}
+
+/** Aiguilles taillées en facettes : `pics` [x, demi-largeur, hauteur], du fond vers l'avant. */
+function aiguilles(l, h, pics, tons, graine) {
+  const hasard = creerHasard(graine);
+  return texture(
+    toile(l, h, (p) => {
+      for (const [cx, demi, haut] of pics) {
+        const sommet = h - haut;
+        for (let y = sommet; y < h - 1; y++) {
+          const w = demi * Math.min(1, ((y - sommet) / haut) * 1.15 + 0.04) + Math.sin(y * 0.35 + cx) * 0.8;
+          for (let x = Math.ceil(-w); x <= w; x++) {
+            const contour = Math.abs(x) > w - 1.4 || y > h - 3;
+            const arete = x < w * -0.25 ? 3 : x < w * 0.3 ? 2 : 1;
+            const eclat = hasard() > 0.93 ? 1 : 0;
+            const givre = y < sommet + haut * 0.22 + Math.sin(x * 0.9) * 3 ? 1 : 0;
+            p(cx + x, y, contour ? '#141c34' : tons[Math.min(4, arete - 1 + eclat + givre)]);
+          }
+        }
+      }
+    }),
+  );
+}
+
+/** Paroi : un bouquet d'aiguilles de roche bleue, givrées au sommet. */
+export const textureParoi = () =>
+  aiguilles(96, 144, [[30, 20, 104], [70, 18, 88], [48, 26, 138], [18, 14, 62], [80, 14, 54]], ['#3d4454', '#566072', '#727e92', '#a4b4c6', '#e2eef8'], 5);
+
+/** Cristaux de glace lumineux. */
+export const textureCristaux = () => aiguilles(64, 72, [[20, 8, 48], [46, 8, 42], [32, 10, 68], [12, 6, 26], [54, 6, 24]], GLACES, 8);
+
+/** Mur de glace translucide : grandes plaques et reflets obliques. */
+export function textureMurGlace() {
+  const hasard = creerHasard(51);
+  return texture(
+    toile(288, 56, (p) => {
+      for (let x = 0; x < 288; x++) {
+        const haut = 5 + Math.abs(((x * 0.9) % 34) - 17) * 0.35 + Math.sin(x * 0.05) * 3;
+        for (let y = Math.round(haut); y < 56; y++) {
+          const plaque = (x + Math.floor(y * 0.4)) % 34;
+          const reflet = (x + y * 1.2) % 47 < 5;
+          p(x, y, y < haut + 2 ? '#f0fbff' : plaque < 1.2 ? '#4474a6' : reflet ? '#d8f2ff' : hasard() > 0.9 ? '#a8d4ee' : '#8cc0e2');
+        }
+      }
+    }),
+  );
+}
+
+/** Tableau du fond des combats dans la grotte : rangées d'aiguilles dans le noir, cristaux qui luisent. */
+export function tableauGrotte() {
+  const [L, H] = [768, 512];
+  const hasard = creerHasard(19);
+  return texture(
+    toile(L, H, (p) => {
+      for (let y = 0; y < H; y += 2) for (let x = 0; x < L; x += 2) p(x, y, ['#12161f', '#171c28', '#1d2433'][Math.min(2, Math.floor((y / 400) * 2 + ((x + y) % 4 ? 0.3 : 0)))], 2, 2);
+      const aiguille = (cx, base, demi, haut, tons, sens = -1) => {
+        for (let k = 0; k < haut; k += 2) {
+          const w = demi * (1 - k / haut);
+          for (let x = -w; x <= w; x += 2) p(Math.round((cx + x) / 2) * 2, Math.round((base + sens * k) / 2) * 2, tons[x < -w * 0.3 ? 2 : x < w * 0.35 ? 1 : 0], 2, 2);
+        }
+      };
+      for (const [base, n, demi, haut, tons] of [
+        [390, 26, 26, 190, ['#1f2635', '#272f41', '#323c50']],
+        [394, 22, 24, 130, ['#2f394c', '#3c485d', '#4c5a72']],
+        [398, 20, 20, 74, ['#465368', '#59687f', '#7a8ca4']],
+      ]) {
+        for (let k = 0; k < n; k++) {
+          const cx = ((k + 0.5) / n) * L + (hasard() - 0.5) * 24;
+          aiguille(cx, base, demi * (0.6 + hasard() * 0.7), haut * (0.5 + hasard() * 0.6), tons);
+          // Et celles qui pendent du plafond.
+          if (hasard() < 0.7) aiguille(cx + 14, 100, demi * 0.7, haut * (0.4 + hasard() * 0.6), tons, 1);
+        }
+      }
+      for (let y = 0; y < 102; y += 2) for (let x = 0; x < L; x += 2) p(x, y, '#12161f', 2, 2);
+      for (let k = 0; k < 9; k++) {
+        const cx = 40 + (k / 9) * L + hasard() * 30;
+        for (const [dx, l, h] of [[-9, 6, 20], [8, 6, 17], [0, 8, 32]]) aiguille(cx + dx, 400, l, h, ['#4474a6', '#8cc8ea', '#e6f8ff']);
+      }
+      for (let y = 396; y < H; y += 2) for (let x = 0; x < L; x += 2) p(x, y, hasard() < 0.14 ? '#707888' : '#565d6c', 2, 2);
+    }),
+  );
+}
