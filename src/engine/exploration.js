@@ -87,24 +87,27 @@ export function creerSceneExploration(jeu, o) {
   scene.add(joueur.objet);
 
   // Les compagnons suivent le meneur, l'un derrière l'autre, à distance.
-  const compagnons = (o.compagnons ?? []).map((c, i) => {
+  const creerCompagnon = (c, i) => {
     const sprite = nouveauSprite(c.feuille);
     sprite.activerSilhouette(0x9fc4ff);
-    sprite.objet.position.set(o.joueur.position[0] + 0.9 * (i + 1), 0, o.joueur.position[1] + 0.6 * (i + 1));
+    const p = joueur.objet.position;
+    sprite.objet.position.set(p.x + 0.9 * (i + 1), 0, p.z + 0.6 * (i + 1));
     sprite.jouer(o.joueur.direction ?? 'bas');
     scene.add(sprite.objet);
     return { ...c, sprite, distance: 1.1 * (i + 1), dir: o.joueur.direction ?? 'bas', bouge: false };
-  });
+  };
+  const compagnons = (o.compagnons ?? []).map(creerCompagnon);
 
   // Les personnages des autres joueurs.
-  const distants = (o.distants ?? []).map((d, i) => {
+  const creerDistant = (d, i) => {
     const sprite = nouveauSprite(d.feuille);
     sprite.activerSilhouette(0xffd27f);
-    sprite.objet.position.set(o.joueur.position[0] - 1.2 * (i + 1), 0, o.joueur.position[1] + 0.4);
+    sprite.objet.position.set(joueur.objet.position.x - 1.2 * (i + 1), 0, joueur.objet.position.z + 0.4);
     sprite.jouer(o.joueur.direction ?? 'bas');
     scene.add(sprite.objet);
     return { ...d, sprite, cible: null, bouge: false };
-  });
+  };
+  const distants = (o.distants ?? []).map(creerDistant);
   // Les ennemis visibles.
   const rodeurs = (o.rodeurs ?? []).map((d) => {
     const sprite = nouveauSprite(d.feuille);
@@ -344,6 +347,26 @@ export function creerSceneExploration(jeu, o) {
     action();
   }
 
+  /** Remplace les personnages d'un groupe sur place ; en ajoute ou en retire si l'équipe a changé de taille. */
+  function recomposerGroupe(groupe, nouveaux, creer, classe) {
+    nouveaux.forEach((n, i) => {
+      if (!groupe[i]) {
+        groupe[i] = creer(n, i);
+        groupe[i].etiquette = el('div', classe, n.nom);
+        ui.append(groupe[i].etiquette);
+        return;
+      }
+      groupe[i].sprite.changerFeuille(n.feuille);
+      groupe[i].nom = n.nom;
+      groupe[i].etiquette.textContent = n.nom;
+    });
+    for (const c of groupe.splice(nouveaux.length)) {
+      scene.remove(c.sprite.objet);
+      c.sprite.liberer();
+      c.etiquette.remove();
+    }
+  }
+
   const api = {
     get ui() {
       return ui;
@@ -353,6 +376,17 @@ export function creerSceneExploration(jeu, o) {
     ouvrirFenetre,
     partir,
     brancherPartage,
+    /**
+     * On change de personnages en pleine promenade : chacun garde sa place et prend l'apparence du nouveau.
+     * @param {{ joueur: { feuille, nom }, compagnons: { feuille, nom }[], distants: { feuille, nom }[] }} n
+     */
+    recomposer(n) {
+      if (!ui) return;
+      joueur.changerFeuille(n.joueur.feuille);
+      joueur.etiquette.textContent = n.joueur.nom;
+      recomposerGroupe(compagnons, n.compagnons, creerCompagnon, 'etiquette-joueur');
+      recomposerGroupe(distants, n.distants, creerDistant, 'etiquette-joueur distant');
+    },
     /** Position au sol d'un personnage : le joueur, ses compagnons, puis ceux de l'autre joueur (même ordre qu'à la création). */
     positionPersonnage(i) {
       return [joueur, ...compagnons.map((c) => c.sprite), ...distants.map((d) => d.sprite)][i]?.objet.position ?? null;
