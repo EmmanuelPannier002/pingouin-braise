@@ -108,6 +108,7 @@ export function definitionCombat(def, etat, catalogue = {}) {
     resistances: resistancesDuHeros(def, etat, catalogue),
     actions,
     menus: def.menus ? def.menus.map(resoudre) : undefined,
+    bonusElements: bonus.degats,
     horlogeAuto: bonus.horlogeAuto,
     pv: Math.min(stats.pv, Math.max(1, etat.pv)),
     pm: Math.min(stats.pm ?? 0, etat.pm),

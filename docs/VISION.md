@@ -62,9 +62,14 @@ D'autres mondes pourront s'ajouter comme des modules.
   chaque héros a ses emplacements (`emplacements` dans `heros.json`) : Natsu 3 pins et 2 bracelets ; Happy 5 pins ; Lucy 3 pins,
   1 fouet et ses clés ; Macao 3 pins, 1 bracelet et 1 cigarette. Pins : +3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ;
   +20 PV ; +10 PM ; +2 Vitesse. Bracelets : +25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ;
-  runique +6 Magie +10 PM ; vitalité +60 PV. Fouet tressé : +4 Force. Cigarette de braise : +4 Magie. Les pins, le fouet et la
-  cigarette se vendent au magasin de magie de Hargeon (pas les bracelets, pour l'instant). Si les emplacements d'un héros changent,
-  ce qu'il porte en trop retourne dans le sac au chargement. Page « Équipement » du menu : le héros au centre, un carré par emplacement.
+  runique +6 Magie +10 PM ; vitalité +60 PV ; **feu** (Natsu seulement) +20 % aux dégâts de toutes ses techniques de feu
+  (`degats` dans `equipements.json`). Lucy part avec un Fouet usé (+1 Force), Macao avec sa cigarette (+2 Force, Magie et Esprit).
+  **En vente : seulement les 8 pins**, au magasin de magie de Hargeon et au magasin d'équipement de Magnolia (place de la fontaine).
+  **Au mont Hakobe**, dans des coffres : Pin de givre (+10 en glace) et Pin d'endurance au début du chemin, Fouet tressé
+  (+4 Force, +3 Magie) juste avant Balkan, Bracelet de feu dans les hauteurs, avant la grotte.
+  Si les emplacements d'un héros changent, ce qu'il porte en trop retourne dans le sac au chargement ; un nouvel équipement de départ
+  est donné aux parties déjà commencées. Page « Équipement » du menu : le héros au centre, un carré par emplacement ; toucher un
+  carré ouvre une petite fenêtre à côté pour équiper, remplacer ou retirer.
 - **Bora de Prominens** (boss de Hargeon, futur personnage jouable) : Tapis écarlate (s'envole puis pique),
   Enfer de la protubérance (son attaque ultime : un tour de charge où l'on voit qui est visé, puis un rayon qui met K.O.
   la plupart des héros sans défense ; Lucy en défense avec Plue perd 40 à 50 PV ; les autres prennent 25 %), Fouet de la protubérance

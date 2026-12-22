@@ -13,10 +13,10 @@ describe('Équipement', () => {
     expect(emplacements(H.happy, 5)).toEqual({ pin: 5 });
     expect(emplacements(H.mauvefeu, 2)).toEqual({ pin: 3, bracelet: 1, cigarette: 1 });
     expect(emplacements(H.grey, 1)).toEqual({ pin: 3, bracelet: 2 });
-    const essai = (id, objet) => equiper(H[id], creerEtatHeros(H[id]), { [objet]: 1 }, EQ[objet], EQ);
+    const essai = (id, objet) => equiper(H[id], { ...creerEtatHeros(H[id]), equipement: [] }, { [objet]: 1 }, EQ[objet], EQ);
     expect(essai('lucy', 'fouet_tresse').ok).toBe(true);
-    expect(essai('mauvefeu', 'cigarette_braise').ok).toBe(true);
-    for (const [id, objet] of [['natsu', 'fouet_tresse'], ['lucy', 'cigarette_braise'], ['happy', 'bracelet_pierre'], ['lucy', 'bracelet_pierre']]) {
+    expect(essai('mauvefeu', 'cigarette_macao').ok).toBe(true);
+    for (const [id, objet] of [['natsu', 'fouet_tresse'], ['lucy', 'cigarette_macao'], ['happy', 'bracelet_pierre'], ['lucy', 'bracelet_pierre']]) {
       expect(essai(id, objet).raison).toBe('pour');
     }
   });
@@ -60,7 +60,7 @@ describe('Équipement', () => {
     expect(equiper(H.lucy, creerEtatHeros(H.lucy), { cle_horologium: 1 }, EQ.cle_horologium, EQ).raison).toBe('plein');
   });
 
-  it("Lucy commence avec les clés d'Aquarius et de Plue", () => {
-    expect(creerEtatHeros(H.lucy).equipement).toEqual(['cle_aquarius', 'cle_plue']);
+  it("Lucy commence avec les clés d'Aquarius et de Plue, et un vieux fouet", () => {
+    expect(creerEtatHeros(H.lucy).equipement).toEqual(['cle_aquarius', 'cle_plue', 'fouet_use']);
   });
 });

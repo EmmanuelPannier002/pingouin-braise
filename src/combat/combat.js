@@ -51,6 +51,7 @@
  *   resistances?: { element: valeur }   résistance élémentaire en % : négative = faiblesse (-50 : +50 % de dégâts),
  *        0 à 100 = dégâts réduits (100 : aucun dégât), au-delà de 100 = l'élément soigne
  *        (150 : soigne 50 % des dégâts qu'il aurait faits, et rend la moitié de ce soin en PM ; Natsu mange le feu)
+ *   bonusElements?: { element: n }      dégâts infligés avec cet élément, en % de plus (Bracelet de feu)
  *   ia?: { idAction: poids }, xp?,
  *   accelerationSeul?: vitesse gagnée, une seule fois, quand tous ses alliés sont tombés (Bora au port) }
  */
@@ -155,6 +156,7 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     actions: [...def.actions],
     // Anciennes données : « faiblesses: ['feu'] » vaut une résistance de -50.
     resistances: { ...Object.fromEntries((def.faiblesses ?? []).map((e) => [e, -50])), ...(def.resistances ?? {}) },
+    bonusElements: { ...(def.bonusElements ?? {}) },
     envol: null,
     charge: null,
     garde: null, // id de l'unité qu'il protège (effet 'garde')
@@ -351,6 +353,7 @@ export function calculerDegats(acteur, cible, effet, hasard, meteo = null) {
   const bonus = effet.bonusContre?.[cible.modele] ?? 1;
   let degats = attaque * effet.puissance * bonus - protection * 0.5;
   degats *= effet.part ?? 1;
+  degats *= 1 + (acteur.bonusElements?.[effet.element] ?? 0) / 100;
   degats *= meteo?.elements?.[effet.element] ?? 1;
   degats *= 0.9 + hasard() * 0.2;
   const critique = hasard() < chanceCritique(acteur.stats.chance);

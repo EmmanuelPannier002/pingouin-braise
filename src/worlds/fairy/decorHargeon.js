@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { filtrerDecor } from '../../engine/textures.js';
 import { arbre } from '../../engine/decor.js';
-import { briques, reglerTexturesDecor } from './decorVille.js';
+import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
 
 const { maison, creerEffaceur, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, herbeHaute, avancerTemps } =
   briques;
@@ -537,23 +537,6 @@ function phare() {
   g.add(tour, bande, feu, toit);
   g.userData.feu = feu;
   return ombres(g);
-}
-
-function enseigne(texte, couleur = '#f4e7c8') {
-  const tex = texturePixel(128, 32, (ctx, W, H) => {
-    ctx.fillStyle = '#5a3a22';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = couleur;
-    ctx.fillRect(3, 3, W - 6, H - 6);
-    ctx.fillStyle = '#3a2412';
-    ctx.font = 'bold 15px serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(texte, W / 2, H / 2 + 1);
-  });
-  tex.magFilter = THREE.LinearFilter;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: tex }));
-  return m;
 }
 
 /**

@@ -101,6 +101,15 @@ export function chargerDonnees(d) {
     partie.heros[id] = bornerPvPm(id, etat);
     partie.objets = inventaire;
   }
+  // Équipement de départ ajouté depuis (fouet de Lucy, cigarette de Macao) : on ne le reçoit que si on ne l'a pas déjà.
+  for (const id of Object.keys(partie.heros).filter((x) => H[x])) {
+    for (const objet of H[id].equipementDepart ?? []) {
+      if (E[objet].type === 'cle' || partie.heros[id].equipement.includes(objet) || quantite(partie.objets, objet) > 0) continue;
+      const r = equiper(H[id], partie.heros[id], ajouterObjet(partie.objets, objet), E[objet], E);
+      partie.heros[id] = r.etat;
+      partie.objets = r.inventaire;
+    }
+  }
   accueillirEsprits();
 }
 
@@ -593,6 +602,7 @@ function ficheEquipement(id) {
     stats: statsDuHeros(def, e, E),
     bonus: bonusEquipement(e, E).stats,
     resistances: resistancesDuHeros(def, e, E),
+    degats: bonusEquipement(e, E).degats,
     emplacements: Object.entries(places)
       .filter(([, max]) => max > 0)
       .map(([type, max]) => ({

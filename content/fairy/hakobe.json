@@ -291,6 +291,13 @@
     }
   },
   "coffres": {
+    "hakobe_pins": {
+      "pin_givre": 1,
+      "pin_endurance": 1
+    },
+    "hakobe_fouet": {
+      "fouet_tresse": 1
+    },
     "hakobe_est": {
       "potion": 3
     },
@@ -369,6 +376,9 @@
       ]
     },
     "coffres": {
+      "hauteurs_bracelet": {
+        "bracelet_feu": 1
+      },
       "hauteurs_cle": {
         "cle_tonnecorne": 1
       },

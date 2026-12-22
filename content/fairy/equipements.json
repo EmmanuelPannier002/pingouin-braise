@@ -152,6 +152,42 @@
     "description": "PV max +60."
   },
   {
+    "id": "pin_givre",
+    "nom": "Pin de givre",
+    "type": "pin",
+    "resistances": {
+      "glace": 10
+    },
+    "prix": 0,
+    "description": "Résistance à la glace +10 %."
+  },
+  {
+    "id": "bracelet_feu",
+    "nom": "Bracelet de feu",
+    "type": "bracelet",
+    "pour": [
+      "natsu"
+    ],
+    "degats": {
+      "feu": 20
+    },
+    "prix": 0,
+    "description": "Dégâts de feu +20 %."
+  },
+  {
+    "id": "fouet_use",
+    "nom": "Fouet usé",
+    "type": "fouet",
+    "pour": [
+      "lucy"
+    ],
+    "bonus": {
+      "force": 1
+    },
+    "prix": 0,
+    "description": "Force +1. Il a connu des jours meilleurs."
+  },
+  {
     "id": "fouet_tresse",
     "nom": "Fouet tressé",
     "type": "fouet",
@@ -159,23 +195,26 @@
       "lucy"
     ],
     "bonus": {
-      "force": 4
+      "force": 4,
+      "magie": 3
     },
-    "prix": 1500,
-    "description": "Force +4."
+    "prix": 0,
+    "description": "Force +4, Magie +3."
   },
   {
-    "id": "cigarette_braise",
-    "nom": "Cigarette de braise",
+    "id": "cigarette_macao",
+    "nom": "Cigarette de Macao",
     "type": "cigarette",
     "pour": [
       "mauvefeu"
     ],
     "bonus": {
-      "magie": 4
+      "force": 2,
+      "magie": 2,
+      "esprit": 2
     },
-    "prix": 1500,
-    "description": "Magie +4."
+    "prix": 0,
+    "description": "Force +2, Magie +2, Esprit +2."
   },
   {
     "id": "cle_aquarius",

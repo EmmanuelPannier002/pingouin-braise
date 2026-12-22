@@ -675,7 +675,7 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
 function surPnjVille(def, api) {
   const S = ville.services;
   if (def.service === 'boutique') {
-    ouvrirBoutique(api, { titre: def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles });
+    ouvrirBoutique(api, { titre: def.titre ?? def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles });
     return true;
   }
   if (def.service === 'auberge') {

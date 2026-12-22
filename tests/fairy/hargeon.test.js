@@ -80,12 +80,12 @@ describe('Hargeon (contenu)', () => {
     }
   });
 
-  it('le marchand ne vend que des objets ; le magasin de magie, des pins, un fouet, une cigarette et Horologium', () => {
+  it('le marchand ne vend que des objets ; le magasin de magie, des pins et Horologium', () => {
     const idsObjets = new Set(objets.map((o) => o.id));
     for (const id of hargeon.boutique.articles) expect(idsObjets.has(id)).toBe(true);
     const [pins, cles] = hargeon.magasinMagie.vendeurs;
     const E = Object.fromEntries(equipements.map((e) => [e.id, e]));
-    for (const id of pins.articles) expect(['pin', 'fouet', 'cigarette']).toContain(E[id]?.type);
+    for (const id of pins.articles) expect(E[id]?.type).toBe('pin');
     expect(cles.articles).toEqual(['cle_horologium']);
     expect(hargeon.taverne.prix).toBe(100);
   });

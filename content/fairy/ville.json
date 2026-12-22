@@ -20,6 +20,7 @@
     "gareTexte": "« Prochains départs : bientôt. » Un employé est en train de repeindre le panneau. Les missions loin d'ici partiront d'ici.",
     "fontaine": "Regarder la fontaine (Entrée)",
     "fontaineTexte": "Une fontaine en forme de lys. Des pièces brillent au fond : les habitants y font des vœux avant les fêtes.",
+    "enseigneEquipement": "Équipement",
     "panneauGuilde": "← Guilde · Gare →"
   },
   "pnj": [
@@ -458,6 +459,47 @@
         "super_potion",
         "ether",
         "ether_plus"
+      ]
+    },
+    {
+      "id": "marchand_equipement",
+      "nom": "Armurier (équipement)",
+      "service": "boutique",
+      "titre": "Magasin d'équipement",
+      "accueil": "Des pins solides, garantis même contre un chasseur de dragon ! Le reste arrive bientôt.",
+      "sprite": "colporteur",
+      "teinte": {
+        "rotation": -25,
+        "saturation": 0.8
+      },
+      "apparence": {
+        "peau": "#d9a77a",
+        "cheveux": "#5a3a22",
+        "coiffure": "court",
+        "barbe": true,
+        "haut": "#6b4226",
+        "bas": "#2f2a2a",
+        "tenue": "tablier",
+        "tablier": "#8a5a34",
+        "carrure": "large"
+      },
+      "position": [
+        11.6,
+        -8.2
+      ],
+      "direction": "bas",
+      "dialogue": [
+        "De l'équipement pour vos missions ?"
+      ],
+      "articles": [
+        "pin_force",
+        "pin_garde",
+        "pin_esprit",
+        "pin_concentration",
+        "pin_trefle",
+        "pin_endurance",
+        "pin_mana",
+        "pin_eclair"
       ]
     },
     {

@@ -19,7 +19,7 @@ export async function creerSceneVille(jeu, options) {
   const T = ville.textes;
   const scene = new THREE.Scene();
   const textures = await chargerTextures(adressesTextures);
-  const decor = construireVille(scene, { banniere: guilde.banniere, textures });
+  const decor = construireVille(scene, { banniere: guilde.banniere, textures, textes: T });
 
   // Qui on dirige, qui nous suit, et (à 2) le personnage de l'autre joueur.
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = options.joueurs;

@@ -262,7 +262,8 @@
     },
     "equipementDepart": [
       "cle_aquarius",
-      "cle_plue"
+      "cle_plue",
+      "fouet_use"
     ]
   },
   {
@@ -322,6 +323,7 @@
         ]
       }
     ],
-    "emplacements": { "pin": 3, "bracelet": 1, "cigarette": 1 }
+    "emplacements": { "pin": 3, "bracelet": 1, "cigarette": 1 },
+    "equipementDepart": ["cigarette_macao"]
   }
 ]

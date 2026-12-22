@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chargerDonnees, derniereAuberge, nouvellesDonnees, partie, seReposer, subirGameOver } from '../../src/worlds/fairy/partie.js';
+import { appliquerAction, chargerDonnees, derniereAuberge, nouvellesDonnees, partie, seReposer, subirGameOver } from '../../src/worlds/fairy/partie.js';
 
 const textes = { repose: 'Reposés ({prix})', pasAssez: 'Pas assez ({prix})', enForme: 'En forme' };
 
@@ -171,6 +171,20 @@ describe("Partie : niveaux des esprits", () => {
     chargerDonnees(d);
     expect(partie.heros.happy).toMatchObject({ pv: 70, equipement: ['pin_force'] });
     expect(partie.objets.bracelet_vitalite).toBe(1);
+  });
+
+  it("anciennes sauvegardes : Lucy reçoit son fouet et Macao sa cigarette, une seule fois", () => {
+    const d = nouvellesDonnees();
+    d.heros.lucy = { ...d.heros.lucy, equipement: ['cle_plue'] };
+    d.heros.mauvefeu = { ...d.heros.mauvefeu, equipement: [] };
+    chargerDonnees(d);
+    expect(partie.heros.lucy.equipement).toEqual(['cle_plue', 'fouet_use']);
+    expect(partie.heros.mauvefeu.equipement).toEqual(['cigarette_macao']);
+    // Rangé dans le sac puis rechargé : il y reste, sans doublon.
+    appliquerAction({ type: 'desequiper', heros: 'lucy', objet: 'fouet_use' });
+    chargerDonnees(JSON.parse(JSON.stringify(partie)));
+    expect(partie.heros.lucy.equipement).toEqual(['cle_plue']);
+    expect(partie.objets.fouet_use).toBe(1);
   });
 
   it("à deux, l'invité ne compte pas deux fois un combat que l'hôte a déjà enregistré", async () => {

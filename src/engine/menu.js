@@ -118,7 +118,7 @@ function creerFenetre(fermer, classe = '') {
  * @param {() => object[]} o.objets  [{ id, nom, description, quantite, effet }]
  * @param {() => number} o.joyaux
  * @param {(idObjet, idHeros) => { ok, texte }} o.utiliserObjet
- * @param {() => object[]} [o.equipement]  onglet « Équipement » : [{ id, nom, couleur, portrait?, silhouette?: { url, largeur, hauteur }, niveau, stats, bonus, resistances, emplacements: [{ type, nom, max,
+ * @param {() => object[]} [o.equipement]  onglet « Équipement » : [{ id, nom, couleur, portrait?, silhouette?: { url, largeur, hauteur }, niveau, stats, bonus, resistances, degats?: { feu: 20 }, emplacements: [{ type, nom, max,
  *                                      portes: [{ id, nom, description }], disponibles: [{ id, nom, description, quantite }] }] }]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.equiper]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.desequiper]
@@ -302,7 +302,7 @@ export function creerMenu(o, fermer) {
 
   /**
    * La page d'équipement du personnage choisi : lui au centre, un carré par emplacement autour (vide, ou avec
-   * ce qu'il porte), ses statistiques à côté. Toucher un carré montre en dessous ce qu'on peut y mettre.
+   * ce qu'il porte), ses statistiques à côté. Toucher un carré ouvre une petite fenêtre à côté : ce qu'on peut y mettre.
    */
   function pageEquipement() {
     const page = el('div');
@@ -338,11 +338,16 @@ export function creerMenu(o, fermer) {
     }
     const resistances = ligneResistances(h.resistances);
     bilan.append(stats, ...(resistances ? [resistances] : []));
+    for (const [element, n] of Object.entries(h.degats ?? {})) {
+      const ligne = el('div', 'resistances');
+      ligne.append(icone(element, ELEMENTS[element]) ?? '', `Dégâts +${n} %`);
+      bilan.append(ligne);
+    }
 
     const colonnes = el('div', 'equip-page');
-    colonnes.append(scene, bilan);
     const ouverte = cases.find((c) => choix?.heros === h.id && choix.type === c.place.type && choix.i === c.i);
-    page.append(barre, colonnes, ouverte ? detailCarre(h, ouverte) : el('p', 'equip-aide', 'Touche un carré pour changer son équipement.'));
+    colonnes.append(scene, ...(ouverte ? [fenetreCarre(h, ouverte)] : []), bilan);
+    page.append(barre, colonnes, el('p', 'equip-aide', 'Touche un carré pour choisir son équipement.'));
     return page;
   }
 
@@ -359,35 +364,48 @@ export function creerMenu(o, fermer) {
       choix = ouvert ? null : { heros: h.id, type: place.type, i };
       note = '';
       dessiner();
+      // Sur téléphone, la petite fenêtre est sous le personnage : on la fait venir à l'écran.
+      document.querySelector('.equip-fenetre')?.scrollIntoView({ block: 'nearest' });
     });
     return b;
   }
 
-  /** Sous le personnage : l'objet du carré touché (à retirer), et ceux du sac qui peuvent y aller. */
-  function detailCarre(h, { place, objet }) {
-    const liste = el('div', 'liste-objets equip-choix');
+  /** La petite fenêtre du carré touché : ce qu'il contient (à retirer), et ce que le sac propose pour lui. */
+  function fenetreCarre(h, { place, objet }) {
+    const fenetreChoix = el('div', 'equip-fenetre');
+    const fermerChoix = () => {
+      choix = null;
+      dessiner();
+    };
+    const tete = el('div', 'equip-fenetre-tete');
+    const image = icone(place.type);
+    const croix = el('button', 'menu-action', '✕');
+    croix.title = 'Fermer';
+    croix.addEventListener('click', fermerChoix);
+    tete.append(...(image ? [image] : []), el('b', '', place.nom), croix);
+    const liste = el('div', 'equip-liste');
     const ligne = (x, quantite, bouton, faire) => {
-      const l = el('div', 'ligne-objet');
-      const nom = el('div', '', x.nom);
-      nom.append(el('small', '', x.description));
-      const b = el('button', 'menu-action', bouton);
+      const b = el('button', 'equip-choix');
+      const nom = el('span', 'equip-choix-nom', x.nom);
+      if (quantite) nom.append(el('i', '', quantite));
+      b.append(nom, el('small', '', x.description), el('span', 'equip-choix-action', bouton));
       b.addEventListener('click', () => {
         note = faire().texte;
-        choix = null;
-        dessiner();
+        fermerChoix();
       });
-      l.append(nom, el('span', 'qte', quantite), b);
-      liste.append(l);
+      liste.append(b);
+      return b;
     };
-    if (objet) ligne(objet, 'Porté', 'Retirer', () => o.desequiper(objet.id, h.id));
+    if (objet) ligne(objet, '', 'Retirer', () => o.desequiper(objet.id, h.id)).classList.add('porte');
     for (const x of place.disponibles) {
-      ligne(x, `× ${x.quantite}`, objet ? 'Échanger' : 'Équiper', () => {
+      ligne(x, x.quantite > 1 ? `× ${x.quantite}` : '', objet ? 'Remplacer' : 'Équiper', () => {
         if (objet) o.desequiper(objet.id, h.id);
         return o.equiper(x.id, h.id);
       });
     }
-    if (!place.disponibles.length) liste.append(el('p', 'equip-aide', objet ? 'Rien d\'autre dans le sac pour ce carré.' : 'Rien dans le sac pour ce carré.'));
-    return liste;
+    if (!place.disponibles.length) liste.append(el('p', 'equip-aide', objet ? 'Rien d\'autre dans le sac.' : 'Rien dans le sac pour cet emplacement.'));
+    fenetreChoix.append(tete, liste);
+    return fenetreChoix;
   }
 
   dessiner();

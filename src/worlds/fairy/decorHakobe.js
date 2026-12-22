@@ -39,7 +39,7 @@ const PLANS = {
     defile: -8,
     points: { arrivee: [0, 31], sortie: 36, lacryma: { x: -3.6, z: 29.6 }, grotte: { x: 0, z: -52.4 } },
     bornes: { x1: -24, x2: 24, z1: -54, z2: 38 },
-    coffres: { hakobe_est: { x: 19, z: 16.6 }, hakobe_ouest: { x: -20, z: -3.4 }, hakobe_haut: { x: 19, z: -20.4 } },
+    coffres: { hakobe_pins: { x: 8, z: 21.4 }, hakobe_fouet: { x: -8.2, z: -32 }, hakobe_est: { x: 19, z: 16.6 }, hakobe_ouest: { x: -20, z: -3.4 }, hakobe_haut: { x: 19, z: -20.4 } },
   },
   hauteurs: {
     lignes: [
@@ -60,7 +60,7 @@ const PLANS = {
     points: { arrivee: [0, 31], sortie: 36, grotte: { x: 0, z: -35.6 } },
     bornes: { x1: -24, x2: 24, z1: -37, z2: 38 },
     // La clé est au bord du chemin, on passe forcément devant.
-    coffres: { hauteurs_cle: { x: 9.6, z: -10.6 }, hauteurs_est: { x: 20, z: 3.6 } },
+    coffres: { hauteurs_bracelet: { x: -3.6, z: -19.6 }, hauteurs_cle: { x: 9.6, z: -10.6 }, hauteurs_est: { x: 20, z: 3.6 } },
   },
 };
 for (const plan of Object.values(PLANS)) Object.assign(plan, creerSentier({ lignes: plan.lignes, largeur: 2.8, clairieres: plan.clairieres }));
