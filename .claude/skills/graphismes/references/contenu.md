@@ -1,0 +1,92 @@
+# Recettes : ajouter ou régler du contenu
+
+Les outils sont dans `.claude/skills/graphismes/scripts/` (mode d'emploi en haut de chacun). `combat.mjs`,
+`deux-joueurs.mjs` et `captures.mjs` ont besoin du jeu lancé : `npm run dev -- --port 5173` (autre port : `JEU=http://localhost:5174/`).
+
+| Besoin | Outil | Durée |
+|---|---|---|
+| Examiner une planche reçue | `planche.py` | 1 s |
+| Mettre une planche au format | `outils/recaler_sprites.py` | 1 s |
+| Voir un combat et toutes les poses | `combat.mjs` | 25 s |
+| Taux de victoire par niveau | `equilibrage.mjs` | 1 s |
+| Combat à 2 joué tout seul, comparé tour par tour | `deux-joueurs.mjs` | 25 s à 1 min |
+| Voir un lieu | `captures.mjs` | quelques secondes par point |
+| Contrôler le jeu publié | `en-ligne.mjs` | 3 s |
+
+Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'ajouter ici.
+
+## Une planche de sprites fournie par Emmanuel
+
+1. Les fichiers reçus sont dans `/mnt/project-files/uploads/hearth/`, sans extension : les copier sous leur vrai nom
+   (`<id>_combat.png`, `<id>_exploration.png`) dans un dossier temporaire.
+2. `python3 .claude/skills/graphismes/scripts/planche.py … --sortie /tmp/planches` (`--case 128` pour un grand), puis **ouvrir l'image de
+   contrôle** : sens du regard (gauche pour tout le monde, le jeu retourne les ennemis), poses, taille constante.
+3. `python3 outils/recaler_sprites.py … --sortie assets/sprites/fairy` avec les options conseillées. Repasser `planche.py` sur le résultat.
+4. Rien à brancher : le jeu trouve `assets/sprites/fairy/<id>_*.png` d'après l'`id`, sinon d'après `sprite`. Une vraie
+   feuille remplace le dessin fait en code (`bete`, `apparence`). `"taille": "grand"` si et seulement si la feuille de combat est en cases de 128.
+5. `combat.mjs` : regarder les six images. **Affaibli = à genoux, K.O. = couché.** Si la pose fabriquée est laide,
+   faire `<id>_affaibli.png` (256 × 64, ou 512 × 128) avec la meilleure image à genoux de la planche.
+
+**Noms affichés : ceux qu'Emmanuel donne**, écrits comme lui. Un nom se change dans tous les textes de `content/fairy/`
+(`grep -rn "Ancien nom" content docs/VISION.md`), jamais dans les `id` : les sauvegardes s'en servent.
+
+**Demander une image à Emmanuel** : un message par prompt, dans un bloc prêt à copier, avec le nom du fichier attendu.
+Pas de long document. Partir du message type de `docs/SPRITES.md` (demander 1024 × 1280, soit ×4). Une image manquante
+ne bloque pas : garder le dessin provisoire et le dire.
+
+## Un ennemi
+
+1. `content/fairy/ennemis.json` : copier l'ennemi le plus proche en force. `ia` : poids de chaque action ;
+   `resistances` : -25 = craint de 25 %, 100 = insensible, plus de 100 = se soigne ; `xp`, `joyaux`.
+2. Nouvelle attaque : `content/fairy/actions.json`. Tous les effets possibles sont décrits en haut de
+   `src/combat/combat.js` ; un effet nouveau demande aussi son animation dans `src/engine/sceneCombat.js` et un test.
+3. Le faire apparaître : `rodeurs`, `groupes` ou `combats` du fichier du lieu (`foret.json`, `hakobe.json`, `hargeon.json`), ou
+   `rencontres` de `monde.json` pour la carte.
+4. Équilibrer (plus bas), puis `combat.mjs` avec **le plus gros groupe possible** : personne ne cache une tête ni ne passe sous le menu.
+
+## Un esprit de Lucy
+
+Trois entrées : l'action (`actions.json`), la clé (`equipements.json` : `type: "cle"`, `rang`, `action`, `pour`) et, s'il a ses
+propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de `src/progression/esprits.js` ou, à défaut, `creerCombat`).
+- Il passe et repart : `invocation: { id, nom… }` dans l'action ; feuille `<id>_combat.png`.
+- Il reste se battre : effet `renfort` avec `unite` et `duree`.
+- Le menu « Invocation » de Lucy se remplit tout seul d'après les clés portées. Prévoir où l'on trouve la clé (coffre, boutique).
+- À 2, l'esprit est joué par le joueur de Lucy, sauf dans `colosse_2` : essayer ce combat avec `deux-joueurs.mjs --commandes "Invocation>Clé d'or>…"`.
+
+## Un fond de combat
+
+1. Image 3:2 (1536 × 1024) dans `assets/textures/fairy/fond_<lieu>.png`. Si le sol est peint dessus : `tableauEtSol()` dans
+   `decorCombat.js`, avec `horizon` = ligne où le sol commence, en pixels / hauteur. Sinon `tableauDeFond()` et un sol à part.
+2. Image très claire (neige) : l'assombrir avec `teinte`, sinon le halo efface les personnages.
+3. Brancher le décor dans `src/worlds/fairy/index.js` : `sceneRencontre` (par lieu) **et** `sceneHistoire` (par `decor`).
+4. `combat.mjs` avec un héros et un ennemi clairs, puis sombres : tous se détachent du fond.
+
+## Équilibrer
+
+- `equilibrage.mjs` **avant et après** le changement, avec les mêmes options. Donner à Emmanuel un petit tableau par niveau.
+- Toujours deux cas : sans objet, et avec ce qu'un joueur a vraiment à ce moment (`--objets super_potion:3,ether:2`).
+- Repères suivis jusqu'ici : un boss se gagne de justesse sans objet au niveau prévu et presque toujours avec des potions ;
+  le combat final du mont Hakobe est prévu pour le niveau 3 ou 4 ; à niveau égal, un groupe ordinaire ne doit pas bloquer.
+- Changer d'abord les PV, puis la force ou la magie. Un ennemi sert souvent dans plusieurs combats (`grep -rn '"<id>"' content`) : les resimuler tous.
+- Le joueur automatique est moyen. À 5 points d'écart, ne rien conclure.
+- Les chiffres demandés par Emmanuel s'appliquent tels quels ; l'avis tiré des simulations vient après.
+
+## À deux joueurs
+
+Les deux navigateurs calculent le même combat ; seuls les choix passent par le réseau. Donc :
+- dans la logique de combat, tout hasard vient de `etat.hasard`, jamais de `Math.random()` ;
+- ce qui change la partie avant un combat (soin, clé, équipe) se fait **avant** `aller(…)`, sinon l'invité a d'autres données et le combat se bloque ;
+- seul l'hôte change la partie et sauvegarde ; l'invité demande.
+
+Lancer `deux-joueurs.mjs` dès que le combat, les esprits, l'équipe ou la sauvegarde changent. Les scènes et le choix
+« Qui joue qui ? » ne sont pas couverts par le script : les essayer à la main s'ils changent.
+
+## Livrer et publier
+
+1. Plusieurs fils travaillent en même temps : `git fetch origin main` et fusionner avant de pousser. Prévenir les fils qui
+   touchent aux mêmes fichiers. En cas de conflit dans `content/*.json`, garder les deux changements, puis `npm test`.
+2. `npm test` et `npm run build`. Décision nouvelle : la noter dans `docs/VISION.md`.
+3. Pull request avec captures. Fusionner quand Emmanuel le dit (« publie », « fusionne »).
+4. Après la fusion : `git fetch origin main`, puis `en-ligne.mjs --textes "…" --images …` avec ce qui vient de changer. S'il répond que la
+   publication est en cours, revenir plus tard. Donner ensuite le lien du jeu, et dire de recharger la page.
+5. Si des chiffres ou des noms ont changé, prévenir le fil qui tient le bestiaire et le document des esprits.
