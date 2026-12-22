@@ -34,8 +34,11 @@
  *        et ses attaques (définitions : `renforts` de creerCombat) ; un seul esprit des `renforts` (clés d'or) à la fois
  *   | { type: 'garde' }                              un esprit se place devant son invocateur et prend tous les dégâts à sa
  *        place, jusqu'à son propre prochain tour (impossible à son dernier tour, ou si l'invocateur est tombé)
+ *   | { type: 'graine', multiplicateur }             plante une graine sur la cible jusqu'à la fin du combat : à la fin de chacun de
+ *        ses tours elle perd magie du lanceur × multiplicateur, et le lanceur regagne autant de PV (une seule graine par cible)
  *   Options d'un effet de dégâts : bonusContre: { idModele: multiplicateur } (Fouet contre Happy).
  *   Options d'une action : atteintEnVol (peut viser une unité envolée, qui retombe),
+ *   rejoue : true = le lanceur rejoue aussitôt, mais cette action est bloquée pendant ce tour en plus (Dash de Jet),
  *   invocation ({ id… } de l'esprit invoqué, pour l'affichage). S'il est dans les `renforts` de creerCombat,
  *   l'action utilise ses statistiques à lui, pas celles de l'invocateur (Aquarius a son propre niveau).
  * }
@@ -51,6 +54,9 @@
  *   horloge  enfermé dans l'horloge (Horologium) : ne joue pas, ne peut être ni blessé ni soigné,
  *            et récupère 20 % de ses PV max à chacun de ses tours sautés (`duree` tours)
  *   levitation  +50 de résistance à la terre (dure `duree` tours de l'unité)
+ *   celerite  vitesse × 1,4 et +15 points d'esquive, qui peut alors monter à 40 % (dure `duree` tours de l'unité, comme la hâte)
+ *   silence  ne peut plus faire que son attaque de base ou se défendre (l'unité joue `duree` tours avec) ;
+ *            une attaque déjà en préparation part quand même
  *   sonne    passe son prochain tour, et perd l'attaque qu'elle chargeait
  *   malade   mal des transports (Natsu sur un bateau) : ne joue pas, et on ne peut pas le viser
  *
@@ -88,6 +94,9 @@ import {
 import { choisir, choisirPondere } from './hasard.js';
 
 export const ESQUIVE_MAX = 0.3;
+/** Célérité : chances d'esquive en plus, et le plafond qui va avec. */
+export const BONUS_ESQUIVE_CELERITE = 0.15;
+export const ESQUIVE_MAX_CELERITE = 0.4;
 export const REDUCTION_DEFENSE = 0.5;
 export const BONUS_CRITIQUE = 1.5;
 
@@ -104,7 +113,7 @@ export const BONUS_CHANT_ATTAQUE = 0.15;
 export const BONUS_CHANT_DEFENSE = 0.5;
 export const BONUS_CHANT_ESQUIVE = 0.15;
 /** Statuts qui perdent un tour à la fin du tour de l'unité (les autres : au début). */
-const STATUTS_FIN_DE_TOUR = ['attaque', 'chant_attaque', 'chant_defense', 'chant_esquive'];
+const STATUTS_FIN_DE_TOUR = ['attaque', 'silence', 'chant_attaque', 'chant_defense', 'chant_esquive'];
 /** Un esprit venu se battre reste un tour de plus tous les 10 niveaux de son invocateur. */
 export const NIVEAUX_PAR_TOUR = 10;
 /** Part des PV max récupérée à chaque tour passé dans l'horloge. */
@@ -128,12 +137,14 @@ export function chanceCritique(chance) {
 
 /**
  * Probabilité d'esquiver une attaque physique : plus rapide que l'attaquant et chanceux,
- * on esquive plus souvent (au plus 30 %).
+ * on esquive plus souvent (au plus 30 %, 40 % avec la célérité).
  */
 export function chanceEsquive(attaquant, cible) {
-  const chant = cible.statuts?.chant_esquive > 0 ? BONUS_CHANT_ESQUIVE : 0;
-  const p = 0.03 + (cible.stats.vitesse - attaquant.stats.vitesse) * 0.01 + cible.stats.chance * 0.002 + chant;
-  return Math.min(ESQUIVE_MAX, Math.max(0, p));
+  const celerite = cible.statuts?.celerite > 0;
+  const chant = cible.statuts?.chant_esquive > 0;
+  const bonus = (celerite ? BONUS_ESQUIVE_CELERITE : 0) + (chant ? BONUS_CHANT_ESQUIVE : 0);
+  const p = 0.03 + (cible.stats.vitesse - attaquant.stats.vitesse) * 0.01 + cible.stats.chance * 0.002 + bonus;
+  return Math.min(celerite ? ESQUIVE_MAX_CELERITE : ESQUIVE_MAX, Math.max(0, p));
 }
 
 /** Résistance d'une unité à un élément (0 si aucun élément). */
@@ -213,11 +224,13 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     doubleAction: def.doubleAction ?? null,
     attaquesVariees: def.attaquesVariees ?? false,
     rejoue: false, // vrai entre sa première et sa deuxième action du même tour
+    bloquee: null, // action interdite pendant un tour gagné avec elle (`rejoue` d'une action)
+    graine: null, // { source, montant } : graine plantée sur lui (effet 'graine')
     premiereDifferee: false, // vrai si la première était un atterrissage ou la fin d'une charge
     // Menus de commandes du héros (« Magie », « Invocation »…) et attaque de base.
     menus: def.menus ?? null,
     attaque: def.attaque ?? null,
-    statuts: { hate: 0, lenteur: 0, defense: 0, plue: 0, levitation: 0, attaque: 0, chant_attaque: 0, chant_defense: 0, chant_esquive: 0, sonne: 0, horloge: 0, malade: 0, ...(def.statuts ?? {}) },
+    statuts: { hate: 0, lenteur: 0, defense: 0, plue: 0, levitation: 0, attaque: 0, chant_attaque: 0, chant_defense: 0, chant_esquive: 0, celerite: 0, silence: 0, sonne: 0, horloge: 0, malade: 0, ...(def.statuts ?? {}) },
     attente: 0,
   };
 }
@@ -336,10 +349,21 @@ export function actionsDisponibles(etat, id) {
     const def = etat.actions[idAction];
     const epuisee = horlogeEpuisee(etat, u, def.effet);
     const cout = coutAction(def, etat.renforts, u.pmMax);
+    const bloquee = actionBloquee(u, idAction);
     const present = espritEnPlace(etat, u, def);
-    const utilisable = !epuisee && u.pm >= cout && !present && !gardeImpossible(etat, u, def.effet);
-    return { id: idAction, ...def, cout, epuisee, espritEnPlace: present?.nom ?? null, utilisable };
+    const utilisable = !epuisee && !bloquee && u.pm >= cout && !present && !gardeImpossible(etat, u, def.effet);
+    return { id: idAction, ...def, cout, epuisee, bloquee, espritEnPlace: present?.nom ?? null, utilisable };
   });
+}
+
+/** L'attaque de base d'une unité : celle de ses données, sinon « attaque », sinon la première de sa liste. */
+export function attaqueDeBase(u) {
+  return u.attaque ?? (u.actions.includes('attaque') ? 'attaque' : u.actions[0]);
+}
+
+/** Action interdite pour l'instant : elle vient de le faire rejouer, ou il est réduit au silence. */
+function actionBloquee(u, idAction) {
+  return u.bloquee === idAction || (u.statuts.silence > 0 && idAction !== attaqueDeBase(u) && idAction !== 'defense');
 }
 
 /** Après avoir sauvé quelqu'un d'un coup fatal, l'esprit de l'horloge ne revient plus de tout le combat. */
@@ -401,6 +425,15 @@ function enAttente(u) {
 
 /** Fin du tour d'une unité : un esprit dont c'était le dernier tour s'en va. */
 function finDeTour(etat, acteur, evenements) {
+  // Une action qui fait rejouer : le tour n'est pas fini, mais elle ne peut pas resservir tout de suite.
+  const idAction = evenements[0].type === 'action' ? evenements[0].action : null;
+  if (etat.actions[idAction]?.rejoue && !acteur.rejoue && estVivant(acteur) && camp(etat, campAdverse(acteur.camp)).some(estVivant)) {
+    acteur.rejoue = true;
+    acteur.bloquee = idAction;
+    evenements.push({ type: 'rejoue', cible: acteur.id });
+    etat.actifId = null;
+    return;
+  }
   const aAgi = !['passe', 'tour_horloge', 'malade', 'tour_sonne'].includes(evenements[0].type);
   if (aAgi && deuxiemeActionPossible(acteur) && !enAttente(acteur) && camp(etat, campAdverse(acteur.camp)).some(estVivant)) {
     acteur.rejoue = true;
@@ -410,7 +443,9 @@ function finDeTour(etat, acteur, evenements) {
     return;
   }
   acteur.rejoue = false;
+  acteur.bloquee = null;
   for (const statut of STATUTS_FIN_DE_TOUR) if (acteur.statuts[statut] > 0) acteur.statuts[statut] -= 1;
+  if (acteur.graine && estVivant(acteur)) nourrirGraine(etat, acteur, evenements);
   if (doitPartir(acteur)) {
     acteur.pv = 0;
     acteur.parti = true;
@@ -418,6 +453,22 @@ function finDeTour(etat, acteur, evenements) {
     evenements.push({ type: 'depart', cible: acteur.id });
   }
   etat.actifId = null;
+}
+
+/** La graine plantée sur cette unité lui prend un peu de PV, et les rend à celui qui l'a plantée. */
+function nourrirGraine(etat, u, evenements) {
+  const suite = [];
+  const source = unite(etat, u.graine.source);
+  const pris = Math.min(u.pv, u.graine.montant);
+  infliger(etat, u, u.graine.montant, {}, suite);
+  if (source && estVivant(source) && !(source.statuts.horloge > 0)) {
+    const montant = Math.min(source.pvMax - source.pv, pris);
+    source.pv += montant;
+    if (montant > 0) suite.push({ type: 'soin', cible: source.id, montant });
+  }
+  if (!estVivant(u)) accelererDernier(etat, suite);
+  // `graine` : l'affichage les montre à part, une fois l'action du tour terminée.
+  evenements.push(...suite.map((e) => ({ ...e, graine: true })));
 }
 
 /** Identifiants des cibles valides pour une action. */
@@ -441,6 +492,8 @@ export function ciblesPossibles(etat, acteurId, idAction) {
         .filter((u) => estCiblable(u) || (action.atteintEnVol && estVivant(u) && u.envol))
         // Inutile de scanner deux fois le même ennemi.
         .filter((u) => action.effet.type !== 'analyse' || !u.analyse)
+        // Une seule graine par ennemi.
+        .filter((u) => action.effet.type !== 'graine' || !u.graine)
         .map((u) => u.id);
     default:
       throw new Error(`Type de cible inconnu : ${action.cible}`);
@@ -523,6 +576,7 @@ function viderStatuts(u) {
   u.envol = null;
   u.charge = null;
   u.garde = null;
+  u.graine = null;
 }
 
 /**
@@ -666,6 +720,9 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
       cible.garde = null; // enfermé, il ne protège plus personne
     }
     evenements.push({ type: 'statut', cible: cible.id, statut: effet.statut, duree: effet.duree });
+  } else if (effet.type === 'graine') {
+    cible.graine = { source: acteur.id, montant: Math.max(1, Math.round(acteur.stats.magie * effet.multiplicateur)) };
+    evenements.push({ type: 'graine', cible: cible.id, montant: cible.graine.montant });
   } else if (effet.type === 'renfort') {
     const u = appelerRenfort(etat, acteur, effet);
     evenements.push({ type: 'renfort', cible: u.id, duree: u.toursRestants });
@@ -752,6 +809,7 @@ export function passerTour(etat, acteurId) {
   replacerApresAction(acteur, 0.5);
   const evenements = [{ type: 'passe', acteur: acteurId }];
   finDeTour(etat, acteur, evenements);
+  if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
   return evenements;
 }
 
@@ -768,6 +826,8 @@ export function passerTour(etat, acteurId) {
  *  { type: 'envol', acteur }                  (l'acteur agira au début de son prochain tour : atterrir)
  *  { type: 'acceleration', cible }            (resté seul, il joue plus vite)
  *  { type: 'rejoue', cible }                 (enragé, il fait une deuxième action dans le même tour)
+ *  { type: 'graine', cible, montant }        (une graine est plantée ; elle prendra `montant` PV à la fin de chacun de ses tours)
+ *  { …, graine: true }                       (dégâts, soin ou K.O. dus à une graine, après l'action du tour)
  *  { type: 'renfort', cible, duree }          (un esprit entre sur le terrain ; `cible` : son identifiant)
  *  { type: 'depart', cible }                  (il a joué son dernier tour)
  *  { type: 'garde', cible, protege }          (un esprit se place devant son invocateur)
@@ -782,6 +842,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   if (!action || !acteur.actions.includes(actionId)) {
     throw new Error(`${acteur.nom} ne connaît pas l'action « ${actionId} »`);
   }
+  if (actionBloquee(acteur, actionId)) throw new Error(`${acteur.nom} ne peut pas utiliser « ${action.nom} » ce tour-ci`);
   const cout = coutAction(action, etat.renforts, acteur.pmMax);
   if (acteur.pm < cout) throw new Error(`${acteur.nom} n'a pas assez de PM`);
   const present = espritEnPlace(etat, acteur, action);
@@ -890,6 +951,12 @@ export function frise(etat, n = 8) {
   return predireTours(etat.unites, n);
 }
 
+/** Une action sur une cible au hasard parmi celles qu'on peut blesser (ou rien, s'il n'y en a pas). */
+function cibleAuHasard(etat, acteurId, action) {
+  const cibles = ciblesPossibles(etat, acteurId, action.id).filter((id) => !(unite(etat, id).statuts.horloge > 0));
+  return cibles.length ? { acteurId, actionId: action.id, cibleId: choisir(etat.hasard, cibles) } : { acteurId, actionId: null };
+}
+
 /**
  * Choix de l'ordinateur (ennemis, et plus tard joueurs absents).
  * Pondération des actions selon `ia` du combattant ; un statut n'est pas relancé
@@ -905,6 +972,8 @@ export function choisirActionIA(etat, acteurId) {
 
   for (const a of actionsDisponibles(etat, acteurId)) {
     if (!a.utilisable) continue;
+    // Réduit au silence, il attaque même s'il ne le fait jamais d'habitude.
+    if (acteur.statuts.silence > 0 && a.id === attaqueDeBase(acteur)) return cibleAuHasard(etat, acteurId, a);
     if ((poids?.[a.id] ?? 1) <= 0) continue; // poids 0 : jamais (Bora garde ses gros sorts pour plus tard)
     let cibles = ciblesPossibles(etat, acteurId, a.id);
     if (a.effet.type === 'statut') {

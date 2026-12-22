@@ -22,9 +22,10 @@ Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'
 2. `python3 .claude/skills/graphismes/scripts/planche.py … --sortie /tmp/planches` (`--case 128` pour un grand), puis **ouvrir l'image de
    contrôle** : sens du regard (gauche pour tout le monde, le jeu retourne les ennemis), poses, taille constante.
 3. `python3 outils/recaler_sprites.py … --sortie assets/sprites/fairy` avec les options conseillées. Repasser `planche.py` sur le résultat.
+   Image très détaillée (visage fin, pixels de 1 ou 2 px sur 1024) : la réduire à des cases de 64 lui abîme le visage. Utiliser `--case 128` et
+   `"finesse": 2` dans `heros.json` et `guilde.json` (exemple : `levy`). Comparer les deux côte à côte avant de choisir.
 4. Rien à brancher : le jeu trouve `assets/sprites/fairy/<id>_*.png` d'après l'`id`, sinon d'après `sprite`. Une vraie
-   feuille remplace le dessin fait en code (`bete`, `apparence`). `"taille": "grand"` si et seulement si la feuille de combat est en cases de 128 (ou `"fin"` : cases de 128 affichées à la taille d'un héros,
-   quand les détails se perdent en 64).
+   feuille remplace le dessin fait en code (`bete`, `apparence`). `"taille": "grand"` si et seulement si la feuille de combat est en cases de 128.
 5. `combat.mjs` : regarder les six images. **Affaibli = à genoux, K.O. = couché.** Si la pose fabriquée est laide,
    faire `<id>_affaibli.png` (256 × 64, ou 512 × 128) avec la meilleure image à genoux de la planche.
 
@@ -42,6 +43,8 @@ ne bloque pas : garder le dessin provisoire et le dire.
    (moitié des dégâts, jusqu'à ce que le Poing d'acier du dragon le brise). Ne peut pas être sonné : `"immunites": ["sonne"]`.
 2. Nouvelle attaque : `content/fairy/actions.json`. Tous les effets possibles sont décrits en haut de
    `src/combat/combat.js` ; un effet nouveau demande aussi son animation dans `src/engine/sceneCombat.js` et un test.
+   Effets dessinés en code (mot magique, plante, graine, éclair) : `src/engine/effetsCombat.js`, choisis par `visuel` dans l'action. Toute
+   `CanvasTexture` y passe en `SRGBColorSpace`, sinon elle sort toute pâle.
 3. Le faire apparaître : `rodeurs`, `groupes` ou `combats` du fichier du lieu (`foret.json`, `hakobe.json`, `hargeon.json`), ou
    `rencontres` de `monde.json` pour la carte.
 4. Équilibrer (plus bas), puis `combat.mjs` avec **le plus gros groupe possible** : personne ne cache une tête ni ne passe sous le menu.
@@ -50,7 +53,7 @@ ne bloque pas : garder le dessin provisoire et le dire.
 
 Trois entrées : l'action (`actions.json`), la clé (`equipements.json` : `type: "cle"`, `rang`, `action`, `pour`) et, s'il a ses
 propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de `src/progression/esprits.js` ou, à défaut, `creerCombat`).
-- Il passe et repart : `invocation: { id, nom… }` dans l'action ; feuille `<id>_combat.png`.
+- Il passe et repart : `invocation: { id, nom… }` dans l'action ; feuille `<id>_combat.png` (en cases de 64 ou de 128, rien à déclarer).
 - Il reste se battre : effet `renfort` avec `unite` et `duree`.
 - Un seul esprit de `esprits.json` (clés d'or) sur le terrain à la fois ; le moteur grise les autres.
 - Le menu « Invocation » de Lucy se remplit tout seul d'après les clés portées. Prévoir où l'on trouve la clé (coffre, boutique ; `arrivage` d'un marchand pour ne la vendre qu'après une mission).

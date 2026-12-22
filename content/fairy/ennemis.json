@@ -96,9 +96,9 @@
     "cheveux": "#2a1a10",
     "taille": "normal",
     "stats": {
-      "pv": 140,
+      "pv": 120,
       "pm": 0,
-      "force": 26,
+      "force": 21,
       "defense": 9,
       "magie": 4,
       "esprit": 4,
@@ -115,7 +115,7 @@
       "attaque": 3,
       "coup_de_gourdin": 1
     },
-    "xp": 80,
+    "xp": 100,
     "joyaux": 300,
     "sprite": "bandit",
     "teinte": {
@@ -125,15 +125,30 @@
     }
   },
   {
+    "id": "mage_bandit",
+    "nom": "Mage bandit",
+    "couleur": "#5b4a86",
+    "cheveux": "#2a1a10",
+    "taille": "normal",
+    "sprite": "faux_mage",
+    "teinte": { "rotation": 265, "saturation": 0.7, "luminosite": 0.95 },
+    "stats": { "pv": 65, "pm": 0, "force": 11, "defense": 4, "magie": 17, "esprit": 8, "resistance": 6, "precision": 8, "chance": 5, "vitesse": 11 },
+    "actions": ["attaque", "sort_feu_bandit", "sort_glace_bandit", "sort_foudre_bandit"],
+    "ia": { "attaque": 0, "sort_feu_bandit": 1, "sort_glace_bandit": 1, "sort_foudre_bandit": 1 },
+    "attaquesVariees": true,
+    "xp": 80,
+    "joyaux": 180
+  },
+  {
     "id": "chef_bandits",
     "nom": "Barbak",
     "couleur": "#7a5a3a",
     "cheveux": "#2a1a10",
     "taille": "normal",
     "stats": {
-      "pv": 300,
+      "pv": 340,
       "pm": 0,
-      "force": 19,
+      "force": 22,
       "defense": 8,
       "magie": 4,
       "esprit": 4,

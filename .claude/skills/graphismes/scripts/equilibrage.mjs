@@ -120,15 +120,34 @@ function jouer(etat, u, objets) {
   if (musique && !Object.entries(u.statuts).some(([s, n]) => s.startsWith('chant_') && n > 0)) return { actionId: musique.id, cibleId: u.id };
 
   let meilleur = null;
+  const garder = (choix) => {
+    if (!meilleur || choix.valeur > meilleur.valeur) meilleur = choix;
+  };
+  const basique = dispo.find((a) => a.id === C.attaqueDeBase(u));
   for (const a of dispo) {
     const effet = a.effet.puis ?? a.effet;
+    const adversaires = () => C.ciblesPossibles(etat, u.id, a.id).map((id) => C.unite(etat, id));
+    // Une graine : ce qu'elle prendra et rendra pendant quatre tours. Sur celui qui a le plus de PV.
+    if (effet.type === 'graine') {
+      for (const c of adversaires()) garder({ actionId: a.id, cibleId: c.id, valeur: Math.min(c.pv * 0.6, u.stats.magie * effet.multiplicateur * 4) * 1.6 - a.cout * 0.15 + c.pv * 0.001 });
+    }
+    // Le silence : utile contre celui dont les sorts font bien plus mal que les coups.
+    if (effet.statut === 'silence') {
+      for (const c of adversaires().filter((x) => !(x.statuts.silence > 0) && x.pv > 40)) {
+        const force = (id) => (actions[id].effet.base === 'magie' ? c.stats.magie : c.stats.force) * (actions[id].effet.puissance ?? 0);
+        const ecart = Math.max(...c.actions.map(force)) - force(C.attaqueDeBase(c));
+        garder({ actionId: a.id, cibleId: c.id, valeur: ecart * effet.duree * 0.7 - a.cout * 0.15 });
+      }
+    }
+    if (effet.statut === 'celerite' && !(u.statuts.celerite > 0) && adversaires().length) garder({ actionId: a.id, cibleId: u.id, valeur: u.stats.force * 1.5 - a.cout * 0.15 });
     if (effet.type !== 'degats') continue;
     const cibles = C.ciblesPossibles(etat, u.id, a.id);
     const visees = a.cible.startsWith('tous') ? [cibles] : cibles.map((id) => [id]);
     for (const ids of visees) {
       // Un envol ou une charge prend deux tours. À dégâts presque égaux, garder ses PM.
       const valeur = valeurEffet(effet, u, ids.map((id) => C.unite(etat, id)), etat) / (a.effet.puis ? 1.6 : 1) - (a.cout ?? 0) * 0.15;
-      if (!meilleur || valeur > meilleur.valeur) meilleur = { actionId: a.id, cibleId: ids[0], valeur };
+      // Une action qui fait rejouer vaut aussi l'attaque de base qui suit.
+      garder({ actionId: a.id, cibleId: ids[0], valeur: a.rejoue && basique ? valeur * 2 : valeur });
     }
   }
   if (meilleur && meilleur.valeur > 0) return meilleur;

@@ -54,6 +54,8 @@ On peut aussi fournir `<id>_affaibli.png` (1 ligne de 4 images, 256 × 64).
 
 **Dimensions de la feuille :**
 - personnage ou ennemi normal : **256 × 320 px** (4 × 64 de large, 5 × 64 de haut) ;
+- personnage **détaillé** de taille normale (ex. : Reby) : **512 × 640 px** en combat et **512 × 512** en exploration, cases de 128 × 128,
+  avec `"finesse": 2` dans ses données : il garde la même taille à l'écran, avec deux fois plus de détails. À recaler avec `--case 128` ;
 - grand ennemi (ex. : Vulcain) : **512 × 640 px** (cases de 128 × 128, pieds sur y = 124).
 
 ```
@@ -98,8 +100,6 @@ Utilisée dans le hub et les mondes (le personnage se déplace dans le décor).
 - Les fichiers vont dans `assets/sprites/<monde>/`, par exemple `assets/sprites/fairy/natsu_combat.png`.
 - `<id>` = l'identifiant du personnage dans `content/<monde>/*.json`
   (`natsu`, `grey`, `wendy`, `vulcain`, `mage_noir`…), en minuscules, sans accent ni espace.
-- `"taille": "fin"` (Kross, Lyra, Cancer) : feuille en cases de 128 × 128 comme un grand, mais affichée à la taille d'un héros,
-  donc deux fois plus détaillée. À choisir quand le visage devient illisible en 64 × 64.
 - Les grands ennemis sont marqués `"taille": "grand"` dans `content/<monde>/ennemis.json`.
 
 ---

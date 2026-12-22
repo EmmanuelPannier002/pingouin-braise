@@ -163,7 +163,7 @@ export function creerChoixHeros(o) {
  * @param {'hote'|'invite'} o.role
  * @param {string} o.titre
  * @param {string} [o.lien]                 lien d'invitation (hôte)
- * @param {{ id, nom, couleur, portrait? }[]} o.heros
+ * @param {() => { id, nom, couleur, portrait? }[]} o.heros   relu à chaque affichage : l'invité reçoit la partie après être entré
  * @param {() => { connecte, choix: { hote, invite }, message? }} o.etat
  * @param {(idHeros) => void} o.choisir
  * @param {() => void} [o.commencer]       hôte : lancer la partie
@@ -216,7 +216,7 @@ export function creerSalon(jeu, o) {
     boite.append(el('h3', 'parties-titre', 'Choisis ton personnage (reclique pour le laisser)'));
     const moi = e.choix[o.role];
     const autre = e.choix[o.role === 'hote' ? 'invite' : 'hote'];
-    const cartes = cartesHeros(o.heros, (id) => (id === moi ? 'moi' : id === autre ? 'ami' : null), {
+    const cartes = cartesHeros(o.heros(), (id) => (id === moi ? 'moi' : id === autre ? 'ami' : null), {
       actif: e.connecte,
       choisir: o.choisir,
     });
