@@ -167,12 +167,6 @@
     },
     "xp": 330,
     "joyaux": 0,
-    "sprite": "bandit",
-    "teinte": {
-      "rotation": 235,
-      "saturation": 1.1,
-      "luminosite": 0.9
-    },
     "iaAffaibli": {
       "attaque": 1,
       "coup_de_gourdin": 3,
