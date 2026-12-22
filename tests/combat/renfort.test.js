@@ -3,11 +3,14 @@ import actions from '../../content/fairy/actions.json';
 import heros from '../../content/fairy/heros.json';
 import esprits from '../../content/fairy/esprits.json';
 import { actionsDisponibles, ciblesPossibles, creerCombat, creerHasard, debuterTour, executerAction, frise, unite } from '../../src/combat/index.js';
-import { statsAuNiveau } from '../../src/progression/progression.js';
+import { espritsAuCombat, statsEsprit } from '../../src/progression/esprits.js';
 
 const lucy = { id: 'lucy', nom: 'Lucy', stats: { pv: 500, pm: 200, magie: 30, vitesse: 11 }, actions: ['tonnecorne', 'defense'] };
 const mur = { id: 'mur', nom: 'Mur', stats: { pv: 9999, force: 1, vitesse: 5 }, actions: ['attaque'] };
-const combat = () => creerCombat({ heros: [lucy], ennemis: [mur], actions, hasard: creerHasard(3), renforts: Object.fromEntries(esprits.map((e) => [e.id, e])) });
+const LUCY = heros.find((h) => h.id === 'lucy');
+const taureau = esprits.find((e) => e.id === 'tonnecorne');
+const renforts = (niveau) => espritsAuCombat(esprits, { tonnecorne: { niveau, xp: 0 }, aquarius: { niveau, xp: 0 } }, { lucy: LUCY });
+const combat = (niveau = 1, ennemis = [mur], h = lucy) => creerCombat({ heros: [h], ennemis, actions, hasard: creerHasard(3), renforts: renforts(niveau) });
 
 /** Joue jusqu'au tour de Lucy, puis elle invoque. */
 function invoquer(c) {
@@ -28,7 +31,7 @@ describe("esprit en renfort", () => {
   it('se bat exactement 3 de ses tours, avec ses propres PV, puis repart', () => {
     const c = combat();
     const id = invoquer(c).find((e) => e.type === 'renfort').cible;
-    expect(unite(c, id).pvMax).toBe(60 + 90);
+    expect(unite(c, id).pvMax).toBe(LUCY.stats.pv);
     expect(unite(c, 'lucy').pm).toBe(200 - actions.tonnecorne.cout);
     expect(actionsDisponibles(c, 'lucy').find((a) => a.id === 'tonnecorne').utilisable).toBe(false);
     const tours = [];
@@ -39,11 +42,12 @@ describe("esprit en renfort", () => {
     expect(invoquer(c).find((e) => e.type === 'renfort').cible).not.toBe(id);
   });
 
-  it('grandit avec Lucy : défense de Happy, et 2 de vitesse de moins qu\'elle', () => {
-    const c = creerCombat({ heros: [{ ...lucy, niveau: 4 }], ennemis: [mur], actions, hasard: creerHasard(3), renforts: Object.fromEntries(esprits.map((e) => [e.id, e])) });
-    const { stats } = unite(c, invoquer(c).find((e) => e.type === 'renfort').cible);
-    expect(stats.defense).toBe(statsAuNiveau(heros.find((h) => h.id === 'happy'), 4).defense);
-    expect(stats.vitesse).toBe(lucy.stats.vitesse - 2);
+  it('se bat avec les statistiques de son propre niveau', () => {
+    const c = combat(3);
+    const u = unite(c, invoquer(c).find((e) => e.type === 'renfort').cible);
+    expect(u.niveau).toBe(3);
+    expect(u.stats).toEqual(statsEsprit(taureau, LUCY, 3));
+    expect(c.apparus).toEqual(['tonnecorne']);
   });
 
   it("l'ordre des tours annonce ses tours, et seulement eux", () => {
@@ -65,5 +69,88 @@ describe("esprit en renfort", () => {
       executerAction(c, { acteurId: u.id, actionId, cibleId: u.camp === 'heros' ? u.id : 'lucy' });
     }
     expect(c.issue).toBe('defaite');
+  });
+});
+
+describe('Meuh love', () => {
+  /** Avance jusqu'au tour de l'esprit (Lucy se défend, les ennemis tapent Lucy). */
+  function jusquA(c, id) {
+    const evts = [];
+    for (;;) {
+      const u = debuterTour(c);
+      if (u.id === id) return evts;
+      evts.push(...executerAction(c, { acteurId: u.id, actionId: u.camp === 'heros' ? 'defense' : u.actions[0], cibleId: 'lucy' }));
+    }
+  }
+  const preparer = (...args) => {
+    const c = combat(...args);
+    const id = invoquer(c).find((e) => e.type === 'renfort').cible;
+    jusquA(c, id);
+    return { c, id };
+  };
+
+  it("n'est connue qu'au niveau 4", () => {
+    expect(renforts(3).tonnecorne.actions).not.toContain('meuh_love');
+    expect(renforts(4).tonnecorne.actions).toContain('meuh_love');
+  });
+
+  it("prend les dégâts de Lucy jusqu'à son prochain tour, et coûte des PM", () => {
+    const { c, id } = preparer(4, [{ ...mur, stats: { ...mur.stats, vitesse: 30 } }]);
+    const pm = unite(c, id).pm;
+    executerAction(c, { acteurId: id, actionId: 'meuh_love' });
+    expect(unite(c, id).pm).toBe(pm - actions.meuh_love.cout);
+    const pv = unite(c, 'lucy').pv;
+    const evts = jusquA(c, id);
+    expect(evts.some((e) => e.type === 'interpose' && e.protege === 'lucy')).toBe(true);
+    expect(evts.filter((e) => e.type === 'degats').every((e) => e.cible === id)).toBe(true);
+    expect(unite(c, 'lucy').pv).toBe(pv);
+    // Son tour est arrivé : il ne la protège plus.
+    expect(unite(c, id).garde).toBe(null);
+  });
+
+  it("une attaque sur toute l'équipe le touche deux fois, et une seule s'il tombe", () => {
+    const zone = { ...mur, actions: ['raz'] };
+    const toutes = { ...actions, raz: { nom: 'Raz', cible: 'tous_ennemis', effet: { type: 'degats', base: 'magie', puissance: 1 } } };
+    for (const [pv, coups] of [[1000, 2], [1, 1]]) {
+      const c = creerCombat({ heros: [lucy], ennemis: [zone], actions: toutes, hasard: creerHasard(3), renforts: renforts(4) });
+      let id;
+      while (!id) {
+        const u = debuterTour(c);
+        const evts = executerAction(c, { acteurId: u.id, actionId: u.id === 'lucy' ? 'tonnecorne' : 'raz' });
+        id = evts.find((e) => e.type === 'renfort')?.cible;
+      }
+      while (debuterTour(c).id !== id) executerAction(c, { acteurId: c.actifId, actionId: c.actifId === 'lucy' ? 'defense' : 'raz' });
+      executerAction(c, { acteurId: id, actionId: 'meuh_love' });
+      unite(c, id).pv = pv;
+      while (debuterTour(c).id !== 'mur') executerAction(c, { acteurId: c.actifId, actionId: 'defense' });
+      const evts = executerAction(c, { acteurId: 'mur', actionId: 'raz' });
+      expect(evts.filter((e) => e.type === 'degats').map((e) => e.cible)).toEqual(Array(coups).fill(id));
+      expect(evts.filter((e) => e.type === 'ko')).toHaveLength(pv === 1 ? 1 : 0);
+    }
+  });
+
+  it('est impossible à son dernier tour', () => {
+    const { c, id } = preparer(4);
+    const utilisable = () => actionsDisponibles(c, id).find((a) => a.id === 'meuh_love').utilisable;
+    expect(utilisable()).toBe(true);
+    for (let k = 0; k < 2; k++) {
+      executerAction(c, { acteurId: id, actionId: 'defense' });
+      jusquA(c, id);
+    }
+    expect(utilisable()).toBe(false);
+    expect(() => executerAction(c, { acteurId: id, actionId: 'meuh_love' })).toThrow();
+  });
+});
+
+describe('Aquarius', () => {
+  it("frappe avec sa propre magie, celle de son niveau", () => {
+    const degats = (niveau) => {
+      const c = combat(niveau, [mur], { ...lucy, actions: ['aquarius', 'defense'] });
+      while (debuterTour(c).id !== 'lucy') executerAction(c, { acteurId: 'mur', actionId: 'attaque', cibleId: 'lucy' });
+      const evts = executerAction(c, { acteurId: 'lucy', actionId: 'aquarius' });
+      expect(c.apparus).toEqual(['aquarius']);
+      return evts.find((e) => e.type === 'degats' && e.cible === 'mur').montant;
+    };
+    expect(degats(5)).toBeGreaterThan(degats(1));
   });
 });

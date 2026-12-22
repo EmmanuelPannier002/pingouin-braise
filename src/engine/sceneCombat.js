@@ -20,15 +20,17 @@ import {
   estMagique,
   executerAction,
   frise,
+  gardienDe,
   passerTour,
   tourImpose,
   unite,
   utiliserObjet,
 } from '../combat/index.js';
+import { feuilleAvecAbrite, REDUCTION_ABRI } from './abri.js';
 import { LIBELLES_STATS } from './libelles.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
-import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, TAILLES_CASE } from './formatSprites.js';
+import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
 import { habillerJauges } from './jauges.js';
 import { portrait } from './portraits.js';
 import { SpriteAnime } from './spriteAnime.js';
@@ -47,6 +49,8 @@ const STATUTS = {
 const NB_FRISE = 10;
 /** Où se place un esprit venu en renfort : devant l'équipe. */
 const POSITION_RENFORT = [0.9, 0.5];
+/** Où il se met pour protéger quelqu'un : juste devant lui, côté ennemis (décalage). */
+const DEVANT_PROTEGE = [-2.1, 0, 0.35];
 
 /** En dessous de cette part de PV, un combattant est affaibli (jauge rouge, pose à moitié à terre). */
 export const SEUIL_AFFAIBLI = 0.25;
@@ -117,7 +121,7 @@ function el(tag, classe, texte) {
  *     (feuille « esprit:<id> » si fournie, sinon sprite provisoire).
  *   `feuilles` : images des feuilles de combat déjà chargées, par « camp:id » (sinon sprites provisoires)
  *   surFin(issue, etat) : appelée à la fin du combat ('victoire' | 'defaite') ; peut renvoyer un texte à afficher,
- *     ou { texte, bilan } où bilan = [{ id, nom, xp, niveau, part, montees: [{ niveau, gains, nouvellesActions: [noms] }] }]
+ *     ou { texte, bilan } où bilan = [{ id, nom, xp, niveau, part, montees: [{ niveau, gains, nouvellesActions: [noms] }], note? }]
  *     (expérience gagnée et niveaux, affichés avec une animation de gain de niveau).
  *   Jeu à 2 (facultatif) : les deux navigateurs jouent le même combat (même graine) ; seul le choix
  *     des héros passe par le réseau.
@@ -147,9 +151,11 @@ export function creerSceneCombat(jeu, options) {
   let quitte = false;
   let choixEnAttente = null; // résolveur de la promesse de choix du joueur
   const esprits = new Set(); // esprits invoqués visibles
+  const abris = {}; // id du personnage enfermé → { sprite, feuille, abri } de l'esprit qui l'abrite
   let ciblesCliquables = [];
 
   function preparer() {
+    for (const id of Object.keys(abris)) retirerAbri(id);
     for (const v of Object.values(visuels ?? {})) {
       scene.remove(v.sprite.objet);
       v.sprite.liberer();
@@ -212,7 +218,7 @@ export function creerSceneCombat(jeu, options) {
     if (u.camp === 'heros') {
       const ligne = el('div', 'membre');
       const nom = el('div', 'membre-nom', u.nom);
-      const niveau = options.heros.find((d) => d.id === u.id)?.niveau;
+      const niveau = u.invocateur ? u.niveau : options.heros.find((d) => d.id === u.id)?.niveau;
       if (niveau) nom.append(el('span', 'membre-niveau', `Nv ${niveau}`));
       const statuts = el('span', 'membre-statuts');
       nom.append(statuts);
@@ -264,6 +270,9 @@ export function creerSceneCombat(jeu, options) {
   function badgesStatuts(conteneur, u) {
     conteneur.replaceChildren();
     if (u.toursRestants >= 0 && u.pv > 0) conteneur.append(el('span', 'badge plue', u.toursRestants ? `Encore ${u.toursRestants} tour${u.toursRestants > 1 ? 's' : ''}` : 'Dernier tour'));
+    if (u.garde) conteneur.append(el('span', 'badge defense', `Protège ${unite(etat, u.garde).nom}`));
+    const gardien = u.pv > 0 && gardienDe(etat, u);
+    if (gardien) conteneur.append(el('span', 'badge defense', `Derrière ${gardien.nom}`));
     if (u.envol) conteneur.append(el('span', 'badge envol', 'En vol'));
     // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
     if (u.charge) conteneur.append(el('span', 'badge charge', 'Charge !'));
@@ -446,7 +455,7 @@ export function creerSceneCombat(jeu, options) {
     const personne = ciblesPossibles(etat, acteur.id, a.id).length === 0;
     return {
       nom: a.nom,
-      detail: personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
+      detail: a.epuisee ? 'déjà servi' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
       aide: a.description,
       desactive: !a.utilisable || personne,
       choisir: () => menuCibles(acteur, a, retour),
@@ -616,7 +625,7 @@ export function creerSceneCombat(jeu, options) {
   function poseAuRepos(u) {
     const sprite = visuels[u.id].sprite;
     // Dans l'horloge : à demi transparent. Malade : à moitié à terre.
-    sprite.opacite = u.statuts.horloge > 0 ? 0.55 : 1;
+    sprite.opacite = u.statuts.horloge > 0 && !abris[u.id] ? 0.55 : 1;
     if (u.pv / u.pvMax >= SEUIL_AFFAIBLI && !(u.statuts.malade > 0)) sprite.jouer('attente');
     else if (sprite.lignes.includes(LIGNE_AFFAIBLI)) sprite.jouer(LIGNE_AFFAIBLI);
     else sprite.figer('ko', 1);
@@ -775,6 +784,85 @@ export function creerSceneCombat(jeu, options) {
     };
   }
 
+  /** L'esprit qui abrite les personnages en lui (s'il a sa vraie feuille) : { feuille, abri }, ou null. */
+  function espritAbri() {
+    const invocation = Object.values(actions).find((a) => a.effet.statut === 'horloge' && a.invocation?.abri)?.invocation;
+    const feuille = invocation && options.feuilles?.[`esprit:${invocation.id}`];
+    return feuille ? { feuille, abri: invocation.abri, taille: TAILLES_CASE[invocation.taille ?? 'normal'] } : null;
+  }
+
+  /** Le bas de la vitre, dans la scène : là où se tient le personnage abrité. */
+  function placeDansAbri(base, { abri, taille }) {
+    const [x, y, l, h] = abri.vitre;
+    const pixel = abri.echelle / PIXELS_PAR_UNITE;
+    return base.clone().add(new THREE.Vector3((x + l / 2 - taille / 2) * pixel, (taille - y - h) * pixel, 0));
+  }
+
+  /** L'esprit apparaît derrière le personnage, qui s'accroupit et entre en lui. */
+  async function entrerDansAbri(id) {
+    const e = espritAbri();
+    if (!e || abris[id]) return;
+    const v = visuels[id];
+    const heros = v.sprite;
+    const sprite = new SpriteAnime(e.feuille, { taille: e.taille * e.abri.echelle, colonnes: FEUILLE_COMBAT.colonnes, lignes: FEUILLE_COMBAT.lignes });
+    abris[id] = { ...e, sprite };
+    // Il éclaire un peu ce qu'il montre : le haut de la scène est sombre, et le personnage doit se voir derrière la vitre.
+    sprite.materiau.emissiveMap = sprite.texture;
+    sprite.eclat = 0.45;
+    sprite.objet.position.copy(v.base).add(new THREE.Vector3(0, 0, -0.1));
+    sprite.opacite = 0;
+    scene.add(sprite.objet);
+    esprits.add(sprite);
+    const affaibli = heros.lignes.includes(LIGNE_AFFAIBLI);
+    heros.opacite = 1;
+    heros.figer(affaibli ? LIGNE_AFFAIBLI : 'ko', affaibli ? 0 : 1);
+    sprite.jouer('magie', { redemarrer: true });
+    await animateur.interpoler(0.4, (t) => (sprite.opacite = t));
+    await animateur.attendre(0.4);
+    // La case de sa pose à genoux, pour le dessiner derrière la vitre.
+    const { image } = heros.texture;
+    const taille = image.width / heros.colonnes;
+    const pose = { image, x: heros.image * taille, y: heros.lignes.indexOf(heros.animation) * taille, taille };
+    const vers = placeDansAbri(v.base, e);
+    const petit = REDUCTION_ABRI * e.abri.echelle;
+    await animateur.interpoler(0.45, (t) => {
+      heros.objet.position.lerpVectors(v.base, vers, t);
+      heros.objet.scale.setScalar(1 + (petit - 1) * t);
+    });
+    sprite.changerFeuille(feuilleAvecAbrite({ feuille: e.feuille, colonnes: FEUILLE_COMBAT.colonnes, taille: e.taille, abri: e.abri, heros: pose }));
+    sprite.jouer('attente');
+    heros.objet.visible = false;
+    heros.objet.position.copy(v.base);
+    heros.objet.scale.setScalar(1);
+  }
+
+  /** Le personnage ressort à sa place, et l'esprit repart. */
+  async function sortirDeLAbri(id) {
+    const a = abris[id];
+    if (!a) return;
+    const v = visuels[id];
+    const de = placeDansAbri(v.base, a);
+    const petit = REDUCTION_ABRI * a.abri.echelle;
+    a.sprite.changerFeuille(a.feuille);
+    v.sprite.objet.visible = true;
+    await animateur.interpoler(0.45, (t) => {
+      v.sprite.objet.position.lerpVectors(de, v.base, t);
+      v.sprite.objet.scale.setScalar(petit + (1 - petit) * t);
+    });
+    a.sprite.jouer('ko', { redemarrer: true });
+    await animateur.attendre(0.6);
+    await animateur.interpoler(0.4, (t) => (a.sprite.opacite = 1 - t));
+    retirerAbri(id);
+  }
+
+  function retirerAbri(id) {
+    const { sprite } = abris[id];
+    delete abris[id];
+    scene.remove(sprite.objet);
+    esprits.delete(sprite);
+    sprite.liberer();
+  }
+
   /** Un esprit vient se battre : il apparaît dans une gerbe d'étoiles, avec sa ligne dans l'équipe. */
   async function entrerEnRenfort(id) {
     const u = unite(etat, id);
@@ -787,6 +875,30 @@ export function creerSceneCombat(jeu, options) {
     await animateur.interpoler(0.6, (t) => (sprite.opacite = t));
     sprite.jouer('magie', { redemarrer: true });
     await animateur.attendre(0.7);
+  }
+
+  /** Il se place devant celui qu'il protège, et y reste jusqu'à son prochain tour. */
+  async function prendreLaGarde(id, protege) {
+    const v = visuels[id];
+    v.sprite.jouer('magie', { redemarrer: true });
+    await animateur.attendre(0.5);
+    await deplacer(v, visuels[protege].base.clone().add(new THREE.Vector3(...DEVANT_PROTEGE)));
+    popup(protege, 'Protégé !', 'statut defense');
+    await gerbe(scene, animateur, v.base.clone().add(new THREE.Vector3(0, 0.4, 0.2)), { couleur: 0xff8fc0, nombre: 45, vitesse: 2, gravite: -1.5 });
+  }
+
+  /** Change la place d'un combattant sur le terrain. */
+  async function deplacer(v, vers) {
+    const de = v.base.clone();
+    v.base.copy(vers);
+    await animateur.interpoler(0.4, (t) => v.sprite.objet.position.lerpVectors(de, vers, t));
+  }
+
+  /** Un esprit qui ne protège plus personne reprend sa place. */
+  async function finirLaGarde(u) {
+    const v = visuels[u.id];
+    const place = new THREE.Vector3(POSITION_RENFORT[0], 0, POSITION_RENFORT[1]);
+    if (u.invocateur && !u.garde && !v.base.equals(place)) await deplacer(v, place);
   }
 
   /** Il s'en va (dernier tour joué, ou K.O.) : il s'efface, et sa ligne aussi. */
@@ -840,6 +952,10 @@ export function creerSceneCombat(jeu, options) {
         const info = STATUTS[evt.statut] ?? { texte: evt.statut, classe: '', couleur: 0xffffff };
         popup(evt.cible, info.texte, `statut ${info.classe}`);
         coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.3, 0.1)), { couleur: info.couleur, nombre: 35, vitesse: 2, gravite: 2.5 }));
+      } else if (evt.type === 'garde') {
+        coups.push(prendreLaGarde(evt.cible, evt.protege));
+      } else if (evt.type === 'interpose') {
+        popup(evt.protege, 'Protégé', 'info');
       } else if (evt.type === 'rate') {
         popup(evt.cible, 'Raté', 'info');
       } else if (evt.type === 'protege') {
@@ -851,11 +967,12 @@ export function creerSceneCombat(jeu, options) {
         vc.sprite.objet.position.copy(vc.base);
         vc.sprite.opacite = 1;
       } else if (evt.type === 'horloge') {
-        // Horologium le sauve d'un coup fatal (clé équipée).
+        // L'esprit de l'horloge le sauve d'un coup fatal (clé équipée).
         coups.push(
           animateur.attendre(0.35).then(() => {
-            popup(evt.cible, 'Horologium le protège !', 'statut horloge');
-            vc.sprite.opacite = 0.55;
+            const esprit = Object.values(actions).find((a) => a.effet.statut === 'horloge')?.invocation?.nom;
+            popup(evt.cible, esprit ? `${esprit} le protège !` : 'Protégé !', 'statut horloge');
+            if (!espritAbri()) vc.sprite.opacite = 0.55;
             return gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.6, 0.1)), { couleur: 0xffd34a, nombre: 50, vitesse: 2, gravite: -1 });
           }),
         );
@@ -876,6 +993,10 @@ export function creerSceneCombat(jeu, options) {
     }
     await Promise.all(coups);
 
+    for (const evt of suite) {
+      if (evt.type === 'horloge' || (evt.type === 'statut' && evt.statut === 'horloge')) await entrerDansAbri(evt.cible);
+      if (evt.type === 'liberation') await sortirDeLAbri(evt.cible);
+    }
     for (const evt of suite.filter((e) => e.type === 'renfort')) await entrerEnRenfort(evt.cible);
     for (const evt of suite.filter((e) => e.type === 'depart')) await repartir(evt.cible);
 
@@ -898,7 +1019,7 @@ export function creerSceneCombat(jeu, options) {
 
   async function finDAction() {
     for (const u of etat.unites) {
-      if (u.pv > 0 && !u.envol) {
+      if (u.pv > 0 && !u.envol && !abris[u.id]) {
         visuels[u.id].sprite.objet.visible = true;
         poseAuRepos(u);
       }
@@ -993,7 +1114,8 @@ export function creerSceneCombat(jeu, options) {
     }
 
     let renvoyerEsprit = null;
-    if (action.invocation) renvoyerEsprit = await apparaitreEsprit(act.acteur, action.invocation);
+    // Un esprit qui abrite sa cible apparaît directement sur elle (entrerDansAbri).
+    if (action.invocation && !(action.invocation.abri && espritAbri())) renvoyerEsprit = await apparaitreEsprit(act.acteur, action.invocation);
 
     const physique = action.effet.type === 'degats' && !estMagique(action.effet);
     const couleur = couleurEffet(action.effet);
@@ -1049,6 +1171,7 @@ export function creerSceneCombat(jeu, options) {
       const acteur = debuterTour(etat);
       majFrise();
       majEquipe();
+      await finirLaGarde(acteur);
       let evts = tourImpose(etat, acteur.id);
       if (evts) {
         // Il ne joue pas ce tour-ci (malade, enfermé dans l'horloge).
@@ -1102,6 +1225,8 @@ export function creerSceneCombat(jeu, options) {
   function afficherFin() {
     const victoire = etat.issue === 'victoire';
     if (victoire) {
+      // Le combat est gagné pendant qu'un héros est encore à l'abri : il sort.
+      for (const id of Object.keys(abris)) sortirDeLAbri(id);
       for (const u of etat.unites) if (u.camp === 'heros' && u.pv > 0) visuels[u.id].sprite.jouer('magie', { redemarrer: true });
     }
     const fin = el('div', `combat-fin ${etat.issue}`);
@@ -1138,7 +1263,7 @@ export function creerSceneCombat(jeu, options) {
     bilan.forEach((b, i) => {
       const ligne = el('div', 'bilan-heros');
       const tete = el('div', 'bilan-tete');
-      tete.append(el('span', 'bilan-nom', b.nom), el('span', 'bilan-niveau', `Nv ${b.niveau}`), el('span', 'bilan-xp', b.xp ? `+${b.xp} XP` : 'K.O. : pas d\'XP'));
+      tete.append(el('span', 'bilan-nom', b.nom), el('span', 'bilan-niveau', `Nv ${b.niveau}`), el('span', 'bilan-xp', b.note ?? (b.xp ? `+${b.xp} XP` : 'K.O. : pas d\'XP')));
       const barre = el('div', 'bilan-barre');
       const rempli = el('div', 'bilan-rempli');
       rempli.style.width = '0%';
@@ -1215,6 +1340,7 @@ export function creerSceneCombat(jeu, options) {
       animateur.vider();
       jeu.rendu.renderer.domElement.removeEventListener('pointerdown', surPointeur);
       jeu.rendu.renderer.domElement.removeEventListener('pointermove', surDeplacement);
+      for (const id of Object.keys(abris)) retirerAbri(id);
       for (const v of Object.values(visuels)) v.sprite.liberer();
     },
   };

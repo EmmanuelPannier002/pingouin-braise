@@ -8,6 +8,7 @@
 import heros from '../../../content/fairy/heros.json';
 import actions from '../../../content/fairy/actions.json';
 import objets from '../../../content/fairy/objets.json';
+import esprits from '../../../content/fairy/esprits.json';
 import equipements from '../../../content/fairy/equipements.json';
 import guilde from '../../../content/fairy/guilde.json';
 import { creerBoutique, creerMenu } from '../../engine/menu.js';
@@ -25,6 +26,7 @@ import {
   terminerCombat,
   xpDesEnnemis,
 } from '../../progression/progression.js';
+import { avancementEsprit, creerEtatEsprit, espritsAuCombat, gagnerXpEsprit, statsEsprit, xpPourNiveau } from '../../progression/esprits.js';
 import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
 import { desequiper, emplacements, equiper, equipementsPortes, occupes, typeEmplacement } from '../../progression/equipement.js';
 import missions from '../../../content/fairy/missions.json';
@@ -60,6 +62,8 @@ export function nouvellesDonnees() {
   return {
     guilde: { ...creerEtatGuilde(), joyaux: DEPART.joyaux },
     heros: Object.fromEntries(heros.map((d) => [d.id, creerEtatHeros(d)])),
+    // Niveau et expérience des esprits des clés d'or (Lucy commence avec Aquarius ; les autres arrivent avec leur clé).
+    esprits: { aquarius: creerEtatEsprit() },
     objets: { ...DEPART.objets },
     // Héros qui partent en mission (Lucy les rejoint après Hargeon).
     equipe: [...guilde.equipe],
@@ -81,6 +85,7 @@ export function chargerDonnees(d) {
   partie.guilde = { ...neuves.guilde, ...d.guilde };
   partie.heros = { ...neuves.heros, ...d.heros };
   partie.objets = { ...d.objets };
+  partie.esprits = { ...d.esprits };
   partie.equipe = d.equipe ? [...d.equipe] : neuves.equipe;
   partie.histoire = { ...neuves.histoire, ...d.histoire };
   // Anciennes sauvegardes : l'équipement de départ (clé d'Aquarius de Lucy).
@@ -88,6 +93,7 @@ export function chargerDonnees(d) {
   // Sauvegardes d'avant ce drapeau : Hargeon rendue, Lucy est déjà dans la guilde.
   if (partie.guilde.accomplies.includes('imposteur_hargeon')) partie.histoire.lucy_membre = true;
   migrerHistoire();
+  accueillirEsprits();
 }
 
 /**
@@ -118,9 +124,31 @@ function migrerHistoire() {
   }
 }
 
+/**
+ * Un esprit dont on vient d'obtenir la clé arrive au niveau de son maître : au niveau 1, il ne servirait à rien
+ * dans le combat où on le découvre. Vaut aussi pour les clés des sauvegardes d'avant les niveaux des esprits.
+ */
+function accueillirEsprits() {
+  for (const s of esprits) {
+    if (partie.esprits[s.id] || !cleObtenue(s)) continue;
+    const { niveau } = partie.heros[s.maitre];
+    partie.esprits = { ...partie.esprits, [s.id]: { niveau, xp: xpPourNiveau(s, niveau) } };
+  }
+}
+
+/** On a la clé de cet esprit (portée ou dans le sac). */
+function cleObtenue(s) {
+  return equipements.some((o) => o.type === 'cle' && o.action === s.id && (partie.objets[o.id] > 0 || partie.heros[s.maitre].equipement?.includes(o.id)));
+}
+
+/** Les esprits que Lucy peut appeler, prêts pour un combat (niveau, statistiques, techniques). */
+export function espritsDeCombat() {
+  return espritsAuCombat(esprits, partie.esprits, H);
+}
+
 export function exporterDonnees() {
   return JSON.parse(
-    JSON.stringify({ guilde: partie.guilde, heros: partie.heros, objets: partie.objets, equipe: partie.equipe, histoire: partie.histoire }),
+    JSON.stringify({ guilde: partie.guilde, heros: partie.heros, esprits: partie.esprits, objets: partie.objets, equipe: partie.equipe, histoire: partie.histoire }),
   );
 }
 
@@ -147,6 +175,7 @@ export function appliquerAction(action) {
     if (!r.ok) return { ok: false, texte: r.raison === 'plein' ? 'Ton sac est plein.' : "Tu n'as pas assez de joyaux." };
     partie.objets = r.inventaire;
     partie.guilde = { ...partie.guilde, joyaux: r.joyaux };
+    accueillirEsprits();
     const suite = E[action.objet] ? ' (à équiper depuis le menu, onglet Équipement)' : '';
     return { ok: true, texte: `Merci ! Tu as acheté : ${article.nom}.${suite}` };
   }
@@ -211,6 +240,7 @@ export function appliquerAction(action) {
     if (partie.histoire[cle]) return { ok: false, texte: '' };
     partie.histoire = { ...partie.histoire, [cle]: true };
     for (const [id, n] of Object.entries(action.contenu)) partie.objets = ajouterObjet(partie.objets, id, n);
+    accueillirEsprits();
     const noms = Object.entries(action.contenu).map(([id, n]) => `${ARTICLES[id]?.nom ?? id}${n > 1 ? ` ×${n}` : ''}`);
     return { ok: true, texte: noms.join(', ') };
   }
@@ -228,16 +258,18 @@ export function appliquerAction(action) {
     return { ok: true, texte: '' };
   }
   if (action.type === 'garantirCle') {
-    // Le combat de l'histoire a besoin de cette clé : si le joueur ne l'a pas équipée, Lucy la prend à la place de sa clé d'or.
+    // Le combat de l'histoire a besoin de cette clé : si le joueur ne l'a pas équipée, Lucy la prend (à la place de sa clé d'or, s'il n'y a plus de place).
     const e = partie.heros[action.heros];
     if (e.equipement.includes(action.cle)) return { ok: true, texte: '' };
     const memeRang = e.equipement.find((id) => E[id]?.type === 'cle' && E[id].rang === E[action.cle].rang);
     let objets = partie.objets[action.cle] > 0 ? partie.objets : ajouterObjet(partie.objets, action.cle, 1);
     let etat = e;
-    if (memeRang) ({ etat, inventaire: objets } = desequiper(etat, objets, memeRang));
+    const complet = occupes(e, E, typeEmplacement(E[action.cle])) >= emplacements(H[action.heros], e.niveau)[typeEmplacement(E[action.cle])];
+    if (memeRang && complet) ({ etat, inventaire: objets } = desequiper(etat, objets, memeRang));
     ({ etat, inventaire: objets } = equiper(H[action.heros], etat, objets, E[action.cle], E));
     partie.heros[action.heros] = etat;
     partie.objets = objets;
+    accueillirEsprits();
     return { ok: true, texte: '' };
   }
   if (action.type === 'quitter') {
@@ -300,16 +332,47 @@ export function finDeCombat(etatCombat, ennemis) {
   // Toute l'équipe récupère 25 % de ses PV max, ainsi que ceux qui ont combattu sans en faire partie (Lucy au bateau).
   const combattants = etatCombat.unites.filter((u) => u.camp === 'heros' && !u.invocateur).map((u) => u.modele);
   for (const id of new Set([...partie.equipe, ...combattants])) partie.heros[id] = recupererPv(H[id], partie.heros[id], E);
-  return bilan.map((b) => {
+  const bilanEsprits = progresserEsprits(etatCombat, victoire ? xpDesEnnemis(ennemis) : 0);
+  const bilanHeros = bilan.map((b) => {
     const e = partie.heros[b.id];
     return {
       ...b,
       nom: H[b.id].nom,
       niveau: e.niveau,
       part: avancementXp(e).part,
-      montees: b.montees.map((m) => ({ ...m, nouvellesActions: m.nouvellesActions.map((a) => actions[a].nom) })),
+      montees: nommerActions(b.montees),
     };
   });
+  return [...bilanHeros, ...bilanEsprits];
+}
+
+const nommerActions = (montees) => montees.map((m) => ({ ...m, nouvellesActions: m.nouvellesActions.map((a) => actions[a].nom) }));
+
+/**
+ * Les esprits apparus pendant le combat (même repartis ou tombés) gagnent la même expérience que les héros,
+ * une fois par combat. Les autres ne gagnent rien, mais montent s'ils n'attendaient que leur maître.
+ */
+function progresserEsprits(etatCombat, xp) {
+  const lignes = [];
+  for (const s of esprits.filter((x) => partie.esprits[x.id])) {
+    const { niveau: niveauMaitre } = partie.heros[s.maitre];
+    const avant = partie.esprits[s.id];
+    const gagne = etatCombat.apparus?.includes(s.id) ? xp : 0;
+    const { etat, montees } = gagnerXpEsprit(s, H[s.maitre], avant, gagne, niveauMaitre);
+    partie.esprits = { ...partie.esprits, [s.id]: etat };
+    if (!gagne && !montees.length) continue;
+    const { part, bloque } = avancementEsprit(s, etat, niveauMaitre);
+    lignes.push({
+      id: s.id,
+      nom: s.nom,
+      xp: etat.xp - avant.xp,
+      note: bloque ? `Attend le niveau ${etat.niveau + 1} de ${H[s.maitre].nom}` : `+${etat.xp - avant.xp} XP`,
+      niveau: etat.niveau,
+      part,
+      montees: nommerActions(montees),
+    });
+  }
+  return lignes;
 }
 
 /** Commande « Objets » en combat : le sac, et retirer un objet utilisé. */
@@ -383,11 +446,31 @@ function ficheHeros(id) {
     pmMax: stats.pm,
     stats,
     resistances: resistancesDuHeros(def, e, E),
+    esprits: fichesEsprits(id),
     techniques: [
       ...connues.map((a) => ({ nom: actions[a].nom, description: actions[a].description, acquise: true })),
       ...futures.map((c) => ({ nom: actions[c.action].nom, description: actions[c.action].description, niveau: c.niveau, acquise: false })),
     ],
   };
+}
+
+/** Les esprits d'un héros dont on possède la clé (portée ou dans le sac), pour sa fiche. */
+function fichesEsprits(idHeros) {
+  const maitre = partie.heros[idHeros];
+  return esprits
+    .filter((s) => s.maitre === idHeros && partie.esprits[s.id])
+    .map((s) => {
+      const e = partie.esprits[s.id];
+      return {
+        nom: s.nom,
+        niveau: e.niveau,
+        niveauMax: NIVEAU_MAX,
+        ...avancementEsprit(s, e, maitre.niveau),
+        attend: H[idHeros].nom,
+        stats: statsEsprit(s, H[idHeros], e.niveau),
+        techniques: (s.competences ?? []).map((c) => ({ nom: actions[c.action].nom, description: actions[c.action].description, niveau: c.niveau, acquise: c.niveau <= e.niveau })),
+      };
+    });
 }
 
 /** Équipement d'un héros pour l'onglet « Équipement » du menu. */

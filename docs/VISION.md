@@ -50,11 +50,14 @@ D'autres mondes pourront s'ajouter comme des modules.
   (Vol, Poisson) ; Lucy : « Invocation » › « Clé d'or » / « Clé d'argent ». Défini par `attaque` et `menus`
   dans `content/fairy/heros.json`. Une commande sans cible possible (ennemi envolé) est grisée.
 - **Lucy** (rejoint l'équipe à la fin de Hargeon) : peu de PV (plus que Happy), beaucoup de PM, Coup de fouet.
-  Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3. L'esprit apparaît
+  Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3, +1 d'or au niveau 5. L'esprit apparaît
   derrière elle le temps de l'action. Aquarius (or, de départ, 40 PM) : raz-de-marée d'eau sur **tout le monde**,
   alliés et Lucy compris. Plue (argent, Lucy l'a dès le départ) : +25 à tous les éléments (eau comprise) pour l'équipe, 3 tours.
-  Horologium (argent, 6 000 J au magasin de magie de Hargeon) : un allié dans l'horloge 2 tours (ne joue pas, ni blessé ni soigné,
-  +10 % des PV par tour) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat.
+  Horlogium (argent, 6 000 J au magasin de magie de Hargeon) : un allié dans l'horloge 1 tour (ne joue pas, ni blessé ni soigné,
+  +20 % des PV) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat (2 tours, +20 % des PV à chacun) ;
+  après ce sauvetage, Horlogium n'est plus utilisable jusqu'à la fin du combat.
+  Pendant la protection, le héros est dessiné à genoux derrière la vitre de l'horloge (`src/engine/abri.js`, réglages `abri` de l'action),
+  puis il en ressort à sa place.
 - **Équipement** (`content/fairy/equipements.json`, logique dans `src/progression/equipement.js`) :
   3 pins (+3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ; +20 PV ; +10 PM ; +2 Vitesse) et
   2 bracelets (+25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ; runique +6 Magie +10 PM ;
@@ -129,12 +132,19 @@ D'autres mondes pourront s'ajouter comme des modules.
   Une image nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`…) remplace toujours le dessin en code.
 - **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
   `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (`decorGrotte.js`, sans blizzard, lacryma au fond).
-  La **clé de Tonnecorne** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
+  La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
   l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
-  propres PV, puis repart ; un seul à la fois ; il a l'attribut `invocateur` et ne gagne pas d'XP. À deux, il est joué par le joueur
+  propres PV, puis repart ; un seul à la fois ; il a l'attribut `invocateur`. À deux, il est joué par le joueur
   de Lucy, sauf dans `colosse_2` où l'autre joueur le prend.
+- **Niveaux des esprits** (clés d'or, `src/progression/esprits.js`, demande d'Emmanuel) : chaque esprit a son niveau, jamais au-dessus de
+  celui de Lucy. Il gagne la même XP que les héros à chaque combat gagné où il apparaît (même s'il est tombé), et il ne lui en faut que 75 %
+  par niveau. Au plafond, sa barre se remplit et attend Lucy. Une clé trouvée en route donne un esprit au niveau de Lucy.
+  Mêmes statistiques de base que Lucy (sans son équipement), sauf Aquarius (magie +4, puis +1 par niveau) et l'esprit taureau
+  (force +18, puis +3 par niveau). Les clés d'argent n'ont pas de niveau : leurs effets sont fixes.
+  **Meuh love** (taureau, niveau 4, 30 PM, effet `garde`) : il prend tous les dégâts de Lucy jusqu'à son prochain tour ; impossible à
+  son dernier tour. Plus tard, Aquarius pourra rester en combat : lui donner des `actions` et un effet `renfort`.
 - **Macao, le mage retrouvé** (`heros.json`, identifiant `mauvefeu` gardé pour les sauvegardes) : c'est lui, sous un mauvais sort,
   qui était Balkan. Après le 3e combat, Balkan devient blanc et disparaît, Macao apparaît à genoux (`metamorphose` dans `index.js`) et
   rejoint tout de suite l'équipe au niveau 2. On rentre tout droit à la guilde (`ramenerMage`, drapeau `mage_rentre`) : retrouvailles
@@ -190,7 +200,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Les scènes de `hargeon.json` mêlent répliques `{ qui, texte }`, fondus `{ fondu }` et effets `{ effet }`.
 - **Hargeon, en ville** : après la scène de la place, des passants se baladent (comme à Magnolia) ;
   le Goéland Doré devient une taverne ; le magasin de magie « Magie & Esprits » a deux vendeurs
-  (pins ; clés : Horologium) ; le marchand du port ne vend que des objets.
+  (pins ; clés : Horlogium) ; le marchand du port ne vend que des objets.
 - **Sauvegardes** : `partie.histoire.version_hargeon` ; une sauvegarde plus ancienne arrêtée entre la place et
   le port reprend juste avant la scène de la place.
 - **Phase 2 contre Bora** : il est accompagné de deux faux mages tirés au hasard.

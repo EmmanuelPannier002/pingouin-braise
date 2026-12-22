@@ -126,10 +126,35 @@ export function creerMenu(o, fermer) {
         techniques.append(li);
       }
       infos.append(nom, xp, barreXp, jauge('PV', 'pv', h.pv, h.pvMax), jauge('PM', 'pm', h.pm, h.pmMax), stats, techniques);
+      for (const s of h.esprits ?? []) infos.append(ficheEsprit(s));
       fiche.append(portrait, infos);
       page.append(fiche);
     }
     return page;
+  }
+
+  /** Un esprit invoqué par ce héros : niveau, expérience, statistiques, techniques à venir. */
+  function ficheEsprit(s) {
+    const bloc = el('div', 'fiche-esprit');
+    const nom = el('div', 'fiche-nom', s.nom);
+    nom.append(el('span', '', `Niveau ${s.niveau}${s.niveau >= s.niveauMax ? ' (max)' : ''}`));
+    const suite = s.bloque ? `Attend le niveau ${s.niveau + 1} de ${s.attend}` : `Encore ${formater(s.restant)} XP pour le niveau ${s.niveau + 1}`;
+    const barre = el('div', 'bilan-barre');
+    const rempli = el('div', 'bilan-rempli');
+    rempli.style.width = `${Math.round(s.part * 100)}%`;
+    barre.append(rempli);
+    const stats = ['pv', 'pm', ...ORDRE_STATS].map((cle) => `${LIBELLES_STATS[cle].court} ${s.stats[cle]}`).join(' · ');
+    bloc.append(nom, ...(s.niveau >= s.niveauMax ? [] : [el('div', 'fiche-xp', suite)]), barre, el('div', 'fiche-xp', stats));
+    if (s.techniques.length) {
+      const liste = el('ul', 'fiche-techniques');
+      for (const t of s.techniques) {
+        const li = el('li', t.acquise ? '' : 'bientot', t.acquise ? t.nom : `${t.nom} (niveau ${t.niveau})`);
+        li.title = t.description ?? '';
+        liste.append(li);
+      }
+      bloc.append(liste);
+    }
+    return bloc;
   }
 
   function pageObjets() {
