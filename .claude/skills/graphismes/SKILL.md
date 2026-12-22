@@ -123,11 +123,12 @@ Un sol ou une mer qui disparaît d'un coup = une erreur de shader : lire la cons
 - **Hyper important (demande d'Emmanuel) : pour chaque sprite de combat, se demander à chaque fois « de quel côté est-il tourné ? ».** Un
   ennemi est à gauche de l'écran et regarde à droite, vers l'équipe, dans **toutes** ses poses : garde, attaque, magie, dégâts, affaibli,
   et aussi quand il tombe et meurt.
-- Le piège de la mort : regarder toute la chute, pas seulement la tête. Deux chutes sont justes dans `assets/` (avant le retournement) :
-  - **vers l'avant**, par étapes : vacille, à genoux, tombe, couché, tête à gauche (Natsu, balkan, ours, mini-yéti) ;
-  - **en arrière**, quand la planche passe d'un coup de debout à couché : tête à **droite**, visage vers la gauche, pieds devant.
-  Bora, bandit et faux mage passaient d'un coup à couché avec la tête à gauche et le visage tourné vers leurs pieds : après le retournement,
-  ils regardaient à l'opposé de l'équipe. Corrigé avec `outils/recaler_sprites.py --retourner-ko`.
+- Le piège de la mort : regarder si le personnage est couché **sur le ventre ou sur le dos** (choix d'Emmanuel). Dans `assets/`, avant le
+  retournement fait par le jeu :
+  - **sur le ventre**, il est tombé en avant : tête à **gauche** (bandit, faux mage, Natsu, balkan). En combat, l'ennemi a la tête vers l'équipe ;
+  - **sur le dos**, il est tombé en arrière : tête à **droite**, pieds devant (Bora). En combat, l'ennemi a les pieds vers l'équipe.
+  Bora, sur le dos, avait la tête à gauche : il mourait comme un héros. Corrigé avec `outils/recaler_sprites.py --retourner-ko`.
+  Ne pas retourner pour autant les bandits et les faux mages : essayé, refusé.
 - Nouvel ennemi : ouvrir les six images de `combat.mjs`, surtout `ko`, et vérifier ce sens pour chacun avant de livrer.
 - Groupes de 3 ou 4 en combat : photographier avec le bouton « Fuir » (menu plus haut) ; personne ne cache une tête ni ne
   passe sous le menu (`PLACES_GROUPE` dans `sceneCombat.js`).

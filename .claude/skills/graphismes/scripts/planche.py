@@ -63,7 +63,7 @@ def examiner(chemin, case_voulue, sortie):
         if centres and abs(sum(centres) / len(centres) - 32) > 4:
             options.append('--centrer')
         options.append("--miroir si elle regarde à DROITE")
-        options.append("--retourner-ko si « ko » est couché d'emblée (sans passer à genoux) avec le visage vers la droite")
+        options.append("--retourner-ko si, dans « ko », il est couché SUR LE DOS avec la tête à gauche")
     if case_voulue == 128:
         options.append('--case 128')
     print('  options de recaler_sprites.py : ' + (', '.join(options) or 'aucune'))
