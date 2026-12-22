@@ -1283,7 +1283,7 @@ function sceneGrotte(jeu, params) {
     pnj: [
       ...(libre ? [] : [{ ...H.lucy, position: [0, -28.2], direction: 'bas', fixe: true, portee: 0, dialogue: ['…'] }]),
       // Libéré de la malédiction, encore à genoux.
-      ...(h.colosse_vaincu && !h.mage_rentre ? [{ ...H.mauvefeu, position: [0, -30.4], pose: 'affaibli', fixe: true, portee: 0, dialogue: ['…'] }] : []),
+      ...(h.colosse_vaincu && !h.mage_rentre ? [{ ...H.mauvefeu, nom: 'Le mage disparu', position: [1.3, -30.2], pose: 'affaibli', fixe: true, portee: 0, dialogue: ['…'] }] : []),
     ],
     interactifs: (decor, P) => [
       lacrymaMontagne('grotte', decor, P),
