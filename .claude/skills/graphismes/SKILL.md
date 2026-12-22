@@ -109,6 +109,8 @@ Autres pièges déjà rencontrés :
   avec `meubleEnCouches()` (cheminée, bibliothèque, buffet). `bosses` fait onduler les plis d'un rideau ou d'un coussin.
   Objet rond (baignoire, panier) : une forme tournée (`tournee()` dans `salleDeBain.js`) habillée de sa propre image vue de face ; pattes, robinet et mousse
   en morceaux détourés à part. Meuble contre un mur de côté : on n'en voit que la tranche, tourner vers la caméra ce qu'il porte.
+- Objet lourd posé dehors (ancre) : **couché**, jamais debout tout seul sur les pavés. `enRelief()` avec `bombe` arrondit l'image comme une
+  barre de métal ; la coucher (`rotation.x = -π/2`) avec une ombre à sa forme. Exemple : `ancreCouchee()` dans `decorHargeon.js`.
 - Meuble dessiné avec son dessus (bureau, carton) : le découper et rebâtir plateau, face et pieds. Une seule image debout met les pieds
   du fond « dans le mur » (bug du bureau de Lucy).
 - Murs : plinthe, cimaise, corniche, lattes en saillie. Les ombres portées (`ombres: true` dans `creerSceneInterieur`) font ressortir
