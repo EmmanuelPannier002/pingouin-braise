@@ -12,7 +12,7 @@ describe.each(plans)('ville de la carte : %s', (id, plan) => {
   const [ax, az] = versMonde(lieu.arrivee);
 
   it('toutes ses images existent', () => {
-    const noms = [plan.planche, ...(plan.paves ? [plan.paves.image] : []), ...plan.objets.map(([nom]) => nom)];
+    const noms = [plan.planche, ...(plan.paves ? [plan.paves.image] : []), ...(plan.pontons ? ['sol_ponton'] : []), ...plan.objets.map(([nom]) => nom)];
     for (const nom of noms) expect(existsSync(`assets/textures/fairy/${nom}.png`), nom).toBe(true);
   });
 

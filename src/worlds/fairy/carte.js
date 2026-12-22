@@ -172,6 +172,15 @@ export async function creerSceneCarte(jeu, options) {
       }
     }
   };
+  /** Rectangle infranchissable (un quai : on ne marche ni dessus ni dessous). */
+  const bloquerRectangle = (x1, z1, x2, z2) => {
+    for (let j = 0; j < gz; j++) {
+      for (let i = 0; i < gx; i++) {
+        const [x, z] = [bornes.x1 + (i + 0.5) * PAS, bornes.z1 + (j + 0.5) * PAS];
+        if (x > x1 && x < x2 && z > z1 && z < z2) praticable[j * gx + i] = 0;
+      }
+    }
+  };
   /** On entre dans une ville en touchant sa place : l'intérieur est fermé, un trajet au clic la contourne donc. */
   const bloquerPlace = (centre, ellipses) => {
     for (let j = 0; j < gz; j++) {
@@ -253,6 +262,7 @@ export async function creerSceneCarte(jeu, options) {
     scene.add(groupe);
     for (const m of maisons) bloquerDisque(m.x, m.z - 0.5, m.l * 0.4);
     bloquerPlace([x, z], plan.entree);
+    for (const [x1, z1, x2, z2] of plan.pontons ?? []) bloquerRectangle(x + x1, z + z1, x + x2, z + z2);
     for (const [dx, dz, r] of plan.bloquer) bloquerDisque(x + dx, z + dz, r);
     for (const [nom, dx, dz, l] of plan.arbres) {
       poser(nom, x + dx, z + dz, l);
@@ -261,23 +271,12 @@ export async function creerSceneCarte(jeu, options) {
     return { groupe, lueurs };
   };
 
-  // Hargeon : le dessin d'Emmanuel, couché vers la caméra et posé sur la carte.
-  const ville = (nom, lieu, dz, l) => {
-    const m = poserVolume(formeVolume(nom, dessins, { grille: 44, epaisseur: 0.12, penche: 0.62 }), matiereVolume(nom, dessins, uniformes), {
-      x: lieu.pos[0],
-      y: relief.hauteur(lieu.pos[0], lieu.pos[1]) - 0.1,
-      z: lieu.pos[1] + dz,
-      l,
-    });
-    scene.add(m);
-    return m;
-  };
   const magnolia = lieux.magnolia;
   batir('magnolia');
 
   const hargeon = lieux.hargeon;
   const { groupe: port, lueurs: [lueur] } = batir('hargeon');
-  // La lanterne du phare (sa place sur le dessin) bat doucement.
+  const surPlaceHargeon = (pos) => dansEllipses(pos.x, pos.z, hargeon.pos, villes.hargeon.entree, 0.9);
 
   const anneau = construirePortail();
   anneau.groupe.position.set(portail[0], relief.hauteur(...portail), portail[1]);
@@ -443,9 +442,9 @@ export async function creerSceneCarte(jeu, options) {
     pnj: [],
     interactifs: [
       {
-        x: hargeon.arr[0],
-        z: hargeon.arr[1],
-        portee: 3,
+        x: hargeon.pos[0] + villes.hargeon.porte[0],
+        z: hargeon.pos[1] + villes.hargeon.porte[1],
+        portee: 5,
         invite: T.hargeon,
         objet: port,
         regard: 'bas',
@@ -494,6 +493,10 @@ export async function creerSceneCarte(jeu, options) {
         franchie: (pos) => dansEllipses(pos.x, pos.z, magnolia.pos, villes.magnolia.entree, 0.9),
         action: options.entrerVille,
       },
+      // L'invite vient de l'objet ci-dessus ; une fois la ville ouverte, toucher sa place suffit.
+      ...(options.hargeonOuvert
+        ? [{ invite: T.hargeon, proche: surPlaceHargeon, franchie: surPlaceHargeon, action: options.entrerHargeon }]
+        : []),
     ],
     textes: { titre: monde.nom, aide: T.aide, parler: '{nom}', suivant: T.suivant },
   });

@@ -573,7 +573,7 @@ function construirePaves({ image, place, rues, taille: [l, p] = [21, 17] }, text
   const g = new THREE.PlaneGeometry(l, p, l * 2, p * 2);
   g.rotateX(-Math.PI / 2);
   const pos = g.getAttribute('position');
-  for (let k = 0; k < pos.count; k++) pos.setY(k, relief.hauteur(cx + pos.getX(k), cz + pos.getZ(k)) + 0.05);
+  for (let k = 0; k < pos.count; k++) pos.setY(k, Math.max(0.2, relief.hauteur(cx + pos.getX(k), cz + pos.getZ(k))) + 0.05);
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: pixels(tex), alphaTest: 0.5, alphaToCoverage: true }));
   m.position.set(cx, 0, cz);
   m.receiveShadow = true;
