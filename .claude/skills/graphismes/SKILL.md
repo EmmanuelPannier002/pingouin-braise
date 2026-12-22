@@ -120,6 +120,14 @@ Un sol ou une mer qui disparaît d'un coup = une erreur de shader : lire la cons
 - Exploration : lignes bas, gauche, droite, haut ; vérifier que gauche et droite ne sont pas inversées.
 - Combat : héros et ennemis doivent se faire face **à l'écran**. Regarder si le jeu retourne déjà la feuille
   (`src/worlds/fairy/sprites.js`) avant de la retourner soi-même.
+- **Hyper important (demande d'Emmanuel) : pour chaque sprite de combat, se demander à chaque fois « de quel côté est-il tourné ? ».** Un
+  ennemi est à gauche de l'écran et regarde à droite, vers l'équipe, dans **toutes** ses poses : garde, attaque, magie, dégâts, affaibli,
+  et aussi quand il tombe et meurt.
+- Le piège de la mort : juger d'après le **visage**, pas d'après la place de la tête. Bora, bandit et faux mage avaient, couchés, la tête à
+  gauche mais le visage tourné vers les pieds : une fois retournés par le jeu, ils regardaient à gauche, comme un héros. Dans
+  `assets/`, la ligne « ko » regarde donc à **gauche** comme les autres ; sinon `outils/recaler_sprites.py --retourner-ko`.
+  Un ennemi couché sur le dos tombe en arrière : tête loin de l'équipe, pieds vers elle.
+- Nouvel ennemi : ouvrir les six images de `combat.mjs`, surtout `ko`, et vérifier ce sens pour chacun avant de livrer.
 - Groupes de 3 ou 4 en combat : photographier avec le bouton « Fuir » (menu plus haut) ; personne ne cache une tête ni ne
   passe sous le menu (`PLACES_GROUPE` dans `sceneCombat.js`).
 - Bateau, animal, enseigne : l'avant va dans le sens du déplacement, et aucun texte ne se lit à l'envers.

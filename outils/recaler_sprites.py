@@ -19,7 +19,9 @@ Ce script :
 
   6. option --miroir : retourne chaque case (feuille de combat livrée tournée vers la droite :
      dans assets/, elles regardent toutes à gauche, et le jeu retourne celles des ennemis) ;
-  7. option --case 128 : feuille de combat d'un grand ennemi (512 × 640, pieds sur y = 124).
+  7. option --retourner-ko : retourne seulement la ligne « ko », quand le personnage couché regarde vers la droite
+     alors qu'il est debout tourné vers la gauche (Bora, bandit et faux mage étaient ainsi) ;
+  8. option --case 128 : feuille de combat d'un grand ennemi (512 × 640, pieds sur y = 124).
 
 Utilisation :
   python3 outils/recaler_sprites.py image1.png [image2.png …] --sortie assets/sprites/fairy
@@ -63,6 +65,13 @@ def miroir(image):
         for x in range(0, image.size[0], CASE):
             sortie.paste(ImageOps.mirror(image.crop((x, y, x + CASE, y + CASE))), (x, y))
     return sortie
+
+
+def retourner_ko(image):
+    """Retourne la ligne « ko » seule (la 5e d'une feuille de combat)."""
+    y = 4 * CASE
+    image.paste(miroir(image.crop((0, y, image.size[0], y + CASE))), (0, y))
+    return image
 
 
 def recaler(image, centrer):
@@ -121,6 +130,7 @@ def main():
     p.add_argument('--flottement', action='store_true', help='feuilles de combat : tout le corps flotte dans la ligne « attente » (Happy…)')
     p.add_argument('--respiration', action='store_true', help='feuilles de combat : refaire la ligne « attente » à partir de sa première image')
     p.add_argument('--miroir', action='store_true', help='retourner chaque case (feuille de combat tournée vers la droite)')
+    p.add_argument('--retourner-ko', action='store_true', help='retourner la ligne « ko » seule (couché, il regarde à droite)')
     p.add_argument('--case', type=int, choices=[64, 128], default=64, help='taille des cases (128 : grand ennemi)')
     args = p.parse_args()
     global CASE, PIEDS
@@ -138,6 +148,8 @@ def main():
         nettoyer_alpha(petite)
         if args.miroir:
             petite = miroir(petite)
+        if args.retourner_ko and petite.size[1] == CASE * 5:
+            petite = retourner_ko(petite)
         petite = recaler(petite, args.centrer)
         if args.flottement and petite.size[1] == CASE * 5:
             petite = flottement(petite)
