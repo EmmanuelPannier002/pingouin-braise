@@ -73,5 +73,6 @@ docs/          VISION.md, décisions, fiche des sprites
 - **Sprites de combat, pour TOUS les personnages (héros, ennemis, boss, esprits) :** quand les PV
   sont bas (ligne « affaibli »), le personnage est **accroupi / à genoux**, comme Natsu ; il n'est
   **couché qu'à la mort** (ligne « ko »). Les feuilles regardent vers la gauche (le jeu retourne
-  celles des ennemis). Vérifier ces deux poses à chaque nouvelle feuille.
+  celles des ennemis), **y compris couché** : un ennemi fait toujours face à l'équipe, même quand il meurt.
+  Vérifier ces deux poses et le sens de chaque pose à chaque nouvelle feuille.
 - Penser au jeu sur téléphone plus tard : ne pas rendre l'interface dépendante du seul clavier.
