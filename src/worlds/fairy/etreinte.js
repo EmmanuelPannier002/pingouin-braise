@@ -1,95 +1,60 @@
 /**
- * Un père à genoux qui serre son enfant dans ses bras : image provisoire, composée avec la pose à genoux
- * du combat du père et la feuille d'exploration de l'enfant. Même format qu'une feuille d'exploration
- * (4 × 4 cases de 64) ; les 4 images de chaque ligne forment une petite boucle (ils se bercent, des cœurs montent).
- * Une vraie image, assets/sprites/fairy/etreinte_exploration.png (une seule ligne de 4 images, 256 × 64), la remplace
- * dès qu'elle existe : message pour ChatGPT dans docs/SPRITES.md.
+ * Roméo et Macao dans les bras l'un de l'autre (assets/sprites/fairy/romeo_calin.png, une seule pose en case de 128).
+ * L'image ne bouge pas toute seule : le jeu les berce doucement, les pieds et les genoux restant au sol, et fait monter
+ * de petits cœurs (coeur.png) au-dessus d'eux.
  */
-import { FEUILLE_COMBAT, FEUILLE_EXPLORATION, TAILLES_CASE } from '../../engine/formatSprites.js';
-import { feuilleCombat, feuilleExploration, feuilleReelle } from './sprites.js';
+import * as THREE from 'three';
+import { FEUILLE_EXPLORATION, PIXELS_PAR_UNITE } from '../../engine/formatSprites.js';
+import { feuilleReelle } from './sprites.js';
 
-const CONTOUR = '#17121f';
-const MANCHE = '#f6efee';
-const MANCHE_OMBRE = '#c9bcc6';
-const PEAU = '#f8d08e';
-const PEAU_OMBRE = '#dd9a55';
+/** L'image est deux fois plus fine que les autres sprites : à cette échelle, chacun garde sa taille habituelle. */
+export const ECHELLE_ETREINTE = 0.5;
 
-/** L'image « à genoux » de la feuille de combat (ligne « ko », 2e image). */
-const A_GENOUX = { colonne: 1, ligne: FEUILLE_COMBAT.lignes.indexOf('ko') };
-const DECALAGE_PERE = 6;
-const CENTRE_ENFANT = 14;
-const PIEDS = 60;
+/** Bercement : décalage du haut de l'image (en unités, avant l'échelle) et durée d'un aller-retour. */
+const BERCEMENT = { ampleur: 0.09, duree: 2.8 };
+/** Cœurs : combien à la fois, combien de temps ils montent, d'où ils partent et jusqu'où. */
+const COEURS = { nombre: 3, duree: 2.7, depart: 2.75, montee: 1.3, taille: 16 / PIXELS_PAR_UNITE };
 
-function coeur(ctx, x, y, couleur) {
-  const r = (dx, dy, l, h, c) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(x + dx, y + dy, l, h);
-  };
-  r(0, 0, 7, 4, CONTOUR);
-  r(1, -1, 2, 1, CONTOUR);
-  r(4, -1, 2, 1, CONTOUR);
-  r(1, 4, 5, 1, CONTOUR);
-  r(2, 5, 3, 1, CONTOUR);
-  r(3, 6, 1, 1, CONTOUR);
-  r(1, 0, 2, 3, couleur);
-  r(4, 0, 2, 3, couleur);
-  r(2, 1, 3, 3, couleur);
-  r(3, 4, 1, 1, couleur);
-  r(1, 0, 1, 1, '#ffd9e0');
-}
-
-/** Le bras du père, passé dans le dos de l'enfant : il descend un peu, du coude à la main. */
-function bras(ctx, y) {
-  const colonne = (x, haut, h, c) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(x, haut, 1, h);
-  };
-  const pente = (x) => y + Math.round((28 - x) / 6);
-  const manche = (x) => x > 12;
-  for (let x = 7; x <= 28; x++) colonne(x, pente(x) - 1, manche(x) ? 7 : 6, CONTOUR);
-  for (let x = 8; x <= 27; x++) {
-    const h = manche(x) ? 5 : 4;
-    colonne(x, pente(x), h - 1, manche(x) ? MANCHE : PEAU);
-    colonne(x, pente(x) + h - 1, 1, manche(x) ? MANCHE_OMBRE : PEAU_OMBRE);
-  }
-  for (const x of [13, 18, 23]) colonne(x, pente(x) + 1, 4, MANCHE_OMBRE); // revers et plis
-}
-
-/**
- * @param {object} pere    fiche du père (il a une feuille de combat)
- * @param {object} enfant  fiche de l'enfant (`echelle` : sa taille)
- */
-export async function feuilleEtreinte(pere, enfant) {
-  const taille = TAILLES_CASE.normal;
+/** La même pose dans toutes les cases d'une feuille d'exploration. */
+export async function feuilleEtreinte() {
+  const pose = await feuilleReelle('romeo_calin');
   const { colonnes, lignes } = FEUILLE_EXPLORATION;
   const toile = document.createElement('canvas');
-  toile.width = taille * colonnes;
-  toile.height = taille * lignes.length;
+  toile.width = pose.width * colonnes;
+  toile.height = pose.height * lignes.length;
   const ctx = toile.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  const vraie = await feuilleReelle('etreinte_exploration');
-  if (vraie) {
-    lignes.forEach((_, j) => ctx.drawImage(vraie, 0, 0, vraie.width, vraie.width / colonnes, 0, j * taille, toile.width, taille));
-    return toile;
-  }
-  const [combat, marche] = await Promise.all([feuilleCombat(pere, 'heros'), feuilleExploration(enfant)]);
-  const petit = Math.round(taille * (enfant.echelle ?? 1));
-  lignes.forEach((_, j) => {
-    for (let i = 0; i < colonnes; i++) {
-      const berce = i === 1 || i === 2 ? 1 : 0;
-      ctx.save();
-      ctx.translate(i * taille, j * taille);
-      ctx.beginPath();
-      ctx.rect(0, 0, taille, taille);
-      ctx.clip();
-      ctx.drawImage(combat, A_GENOUX.colonne * taille, A_GENOUX.ligne * taille, taille, taille, DECALAGE_PERE, 0, taille, taille);
-      const pieds = Math.round((PIEDS * petit) / taille);
-      ctx.drawImage(marche, 0, lignes.indexOf('droite') * taille, taille, taille, CENTRE_ENFANT - Math.round(petit / 2) + berce, PIEDS - pieds, petit, petit);
-      bras(ctx, 41 + berce);
-      coeur(ctx, 15, 15 - i * 3, '#ff6f8f');
-      coeur(ctx, 27, 12 - ((i + 2) % 4) * 3, '#ff9bb0');
-      ctx.restore();
-    }
-  });
+  for (let j = 0; j < lignes.length; j++) for (let i = 0; i < colonnes; i++) ctx.drawImage(pose, i * pose.width, j * pose.height);
   return toile;
+}
+
+/** Prépare l'animation : renvoie la fonction à appeler à chaque image avec le sprite des deux personnages. */
+export async function creerAnimationEtreinte() {
+  const texture = new THREE.Texture(await feuilleReelle('coeur'));
+  texture.magFilter = THREE.NearestFilter;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  let coeurs = null;
+  let temps = 0;
+  return (sprite, dt) => {
+    if (!coeurs) {
+      coeurs = Array.from({ length: COEURS.nombre }, () => {
+        const coeur = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, opacity: 0, depthWrite: false }));
+        coeur.renderOrder = 21; // devant les personnages
+        sprite.objet.add(coeur);
+        return coeur;
+      });
+    }
+    temps += dt;
+    sprite.pencher(BERCEMENT.ampleur * Math.sin((temps / BERCEMENT.duree) * Math.PI * 2));
+    coeurs.forEach((coeur, i) => {
+      const age = temps / COEURS.duree - i / COEURS.nombre;
+      const t = age < 0 ? 0 : age % 1;
+      const cote = i % 2 ? 1 : -1;
+      // Il apparaît en grossissant, monte en ondulant, puis s'efface.
+      const taille = COEURS.taille * (i % 2 ? 0.75 : 1) * Math.min(1, t * 5);
+      coeur.position.set(cote * 0.2 + 0.14 * Math.sin(t * 6 + i), COEURS.depart + COEURS.montee * t, 0.05);
+      coeur.scale.set(taille, taille, 1);
+      coeur.material.opacity = age < 0 ? 0 : Math.min(1, t * 6, (1 - t) * 2.5);
+    });
+  };
 }

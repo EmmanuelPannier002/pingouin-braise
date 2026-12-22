@@ -419,35 +419,26 @@
       "id": "romeo",
       "nom": "Roméo",
       "si": "lucy_membre",
-      "echelle": 0.78,
+      "echelle": 0.5,
       "position": [
         3.7,
         -8.7
       ],
-      "apparence": {
-        "peau": "#f1c79a",
-        "cheveux": "#2b2f5a",
-        "coiffure": "herisse",
-        "haut": "#d8b13a",
-        "bas": "#5a6a7a",
-        "chaussures": "#3a2a1a",
-        "carrure": "fine"
-      },
       "dialogue": [
-        "Mon père, c'est Macao… Il n'est pas rentré de mission. Personne ne veut m'écouter ! S'il te plaît, regarde l'avis au tableau des quêtes."
+        "Dis… tu sais où est mon papa ? C'est Macao. Il n'est pas rentré de mission, et personne ne m'écoute ! S'il te plaît, regarde l'avis au tableau des quêtes."
       ],
       "dialogueSi": [
         {
           "si": "mage_rentre",
           "dialogue": [
-            "Mon père est rentré ! Il reste à la maison avec moi, maintenant. Merci !",
-            "Quand je serai grand, mes flammes seront violettes aussi."
+            "Merci d'avoir retrouvé mon papa ! Il reste avec moi, maintenant. Vous êtes les meilleurs !",
+            "Merci encore ! Quand je serai grand, mes flammes seront violettes comme celles de papa, et c'est moi qui vous aiderai."
           ]
         },
         {
           "si": "disparition_macao",
           "dialogue": [
-            "Tu vas ramener mon père, Natsu ? C'est promis ?",
+            "Tu as trouvé mon papa ? Il est où ? Tu vas me le ramener, Natsu, c'est promis ?",
             "Mon père est le plus fort. Il a dit qu'il battrait dix-neuf Vulcains, rien que pour moi."
           ]
         }

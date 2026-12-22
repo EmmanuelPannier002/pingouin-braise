@@ -20,6 +20,8 @@ Ce script :
   6. option --miroir : retourne chaque case (feuille de combat livrée tournée vers la droite :
      dans assets/, elles regardent toutes à gauche, et le jeu retourne celles des ennemis) ;
   7. option --case 128 : feuille de combat d'un grand ennemi (512 × 640, pieds sur y = 124).
+  8. option --fin : feuille d'exploration en cases de 128 (512 × 512), réduite par moyenne. Pour un petit personnage (enfant)
+     livré avec des pixels très fins : en cases de 64, son visage serait illisible. Mettre alors `"echelle": 0.5` dans sa fiche.
 
 Utilisation :
   python3 outils/recaler_sprites.py image1.png [image2.png …] --sortie assets/sprites/fairy
@@ -47,6 +49,12 @@ def reduire(image, facteur):
         for x in range(l):
             dst[x, y] = src[x * facteur + milieu, y * facteur + milieu]
     return petite
+
+
+def reduire_fin(image, facteur):
+    """Moyenne de chaque bloc (les traits d'un pixel ne disparaissent pas), sans mêler les bords au fond transparent."""
+    taille = (image.size[0] // facteur, image.size[1] // facteur)
+    return image.convert('RGBa').resize(taille, Image.BOX).convert('RGBA')
 
 
 def nettoyer_alpha(image):
@@ -122,9 +130,10 @@ def main():
     p.add_argument('--respiration', action='store_true', help='feuilles de combat : refaire la ligne « attente » à partir de sa première image')
     p.add_argument('--miroir', action='store_true', help='retourner chaque case (feuille de combat tournée vers la droite)')
     p.add_argument('--case', type=int, choices=[64, 128], default=64, help='taille des cases (128 : grand ennemi)')
+    p.add_argument('--fin', action='store_true', help='exploration en cases de 128, pour un petit personnage aux pixels fins')
     args = p.parse_args()
     global CASE, PIEDS
-    CASE, PIEDS = args.case, args.case - 4
+    CASE, PIEDS = (128, 120) if args.fin else (args.case, args.case - 4)
     dossier = Path(args.sortie)
     dossier.mkdir(parents=True, exist_ok=True)
     for chemin in args.images:
@@ -134,7 +143,7 @@ def main():
         if facteur < 1 or image.size[0] % (CASE * colonnes) or image.size[1] % (CASE * facteur):
             print(f'⚠ {chemin} : taille {image.size} qui n\'est pas un multiple exact de la fiche, ignorée')
             continue
-        petite = reduire(image, facteur)
+        petite = (reduire_fin if args.fin else reduire)(image, facteur)
         nettoyer_alpha(petite)
         if args.miroir:
             petite = miroir(petite)
