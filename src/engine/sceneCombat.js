@@ -967,10 +967,11 @@ export function creerSceneCombat(jeu, options) {
         vc.sprite.objet.position.copy(vc.base);
         vc.sprite.opacite = 1;
       } else if (evt.type === 'horloge') {
-        // Horologium le sauve d'un coup fatal (clé équipée).
+        // L'esprit de l'horloge le sauve d'un coup fatal (clé équipée).
         coups.push(
           animateur.attendre(0.35).then(() => {
-            popup(evt.cible, 'Horologium le protège !', 'statut horloge');
+            const esprit = Object.values(actions).find((a) => a.effet.statut === 'horloge')?.invocation?.nom;
+            popup(evt.cible, esprit ? `${esprit} le protège !` : 'Protégé !', 'statut horloge');
             if (!espritAbri()) vc.sprite.opacite = 0.55;
             return gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.6, 0.1)), { couleur: 0xffd34a, nombre: 50, vitesse: 2, gravite: -1 });
           }),

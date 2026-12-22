@@ -53,9 +53,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3, +1 d'or au niveau 5. L'esprit apparaît
   derrière elle le temps de l'action. Aquarius (or, de départ, 40 PM) : raz-de-marée d'eau sur **tout le monde**,
   alliés et Lucy compris. Plue (argent, Lucy l'a dès le départ) : +25 à tous les éléments (eau comprise) pour l'équipe, 3 tours.
-  Horologium (argent, 6 000 J au magasin de magie de Hargeon) : un allié dans l'horloge 1 tour (ne joue pas, ni blessé ni soigné,
+  Horlogium (argent, 6 000 J au magasin de magie de Hargeon) : un allié dans l'horloge 1 tour (ne joue pas, ni blessé ni soigné,
   +20 % des PV) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat (2 tours, +20 % des PV à chacun) ;
-  après ce sauvetage, Horologium n'est plus utilisable jusqu'à la fin du combat.
+  après ce sauvetage, Horlogium n'est plus utilisable jusqu'à la fin du combat.
   Pendant la protection, le héros est dessiné à genoux derrière la vitre de l'horloge (`src/engine/abri.js`, réglages `abri` de l'action),
   puis il en ressort à sa place.
 - **Équipement** (`content/fairy/equipements.json`, logique dans `src/progression/equipement.js`) :
@@ -131,7 +131,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`, `balkan_exploration.png`) remplace le dessin.
 - **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
   `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (`decorGrotte.js`, sans blizzard, lacryma au fond).
-  La **clé de Tonnecorne** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
+  La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
   l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
@@ -197,7 +197,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Les scènes de `hargeon.json` mêlent répliques `{ qui, texte }`, fondus `{ fondu }` et effets `{ effet }`.
 - **Hargeon, en ville** : après la scène de la place, des passants se baladent (comme à Magnolia) ;
   le Goéland Doré devient une taverne ; le magasin de magie « Magie & Esprits » a deux vendeurs
-  (pins ; clés : Horologium) ; le marchand du port ne vend que des objets.
+  (pins ; clés : Horlogium) ; le marchand du port ne vend que des objets.
 - **Sauvegardes** : `partie.histoire.version_hargeon` ; une sauvegarde plus ancienne arrêtée entre la place et
   le port reprend juste avant la scène de la place.
 - **Phase 2 contre Bora** : il est accompagné de deux faux mages tirés au hasard.

@@ -165,7 +165,7 @@
   },
   {
     "id": "cle_tonnecorne",
-    "nom": "Clé de Tonnecorne",
+    "nom": "Clé de Tauros",
     "type": "cle",
     "rang": "or",
     "action": "tonnecorne",
@@ -173,7 +173,7 @@
       "lucy"
     ],
     "prix": 0,
-    "description": "Clé d'or. Tonnecorne : un esprit taureau à la hache qui se bat 3 tours aux côtés de l'équipe, avec ses propres PV."
+    "description": "Clé d'or. Tauros : un esprit taureau à la hache qui se bat 3 tours aux côtés de l'équipe, avec ses propres PV."
   },
   {
     "id": "cle_plue",
@@ -189,7 +189,7 @@
   },
   {
     "id": "cle_horologium",
-    "nom": "Clé d'Horologium",
+    "nom": "Clé d'Horlogium",
     "type": "cle",
     "rang": "argent",
     "action": "horologium",
@@ -198,6 +198,6 @@
     ],
     "horlogeAuto": true,
     "prix": 6000,
-    "description": "Clé d'argent. Horologium : met un allié à l'abri 1 tour et lui rend 20 % de ses PV. Équipée, elle sauve une fois par combat un allié d'un coup fatal (2 tours à l'abri, 20 % des PV à chaque tour) ; ensuite, Horologium ne vient plus de tout le combat."
+    "description": "Clé d'argent. Horlogium : met un allié à l'abri 1 tour et lui rend 20 % de ses PV. Équipée, elle sauve une fois par combat un allié d'un coup fatal (2 tours à l'abri, 20 % des PV à chaque tour) ; ensuite, Horlogium ne vient plus de tout le combat."
   }
 ]

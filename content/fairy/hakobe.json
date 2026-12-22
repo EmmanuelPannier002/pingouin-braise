@@ -33,11 +33,11 @@
     "mur": "S'approcher du mur de glace (Entrée)",
     "redescendre": "Redescendre",
     "introEnnemisGrotte": "Des yeux brillent dans le noir !",
-    "introColosse2": "À Lucy de jouer ! Invocation › Clé d'or › Tonnecorne",
+    "introColosse2": "À Lucy de jouer ! Invocation › Clé d'or › Tauros",
     "introColosse3": "Grondegivre voit rouge ! Dernier assaut !",
-    "victoireColosse2": "Tonnecorne et Lucy ont fait plier le colosse !",
+    "victoireColosse2": "Tauros et Lucy ont fait plier le colosse !",
     "victoireColosse3": "Grondegivre s'effondre. Le vent se tait enfin.",
-    "choixEsprit": "Lucy se bat seule, mais elle va appeler Tonnecorne : celui qui ne joue pas Lucy jouera l'esprit taureau. Si personne ne la prend, l'hôte joue Lucy et l'ami joue l'esprit.",
+    "choixEsprit": "Lucy se bat seule, mais elle va appeler Tauros : celui qui ne joue pas Lucy jouera l'esprit taureau. Si personne ne la prend, l'hôte joue Lucy et l'ami joue l'esprit.",
     "missionRendueQui": "Mirajane",
     "missionRendue": "Mission accomplie ! Voilà votre récompense : {joyaux} joyaux. Et un lait chaud pour tout le monde !",
     "mageRejoint": "{nom} rejoint l'équipe !"
@@ -132,7 +132,7 @@
       },
       {
         "qui": "Lucy",
-        "texte": "Une clé d'or ! Celle de Tonnecorne ! Je veux l'essayer : sans eau, Aquarius ne me servira pas à grand-chose ici."
+        "texte": "Une clé d'or ! Celle de Tauros ! Je veux l'essayer : sans eau, Aquarius ne me servira pas à grand-chose ici."
       },
       {
         "qui": "Lucy",
