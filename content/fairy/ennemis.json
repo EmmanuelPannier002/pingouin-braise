@@ -611,12 +611,16 @@
     "actions": [
       "poing_colosse",
       "bond_colosse",
-      "souffle_givre"
+      "souffle_givre",
+      "cri_guerre",
+      "marteler"
     ],
     "ia": {
       "poing_colosse": 3,
       "bond_colosse": 2,
-      "souffle_givre": 1
+      "souffle_givre": 1,
+      "cri_guerre": 2,
+      "marteler": 2
     },
     "xp": 900,
     "joyaux": 2000,
@@ -627,7 +631,9 @@
     "iaAffaibli": {
       "poing_colosse": 2,
       "bond_colosse": 3,
-      "souffle_givre": 2
+      "souffle_givre": 2,
+      "cri_guerre": 2,
+      "marteler": 3
     }
   }
 ]

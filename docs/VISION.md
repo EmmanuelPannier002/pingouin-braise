@@ -143,6 +143,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
   l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
+  Dans ce 3e combat seulement (demande d'Emmanuel), Balkan a deux attaques de plus : **Cri de guerre** (+15 % d'attaque physique
+  pour lui et ses ours pendant 3 tours, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
   propres PV, puis repart ; un seul à la fois ; il a l'attribut `invocateur`. À deux, il est joué par le joueur
   de Lucy, sauf dans `colosse_2` où l'autre joueur le prend.

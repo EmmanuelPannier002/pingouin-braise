@@ -516,6 +516,32 @@
       }
     }
   },
+  "cri_guerre": {
+    "nom": "Cri de guerre",
+    "description": "Un hurlement qui galvanise toute la bande : +15 % d'attaque physique pour lui et ses alliés pendant 3 tours.",
+    "cible": "tous_allies",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "statut",
+      "statut": "attaque",
+      "duree": 3
+    }
+  },
+  "marteler": {
+    "nom": "Marteler",
+    "description": "Trois coups de poing d'affilée, chacun sur une cible au hasard.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1.2,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.1,
+      "part": 0.55,
+      "coups": 3
+    }
+  },
   "souffle_givre": {
     "nom": "Souffle de givre",
     "description": "Une haleine glacée sur toute l'équipe.",

@@ -208,6 +208,7 @@ html, body {
 .popup.statut { font-size: 20px; }
 .popup.hate { color: #7dff9a; }
 .popup.lenteur { color: #c08cff; }
+.popup.attaque { color: #ff7a5a; }
 .popup.defense { color: #7db7ff; }
 
 /* ---------- Combat : fin ---------- */

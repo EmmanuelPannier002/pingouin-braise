@@ -21,6 +21,7 @@ import {
   executerAction,
   frise,
   gardienDe,
+  BONUS_ATTAQUE,
   SOIN_HORLOGE,
   passerTour,
   tourImpose,
@@ -39,12 +40,14 @@ import { SpriteAnime } from './spriteAnime.js';
 import { feuilleCombatProvisoire } from './spritesProvisoires.js';
 
 const COULEURS_ELEMENTS = { feu: 0xff6a2a, glace: 0x9fe3ff, ombre: 0xa45bff, eau: 0x3fa7ff, foudre: 0xffe14a, terre: 0xb08850 };
-// texte : annonce au moment où l'effet arrive ; icone, genre, nom, aide(valeur) : son icône et la bulle qui l'explique.
+// texte : annonce au moment où l'effet arrive ; icone, genre, nom, aide(valeur) : son icône et la bulle qui l'explique ;
+// finDeTour : l'effet s'arrête à la fin d'un tour de l'unité (sinon au début).
 const STATUTS = {
   hate: { texte: 'Hâte !', couleur: 0x7dff9a, classe: 'hate', icone: 'hate', genre: 'bonus', nom: 'Hâte', aide: (v) => `Vitesse ×${v} : joue plus souvent.` },
   lenteur: { texte: 'Lenteur…', couleur: 0xc08cff, classe: 'lenteur', icone: 'lenteur', genre: 'malus', nom: 'Lenteur', aide: (v) => `Vitesse ÷${1 / v} : joue moins souvent.` },
   defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', icone: 'garde_haute', genre: 'bonus', nom: 'En défense', aide: (v) => `Dégâts reçus −${v * 100}\u00a0%.` },
   plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', icone: 'bouclier_elements', genre: 'bonus', nom: 'Protection des éléments', aide: (v) => `Résistance à tous les éléments +${v}\u00a0%.` },
+  attaque: { texte: `Attaque +${Math.round(BONUS_ATTAQUE * 100)}\u00a0% !`, couleur: 0xff5a3a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque renforcée', aide: (v) => `Attaques physiques +${Math.round(v * 100)}\u00a0%.`, finDeTour: true },
   horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', icone: 'horloge', genre: 'neutre', nom: 'Dans l\'horloge', aide: () => `Ni blessé ni soigné, ne joue pas. Récupère ${SOIN_HORLOGE * 100}\u00a0% de ses PV à chaque tour passé.` },
   malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', icone: 'malade', genre: 'malus', nom: 'Mal des transports', aide: () => 'Ne peut pas jouer de tout le combat, mais personne ne peut le viser.' },
 };
@@ -288,7 +291,7 @@ export function creerSceneCombat(jeu, options) {
     for (const { statut, valeur, tours } of effetsActifs(u)) {
       const info = STATUTS[statut];
       if (!info) continue;
-      const duree = !tours ? undefined : tours > 1 ? `S'arrête dans ${tours} tours de ${u.nom}.` : `S'arrête au prochain tour de ${u.nom}.`;
+      const duree = !tours ? undefined : info.finDeTour ? `Encore ${pluriel(tours)} de ${u.nom}.` : tours > 1 ? `S'arrête dans ${tours} tours de ${u.nom}.` : `S'arrête au prochain tour de ${u.nom}.`;
       liste.push({ icone: info.icone, genre: info.genre, nom: info.nom, aide: info.aide(valeur), tours, duree });
     }
     return liste;
@@ -648,14 +651,29 @@ export function creerSceneCombat(jeu, options) {
 
   // ---------- Animations des événements ----------
 
+  /** L'endroit d'où un combattant frappe une cible. */
+  function devant(v, idCible) {
+    const arrivee = v.base.clone().lerp(visuels[idCible].base, 0.55);
+    arrivee.x += v.base.x > 0 ? 1.0 : -1.0;
+    return arrivee;
+  }
+
   async function avancerVers(idActeur, idCible, aller = true) {
     const v = visuels[idActeur];
-    const cible = visuels[idCible].base;
     const depart = v.base;
-    const arrivee = depart.clone().lerp(cible, 0.55);
-    arrivee.x += v.base.x > 0 ? 1.0 : -1.0;
+    const arrivee = devant(v, idCible);
     const [de, vers] = aller ? [depart, arrivee] : [arrivee, depart];
     await animateur.interpoler(0.38, (t) => v.sprite.objet.position.lerpVectors(de, vers, t), lineaire);
+  }
+
+  /** Coups de poing en rafale : il va d'une cible à l'autre et frappe chacune. Renvoie quand le coup porte. */
+  async function frapper(idActeur, idCible) {
+    const v = visuels[idActeur];
+    const depart = v.sprite.objet.position.clone();
+    const arrivee = devant(v, idCible);
+    if (depart.distanceTo(arrivee) > 0.05) await animateur.interpoler(0.18, (t) => v.sprite.objet.position.lerpVectors(depart, arrivee, t), lineaire);
+    v.sprite.jouer('attaque', { redemarrer: true });
+    await animateur.attendre(0.35);
   }
 
   async function encaisser(evt) {
@@ -1134,7 +1152,10 @@ export function creerSceneCombat(jeu, options) {
 
     const physique = action.effet.type === 'degats' && !estMagique(action.effet);
     const couleur = couleurEffet(action.effet);
-    if (physique) {
+    const rafale = physique && action.effet.coups; // chaque coup a sa cible : il avance dans la boucle des coups
+    if (rafale) {
+      await animateur.attendre(0.3);
+    } else if (physique) {
       await avancerVers(act.acteur, act.cibles[0], true);
       const element = action.effet.element;
       if (element) {
@@ -1163,14 +1184,18 @@ export function creerSceneCombat(jeu, options) {
       for (let k = 0; k < action.effet.coups; k++) {
         const evts = suite.filter((e) => e.coup === k);
         if (!evts.length) break;
-        await projectile(evts[0].cible, couleur);
+        if (rafale) await frapper(act.acteur, evts[0].cible);
+        else await projectile(evts[0].cible, couleur);
         await animerEffets(evts, { couleur, physique });
       }
       suite.splice(0, suite.length, ...suite.filter((e) => e.coup === undefined));
     }
     if (action.visuel === 'filet') await Promise.all(act.cibles.map((id) => lancerFilet(id, couleur)));
     await animerEffets(suite, { couleur, physique });
-    if (physique && va.sprite.objet.visible) await avancerVers(act.acteur, act.cibles[0], false);
+    if (rafale) {
+      const depart = va.sprite.objet.position.clone();
+      await animateur.interpoler(0.38, (t) => va.sprite.objet.position.lerpVectors(depart, va.base, t), lineaire);
+    } else if (physique && va.sprite.objet.visible) await avancerVers(act.acteur, act.cibles[0], false);
     if (renvoyerEsprit) await renvoyerEsprit();
     return finDAction();
   }
