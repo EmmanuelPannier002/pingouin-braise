@@ -651,5 +651,29 @@
       "element": "feu",
       "couleur": "#a44bff"
     }
+  },
+  "jet_provisoire": {
+    "nom": "Coup rapide",
+    "description": "Un coup lancé à toute vitesse (×1,3). Attaque provisoire.",
+    "cible": "ennemi",
+    "cout": 5,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "force", "puissance": 1.3 }
+  },
+  "droy_provisoire": {
+    "nom": "Magie des plantes",
+    "description": "Des lianes frappent un ennemi (×1,3). Magique, de terre. Attaque provisoire.",
+    "cible": "ennemi",
+    "cout": 6,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "magie", "puissance": 1.3, "element": "terre" }
+  },
+  "levy_provisoire": {
+    "nom": "Magie des mots",
+    "description": "Un mot de feu frappe un ennemi (×1,3). Magique, de feu. Attaque provisoire.",
+    "cible": "ennemi",
+    "cout": 6,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "magie", "puissance": 1.3, "element": "feu" }
   }
 }

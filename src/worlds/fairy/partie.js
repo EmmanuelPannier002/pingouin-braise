@@ -77,6 +77,18 @@ export function equipe() {
   return partie.equipe;
 }
 
+/** L'équipe secondaire en mission (id de guilde.equipes : « shadow_gear »), ou null : celle de l'histoire. */
+export const equipeActive = () => partie.histoire.equipe_active ?? null;
+
+/** Les héros de l'équipe de l'histoire (Natsu, Happy, Lucy…), même pendant qu'une autre équipe est en mission. */
+export const equipePrincipale = () => partie.histoire.equipe_attente?.equipe ?? partie.equipe;
+
+/**
+ * L'équipe imposée par une mission (id de guilde.equipes) ou null. Retenue à l'acceptation : une mission acceptée
+ * avant que cette règle existe se finit avec l'équipe qu'on veut.
+ */
+export const equipeImposee = (idMission) => partie.histoire[`equipe:${idMission}`] ?? null;
+
 export const partie = nouvellesDonnees();
 
 /** Charge une sauvegarde (les héros ajoutés depuis au contenu partent du niveau de départ). */
@@ -274,6 +286,22 @@ export function appliquerAction(action) {
   }
   if (action.type === 'rejoindre') {
     if (!partie.equipe.includes(action.heros)) partie.equipe = [...partie.equipe, action.heros];
+    return { ok: true, texte: '' };
+  }
+  if (action.type === 'changerEquipe') {
+    // Une autre équipe part (id de guilde.equipes) ou l'équipe de l'histoire revient (null). Celle qui attend garde
+    // sa composition du moment (Lucy enlevée, Macao arrivé…) et son point de sauvegarde (lacryma).
+    const { equipe_active: active = null, equipe_attente: attente } = partie.histoire;
+    const id = action.equipe ?? null;
+    if (id === active || (id && !guilde.equipes[id]?.membres)) return { ok: false, texte: '' };
+    const principale = active ? attente : { equipe: [...partie.equipe], point_controle: partie.histoire.point_controle ?? null };
+    partie.equipe = id ? [...guilde.equipes[id].membres] : [...principale.equipe];
+    partie.histoire = {
+      ...partie.histoire,
+      equipe_active: id,
+      equipe_attente: id ? principale : null,
+      point_controle: id ? null : principale.point_controle,
+    };
     return { ok: true, texte: '' };
   }
   if (action.type === 'garantirCle') {
@@ -621,7 +649,7 @@ function ficheEquipement(id) {
 }
 
 /** L'équipe, et Lucy derrière le mur de glace : on lui passe ses clés avant son combat. */
-const equipables = () => (partie.histoire.lucy_retrouvee && !partie.equipe.includes('lucy') ? [...partie.equipe, 'lucy'] : partie.equipe);
+const equipables = () => (partie.histoire.lucy_retrouvee && !equipeActive() && !partie.equipe.includes('lucy') ? [...partie.equipe, 'lucy'] : partie.equipe);
 
 /** Onglet « Attribuer personnages » du menu : réglé par la session (elle sait qui joue avec qui). */
 let attribution = null;
@@ -711,6 +739,23 @@ export function rejoindreEquipe(id) {
 /** Ce héros a la clé et la porte (combat de l'histoire qui en a besoin). */
 export function garantirCle(id, cle) {
   faire({ type: 'garantirCle', heros: id, cle });
+}
+
+/** Part avec une autre équipe (id de guilde.equipes), ou avec celle de l'histoire (null). */
+export function changerEquipe(id) {
+  faire({ type: 'changerEquipe', equipe: id });
+}
+
+/** Une équipe pour la fenêtre de Maître Makarov : { id, nom, active, membres: [{ nom, niveau, couleur, portrait }] }. */
+export function ficheEquipe(id) {
+  const active = id === equipeActive();
+  const ids = id ? guilde.equipes[id].membres : equipePrincipale();
+  return {
+    id,
+    nom: guilde.equipes[id ?? 'principale'].nom,
+    active,
+    membres: ids.map((h) => ({ nom: H[h].nom, couleur: H[h].couleur, niveau: partie.heros[h].niveau, portrait: portrait(h) })),
+  };
 }
 
 /** Un héros n'est plus dans l'équipe (Lucy enlevée) ; il garde son niveau et son équipement. */

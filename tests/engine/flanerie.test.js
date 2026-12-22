@@ -56,10 +56,10 @@ describe('Mages qui flânent dans la guilde', () => {
   it('Loki passe presque tout son temps près d’une femme', () => {
     let pres = 0;
     let total = 0;
-    simuler(900, ({ loki, cana, mirajane }, t) => {
+    simuler(900, ({ loki, cana, mirajane, levy }, t) => {
       if (t < 30) return;
       total += 1;
-      if (Math.min(distance(loki, cana), distance(loki, mirajane)) <= 3.6) pres += 1;
+      if (Math.min(...[cana, mirajane, levy].map((f) => distance(loki, f))) <= 3.6) pres += 1;
     });
     expect(pres / total).toBeGreaterThan(0.75);
   });

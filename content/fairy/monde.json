@@ -486,7 +486,17 @@
     {
       "lieu": "foret",
       "texte": "Battre Barbak dans le bois de Magnolia",
-      "si": { "bandits_foret": true, "chef_bandits_vaincu": false }
+      "si": { "bandits_foret": true, "chef_bandits_vaincu": false, "equipe_active": "shadow_gear" }
+    },
+    {
+      "lieu": "magnolia",
+      "texte": "Parler à Maître Makarov pour repartir avec Natsu, Happy et Lucy",
+      "si": { "equipe_active": true }
+    },
+    {
+      "lieu": "foret",
+      "texte": "Battre Barbak dans le bois de Magnolia",
+      "si": { "bandits_foret": true, "chef_bandits_vaincu": false, "equipe:bandits_foret": false }
     },
     {
       "lieu": "hakobe",
@@ -497,6 +507,11 @@
       "lieu": "magnolia",
       "texte": "Ramener Macao à la guilde",
       "si": { "colosse_vaincu": true, "mage_rentre": false }
+    },
+    {
+      "lieu": "magnolia",
+      "texte": "Bandits du bois : repartir avec Shadow Gear (parler à Maître Makarov)",
+      "si": { "bandits_foret": true, "chef_bandits_vaincu": false }
     },
     {
       "lieu": "magnolia",
@@ -547,6 +562,14 @@
     "foretTexte": [
       "Un petit bois touffu, à deux pas de la ville. Des traces de bottes s'enfoncent entre les arbres…",
       "Pas de raison d'y aller pour l'instant. Le tableau des quêtes en parlera peut-être."
+    ],
+    "foretEquipe": [
+      "Cette mission est pour l'équipe Shadow Gear : Jet, Droy et Levy.",
+      "Parle à Maître Makarov, à la guilde, pour repartir avec eux."
+    ],
+    "hakobeEquipe": [
+      "Cette montagne attend Natsu, Happy et Lucy.",
+      "Parle à Maître Makarov, à la guilde, pour repartir avec eux."
     ],
     "hakobe": "Gravir le mont Hakobe (Entrée)",
     "hakobeQui": "Mont Hakobe",

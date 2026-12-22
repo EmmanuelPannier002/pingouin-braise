@@ -13,6 +13,28 @@
     "natsu",
     "happy"
   ],
+  "equipes": {
+    "principale": { "nom": "Natsu et ses amis" },
+    "shadow_gear": { "nom": "Shadow Gear", "membres": ["jet", "droy", "levy"] }
+  },
+  "enAttente": {
+    "natsu": {
+      "position": [-6.3, 7.7],
+      "dialogue": ["Shadow Gear part à la bagarre et moi, je reste là ?! …Bon. Je mange, alors."]
+    },
+    "happy": {
+      "position": [-5.1, 8.1],
+      "dialogue": ["Aye ! Si vous trouvez du poisson dans le bois, pensez à moi."]
+    },
+    "lucy": {
+      "position": [-3.9, 7.7],
+      "dialogue": ["Bon courage ! Et si vous voulez qu'on reparte, parlez à Maître Makarov."]
+    },
+    "mauvefeu": {
+      "position": [-2.7, 8.1],
+      "dialogue": ["Je garde un œil sur ces trois-là. Allez-y tranquilles."]
+    }
+  },
   "accueil": {
     "titre": "Bienvenue à la guilde Fairy Tail !",
     "sousTitre": "Magnolia, royaume de Fiore",
@@ -47,6 +69,13 @@
       ],
       "portee": 3.2,
       "dialogueSi": [
+        {
+          "si": "equipe_active",
+          "dialogue": [
+            "Shadow Gear est de sortie ? Soyez prudents, tous les trois.",
+            "Pour repartir avec Natsu et les autres, parle à Maître Makarov, juste là."
+          ]
+        },
         {
           "si": "mage_rentre",
           "dialogue": [
@@ -368,6 +397,52 @@
       }
     },
     {
+      "id": "levy",
+      "nom": "Levy",
+      "couleur": "#e8842c",
+      "cheveux": "#4f9bd8",
+      "apparence": {
+        "peau": "#f6d2b0",
+        "cheveux": "#4f9bd8",
+        "coiffure": "long",
+        "haut": "#e8842c",
+        "bas": "#e8842c",
+        "chaussures": "#7a4a24",
+        "tenue": "robe",
+        "accessoire": "#7a4a24",
+        "chapeau": "foulard",
+        "couleurChapeau": "#f09a3a",
+        "carrure": "fine"
+      },
+      "position": [
+        -1.4,
+        2.7
+      ],
+      "dialogue": [
+        "Bonjour ! Je suis Levy. Jet, Droy et moi, on forme l'équipe Shadow Gear.",
+        "Je cherche un livre rare… Tu n'aurais pas vu Droy s'asseoir dessus ?"
+      ],
+      "dialogueSi": [
+        {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Vous avez ramené Macao ! Il faudra tout me raconter, je veux l'écrire."
+          ]
+        },
+        {
+          "si": "lucy_membre",
+          "dialogue": [
+            "Lucy ! Il paraît que tu écris un roman ? Je veux être ta première lectrice !",
+            "Des bandits dans le bois… Shadow Gear pourrait s'en charger. Regarde le tableau des quêtes !"
+          ]
+        }
+      ],
+      "genre": "f",
+      "flane": {
+        "rayon": 2.5
+      }
+    },
+    {
       "id": "romeo",
       "nom": "Roméo",
       "si": "lucy_membre",
@@ -389,6 +464,12 @@
         "Mon père, c'est Macao… Il n'est pas rentré de mission. Personne ne veut m'écouter ! S'il te plaît, regarde l'avis au tableau des quêtes."
       ],
       "dialogueSi": [
+        {
+          "si": "equipe_active",
+          "dialogue": [
+            "Vous êtes Shadow Gear ? Mon père dit que Jet court plus vite qu'un train !"
+          ]
+        },
         {
           "si": "mage_rentre",
           "dialogue": [
@@ -443,6 +524,17 @@
     "recommencer": "Recommencer",
     "malade": "{nom} a le mal des transports… Il ne peut rien faire !",
     "enCours": "En cours",
+    "equipeMission": "Équipe : {nom} ({membres})",
+    "autreEquipe": "Cette mission est pour une autre équipe. Va voir Maître Makarov, au bar, pour repartir avec : {membres}.",
+    "changerEquipe": {
+      "titre": "Changer d'équipe",
+      "accueil": "« Alors, qui part en mission ? »",
+      "ici": "En route",
+      "partir": "Partir avec eux",
+      "discuter": "Discuter avec Makarov",
+      "note": "Chaque équipe garde son niveau. Les joyaux et le sac sont partagés.",
+      "fondu": "{nom}, en route !"
+    },
     "continuer": "Continuer",
     "gameOver": "Vous perdez {joyaux} joyaux… et vous vous réveillez à l'auberge, soignés.",
     "retourAuberge": "Retourner à l'auberge",
