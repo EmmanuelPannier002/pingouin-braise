@@ -98,6 +98,14 @@ Autres pièges déjà rencontrés :
 
 ## 6. Relief
 
+**Règle d'Emmanuel : mieux vaut trop de relief que pas assez.** Rien de plat contre un mur, rideaux et tapis compris.
+- Une image de face prend de l'épaisseur avec `enRelief()` (`src/worlds/fairy/relief.js`), et se compose en couches plus ou moins avancées
+  avec `meubleEnCouches()` (cheminée, bibliothèque, buffet). `bosses` fait onduler les plis d'un rideau ou d'un coussin.
+- Meuble dessiné avec son dessus (bureau, carton) : le découper et rebâtir plateau, face et pieds. Une seule image debout met les pieds
+  du fond « dans le mur » (bug du bureau de Lucy).
+- Murs : plinthe, cimaise, corniche, lattes en saillie. Les ombres portées (`ombres: true` dans `creerSceneInterieur`) font ressortir
+  le tout ; ce qui est accroché au mur d'où vient le soleil ne doit pas en porter.
+
 Une façade plate ne suffit pas : ajouter des volumes devant (encadrement de porte, marche, jardinières, corniche,
 tonneaux, lanterne ; voir `ornerMur()`), en plus du `bumpMap`. Si un détail passe en volume, l'enlever de l'image
 pour ne pas le voir deux fois.
@@ -110,7 +118,7 @@ découper bâtiment par bâtiment (`content/fairy/villesCarte.json`, `construire
 autour de pavés au bord irrégulier, avec de l'espace entre les maisons. Regarder le résultat du nord, du sud, de l'est et de l'ouest.
 Un bâtiment caché en partie sur le dessin se complète avec `ajouts` (bas de mur, porte, trait de contour) ; un quai se bâtit en vrai
 (`pontons`), et un bateau porte `flotte`.
-Les ombres portées (`shadowMap`) ne sont allumées que sur cette carte.
+Les ombres portées (`shadowMap`) ne sont allumées que sur cette carte et chez Lucy.
 Un sol ou une mer qui disparaît d'un coup = une erreur de shader : lire la console du navigateur, pas seulement `pageerror`.
 
 ## 7. Sens des sprites

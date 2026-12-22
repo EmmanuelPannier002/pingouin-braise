@@ -12,8 +12,7 @@ const A = ville.appartement;
 const PIN = 'pin_garde';
 
 describe("L'appartement de Lucy", () => {
-  const S = P.salle;
-  const carte = { zones: [{ x1: S.x1 + 0.5, z1: S.z1 + 0.6, x2: S.x2 - 0.5, z2: S.z2 + 1.2 }], obstacles: P.obstacles };
+  const carte = { zones: P.zones, obstacles: P.obstacles };
   const [x, z] = P.entree;
 
   it('chacun a sa place dans la scène, et peut rejoindre la porte ensuite', () => {
@@ -24,8 +23,8 @@ describe("L'appartement de Lucy", () => {
     }
   });
 
-  it('on peut aller aux cartons, au roman et à la cheminée', () => {
-    for (const [bx, bz] of [[4.1, 2.4], [-4, 3.9], [P.bureau.x, P.bureau.z + 0.8], [P.cheminee.x, P.cheminee.z + 1.2]]) {
+  it('on peut aller aux cartons, au bureau, à la cheminée et à la baignoire (par la porte)', () => {
+    for (const [bx, bz] of [[4.1, 2.4], [-4, 3.9], [P.bureau.x, P.bureau.z + 0.95], [P.baignoire.x, P.baignoire.z + 1.2], [P.cheminee.x, P.cheminee.z + 1.2]]) {
       expect(chemin({ x, z }, { x: bx, z: bz }, carte), `${bx},${bz}`).toBeTruthy();
       expect(bloque(bx, bz, carte, 0.3), `${bx},${bz}`).toBe(false);
     }

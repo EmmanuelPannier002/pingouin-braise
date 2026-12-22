@@ -657,7 +657,8 @@
       "carton": "Regarder le carton (Entrée)",
       "cartonQui": "Carton",
       "roman": "Regarder les feuilles sur le bureau (Entrée)",
-      "cheminee": "Se réchauffer (Entrée)"
+      "cheminee": "Se réchauffer (Entrée)",
+      "baignoire": "Regarder la baignoire (Entrée)"
     },
     "etiquettes": [
       "ROBES",
@@ -712,6 +713,20 @@
         {
           "qui": "Lucy",
           "texte": "Ne MANGE pas ma cheminée !"
+        }
+      ],
+      "baignoire": [
+        {
+          "qui": "Lucy",
+          "texte": "Une baignoire rien que pour moi… Un bon bain moussant après une mission, le rêve !"
+        },
+        {
+          "qui": "Happy",
+          "texte": "Il y a la place pour combien de poissons, là-dedans ?"
+        },
+        {
+          "qui": "Lucy",
+          "texte": "Zéro ! Et quand la porte est fermée, on FRAPPE. Compris, vous deux ?"
         }
       ]
     },
