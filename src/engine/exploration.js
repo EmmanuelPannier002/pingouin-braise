@@ -921,7 +921,9 @@ export function creerSceneExploration(jeu, o) {
           p.attente -= dt;
           if (p.attente <= 0) {
             const { image } = p.sprite;
-            const suivante = image === 2 ? 3 : image === 3 ? 0 : Math.random() < 0.2 ? 2 : 1 - image;
+            // Il lève sa chope (2), boit (3), la redescend (2 encore), puis la repose.
+            const suivante = image === 2 ? (p.aBu ? 0 : 3) : image === 3 ? 2 : Math.random() < 0.2 ? 2 : 1 - image;
+            p.aBu = image === 3;
             p.sprite.figer(p.def.direction, suivante);
             p.attente = suivante === 2 ? 0.35 : suivante === 3 ? 1.2 : 0.8 + Math.random() * 0.8;
           }

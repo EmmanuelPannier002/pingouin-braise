@@ -11,11 +11,11 @@ import { etalEnVolume } from './volumesVille.js';
 import * as THREE from 'three';
 import { filtrerDecor } from '../../engine/textures.js';
 import { boite, particulesFlottantes, textureInterieur } from '../../engine/decor.js';
-import { ASSISE_PIXELS, feuilleAssise } from '../../engine/assis.js';
+import { ASSISE_PIXELS, feuilleAssise, MAINS } from '../../engine/assis.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
 import { objetsDecor } from './decorHargeon.js';
-import { tablee } from './vaisselle.js';
+import { tablee, vaisselle } from './vaisselle.js';
 
 export const SALLE = { x1: -7, x2: 7, z1: -6, z2: 6 };
 /** La taverne est plus grande que les autres pièces. */
@@ -187,6 +187,30 @@ export function tabouret(o) {
   return g;
 }
 
+/** Hauteur du dessus des tables rondes. */
+const PLATEAU = 0.765;
+
+/** Où va la chope d'un client selon son image (2 lève, 3 boit), par rapport au centre du plateau ; null : sur la table. */
+export function chopeEnMain(cote, image) {
+  const { dx, dz, direction } = COTES_TABLE[cote];
+  const pose = MAINS[direction === 'bas' ? 'face' : 'profil'][image];
+  if (!pose || direction === 'haut') return null;
+  const sens = direction === 'droite' ? -1 : 1;
+  const [px, py] = pose.chope;
+  // Juste devant le personnage ; 64 px = la case, 32 px = 1 unité.
+  return { x: dx + (sens * (px - 32)) / 32, y: (64 - py) / 32 - PLATEAU, z: dz + 0.05, penche: -sens * pose.penche };
+}
+
+/** La chope suit la main de son client : de la table à sa bouche, puis retour. */
+function animerChope(c, image, dt) {
+  const but = chopeEnMain(c.cote, image);
+  const k = 1 - Math.exp(-dt * 16);
+  c.tenue += ((but ? 1 : 0) - c.tenue) * k;
+  c.objet.position.lerp(but ?? c.repos, k);
+  c.objet.rotation.z += ((but?.penche ?? 0) - c.objet.rotation.z) * k;
+  c.objet.userData.redresser(c.tenue);
+}
+
 /** Table ronde en volume (on voit les clients derrière), avec le plat et la chope de chaque client. */
 export function tableRonde(o, textures, clients) {
   const g = new THREE.Group();
@@ -200,12 +224,19 @@ export function tableRonde(o, textures, clients) {
   g.add(ombre);
   const couverts = tablee(
     textures,
-    clients.flatMap(({ cote, plat }) => [
-      [plat, ...COUVERTS[cote].plat],
-      ['chope_biere', ...COUVERTS[cote].chope],
-    ]),
+    clients.map(({ cote, plat }) => [plat, ...COUVERTS[cote].plat]),
   );
-  couverts.position.y = 0.765;
+  couverts.position.y = PLATEAU;
+  // Les chopes à part : chaque client assis prend la sienne pour boire. L'anse est de son côté.
+  g.userData.chopes = [];
+  for (const { id, cote } of clients) {
+    const objet = vaisselle(textures, 'chope_biere', { miroir: cote === 'ouest' });
+    if (!objet) continue;
+    const [x, z] = COUVERTS[cote].chope;
+    objet.position.set(x, 0, z);
+    couverts.add(objet);
+    g.userData.chopes.push({ id, cote, objet, repos: objet.position.clone(), tenue: 0 });
+  }
   g.add(couverts);
   return g;
 }
@@ -264,31 +295,122 @@ function lanterneMurale(scene, o, x, y, z, { lumiere = true } = {}) {
   return g;
 }
 
-/** Tapis (rectangle à motifs, dessiné en code). */
-export function tapis(l, p, couleur, bord) {
+/**
+ * Tapis tissé, dessiné en code (32 px par unité, comme les personnages) : bordure à losanges entre deux liserés,
+ * médaillon à gradins au centre, écoinçons, semis de fleurs, et le grain des fils par-dessus.
+ * `couleur` : le fond ; `bord` : la bordure ; `fil` : les liserés ; `accent` : le cœur des motifs.
+ */
+export function tapis(l, p, couleur, bord, { fil = '#c99a4e', accent = '#2f4a5c' } = {}) {
   const t = document.createElement('canvas');
-  t.width = l * 16;
-  t.height = p * 16;
-  const ctx = t.getContext('2d');
-  ctx.fillStyle = bord;
-  ctx.fillRect(0, 0, t.width, t.height);
-  ctx.fillStyle = couleur;
-  ctx.fillRect(4, 4, t.width - 8, t.height - 8);
-  ctx.strokeStyle = bord;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(10, 10, t.width - 20, t.height - 20);
-  for (let k = 0; k < 4; k++) {
-    ctx.fillStyle = k % 2 ? bord : '#e8c070';
-    ctx.fillRect(t.width / 2 - 12 + k * 6, t.height / 2 - 12 + k * 6, 24 - k * 12, 24 - k * 12);
+  const L = (t.width = Math.round(l * 32));
+  const H = (t.height = Math.round(p * 32));
+  const ctx = t.getContext('2d', { willReadFrequently: true });
+  const rect = (c, k) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(k, k, L - 2 * k, H - 2 * k);
+  };
+  /** Losange à gradins (marches de 2 px), comme sur un vrai tissage. */
+  const losange = (cx, cy, rx, ry, c) => {
+    ctx.fillStyle = c;
+    for (let y = -ry; y < ry; y += 2) {
+      const demi = Math.round((rx * (1 - Math.abs(y + 1) / ry)) / 2) * 2;
+      if (demi > 0) ctx.fillRect(cx - demi, cy + y, demi * 2, 2);
+    }
+  };
+  const [cx, cy] = [Math.round(L / 2), Math.round(H / 2)];
+  // La bordure, entre deux liserés.
+  rect(bord, 0);
+  rect(fil, 2);
+  rect(bord, 3);
+  rect(fil, 13);
+  rect(bord, 14);
+  rect(couleur, 16);
+  // Ses losanges, à intervalles réguliers : ils tombent juste dans les coins.
+  const frise = (long, poser) => {
+    const n = Math.round((long - 16) / 12);
+    for (let k = 0; k <= n; k++) poser(8 + Math.round((k * (long - 16)) / n), k % 2);
+  };
+  const motif = (x, y, pair) => {
+    losange(x, y, 4, 4, pair ? fil : couleur);
+    losange(x, y, 2, 2, pair ? accent : fil);
+  };
+  frise(L, (x, pair) => [8, H - 8].forEach((y) => motif(x, y, pair)));
+  frise(H, (y, pair) => y > 10 && y < H - 10 && [8, L - 8].forEach((x) => motif(x, y, pair)));
+  // Semis de petites fleurs sur le fond.
+  for (let y = 24, r = 0; y < H - 20; y += 9, r++) {
+    for (let x = 24 + (r % 2) * 8; x < L - 20; x += 16) {
+      ctx.fillStyle = bord;
+      ctx.fillRect(x - 1, y, 3, 1);
+      ctx.fillRect(x, y - 1, 1, 3);
+      ctx.fillStyle = fil;
+      ctx.fillRect(x, y, 1, 1);
+    }
   }
+  // Écoinçons, puis le médaillon (le fond est borné au champ central).
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(16, 16, L - 32, H - 32);
+  ctx.clip();
+  const r = Math.round((H - 32) * 0.36);
+  for (const x of [16, L - 16]) {
+    for (const y of [16, H - 16]) {
+      losange(x, y, Math.round(r * 1.5), r, fil);
+      losange(x, y, Math.round(r * 1.5) - 3, r - 2, bord);
+      losange(x, y, Math.round(r * 0.8), Math.round(r * 0.5), accent);
+    }
+  }
+  const ry = Math.round((H - 32) * 0.42);
+  const rx = Math.min(Math.round(ry * 1.9), Math.round((L - 32) * 0.36));
+  for (const [k, c] of [[1, fil], [0.92, bord], [0.74, fil], [0.68, couleur], [0.42, fil], [0.35, accent], [0.14, fil]]) losange(cx, cy, Math.round(rx * k), Math.round(ry * k), c);
+  for (const s of [-1, 1]) {
+    // Un pendentif de chaque côté du médaillon.
+    losange(cx + s * (rx + 7), cy, 6, 6, fil);
+    losange(cx + s * (rx + 7), cy, 4, 4, accent);
+  }
+  ctx.restore();
+  // Le grain : fils croisés, et des bandes un peu passées. Toujours le même d'une visite à l'autre.
+  const image = ctx.getImageData(0, 0, L, H);
+  const d = image.data;
+  for (let y = 0; y < H; y++) {
+    const bande = 1 + Math.sin(y * 0.7) * 0.03 + Math.sin(y * 0.13) * 0.04;
+    for (let x = 0; x < L; x++) {
+      const alea = ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 0.07;
+      const k = bande * ((x + y) % 2 ? 1.05 : 0.9) + alea;
+      for (let c = 0; c < 3; c++) d[(y * L + x) * 4 + c] *= k;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
   const tex = new THREE.CanvasTexture(t);
-  tex.magFilter = THREE.NearestFilter;
+  filtrerDecor(tex, { grosPixels: true });
   tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(l, p), new THREE.MeshLambertMaterial({ map: tex }));
   m.rotation.x = -Math.PI / 2;
   m.position.y = 0.012;
   m.receiveShadow = true;
   return m;
+}
+
+const EPAISSEUR_TAPIS = 0.045;
+/**
+ * Pose un tapis épais, avec sa tranche et ses franges aux deux bouts. Les personnages montent dessus
+ * (carte.hauteurSol), sinon leur ombre passerait dessous.
+ */
+function poserTapisEpais(scene, carte, dessus, l, p, bord, franges, x, z) {
+  poser(scene, boite(l, EPAISSEUR_TAPIS, p, bord), x, z, EPAISSEUR_TAPIS / 2);
+  poser(scene, dessus, x, z, EPAISSEUR_TAPIS + 0.002);
+  const n = Math.round(p / 0.09);
+  const brins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.02, 0.045), plat(franges), n * 2);
+  const m = new THREE.Matrix4();
+  for (let k = 0; k < n * 2; k++) {
+    const cote = k < n ? -1 : 1;
+    const i = k % n;
+    m.makeRotationY(Math.sin(i * 5.3 + cote) * 0.18);
+    m.setPosition(x + cote * (l / 2 + 0.06), 0.014, z - p / 2 + ((i + 0.5) * p) / n);
+    brins.setMatrixAt(k, m);
+  }
+  scene.add(brins);
+  const sol = carte.hauteurSol ?? (() => 0);
+  carte.hauteurSol = (px, pz) => (Math.abs(px - x) < l / 2 && Math.abs(pz - z) < p / 2 ? EPAISSEUR_TAPIS : sol(px, pz));
 }
 
 /** Barre de gouvernail accrochée au mur (volume). */
@@ -466,7 +588,7 @@ export function construireRestaurant(scene, { nuit = false, textures = {}, clien
     [3.4, S.z1 + 0.35],
   ])
     lanterneMurale(scene, o, x, 3.3, z);
-  poser(scene, tapis(5, 2.4, '#8a2f2a', '#4a1a14'), 0, -2.1, 0.012);
+  poserTapisEpais(scene, carte, tapis(5, 2.4, '#8a2f2a', '#3a1a1c'), 5, 2.4, '#3a1a1c', '#c9a878', 0, -2.1);
   // La grande table du repas (dans le coin ouest) et des tables rondes, avec leurs clients.
   const T = POINTS_REPAS.table;
   const planches = o.morceau('panneau_bois', [6, 20, 176, 86]);
@@ -489,8 +611,10 @@ export function construireRestaurant(scene, { nuit = false, textures = {}, clien
     scene.add(lampeSud);
   }
   const occupes = new Set(clients.map((c) => `${c.table} ${c.cote}`));
+  const chopes = [];
   TABLES_TAVERNE.forEach(({ x, z }, i) => {
-    poser(scene, tableRonde(o, textures, clients.filter((c) => c.table === i)), x, z);
+    const table = poser(scene, tableRonde(o, textures, clients.filter((c) => c.table === i)), x, z);
+    chopes.push(...table.userData.chopes);
     carte.obstacles.push({ x, z, r: 0.85 });
     // Un tabouret à chaque côté : les places libres montrent qu'on peut encore s'asseoir.
     for (const [cote, { dx, dz }] of Object.entries(COTES_TABLE)) {
@@ -531,6 +655,7 @@ export function construireRestaurant(scene, { nuit = false, textures = {}, clien
     salle: S,
     repas,
     piles,
+    chopes,
     mettreAJour(dt) {
       temps += dt;
       poussieres.mettreAJour?.(dt);
@@ -723,7 +848,7 @@ export function construireMagasinMagie(scene, { textures = {} } = {}) {
   lueur.position.set(0, 1.6, 0.2);
   scene.add(lueur);
   carte.obstacles.push({ x: 0, z: 0.2, r: 0.7 });
-  poser(scene, tapis(4, 3, '#4a2a7a', '#2a1648'), 0, 0.6, 0.012);
+  poserTapisEpais(scene, carte, tapis(4, 3, '#4a2a7a', '#2a1648', { accent: '#7a3a6a' }), 4, 3, '#2a1648', '#b8a0c8', 0, 0.6);
   // Bougies sur pieds dans les coins, lanternes aux murs.
   const flammes = [];
   for (const [x, z] of [
@@ -808,6 +933,10 @@ export async function creerSceneInterieur(jeu, o) {
     chaqueImage: (api, dt) => {
       synchro.chaqueImage?.(api, dt);
       o.chaqueImage?.(api, dt);
+      for (const c of o.decor.chopes ?? []) {
+        const client = api.pnjParId(c.id);
+        if (client) animerChope(c, client.sprite.image, dt);
+      }
     },
     surQuitter: () => {
       if (o.ombres) jeu.rendu.renderer.shadowMap.enabled = false;

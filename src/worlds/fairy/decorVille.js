@@ -13,8 +13,9 @@
 import * as THREE from 'three';
 import { creerVolee } from '../../engine/volee.js';
 import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
-import { repeter, filtrerDecor } from '../../engine/textures.js';
+import { repeter, calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { creerLisiere } from './lisiere.js';
 import { construirePont } from './pontBombe.js';
 import { volumeImage } from './decorCarte.js';
 import { etalEnVolume, formeVegetal, lampadaire, ombreDouce, piedArbre } from './volumesVille.js';
@@ -763,12 +764,13 @@ function textureBrins() {
   return texBrins;
 }
 
-function herbeHaute({ zone, exclure = [], densite = 1.4, graine = 9, taille = 0.6, hauteur = () => 0 }) {
+/** Touffes d'herbe au hasard dans `zone`, ou aux endroits donnés par `points` ([[x, z], …]). */
+function herbeHaute({ zone, points: endroits, exclure = [], densite = 1.4, graine = 9, taille = 0.6, hauteur = () => 0 }) {
   const hasard = hasardGraine(graine);
   const dedans = (x, z) =>
     exclure.some((e) => ('r' in e ? Math.hypot(e.x - x, e.z - z) < e.r : x > e.x1 && x < e.x2 && z > e.z1 && z < e.z2));
-  const points = [];
-  const total = Math.round((zone.x2 - zone.x1) * (zone.z2 - zone.z1) * densite);
+  const points = (endroits ?? []).filter(([x, z]) => !dedans(x, z));
+  const total = endroits ? 0 : Math.round((zone.x2 - zone.x1) * (zone.z2 - zone.z1) * densite);
   for (let k = 0; k < total; k++) {
     const x = zone.x1 + hasard() * (zone.x2 - zone.x1);
     const z = zone.z1 + hasard() * (zone.z2 - zone.z1);
@@ -1602,13 +1604,14 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   }
 
   // ---------- Sols ----------
+  const PAS_HERBE = 6; // une image d'herbe couvre 6 unités
   // L'herbe partout, sauf dans le lit du canal.
   for (const [z1, z2] of [
     [-90, CANAL.z1],
     [CANAL.z2, 80],
   ]) {
-    const herbe = image('sol_herbe', 160 / 6, (z2 - z1) / 6) ?? textureSol('herbe', 64, 5);
-    if (!T.sol_herbe) herbe.repeat.set(160 / 4, (z2 - z1) / 4);
+    // Calée sur le monde : la lisière (plus bas) prolonge exactement le même dessin.
+    const herbe = calerAuMonde(image('sol_herbe') ?? textureSol('herbe', 64, 5), -80, z1, 80, z2, PAS_HERBE);
     const pelouse = new THREE.Mesh(new THREE.PlaneGeometry(160, z2 - z1), new THREE.MeshLambertMaterial({ map: herbe }));
     pelouse.rotation.x = -Math.PI / 2;
     pelouse.position.set(0, -0.02, (z1 + z2) / 2);
@@ -1617,13 +1620,15 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   }
 
   const rectsPaves = [];
+  const rues = [];
   const pave = (x1, z1, x2, z2, graine = 3) => {
     rectsPaves.push({ x1: x1 - 0.3, z1: z1 - 0.3, x2: x2 + 0.3, z2: z2 + 0.3 });
-    const tex = image('sol_paves', (x2 - x1) / 4, (z2 - z1) / 4) ?? textureSol('pave', 64, graine);
-    if (!T.sol_paves) tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
+    rues.push({ x1, z1, x2, z2 });
+    const tex = calerAuMonde(image('sol_paves') ?? textureSol('pave', 64, graine), x1, z1, x2, z2);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: T.sol_paves ? '#ffffff' : '#efe6d8' }));
     m.rotation.x = -Math.PI / 2;
-    m.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+    // Les rues se recouvrent : chacune a sa hauteur, sinon le sol tremble quand la caméra bouge.
+    m.position.set((x1 + x2) / 2, (rectsPaves.length - 1) * 0.0015, (z1 + z2) / 2);
     m.receiveShadow = true;
     scene.add(m);
   };
@@ -2063,6 +2068,19 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     if (z > -46 && Math.abs(x) < 38) continue; // dans la ville (ou devant la caméra), ils cacheraient les rues
     const loin = vegetal(nom, taille * 3.4, { balance: taille * 0.08, ombre: false, loin: true }) ?? arbre(taille, teinte);
     poser(loin, x, z);
+  }
+
+  // L'herbe déborde sur les pavés et la terre, au lieu de s'arrêter en ligne droite.
+  if (T.sol_herbe && T.sol_paves) {
+    const { voile, touffes } = creerLisiere({
+      zone: { x1: -40, z1: -50, x2: 40, z2: 42 },
+      sols: [...rues, { x1: 7, z1: 26, x2: 30, z2: 28, terre: true }],
+      neutres: [{ x1: -40, z1: CANAL.z1 - 1, x2: 40, z2: CANAL.z2 + 1 }],
+      herbe: image('sol_herbe'),
+      paves: image('sol_paves'),
+      pasHerbe: PAS_HERBE,
+    });
+    scene.add(voile, herbeHaute({ points: touffes, exclure: carte.obstacles, taille: 0.3, graine: 23 }));
   }
 
   // Herbe haute en volume sur les pelouses : ni sur les pavés, les parvis, le canal et les allées,

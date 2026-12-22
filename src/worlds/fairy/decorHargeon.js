@@ -7,10 +7,12 @@
  * Les noms et textes sont dans content/fairy/hargeon.json.
  */
 import * as THREE from 'three';
-import { filtrerDecor } from '../../engine/textures.js';
+import { calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { etalEnVolume, lampadaire, ombreDouce } from './volumesVille.js';
 import { arbre } from '../../engine/decor.js';
+import { creerLisiere } from './lisiere.js';
 import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
+import { enRelief } from './relief.js';
 
 const { maison, creerEffaceur, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, vegetal, pigeons, herbeHaute, avancerTemps } =
   briques;
@@ -90,7 +92,7 @@ function lumieres(scene, { nuit = false, taille = 30 } = {}) {
 }
 
 function sol(scene, tex, x1, z1, x2, z2, couleur = '#ffffff', y = 0) {
-  tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
+  calerAuMonde(tex, x1, z1, x2, z2);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: couleur }));
   m.rotation.x = -Math.PI / 2;
   m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
@@ -162,6 +164,39 @@ function ombreAuSol(rayon) {
   m.rotation.x = -Math.PI / 2;
   m.position.y = 0.03;
   return m;
+}
+
+/**
+ * L'ancre couchée à plat sur les pavés (une ancre ne tient jamais debout toute seule) : l'image, épaisse et arrondie,
+ * est posée sur le dos, avec une ombre à sa forme. Centrée sur l'origine, anneau vers le nord.
+ */
+function ancreCouchee(largeur) {
+  const o = enRelief(TX.ancre, { largeur, profondeur: 0.18, bombe: 0.2, eclat: 0.12 });
+  if (!o) return null;
+  const { image } = TX.ancre;
+  const hauteur = (largeur * image.height) / image.width;
+  o.rotation.x = -Math.PI / 2;
+  o.position.z = hauteur / 2;
+  // Ombre floue : seule l'ombre portée du dessin est gardée, le dessin lui-même reste hors de la toile.
+  const marge = 24;
+  const t = document.createElement('canvas');
+  t.width = image.width + marge * 2;
+  t.height = image.height + marge * 2;
+  const ctx = t.getContext('2d');
+  ctx.shadowColor = 'rgba(0,0,0,0.75)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetX = t.width;
+  ctx.drawImage(image, marge - t.width, marge);
+  const u = largeur / image.width;
+  const ombre = new THREE.Mesh(
+    new THREE.PlaneGeometry(t.width * u, t.height * u),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(t), transparent: true, depthWrite: false }),
+  );
+  ombre.rotation.x = -Math.PI / 2;
+  ombre.position.y = 0.03;
+  const g = new THREE.Group();
+  g.add(ombre, o);
+  return g;
 }
 
 /**
@@ -651,9 +686,10 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   const teintePave = (c) => (image('sol_paves') ? '#ffffff' : c);
   sol(scene, texSol('sol_herbe', textureSol('herbe', 64, 5)), -60, -34, 60, 60);
   sol(scene, paves(3), -5, -32, 5, 30, teintePave('#efe6d8'), 0.01);
-  sol(scene, paves(4), -18, -10, 18, 7, teintePave('#efe6d8'), 0.01);
-  sol(scene, paves(6), 5, -13, 18, -7, teintePave('#efe6d8'), 0.012);
-  sol(scene, paves(8), -26, -34, 26, -24.5, teintePave('#d8d4cc'), 0.012);
+  // Ces dalles se recouvrent : chacune a sa hauteur, sinon le sol tremble quand la caméra bouge.
+  sol(scene, paves(4), -18, -10, 18, 7, teintePave('#efe6d8'), 0.0115);
+  sol(scene, paves(6), 5, -13, 18, -7, teintePave('#efe6d8'), 0.013);
+  sol(scene, paves(8), -26, -34, 26, -24.5, teintePave('#d8d4cc'), 0.0145);
   const eau = mer(scene, -80, -90, 80, -34);
   bordure(scene, carte, -26, -34.4, 26, -33.8);
 
@@ -811,6 +847,17 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   }
   const pigeonsPlace = pigeons(7, [2.5, 1], 2);
   scene.add(pigeonsPlace.objet);
+
+  // L'herbe déborde sur les pavés, au lieu de s'arrêter en ligne droite.
+  if (image('sol_herbe') && image('sol_paves')) {
+    const { voile, touffes } = creerLisiere({
+      zone: { x1: -30, z1: -34, x2: 30, z2: 34 },
+      sols: [[-5, -32, 5, 30], [-18, -10, 18, 7], [5, -13, 18, -7], [-26, -34, 26, -24.5]].map(([x1, z1, x2, z2]) => ({ x1, z1, x2, z2 })),
+      herbe: image('sol_herbe'),
+      paves: image('sol_paves'),
+    });
+    scene.add(voile, herbeHaute({ points: touffes, exclure: carte.obstacles, taille: 0.3, graine: 23 }));
+  }
 
   // Herbe haute en volume sur les pelouses (pas sur les pavés, ni sous les maisons et les objets).
   const marge = (r) => ({ x1: r[0] - 0.3, z1: r[1] - 0.3, x2: r[2] + 0.3, z2: r[3] + 0.3 });
@@ -986,7 +1033,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     }
   }
 
-  // Le long du quai : bittes d'amarrage, cordages, filets, casiers, ancre, bouée, caisse de poissons.
+  // Le long du quai : bittes d'amarrage, cordages, filets, casiers, bouée, caisse de poissons.
   for (const [x, z] of [
     [-6, -40.2],
     [6, -40.2],
@@ -1005,7 +1052,6 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     ['casier', 1.5, -10.2, -39.1, 0.6],
     ['casier', 1.4, 19.5, -35.5, 0.6],
     ['filet', 2.6, 10.8, -38.9, 0.7],
-    ['ancre', 2, -23.2, -30, 0.7],
     ['bouee', 1.1, 23.3, -24, 0.4],
     ['cordage', 1.3, -23.2, 24, 0.5],
     ['casier', 1.5, 23.2, 22, 0.6],
@@ -1014,6 +1060,13 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     if (!o) continue;
     poser(o, x, z);
     carte.obstacles.push({ x, z, r });
+  }
+
+  // L'ancre, couchée en travers du quai : un cercle pour les bras, un pour le jas et l'anneau.
+  const ancre = ancreCouchee(2.2);
+  if (ancre) {
+    poser(ancre, -22.7, -30).rotation.y = -1.05;
+    carte.obstacles.push({ x: -23.2, z: -29.7, r: 0.85 }, { x: -22, z: -30.4, r: 0.65 });
   }
 
   // Coffres.
