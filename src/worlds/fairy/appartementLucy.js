@@ -19,6 +19,7 @@ const CARTON_OMBRE = '#a87842';
 export const PLAN_APPARTEMENT = {
   salle: { x1: -6, x2: 6, z1: -5, z2: 6 },
   entree: [0, 4.4],
+  milieu: [0.4, 1.8], // où l'on se retrouve après la scène d'arrivée
   cheminee: { x: -2.6, z: -4.5 },
   canape: { x: -4.9, z: -1 },
   tableBasse: { x: -2.9, z: -1 },

@@ -3,6 +3,7 @@ import ville from '../../content/fairy/ville.json';
 import monde from '../../content/fairy/monde.json';
 import { bloque, chemin } from '../../src/engine/collisions.js';
 import { PLAN_APPARTEMENT as P } from '../../src/worlds/fairy/appartementLucy.js';
+import { normaliserRoles } from '../../src/progression/roles.js';
 import { objectifActuel } from '../../src/worlds/fairy/objectifs.js';
 import { chargerDonnees, exporterDonnees, nouvellesDonnees, partie } from '../../src/worlds/fairy/partie.js';
 
@@ -26,6 +27,15 @@ describe("L'appartement de Lucy", () => {
       expect(chemin({ x, z }, { x: bx, z: bz }, carte), `${bx},${bz}`).toBeTruthy();
       expect(bloque(bx, bz, carte, 0.3), `${bx},${bz}`).toBe(false);
     }
+  });
+
+  it('à 2, celui qui se promenait avec Macao prend un des trois amis, différent de celui de son ami', () => {
+    const choix = { hote: 'mauvefeu', invite: 'natsu', combat: { mauvefeu: 'hote', natsu: 'invite', happy: 'invite', lucy: 'invite' } };
+    const chezLucy = normaliserRoles(choix, A.habitants);
+    expect(A.habitants).toContain(chezLucy.hote);
+    expect(A.habitants).toContain(chezLucy.invite);
+    expect(chezLucy.hote).not.toBe(chezLucy.invite);
+    expect(choix.hote).toBe('mauvefeu');
   });
 
   it('seuls Natsu, Lucy et Happy parlent dans les scènes', () => {

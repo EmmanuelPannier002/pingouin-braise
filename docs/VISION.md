@@ -174,6 +174,11 @@ D'autres mondes pourront s'ajouter comme des modules.
   dans l'équipe, reprend au récit de la grotte (`allerAuberge`). Coup de poing et Flammes violettes,
   Filet violet au niveau 3 (lenteur sur tous les ennemis), Pluie violette au niveau 5 : 5 petits coups au hasard (`coups` et `part` d'un
   effet de dégâts), environ 1,7 fois les Flammes en tout. Ses images (Emmanuel) : `macao_combat.png` et `macao_exploration.png`.
+- **Appartement de Lucy** (`content/fairy/ville.json` › `appartement`, `appartementLucy.js`, `sceneAppartement` dans `index.js`) : après
+  les retrouvailles de Macao et Roméo, un fondu mène chez Lucy, qui vient d'emménager dans la maison rose de la place de la fontaine.
+  Scène avec Natsu, Lucy et Happy seulement (drapeau `appartement_lucy`) : Macao passe la soirée avec son fils et reste dans l'équipe.
+  Ensuite on y entre librement (`mage_rentre`). Partie où la quête était déjà finie : Lucy l'annonce une fois en ville
+  (`appartement_annonce`), l'étoile de la mini-carte montre Magnolia, et la scène se joue en entrant.
 - **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki, Jet et Droy sont arrivés.
   Elfman, Loki, Jet et Droy ont leurs feuilles d'exploration et de combat, mais ne sont pas encore jouables (statistiques à décider).
   Les répliques changent avec l'histoire (`dialogueSi`).

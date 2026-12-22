@@ -1387,20 +1387,23 @@ async function sceneAppartement(jeu) {
   const j = joueurs();
   const place = (id) => P.places[id] ?? [...P.entree, 'haut'];
   // Un seul cadrage pour les trois, assez haut pour que la bulle ne cache personne.
-  let plan = premiere ? { position: new THREE.Vector3(1.7, 5.6, 8.6), cible: new THREE.Vector3(1.7, 0.1, 0.4) } : null;
+  let plan = premiere ? { position: new THREE.Vector3(1.7, 5.6, 8.6), cible: new THREE.Vector3(1.7, -0.2, 0.6) } : null;
   let enCinematique = premiere;
   if (premiere) {
     j.decalage = [0, 0];
     session.personnagesFixes = true;
   }
-  const placerSuite = (api, fige) => j.suite.forEach((def, i) => api.placerCompagnon(i, ...place(def.id), fige));
   histoire.enregistrerEffets({
+    // Dans le noir d'un fondu : tout le monde se retrouve au milieu de la pièce, libre de se promener.
     finArrivee: () => {
       plan = null;
       enCinematique = false;
-      if (!session?.apiPromenade) return;
+      const api = session?.apiPromenade;
+      if (!api) return;
       session.personnagesFixes = false;
-      placerSuite(session.apiPromenade, false);
+      const [cx, cz] = P.milieu;
+      api.placerJoueur(cx + (session.role === 'invite' ? 1.2 : 0), cz, 'bas');
+      j.suite.forEach((def, i) => api.placerCompagnon(i, cx - 1.1 * (i + 1), cz + 0.3, 'bas'));
       recomposerPromenade();
     },
   });
@@ -1427,14 +1430,17 @@ async function sceneAppartement(jeu) {
     textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortie },
     surDemarrer: async (api) => {
       if (!premiere) return;
-      placerSuite(api, true);
+      j.suite.forEach((def, i) => api.placerCompagnon(i, ...place(def.id), true));
       if (!histoire.meneurDeScene) return;
       await attendreAmi();
       await attendre(1);
       if (session?.apiPromenade !== api) return;
       await jouerScene(api, A, 'arrivee', histoire);
       histoire.marquer('appartement_lucy');
+      const noir = fonduPartage(api, A.textes.apres, 1.8);
+      await attendre(0.9);
       effetPartage('finArrivee');
+      await noir;
     },
   });
 }
