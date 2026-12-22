@@ -27,6 +27,7 @@ import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles
 import { creerSceneSentier } from './foret.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { construireMagasinEquipement } from './interieursVille.js';
+import { creerSceneNaufrage } from './naufrage.js';
 import { asseoirClient, construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
@@ -110,7 +111,7 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie', 'equipement', 'bateau', 'guilde', 'foret', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'bateau', 'guilde', 'foret', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
@@ -262,6 +263,7 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'magie') return sceneMagie(jeu, params);
   if (nom === 'equipement') return sceneEquipement(jeu, params);
   if (nom === 'histoire') return sceneHistoire(jeu, params);
+  if (nom === 'naufrage') return sceneNaufrage(jeu);
   throw new Error(`Lieu inconnu : ${nom}`);
 }
 
@@ -1591,8 +1593,44 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
       if (combat === 'colosse_1') return aller('hakobe', { arrivee: { x: 0, z: -43 }, recit: 'enlevement' });
       if (combat === 'colosse_2') return aller('grotte', { arrivee: { x: 0, z: -19 }, recit: 'arriveeNatsu' });
       if (combat === 'colosse_3') return aller('grotte', { arrivee: { x: 0, z: -28 }, recit: 'malediction' });
-      if (combat === 'bateau') return aller('port', { arrivee: { x: 0, z: -46 }, recit: 'apresBateau' });
+      if (combat === 'bateau') return aller('naufrage');
       return aller('port', { arrivee: { x: 0, z: -54 }, recit: 'fin' });
+    },
+  });
+}
+
+/** Temps laissé à l'ami pour finir la cinématique (ms) : s'il a caché la page, son jeu est en pause. */
+const ATTENTE_CINEMATIQUE = 40000;
+
+/**
+ * La fin du bateau de Bora : une cinématique, puis le ponton avec l'épave au fond. La partie est déjà
+ * sauvegardée (victoire) : fermer la page pendant la cinématique ne perd rien.
+ * À 2, chacun la regarde chez lui ; l'hôte emmène tout le monde au port quand les deux ont fini (ou passé).
+ */
+async function sceneNaufrage(jeu) {
+  retenir('naufrage', {});
+  const { reseau, role, numero } = session;
+  const continuer = () => aller('port', { arrivee: { x: 0, z: -46 }, recit: 'apresBateau' });
+  return creerSceneNaufrage(jeu, {
+    hargeon,
+    feuilles: await feuillesCombat([H.natsu, H.happy, H.lucy], [E.bora]),
+    esprit: actions.aquarius.invocation,
+    surFin: (attendre) => {
+      if (!reseau) return continuer();
+      attendre();
+      if (role === 'invite') return reseau.envoyer('cinematiqueFinie', numero);
+      let parti = false;
+      const partir = () => {
+        if (parti || session?.numero !== numero) return;
+        parti = true;
+        arreter();
+        clearTimeout(minuteur);
+        continuer();
+      };
+      const arreter = reseau.surEtat((e) => !e.connecte && partir());
+      const minuteur = setTimeout(partir, ATTENTE_CINEMATIQUE);
+      if (!reseau.connecte) return partir();
+      reseau.attendre('cinematiqueFinie', (n) => n === numero).then(partir);
     },
   });
 }

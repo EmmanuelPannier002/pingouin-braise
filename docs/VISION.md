@@ -186,7 +186,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   le bateau : on entre dans la cale (une **lacryma** soigne l'équipe et sert de **point de sauvegarde** :
   après une défaite, on revient là ; on peut ressortir sur le port), en avançant on arrive face à Bora et Lucy,
   la scène, puis « Qui joue qui ? » et la phase 1 (Happy et Lucy contre Bora ; Natsu, malade, reste accroupi
-  dans la cale et ne combat pas) ; le raz-de-marée d'Aquarius projette le bateau sur les quais, Bora s'enfuit ;
+  dans la cale et ne combat pas) ; une **cinématique**
+  (`scenes.naufrage`, `naufrage.js`, moteur `src/engine/cinematique.js`) : sur le pont intact, Bora à genoux, Lucy lance sa
+  clé, Aquarius apparaît, puis, vu du quai, son raz-de-marée brise le navire ; on continue sur le ponton, l'épave au fond ; Bora s'enfuit ;
   Natsu se remet et **Lucy fait équipe** (l'expérience se partage en trois) ; les ruines du port, la nuit :
   des groupes de 2 à 4 faux mages (3 le plus souvent, puis 4, puis 2) et Bora qui rôde (phase 2) ;
   la fin : Natsu révèle qu'il est de Fairy Tail et invite Lucy. Il fait encore nuit, mais on peut quitter

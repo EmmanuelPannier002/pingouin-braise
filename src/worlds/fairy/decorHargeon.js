@@ -457,13 +457,18 @@ function texturePonton() {
   return tex;
 }
 
-/** Le grand bateau de Bora (ou son épave). */
-function bateau({ epave = false } = {}) {
+/** Où sont posés le navire (en image) et son épave : la cinématique du naufrage les y retrouve. */
+export const NAVIRE_PORT = { intact: { x: 0, z: -79 }, epave: { x: 14, z: -64 } };
+
+/** Le grand bateau de Bora (ou son épave). Les textures sont celles du dernier décor construit. */
+export function navireDeBora({ epave = false, nuit = false } = {}) {
   const g = new THREE.Group();
   // En image (planche « decors_port ») : le navire vu de côté, la proue à gauche, la coque dans l'eau.
   const img = panneauImage(epave ? 'epave_bora' : 'bateau_bora', epave ? 15 : 17);
   if (img) {
     img.position.y = epave ? -1.6 : -1.8;
+    // La nuit, ses lanternes l'éclairent : sans cela, il est tout noir devant la mer.
+    if (nuit) Object.assign(img.material, { emissiveMap: img.material.map, emissive: new THREE.Color('#8a7f9a') });
     g.add(img);
     g.userData.image = true;
     return g;
@@ -512,6 +517,25 @@ function bateau({ epave = false } = {}) {
     g.add(tronçon);
   }
   return ombres(g);
+}
+
+/** Le ciel de nuit au loin derrière la mer : le haut du tableau de combat du port, prolongé en miroir sur les côtés. */
+function cielDeNuit(scene) {
+  const img = TX.fond_port_nuit?.image;
+  if (!img) return;
+  const horizon = 0.44; // plus bas, c'est la mer du tableau
+  const map = new THREE.Texture(img);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.magFilter = THREE.NearestFilter;
+  map.wrapS = THREE.MirroredRepeatWrapping;
+  map.repeat.set(3, horizon);
+  map.offset.set(-1, 1 - horizon);
+  map.needsUpdate = true;
+  const l = 124;
+  const h = (l * horizon * img.height) / img.width;
+  const ciel = new THREE.Mesh(new THREE.PlaneGeometry(l * 3, h), new THREE.MeshBasicMaterial({ map, fog: false }));
+  ciel.position.set(4, h / 2 - 0.4, -128);
+  scene.add(ciel);
 }
 
 function phare() {
@@ -847,6 +871,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
 
   // Sols : quais de pierre, pontons et jetée en bois, la mer autour.
   const eau = mer(scene, -120, -140, 120, 60);
+  if (nuit) cielDeNuit(scene);
   const quai = image('sol_paves');
   sol(scene, quai ?? textureSol('pave', 64, 12), -26, -41, 26, 32, ruines ? '#b8b0a4' : quai ? '#ffffff' : '#d8d4cc', 0.01);
   // Pontons : un plateau de planches épais (pas une simple feuille posée sur l'eau).
@@ -994,11 +1019,11 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   }
 
   // Le bateau au bout de la jetée (ou son épave, échouée près du quai).
-  const navire = bateau({ epave: ruines });
+  const navire = navireDeBora({ epave: ruines, nuit });
   if (navire.userData.image) {
     // Le navire en image est amarré de côté au bout de la jetée ; l'épave échoue près du quai.
-    if (ruines) poser(navire, 14, -64);
-    else poser(navire, P.bateau.x, P.bateau.z + 5);
+    const place = ruines ? NAVIRE_PORT.epave : NAVIRE_PORT.intact;
+    poser(navire, place.x, place.z);
   } else if (ruines) {
     poser(navire, 14, -62, -0.6);
     navire.rotation.y = 0.8;
