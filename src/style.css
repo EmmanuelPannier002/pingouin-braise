@@ -389,6 +389,8 @@ html, body {
 .fiche-stats b { color: var(--or); }
 .fiche-techniques { margin-top: 8px; font-size: 13px; }
 .fiche-techniques li.bientot { opacity: 0.5; }
+.fiche-esprit { margin-top: 12px; padding-left: 10px; border-left: 2px solid var(--or); }
+.fiche-esprit .fiche-nom { font-size: 15px; }
 .liste-objets { display: flex; flex-direction: column; gap: 6px; }
 .ligne-objet { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); }
 .ligne-objet small { display: block; opacity: 0.75; }

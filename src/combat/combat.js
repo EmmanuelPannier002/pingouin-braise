@@ -22,9 +22,12 @@
  *   | { type: 'soin', puissance, multiplicateur?, bonusSoi? }  soin = puissance + magie × multiplicateur (× bonusSoi sur soi)
  *   | { type: 'renfort', unite: id, duree }              un esprit vient se battre `duree` de ses propres tours, avec ses PV
  *        et ses attaques (définitions : `renforts` de creerCombat) ; un seul exemplaire à la fois
+ *   | { type: 'garde' }                              un esprit se place devant son invocateur et prend tous les dégâts à sa
+ *        place, jusqu'à son propre prochain tour (impossible à son dernier tour, ou si l'invocateur est tombé)
  *   Options d'un effet de dégâts : bonusContre: { idModele: multiplicateur } (Fouet contre Happy).
  *   Options d'une action : atteintEnVol (peut viser une unité envolée, qui retombe),
- *   invocation (id de l'esprit invoqué, pour l'affichage).
+ *   invocation ({ id… } de l'esprit invoqué, pour l'affichage). S'il est dans les `renforts` de creerCombat,
+ *   l'action utilise ses statistiques à lui, pas celles de l'invocateur (Aquarius a son propre niveau).
  * }
  *
  * Cibles : 'ennemi' | 'tous_ennemis' | 'allie' | 'tous_allies' | 'soi'
@@ -33,7 +36,7 @@
  * Statuts particuliers (en plus de hâte, lenteur, défense) :
  *   plue     +25 de résistance à tous les éléments (dure `duree` tours de l'unité)
  *   horloge  enfermé dans l'horloge (Horologium) : ne joue pas, ne peut être ni blessé ni soigné,
- *            et récupère 10 % de ses PV max à chacun de ses tours sautés (`duree` tours)
+ *            et récupère 20 % de ses PV max à chacun de ses tours sautés (`duree` tours)
  *   malade   mal des transports (Natsu sur un bateau) : ne joue pas, et on ne peut pas le viser
  *
  * Statistiques d'un combattant :
@@ -74,7 +77,7 @@ export const ELEMENTS = ['feu', 'glace', 'foudre', 'terre', 'eau'];
 /** Bonus de résistance à tous les éléments donné par Plue. */
 export const BONUS_PLUE = 25;
 /** Part des PV max récupérée à chaque tour passé dans l'horloge. */
-export const SOIN_HORLOGE = 0.1;
+export const SOIN_HORLOGE = 0.2;
 /** Part des dégâts reçus rendue en PM à un héros (« la douleur recharge la magie »). */
 export const PM_PAR_DEGAT = 0.05;
 
@@ -154,6 +157,7 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     resistances: { ...Object.fromEntries((def.faiblesses ?? []).map((e) => [e, -50])), ...(def.resistances ?? {}) },
     envol: null,
     charge: null,
+    garde: null, // id de l'unité qu'il protège (effet 'garde')
     ia: def.ia ? { ...def.ia } : null,
     // IA quand il reste moins de la moitié des PV (Bora devient plus dangereux).
     iaAffaibli: def.iaAffaibli ? { ...def.iaAffaibli } : null,
@@ -183,9 +187,8 @@ function identifiants(defs) {
  * Crée un combat.
  * @param {{ heros: object[], ennemis: object[], actions: Record<string, object>, hasard: () => number, meteo?: object }} options
  *   meteo : { nom, resume, elements: { feu: 0.75 } } multiplie les dégâts de ces éléments, pour les deux camps (blizzard)
- *   renforts : { id: définition } des unités que l'effet 'renfort' peut appeler ; en plus d'un combattant normal,
- *     `parMagie: { stat: n }` ajoute n × la magie de l'invocateur, `croissance: { stat: n }` ajoute n par niveau
- *     de l'invocateur après le premier, et `ecartInvocateur: { stat: n }` vaut la statistique de l'invocateur + n
+ *   renforts : { id: définition } des esprits que les actions peuvent appeler, avec leurs statistiques du moment
+ *     (voir src/progression/esprits.js)
  */
 export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, renforts = {} }) {
   if (!hasard) throw new Error('creerCombat : un générateur « hasard » est obligatoire');
@@ -215,6 +218,7 @@ export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, ren
     // Ce que chaque camp a appris pendant le combat : les éléments auxquels une cible résiste
     // (les ennemis ne savent pas que Natsu ne craint pas le feu… avant d'avoir essayé).
     connaissances: { heros: {}, ennemis: {} },
+    apparus: [], // ids des esprits apparus pendant ce combat (ils gagnent de l'expérience)
     actifId: null,
     tour: 0,
     issue: null, // null tant que le combat dure, puis 'victoire' ou 'defaite'
@@ -239,6 +243,7 @@ export function debuterTour(etat) {
   const u = avancerJusquAuProchain(etat.unites);
   if (!u) return null;
   debuterTourUnite(u);
+  u.garde = null;
   if (u.statuts.plue > 0) u.statuts.plue -= 1;
   etat.actifId = u.id;
   etat.tour += 1;
@@ -254,8 +259,14 @@ export function actionsDisponibles(etat, id) {
   const u = unite(etat, id);
   return u.actions.map((idAction) => {
     const def = etat.actions[idAction];
-    return { id: idAction, ...def, utilisable: u.pm >= (def.cout ?? 0) && !renfortPresent(etat, def.effet) };
+    const epuisee = horlogeEpuisee(etat, u, def.effet);
+    return { id: idAction, ...def, epuisee, utilisable: !epuisee && u.pm >= (def.cout ?? 0) && !renfortPresent(etat, def.effet) && !gardeImpossible(etat, u, def.effet) };
   });
+}
+
+/** Après avoir sauvé quelqu'un d'un coup fatal, l'esprit de l'horloge ne revient plus de tout le combat. */
+function horlogeEpuisee(etat, u, effet) {
+  return effet.type === 'statut' && effet.statut === 'horloge' && etat.gardien?.proprietaire === u.id && !etat.gardien.disponible;
 }
 
 /** L'esprit que cet effet appelle est déjà sur le terrain. */
@@ -263,17 +274,28 @@ function renfortPresent(etat, effet) {
   return effet.type === 'renfort' && etat.unites.some((u) => u.modele === effet.unite && estVivant(u));
 }
 
+/** L'unité que cet esprit protégerait : son invocateur, s'il est debout. */
+function invocateurDe(etat, u) {
+  return etat.unites.find((x) => u.invocateur && x.camp === u.camp && x.modele === u.invocateur && !x.invocateur && estVivant(x));
+}
+
+/** À son dernier tour, il repart aussitôt : il ne protégerait personne. */
+function gardeImpossible(etat, u, effet) {
+  return effet.type === 'garde' && (u.toursRestants === 0 || !invocateurDe(etat, u));
+}
+
+/** Celui qui prend les dégâts à la place de cette unité (ou null). */
+export function gardienDe(etat, u) {
+  return etat.unites.find((g) => g.garde === u.id && estVivant(g)) ?? null;
+}
+
 /** Un esprit entre sur le terrain, dans le camp de l'invocateur. Il joue bientôt, sans hasard : la frise le montre. */
 function appelerRenfort(etat, acteur, effet) {
   const def = etat.renforts[effet.unite];
   if (!def) throw new Error(`Renfort inconnu : ${effet.unite}`);
-  const stats = normaliserStats(def.stats);
-  for (const [cle, n] of Object.entries(def.parMagie ?? {})) stats[cle] += Math.round(n * acteur.stats.magie);
-  for (const [cle, n] of Object.entries(def.croissance ?? {})) stats[cle] += n * (acteur.niveau - 1);
-  for (const [cle, n] of Object.entries(def.ecartInvocateur ?? {})) stats[cle] = Math.max(1, acteur.stats[cle] + n);
   // Un identifiant neuf à chaque appel : l'exemplaire précédent reste dans la liste, hors combat.
   const numero = etat.unites.filter((u) => u.modele === def.id).length + 1;
-  const u = creerUnite({ ...def, stats }, acteur.camp, etat.unites.length, { id: `${def.id}_${numero}`, nom: def.nom });
+  const u = creerUnite(def, acteur.camp, etat.unites.length, { id: `${def.id}_${numero}`, nom: def.nom });
   u.invocateur = acteur.modele;
   u.toursRestants = effet.duree;
   u.attente = delai(u) * 0.5;
@@ -378,11 +400,12 @@ function viderStatuts(u) {
   for (const cle of Object.keys(u.statuts)) if (cle !== 'malade') u.statuts[cle] = 0;
   u.envol = null;
   u.charge = null;
+  u.garde = null;
 }
 
 /**
  * Un héros va tomber : si la clé d'Horologium est équipée (et pas encore servie), l'horloge
- * le sauve avec 1 PV et l'enferme 2 tours. Il faut que la constellationniste tienne debout
+ * le sauve avec 1 PV et l'enferme 2 tours (20 % des PV rendus à chacun), puis ne peut plus être invoquée. Il faut que la constellationniste tienne debout
  * (ou que ce soit elle qui tombe).
  */
 function sauverParHorloge(etat, cible, evenements) {
@@ -434,6 +457,12 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
       evenements.push({ type: 'protege', cible: cible.id });
       return;
     }
+    // Un esprit s'est placé devant lui : c'est lui qui reçoit le coup (avec sa propre défense).
+    const gardien = gardienDe(etat, cible);
+    if (gardien) {
+      evenements.push({ type: 'interpose', cible: gardien.id, protege: cible.id });
+      cible = gardien;
+    }
     // Esquive (attaques physiques seulement).
     if (!estMagique(effet) && cible.camp !== acteur.camp && etat.hasard() < chanceEsquive(acteur, cible)) {
       evenements.push({ type: 'esquive', cible: cible.id });
@@ -460,10 +489,16 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
     if (effet.eclaboussure && montant > 0) {
       // Une partie des dégâts touche aussi les autres membres de son camp.
       const eclat = Math.max(1, Math.round(montant * effet.eclaboussure));
-      for (const autre of camp(etat, cible.camp).filter((u) => u !== cible && estCiblable(u))) {
+      for (const voisin of camp(etat, cible.camp).filter((u) => u !== cible && estCiblable(u))) {
+        if (voisin.statuts.horloge > 0) {
+          evenements.push({ type: 'protege', cible: voisin.id });
+          continue;
+        }
+        const autre = gardienDe(etat, voisin) ?? voisin;
+        if (!estVivant(autre)) continue;
         const r = resistance(autre, effet.element);
-        if (autre.statuts.horloge > 0) evenements.push({ type: 'protege', cible: autre.id });
-        else if (r < 100) infliger(etat, autre, Math.max(1, Math.round(eclat * (1 - r / 100))), { eclaboussure: true }, evenements);
+        if (autre !== voisin) evenements.push({ type: 'interpose', cible: autre.id, protege: voisin.id });
+        if (r < 100) infliger(etat, autre, Math.max(1, Math.round(eclat * (1 - r / 100))), { eclaboussure: true }, evenements);
       }
     }
   } else if (effet.type === 'soin') {
@@ -485,14 +520,23 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
     if (effet.statut === 'horloge') {
       cible.envol = null;
       cible.charge = null;
+      cible.garde = null; // enfermé, il ne protège plus personne
     }
     evenements.push({ type: 'statut', cible: cible.id, statut: effet.statut, duree: effet.duree });
   } else if (effet.type === 'renfort') {
     const u = appelerRenfort(etat, acteur, effet);
     evenements.push({ type: 'renfort', cible: u.id, duree: effet.duree });
+  } else if (effet.type === 'garde') {
+    acteur.garde = invocateurDe(etat, acteur).id;
+    evenements.push({ type: 'garde', cible: acteur.id, protege: acteur.garde });
   } else {
     throw new Error(`Effet inconnu : ${effet.type}`);
   }
+}
+
+/** Applique un effet à chaque cible. Un gardien tombé en prenant un coup à la place d'un autre n'en reçoit plus. */
+function appliquerATous(etat, acteur, cibles, effet, evenements) {
+  for (const cible of cibles.map((id) => unite(etat, id))) if (estVivant(cible)) appliquerEffet(etat, acteur, cible, effet, evenements);
 }
 
 /**
@@ -532,7 +576,7 @@ export function aUneActionEnAttente(u) {
 /**
  * Tour imposé : l'unité ne choisit rien ce tour-ci. Renvoie les événements, ou null si elle joue normalement.
  *  - malade : { type: 'malade', acteur }
- *  - dans l'horloge : { type: 'tour_horloge', acteur, cibles }, puis { type: 'soin', … } (10 % des PV max)
+ *  - dans l'horloge : { type: 'tour_horloge', acteur, cibles }, puis { type: 'soin', … } (20 % des PV max)
  *    et { type: 'liberation', cible } quand l'horloge s'ouvre.
  */
 export function tourImpose(etat, acteurId) {
@@ -577,6 +621,8 @@ export function passerTour(etat, acteurId) {
  *  { type: 'acceleration', cible }            (resté seul, il joue plus vite)
  *  { type: 'renfort', cible, duree }          (un esprit entre sur le terrain ; `cible` : son identifiant)
  *  { type: 'depart', cible }                  (il a joué son dernier tour)
+ *  { type: 'garde', cible, protege }          (un esprit se place devant son invocateur)
+ *  { type: 'interpose', cible, protege }      (il prend le coup suivant à sa place)
  *  { type: 'fin', issue }
  */
 export function executerAction(etat, { acteurId, actionId, cibleId }) {
@@ -590,6 +636,8 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   const cout = action.cout ?? 0;
   if (acteur.pm < cout) throw new Error(`${acteur.nom} n'a pas assez de PM`);
   if (renfortPresent(etat, action.effet)) throw new Error(`${action.nom} est déjà sur le terrain`);
+  if (horlogeEpuisee(etat, acteur, action.effet)) throw new Error(`${action.nom} a déjà servi pendant ce combat`);
+  if (gardeImpossible(etat, acteur, action.effet)) throw new Error(`${acteur.nom} ne peut protéger personne`);
 
   const possibles = ciblesPossibles(etat, acteurId, actionId);
   let cibles;
@@ -603,6 +651,8 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   acteur.pm -= cout;
   const evenements = [{ type: 'action', acteur: acteur.id, action: actionId, cibles }];
   const effet = action.effet;
+  const idEsprit = effet.type === 'renfort' ? effet.unite : action.invocation?.id;
+  if (idEsprit && !etat.apparus.includes(idEsprit)) etat.apparus.push(idEsprit);
 
   if (effet.type === 'envol') {
     // L'acteur disparaît jusqu'à son prochain tour ; il agira en revenant.
@@ -612,6 +662,10 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     // L'acteur se concentre : l'attaque partira à son prochain tour.
     acteur.charge = { actionId, cibleId: cibles[0] };
     evenements.push({ type: 'charge', acteur: acteur.id, cible: cibles[0] });
+  } else if (action.invocation && etat.renforts[action.invocation.id]) {
+    // L'esprit agit avec ses propres statistiques, puis repart.
+    const esprit = { ...acteur, stats: normaliserStats(etat.renforts[action.invocation.id].stats) };
+    appliquerATous(etat, esprit, cibles, effet, evenements);
   } else if (effet.coups) {
     for (let coup = 0; coup < effet.coups; coup++) {
       // Un ennemi tombé en route ne reçoit plus rien : les coups suivants vont aux autres.
@@ -622,7 +676,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
       evenements.push(...evts.map((e) => ({ ...e, coup })));
     }
   } else {
-    for (const idCible of cibles) appliquerEffet(etat, acteur, unite(etat, idCible), effet, evenements);
+    appliquerATous(etat, acteur, cibles, effet, evenements);
   }
   replacerApresAction(acteur, action.rang ?? 1);
   accelererDernier(etat, evenements);

@@ -20,7 +20,6 @@ import missions from '../../../content/fairy/missions.json';
 import ville from '../../../content/fairy/ville.json';
 import monde from '../../../content/fairy/monde.json';
 import hargeon from '../../../content/fairy/hargeon.json';
-import esprits from '../../../content/fairy/esprits.json';
 import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
@@ -51,6 +50,7 @@ import {
   soignerTous,
   equipeDeCombat,
   garantirCle,
+  espritsDeCombat,
   exporterDonnees,
   finDeCombat,
   menuPartie,
@@ -76,8 +76,6 @@ const MONDE = 'fairy';
 const parId = (liste) => Object.fromEntries(liste.map((d) => [d.id, d]));
 const H = parId(heros);
 const E = parId(ennemis);
-/** Esprits qui viennent se battre sur le terrain. */
-const RENFORTS = parId(esprits);
 
 let dejaAccueilli = false;
 
@@ -136,6 +134,8 @@ export async function creerScene(jeu, { retourHub }) {
         partie.heros[id] = { ...partie.heros[id], pv: 9999, pm: 9999 };
       }
     }
+    // Les esprits des clés portées, au niveau de Lucy.
+    chargerDonnees({ ...exporterDonnees(), esprits: undefined });
     return fabriquer('mission', {
       mission: mission.id,
       graine: Date.now(),
@@ -843,14 +843,15 @@ async function sceneMission(jeu, { mission: idMission, graine, ennemis: idsEnnem
   // Seuls les héros de l'équipe partent (et gagnent de l'expérience), à leur niveau et avec leurs PV actuels.
   const herosMission = equipeDeCombat(undefined, Object.fromEntries(malades.map((id) => [id, { malade: 99 }])));
   const ennemisMission = (idsEnnemis ?? mission.combat.ennemis).map((id) => E[id]);
+  const renforts = espritsDeCombat();
   let issueFinale = null;
   return creerSceneCombat(jeu, {
     heros: herosMission,
     ennemis: ennemisMission,
     graine,
-    feuilles: await feuillesCombat(herosMission, ennemisMission, RENFORTS),
+    feuilles: await feuillesCombat(herosMission, ennemisMission, renforts),
     actions,
-    renforts: RENFORTS,
+    renforts,
     objets: objetsDeCombat,
     intro: mission.combat.intro,
     textes: textesCombat(T, T.retourGuilde),
@@ -876,14 +877,15 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, ret
   const T = guilde.textes;
   const herosCombat = equipeDeCombat();
   const ennemisCombat = ids.map((id) => E[id]);
+  const renforts = espritsDeCombat();
   let issueFinale = null;
   return creerSceneCombat(jeu, {
     heros: herosCombat,
     ennemis: ennemisCombat,
     graine,
-    feuilles: await feuillesCombat(herosCombat, ennemisCombat, RENFORTS),
+    feuilles: await feuillesCombat(herosCombat, ennemisCombat, renforts),
     actions,
-    renforts: RENFORTS,
+    renforts,
     objets: objetsDeCombat,
     intro: { port: hargeon.textes.introPort, hakobe: hakobe.textes.introEnnemis, hauteurs: hakobe.textes.introEnnemis, grotte: hakobe.textes.introEnnemisGrotte }[retour?.nom] ?? R.intro,
     meteo: ['hakobe', 'hauteurs'].includes(retour?.nom) ? hakobe.meteo : undefined,
@@ -1438,14 +1440,15 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
   const ids = herosDuCombat(combat);
   const herosCombat = equipeDeCombat(ids);
   const ennemisCombat = (ennemis ?? C.ennemis).map((id) => E[id]);
+  const renforts = espritsDeCombat();
   let issueFinale = null;
   return creerSceneCombat(jeu, {
     heros: herosCombat,
     ennemis: ennemisCombat,
     graine,
-    feuilles: await feuillesCombat(herosCombat, ennemisCombat, RENFORTS),
+    feuilles: await feuillesCombat(herosCombat, ennemisCombat, renforts),
     actions,
-    renforts: RENFORTS,
+    renforts,
     objets: objetsDeCombat,
     intro: universDuCombat(combat).textes[C.intro],
     textes: { ...textesCombat(T, T.continuer ?? 'Continuer'), fuir: undefined },

@@ -114,3 +114,39 @@ describe('Partie : Lucy', () => {
     expect(partie.equipe).toContain('lucy');
   });
 });
+
+describe("Partie : niveaux des esprits", () => {
+  const charger = async () => (await import('../../src/worlds/fairy/partie.js'));
+  const combat = (apparus, issue = 'victoire') => ({ issue, apparus, unites: [{ camp: 'heros', modele: 'lucy', pv: 50, pm: 0, statuts: {} }] });
+
+  it("l'esprit apparu gagne la même expérience que Lucy, sans la dépasser, et c'est sauvegardé", async () => {
+    const { exporterDonnees, finDeCombat } = await charger();
+    chargerDonnees(nouvellesDonnees());
+    expect(partie.esprits).toEqual({ aquarius: { niveau: 1, xp: 0 } });
+    finDeCombat(combat([]), [{ xp: 100 }]);
+    finDeCombat(combat(['aquarius'], 'defaite'), [{ xp: 100 }]);
+    expect(partie.esprits.aquarius.xp).toBe(0);
+    const bilan = finDeCombat(combat(['aquarius']), [{ xp: 250 }]);
+    expect(partie.heros.lucy.niveau).toBe(1);
+    expect(bilan.map((b) => b.id)).toEqual(['lucy', 'aquarius']);
+    finDeCombat(combat(['aquarius']), [{ xp: 49 }]);
+    expect(partie.esprits.aquarius).toEqual({ niveau: 1, xp: 299 });
+    finDeCombat(combat(['aquarius']), [{ xp: 1 }]);
+    expect(partie.heros.lucy.niveau).toBe(2);
+    expect(partie.esprits.aquarius).toEqual({ niveau: 2, xp: 300 });
+    const copie = exporterDonnees();
+    chargerDonnees(nouvellesDonnees());
+    chargerDonnees(copie);
+    expect(partie.esprits.aquarius).toEqual({ niveau: 2, xp: 300 });
+  });
+
+  it("une clé trouvée, ou déjà possédée dans une ancienne sauvegarde, donne un esprit au niveau de Lucy", async () => {
+    const { appliquerAction } = await charger();
+    const { esprits: _, ...ancienne } = nouvellesDonnees();
+    ancienne.heros.lucy = { ...ancienne.heros.lucy, niveau: 3, xp: 1300 };
+    chargerDonnees(ancienne);
+    expect(partie.esprits).toEqual({ aquarius: { niveau: 3, xp: 900 } });
+    appliquerAction({ type: 'garantirCle', heros: 'lucy', cle: 'cle_tonnecorne' });
+    expect(partie.esprits.tonnecorne).toEqual({ niveau: 3, xp: 900 });
+  });
+});

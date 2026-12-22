@@ -6,36 +6,39 @@
     "taille": "grand",
     "bete": "taureau",
     "sprite": "taurus",
-    "stats": {
-      "pv": 60,
-      "pm": 0,
-      "force": 12,
-      "defense": 5,
-      "magie": 5,
-      "esprit": 5,
-      "resistance": 10,
-      "precision": 10,
-      "chance": 8
+    "maitre": "lucy",
+    "partXp": 0.75,
+    "ecart": {
+      "force": 18
     },
-    "parMagie": {
-      "pv": 3,
-      "force": 0.7
+    "ecartParNiveau": {
+      "force": 3
     },
     "actions": [
       "hache_tonnecorne",
       "hache_tournante",
       "defense"
     ],
-    "croissance": {
-      "defense": 1,
-      "magie": 1,
-      "esprit": 1,
-      "resistance": 1,
-      "precision": 1,
-      "chance": 1
+    "competences": [
+      {
+        "action": "meuh_love",
+        "niveau": 4
+      }
+    ]
+  },
+  {
+    "id": "aquarius",
+    "nom": "Aquarius",
+    "couleur": "#3fa7d6",
+    "taille": "grand",
+    "sprite": "aquarius",
+    "maitre": "lucy",
+    "partXp": 0.75,
+    "ecart": {
+      "magie": 4
     },
-    "ecartInvocateur": {
-      "vitesse": -2
+    "ecartParNiveau": {
+      "magie": 1
     }
   }
 ]

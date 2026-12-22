@@ -231,7 +231,7 @@
   },
   "horologium": {
     "nom": "Horologium",
-    "description": "Invoque Horologium (clé d'argent) : un allié est enfermé dans l'horloge 2 tours. Il ne joue pas, ne peut être ni blessé ni soigné, et récupère 10 % de ses PV à chaque tour.",
+    "description": "Invoque Horologium (clé d'argent) : un allié est protégé dans l'horloge pendant 1 tour. Il passe son tour, ne peut être ni blessé ni soigné, et récupère 20 % de ses PV.",
     "cible": "allie",
     "cout": 18,
     "rang": 1,
@@ -244,7 +244,7 @@
     "effet": {
       "type": "statut",
       "statut": "horloge",
-      "duree": 2
+      "duree": 1
     }
   },
   "flamme_factice": {
@@ -549,6 +549,16 @@
       "type": "degats",
       "base": "force",
       "puissance": 1.3
+    }
+  },
+  "meuh_love": {
+    "nom": "Meuh love",
+    "description": "Il se place devant Lucy et prend tous les dégâts à sa place, jusqu'à son prochain tour. Impossible à son dernier tour.",
+    "cible": "soi",
+    "cout": 30,
+    "rang": 1,
+    "effet": {
+      "type": "garde"
     }
   },
   "hache_tournante": {

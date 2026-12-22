@@ -5,6 +5,7 @@ import {
   aUneActionEnAttente,
   calculerDegats,
   choisirActionIA,
+  actionsDisponibles,
   ciblesObjet,
   ciblesPossibles,
   creerCombat,
@@ -154,28 +155,28 @@ describe('Lucy et ses clés', () => {
     expect(resistance(happy, 'eau')).toBe(25);
   });
 
-  it("Horologium : 2 tours à l'abri, ni blessé ni soigné, +10 % des PV par tour", () => {
+  it("Horologium : 1 tour à l'abri, ni blessé ni soigné, +20 % des PV", () => {
     const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_horologium'])], ennemis: [E.bandit] });
     const happy = unite(etat, 'happy');
     happy.pv = 20;
     forcerTour(etat, 'lucy');
     executerAction(etat, { acteurId: 'lucy', actionId: 'horologium', cibleId: 'happy' });
-    expect(happy.statuts.horloge).toBe(2);
+    expect(happy.statuts.horloge).toBe(1);
     expect(ciblesObjet(etat, 'lucy')).not.toContain('happy');
     // Le bandit frappe Happy : protégé.
     forcerTour(etat, 'bandit');
     const evts = executerAction(etat, { acteurId: 'bandit', actionId: 'attaque', cibleId: 'happy' });
     expect(evts.some((e) => e.type === 'protege')).toBe(true);
     expect(happy.pv).toBe(20);
-    // Ses deux tours sont sautés, avec un petit soin.
+    // Son tour est sauté, avec un soin.
     forcerTour(etat, 'happy');
     const t1 = tourImpose(etat, 'happy');
     expect(t1[0].type).toBe('tour_horloge');
-    expect(happy.pv).toBe(27);
-    forcerTour(etat, 'happy');
-    const t2 = tourImpose(etat, 'happy');
-    expect(t2.some((e) => e.type === 'liberation')).toBe(true);
-    expect(happy.pv).toBe(34);
+    expect(t1.some((e) => e.type === 'liberation')).toBe(true);
+    expect(happy.pv).toBe(20 + Math.round(happy.pvMax * 0.2));
+    // Une invocation normale n'use pas le sauvetage, et on peut recommencer.
+    expect(etat.gardien.disponible).toBe(true);
+    expect(actionsDisponibles(etat, 'lucy').find((a) => a.id === 'horologium').utilisable).toBe(true);
     forcerTour(etat, 'happy');
     expect(tourImpose(etat, 'happy')).toBe(null);
   });
@@ -193,6 +194,20 @@ describe('Lucy et ses clés', () => {
     expect(happy.pv).toBe(1);
     expect(happy.statuts.horloge).toBe(2);
     expect(etat.gardien.disponible).toBe(false);
+    // 20 % des PV à chacun des deux tours sautés.
+    for (const pv of [1, 2].map((k) => 1 + k * Math.round(happy.pvMax * 0.2))) {
+      forcerTour(etat, 'happy');
+      expect(tourImpose(etat, 'happy')).not.toBe(null);
+      expect(happy.pv).toBe(pv);
+    }
+    // Horologium ne revient plus : ni invocation, ni 2e sauvetage.
+    forcerTour(etat, 'lucy');
+    expect(actionsDisponibles(etat, 'lucy').find((a) => a.id === 'horologium')).toMatchObject({ utilisable: false, epuisee: true });
+    expect(() => executerAction(etat, { acteurId: 'lucy', actionId: 'horologium', cibleId: 'happy' })).toThrow();
+    happy.pv = 1;
+    forcerTour(etat, 'bandit');
+    executerAction(etat, { acteurId: 'bandit', actionId: 'attaque', cibleId: 'happy' });
+    expect(happy.pv).toBe(0);
   });
 });
 

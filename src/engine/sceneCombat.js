@@ -20,6 +20,7 @@ import {
   estMagique,
   executerAction,
   frise,
+  gardienDe,
   passerTour,
   tourImpose,
   unite,
@@ -47,6 +48,8 @@ const STATUTS = {
 const NB_FRISE = 10;
 /** Où se place un esprit venu en renfort : devant l'équipe. */
 const POSITION_RENFORT = [0.9, 0.5];
+/** Où il se met pour protéger quelqu'un : juste devant lui, côté ennemis (décalage). */
+const DEVANT_PROTEGE = [-2.1, 0, 0.35];
 
 /** En dessous de cette part de PV, un combattant est affaibli (jauge rouge, pose à moitié à terre). */
 export const SEUIL_AFFAIBLI = 0.25;
@@ -93,7 +96,7 @@ function el(tag, classe, texte) {
  *     (feuille « esprit:<id> » si fournie, sinon sprite provisoire).
  *   `feuilles` : images des feuilles de combat déjà chargées, par « camp:id » (sinon sprites provisoires)
  *   surFin(issue, etat) : appelée à la fin du combat ('victoire' | 'defaite') ; peut renvoyer un texte à afficher,
- *     ou { texte, bilan } où bilan = [{ id, nom, xp, niveau, part, montees: [{ niveau, gains, nouvellesActions: [noms] }] }]
+ *     ou { texte, bilan } où bilan = [{ id, nom, xp, niveau, part, montees: [{ niveau, gains, nouvellesActions: [noms] }], note? }]
  *     (expérience gagnée et niveaux, affichés avec une animation de gain de niveau).
  *   Jeu à 2 (facultatif) : les deux navigateurs jouent le même combat (même graine) ; seul le choix
  *     des héros passe par le réseau.
@@ -188,7 +191,7 @@ export function creerSceneCombat(jeu, options) {
     if (u.camp === 'heros') {
       const ligne = el('div', 'membre');
       const nom = el('div', 'membre-nom', u.nom);
-      const niveau = options.heros.find((d) => d.id === u.id)?.niveau;
+      const niveau = u.invocateur ? u.niveau : options.heros.find((d) => d.id === u.id)?.niveau;
       if (niveau) nom.append(el('span', 'membre-niveau', `Nv ${niveau}`));
       const statuts = el('span', 'membre-statuts');
       nom.append(statuts);
@@ -240,6 +243,9 @@ export function creerSceneCombat(jeu, options) {
   function badgesStatuts(conteneur, u) {
     conteneur.replaceChildren();
     if (u.toursRestants >= 0 && u.pv > 0) conteneur.append(el('span', 'badge plue', u.toursRestants ? `Encore ${u.toursRestants} tour${u.toursRestants > 1 ? 's' : ''}` : 'Dernier tour'));
+    if (u.garde) conteneur.append(el('span', 'badge defense', `Protège ${unite(etat, u.garde).nom}`));
+    const gardien = u.pv > 0 && gardienDe(etat, u);
+    if (gardien) conteneur.append(el('span', 'badge defense', `Derrière ${gardien.nom}`));
     if (u.envol) conteneur.append(el('span', 'badge envol', 'En vol'));
     // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
     if (u.charge) conteneur.append(el('span', 'badge charge', 'Charge !'));
@@ -422,7 +428,7 @@ export function creerSceneCombat(jeu, options) {
     const personne = ciblesPossibles(etat, acteur.id, a.id).length === 0;
     return {
       nom: a.nom,
-      detail: personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
+      detail: a.epuisee ? 'déjà servi' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
       aide: a.description,
       desactive: !a.utilisable || personne,
       choisir: () => menuCibles(acteur, a, retour),
@@ -765,6 +771,30 @@ export function creerSceneCombat(jeu, options) {
     await animateur.attendre(0.7);
   }
 
+  /** Il se place devant celui qu'il protège, et y reste jusqu'à son prochain tour. */
+  async function prendreLaGarde(id, protege) {
+    const v = visuels[id];
+    v.sprite.jouer('magie', { redemarrer: true });
+    await animateur.attendre(0.5);
+    await deplacer(v, visuels[protege].base.clone().add(new THREE.Vector3(...DEVANT_PROTEGE)));
+    popup(protege, 'Protégé !', 'statut defense');
+    await gerbe(scene, animateur, v.base.clone().add(new THREE.Vector3(0, 0.4, 0.2)), { couleur: 0xff8fc0, nombre: 45, vitesse: 2, gravite: -1.5 });
+  }
+
+  /** Change la place d'un combattant sur le terrain. */
+  async function deplacer(v, vers) {
+    const de = v.base.clone();
+    v.base.copy(vers);
+    await animateur.interpoler(0.4, (t) => v.sprite.objet.position.lerpVectors(de, vers, t));
+  }
+
+  /** Un esprit qui ne protège plus personne reprend sa place. */
+  async function finirLaGarde(u) {
+    const v = visuels[u.id];
+    const place = new THREE.Vector3(POSITION_RENFORT[0], 0, POSITION_RENFORT[1]);
+    if (u.invocateur && !u.garde && !v.base.equals(place)) await deplacer(v, place);
+  }
+
   /** Il s'en va (dernier tour joué, ou K.O.) : il s'efface, et sa ligne aussi. */
   async function repartir(id) {
     const { sprite, base } = visuels[id];
@@ -816,6 +846,10 @@ export function creerSceneCombat(jeu, options) {
         const info = STATUTS[evt.statut] ?? { texte: evt.statut, classe: '', couleur: 0xffffff };
         popup(evt.cible, info.texte, `statut ${info.classe}`);
         coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.3, 0.1)), { couleur: info.couleur, nombre: 35, vitesse: 2, gravite: 2.5 }));
+      } else if (evt.type === 'garde') {
+        coups.push(prendreLaGarde(evt.cible, evt.protege));
+      } else if (evt.type === 'interpose') {
+        popup(evt.protege, 'Protégé', 'info');
       } else if (evt.type === 'rate') {
         popup(evt.cible, 'Raté', 'info');
       } else if (evt.type === 'protege') {
@@ -1025,6 +1059,7 @@ export function creerSceneCombat(jeu, options) {
       const acteur = debuterTour(etat);
       majFrise();
       majEquipe();
+      await finirLaGarde(acteur);
       let evts = tourImpose(etat, acteur.id);
       if (evts) {
         // Il ne joue pas ce tour-ci (malade, enfermé dans l'horloge).
@@ -1114,7 +1149,7 @@ export function creerSceneCombat(jeu, options) {
     bilan.forEach((b, i) => {
       const ligne = el('div', 'bilan-heros');
       const tete = el('div', 'bilan-tete');
-      tete.append(el('span', 'bilan-nom', b.nom), el('span', 'bilan-niveau', `Nv ${b.niveau}`), el('span', 'bilan-xp', b.xp ? `+${b.xp} XP` : 'K.O. : pas d\'XP'));
+      tete.append(el('span', 'bilan-nom', b.nom), el('span', 'bilan-niveau', `Nv ${b.niveau}`), el('span', 'bilan-xp', b.note ?? (b.xp ? `+${b.xp} XP` : 'K.O. : pas d\'XP')));
       const barre = el('div', 'bilan-barre');
       const rempli = el('div', 'bilan-rempli');
       rempli.style.width = '0%';

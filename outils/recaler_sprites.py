@@ -17,6 +17,8 @@ Ce script :
      à partir de sa première image, et c'est tout le corps qui monte et descend (0, 1, 2, 1 pixels),
      au lieu du seul haut du corps.
 
+  6. option --grand : grands personnages (cases de 128 px, pieds sur y = 124, feuille de 512 × 640).
+
 Utilisation :
   python3 outils/recaler_sprites.py image1.png [image2.png …] --sortie assets/sprites/fairy
 Le nom de sortie garde la fin du nom d'origine (`…natsu_combat.png` → `natsu_combat.png`).
@@ -76,8 +78,9 @@ def recaler(image, centrer):
     return sortie
 
 
-def respiration(image, haut_du_corps=44):
+def respiration(image, haut_du_corps=None):
     """Ligne 1 (attente) : image 1 telle quelle, images 2 et 4 avec le haut du corps monté d'un pixel."""
+    haut_du_corps = haut_du_corps or CASE * 44 // 64
     base = image.crop((0, 0, CASE, CASE))
     montee = base.copy()
     haut = base.crop((0, 1, CASE, haut_du_corps))
@@ -107,7 +110,11 @@ def main():
     p.add_argument('--centrer', action='store_true', help='recentrer chaque ligne horizontalement')
     p.add_argument('--flottement', action='store_true', help='feuilles de combat : tout le corps flotte dans la ligne « attente » (Happy…)')
     p.add_argument('--respiration', action='store_true', help='feuilles de combat : refaire la ligne « attente » à partir de sa première image')
+    p.add_argument('--grand', action='store_true', help='grands personnages : cases de 128 px, pieds sur y = 124')
     args = p.parse_args()
+    if args.grand:
+        global CASE, PIEDS
+        CASE, PIEDS = 128, 124
     dossier = Path(args.sortie)
     dossier.mkdir(parents=True, exist_ok=True)
     for chemin in args.images:

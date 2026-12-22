@@ -53,8 +53,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3. L'esprit apparaît
   derrière elle le temps de l'action. Aquarius (or, de départ, 40 PM) : raz-de-marée d'eau sur **tout le monde**,
   alliés et Lucy compris. Plue (argent, Lucy l'a dès le départ) : +25 à tous les éléments (eau comprise) pour l'équipe, 3 tours.
-  Horologium (argent, 6 000 J au magasin de magie de Hargeon) : un allié dans l'horloge 2 tours (ne joue pas, ni blessé ni soigné,
-  +10 % des PV par tour) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat.
+  Horologium (argent, 6 000 J au magasin de magie de Hargeon) : un allié dans l'horloge 1 tour (ne joue pas, ni blessé ni soigné,
+  +20 % des PV) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat (2 tours, +20 % des PV à chacun) ;
+  après ce sauvetage, Horologium n'est plus utilisable jusqu'à la fin du combat.
 - **Équipement** (`content/fairy/equipements.json`, logique dans `src/progression/equipement.js`) :
   3 pins (+3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ; +20 PV ; +10 PM ; +2 Vitesse) et
   2 bracelets (+25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ; runique +6 Magie +10 PM ;
@@ -127,8 +128,15 @@ D'autres mondes pourront s'ajouter comme des modules.
   l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
-  propres PV, puis repart ; un seul à la fois ; il a l'attribut `invocateur` et ne gagne pas d'XP. À deux, il est joué par le joueur
+  propres PV, puis repart ; un seul à la fois ; il a l'attribut `invocateur`. À deux, il est joué par le joueur
   de Lucy, sauf dans `colosse_2` où l'autre joueur le prend.
+- **Niveaux des esprits** (clés d'or, `src/progression/esprits.js`, demande d'Emmanuel) : chaque esprit a son niveau, jamais au-dessus de
+  celui de Lucy. Il gagne la même XP que les héros à chaque combat gagné où il apparaît (même s'il est tombé), et il ne lui en faut que 75 %
+  par niveau. Au plafond, sa barre se remplit et attend Lucy. Une clé trouvée en route donne un esprit au niveau de Lucy.
+  Mêmes statistiques de base que Lucy (sans son équipement), sauf Aquarius (magie +4, puis +1 par niveau) et l'esprit taureau
+  (force +18, puis +3 par niveau). Les clés d'argent n'ont pas de niveau : leurs effets sont fixes.
+  **Meuh love** (taureau, niveau 4, 30 PM, effet `garde`) : il prend tous les dégâts de Lucy jusqu'à son prochain tour ; impossible à
+  son dernier tour. Plus tard, Aquarius pourra rester en combat : lui donner des `actions` et un effet `renfort`.
 - **Mauvefeu, le mage retrouvé** (`heros.json`, dessin `mage_violet` dans `betes.js`) : après le 3e combat, on rentre tout droit à la
   guilde (`ramenerMage`, drapeau `mage_rentre`) : récompense, puis il rejoint l'équipe au niveau 2. Coup de poing et Flammes violettes,
   Filet violet au niveau 3 (lenteur sur tous les ennemis), Pluie violette au niveau 5 : 5 petits coups au hasard (`coups` et `part` d'un

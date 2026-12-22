@@ -198,6 +198,6 @@
     ],
     "horlogeAuto": true,
     "prix": 6000,
-    "description": "Clé d'argent. Horologium : met un allié à l'abri 2 tours. Équipée, elle sauve aussi une fois par combat un allié d'un coup fatal."
+    "description": "Clé d'argent. Horologium : met un allié à l'abri 1 tour et lui rend 20 % de ses PV. Équipée, elle sauve une fois par combat un allié d'un coup fatal (2 tours à l'abri, 20 % des PV à chaque tour) ; ensuite, Horologium ne vient plus de tout le combat."
   }
 ]
