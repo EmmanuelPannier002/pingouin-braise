@@ -86,6 +86,12 @@ Une façade plate ne suffit pas : ajouter des volumes devant (encadrement de por
 tonneaux, lanterne ; voir `ornerMur()`), en plus du `bumpMap`. Si un détail passe en volume, l'enlever de l'image
 pour ne pas le voir deux fois.
 
+Carte du royaume (`decorCarte.js`) : un dessin (arbre, montagne, ville) y devient un volume avec `formeVolume()`, qui
+bombe l'image et la penche vers la caméra. Bombement doux au bord, sinon le contour se déchire en dents de scie. Le
+relief du sol vient de `reliefCarte.js` : poser tout objet avec `relief.hauteur(x, z)`, jamais à y = 0, et vérifier qu'il
+n'est pas dans une rivière. Les ombres portées (`shadowMap`) ne sont allumées que sur cette carte.
+Un sol ou une mer qui disparaît d'un coup = une erreur de shader : lire la console du navigateur, pas seulement `pageerror`.
+
 ## 7. Sens des sprites
 
 - Exploration : lignes bas, gauche, droite, haut ; vérifier que gauche et droite ne sont pas inversées.
