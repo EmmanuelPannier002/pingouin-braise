@@ -38,6 +38,8 @@ un tiers de la hauteur (Natsu : 49 px de haut). `planche.py` mesure les pixels e
 Trop fine : la retoucher, sans redemander d'image. Réduire tête et corps séparément (tête 1,2 à 1,7 fois plus grande), limiter les couleurs,
 ajouter le contour, puis **redessiner à la main yeux et bouches**, que la réduction efface toujours. Scripts des retouches déjà faites :
 `/mnt/project-files/nouvelles-cles/methode-retouche/` et `/mnt/project-files/hakobe/methode-retouche/`.
+Puis regarder l'image à sa taille dans le jeu et nommer chaque forme : une tache sans jambe ni pli net devient autre chose (les genoux marron de
+Macao passaient pour un chien). Séparer les jambes d'un trait sombre, marquer ceinture et chaussures, une seule teinte par vêtement.
 
 **Demander une image à Emmanuel** : chaque image lui coûte des crédits ChatGPT, qui sont limités. Donc :
 
