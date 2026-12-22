@@ -14,6 +14,7 @@ import { chargerTextures } from '../../engine/textures.js';
 import { avancer, creerCompteurRencontres } from '../../progression/rencontres.js';
 import {
   IMAGES_CARTE,
+  construireMagnolia,
   construireMer,
   construireRoutes,
   construireSol,
@@ -111,7 +112,7 @@ export async function creerSceneCarte(jeu, options) {
   const [jx2, jz2] = versMonde([monde.jouable.x2, monde.jouable.y2]);
   const bornes = { x1: jx1, x2: jx2, z1: jz1, z2: jz2 };
 
-  const dessins = await chargerTextures(Object.fromEntries([...IMAGES_CARTE, 'panneau_bois'].map((nom) => [nom, adressesTextures[nom]])));
+  const dessins = await chargerTextures(Object.fromEntries([...IMAGES_CARTE, 'panneau_bois', 'sol_paves', 'fontaine', 'reverbere_magnolia', 'etal_marche', 'etal_legumes'].map((nom) => [nom, adressesTextures[nom]])));
 
   // Lieux (en coordonnées du monde) : on garde leurs abords plats, libres de montagnes et d'arbres.
   const lieux = Object.fromEntries(
@@ -126,6 +127,7 @@ export async function creerSceneCarte(jeu, options) {
     terres: [monde.terre, ...(monde.iles ?? [])].map((t) => t.map(versMonde)),
     rivieres: monde.rivieres.map((r) => r.map(versMonde)),
     plats: [...Object.values(lieux).map((l) => ({ x: l.pos[0], z: l.pos[1], r: l.degagement ?? 8 })), { x: portail[0], z: portail[1], r: 3 }],
+    etangs: [{ x: lieux.magnolia.pos[0] - 6.2, z: lieux.magnolia.pos[1] - 4.2, r: 2 }],
     montagnes: groupes(monde.montagnes),
     forets: groupes(monde.forets),
     emprise,
@@ -239,7 +241,13 @@ export async function creerSceneCarte(jeu, options) {
     return m;
   };
   const magnolia = lieux.magnolia;
-  ville('magnolia', magnolia, 3.6, 11.5);
+  scene.add(construireMagnolia(dessins, uniformes, relief, magnolia.pos));
+  // Des arbres entre les maisons et autour de l'étang.
+  for (const [nom, dx, dz, l] of [
+    ['arbreSombre', -8.9, -4.2, 1.9], ['arbreClair', -7.9, -6.8, 1.6], ['arbreClair', -5.6, -7.1, 1.8], ['sapin', -3.6, -7, 1.5], ['arbreClair', -1.6, -5.4, 1.6],
+    ['arbreSombre', -3.3, -1.3, 1.6], ['arbreClair', -7.7, -0.8, 1.3], ['arbreClair', -8.9, 4.2, 1.5], ['arbreClair', -4.7, 6.1, 1.2], ['arbreClair', 3.1, -0.4, 1.1],
+    ['arbreClair', 8.7, -0.5, 1.4], ['sapin', 9.6, -3.4, 1.8], ['arbreClair', 6.6, -5.4, 1.7], ['arbreClair', 5.3, 6.2, 1.3], ['arbreClair', 8.5, 4.2, 1.2], ['arbreSombre', 12.4, 3.4, 1.8], ['arbreClair', -11.6, -1.8, 1.7],
+  ]) poser(nom, magnolia.pos[0] + dx, magnolia.pos[1] + dz, l);
   bloquerDisque(magnolia.pos[0], magnolia.pos[1], 4.6);
 
   const hargeon = lieux.hargeon;

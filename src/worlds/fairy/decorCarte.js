@@ -3,7 +3,9 @@
  * (arbres, montagnes, villes). Les images viennent de assets/textures/fairy/carte_*.png.
  */
 import * as THREE from 'three';
+import { dansPolygone } from '../../engine/collisions.js';
 import { filtrerDecor } from '../../engine/textures.js';
+import { bruit } from './reliefCarte.js';
 
 const TUILE = 12; // taille au sol d'une image de prairie ou de mer, en unités
 const PENTES = 3; // exagération des pentes pour la lumière : vues de haut, les collines se lisent mieux
@@ -413,6 +415,7 @@ export function formeVolume(nom, textures, { grille = 20, epaisseur = 0.3, pench
     v.fromBufferAttribute(n, k).lerp(new THREE.Vector3(0.25, 0.75, 0.6), 0.55).normalize();
     n.setXYZ(k, v.x, v.y, v.z);
   }
+  g.userData.largeur = l;
   /** Place, dans le volume, du pixel (px, py) de l'image : pour y accrocher une lumière. */
   g.userData.point = (px, py) => {
     const haut = (y2 - py) / l;
@@ -489,6 +492,169 @@ export function halo(couleur, taille) {
   s.scale.setScalar(taille);
   s.raycast = () => {}; // on clique à travers
   return s;
+}
+
+// ---------- Magnolia, quartier par quartier ----------
+
+/** Contour de chaque bâtiment sur le dessin de la ville (en pixels), et sa place autour du centre (x, z au pied). */
+const QUARTIERS = {
+  cathedrale: { x: 0, z: 0.4, contour: [[78, 129], [82, 129], [84, 135], [106, 135], [106, 117], [112, 102], [114, 84], [116, 78], [122, 40], [132, 40], [140, 78], [142, 104], [144, 104], [144, 118], [150, 118], [150, 135], [170, 135], [172, 128], [177, 128], [180, 150], [180, 192], [144, 194], [142, 206], [110, 206], [108, 194], [82, 194], [82, 172], [76, 172], [76, 146], [78, 146]] },
+  guilde: { x: 6.1, z: -0.5, taille: 1.2, rez: true, contour: [[143, 48], [225, 48], [229, 104], [229, 114], [222, 118], [222, 134], [196, 134], [150, 134], [150, 116], [143, 114]] },
+  maisonNord: { x: -5.6, z: -1.1, contour: [[33, 168], [42, 150], [42, 146], [48, 150], [56, 152], [58, 142], [62, 142], [62, 148], [66, 146], [74, 152], [76, 164], [72, 168], [68, 176], [64, 182], [33, 178]] },
+  maisonOuest: { x: -6.3, z: 4, contour: [[32, 196], [44, 182], [58, 182], [58, 177], [64, 177], [64, 182], [80, 182], [84, 194], [84, 200], [78, 204], [70, 216], [68, 220], [54, 216], [50, 222], [38, 218], [36, 206], [32, 206]] },
+  maisonGauche: { x: -2.9, z: 5.4, contour: [[66, 214], [80, 200], [88, 198], [88, 188], [100, 188], [98, 196], [108, 194], [116, 208], [120, 222], [116, 224], [116, 236], [104, 244], [72, 244], [68, 240]] },
+  maisonDroite: { x: 3.2, z: 5.4, contour: [[130, 218], [144, 194], [158, 194], [158, 190], [168, 190], [168, 196], [180, 198], [184, 204], [190, 216], [188, 240], [184, 244], [134, 244], [134, 220]] },
+  maisonEst: { x: 6.9, z: 3.5, contour: [[180, 188], [188, 174], [192, 168], [204, 168], [204, 164], [212, 164], [218, 168], [228, 184], [226, 190], [224, 206], [216, 212], [206, 206], [184, 208], [182, 196]] },
+};
+/** Maisons ajoutées autour : les mêmes dessins, ailleurs. */
+const MAISONS_EN_PLUS = [
+  ['maisonDroite', -9.6, -0.9, 0.85], ['maisonGauche', 10.6, 1.1, 0.9], ['maisonGauche', 3.4, -5.6, 0.8], ['maisonEst', -3.4, -4.4, 0.85], ['maisonOuest', 10.2, 5.6, 0.95],
+];
+const TAILLE_PIXEL = 11.5 / 200; // unités par pixel du dessin
+
+/** Découpe un bâtiment dans le dessin de la ville : le reste devient transparent. */
+function decouper(textures, nom, { contour, rez }) {
+  const { image } = textures.carte_magnolia;
+  const toile = document.createElement('canvas');
+  toile.width = image.width;
+  toile.height = image.height;
+  const ctx = toile.getContext('2d');
+  // Au pixel près (pas de bord lissé).
+  const pixels = document.createElement('canvas');
+  pixels.width = toile.width;
+  pixels.height = toile.height;
+  const c2 = pixels.getContext('2d', { willReadFrequently: true });
+  c2.drawImage(image, 0, 0);
+  const d = c2.getImageData(0, 0, toile.width, toile.height);
+  for (let y = 0; y < toile.height; y++) for (let x = 0; x < toile.width; x++) if (!dansPolygone((x & ~1) + 1, (y & ~1) + 1, contour)) d.data[(y * toile.width + x) * 4 + 3] = 0;
+  // Morceaux de voisins restés dans le contour : l'eau de l'étang, et le feuillage hors des jardinières.
+  for (let k = 0; k < d.data.length; k += 4) {
+    const [r, v, b] = [d.data[k], d.data[k + 1], d.data[k + 2]];
+    const y = Math.floor(k / 4 / toile.width);
+    const eau = v > 85 && b > 140 && b > r + 70 && y < 156;
+    const feuille = v > r + 6 && v > b + 4 && !(y > 228 && y < 238) && y > 98;
+    if (eau || feuille) d.data[k + 3] = 0;
+  }
+  ctx.putImageData(d, 0, 0);
+  if (rez) {
+    // La guilde : son rez-de-chaussée est caché sur le dessin. On reprend l'étage, et on ajoute une grande porte.
+    ctx.drawImage(toile, 150, 114, 70, 20, 150, 134, 70, 20);
+    ctx.fillStyle = '#1f1218';
+    ctx.fillRect(150, 152, 70, 2);
+    ctx.fillRect(172, 128, 22, 26);
+    ctx.fillRect(174, 126, 18, 2);
+    ['#8a4a22', '#6e3818'].forEach((c, i) => {
+      ctx.fillStyle = c;
+      for (let x = 174 + i * 2; x < 192; x += 4) ctx.fillRect(x, 130, 2, 22);
+    });
+    ctx.fillStyle = '#1f1218';
+    ctx.fillRect(182, 130, 2, 22);
+    ctx.fillStyle = '#f6b13c';
+    ctx.fillRect(180, 142, 2, 2);
+    ctx.fillRect(184, 142, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(toile);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textures[nom] = filtrerDecor(tex, { grosPixels: true });
+  CASES[nom] = [nom, 0, 0, toile.width, toile.height];
+}
+
+/** Pavés de la ville : une nappe posée sur le sol, au bord grignoté par l'herbe. */
+function construirePaves(textures, relief, cx, cz) {
+  const [l, p, dens] = [21, 17, 21];
+  const toile = document.createElement('canvas');
+  toile.width = l * dens;
+  toile.height = p * dens;
+  const ctx = toile.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  const t = 2.9 * dens;
+  for (let y = 0; y < toile.height; y += t) for (let x = 0; x < toile.width; x += t) ctx.drawImage(textures.sol_paves.image, x, y, t, t);
+  const d = ctx.getImageData(0, 0, toile.width, toile.height);
+  for (let j = 0; j < toile.height; j++) {
+    for (let i = 0; i < toile.width; i++) {
+      const x = i / dens - l / 2;
+      const z = j / dens - p / 2;
+      // Distance au bord : la place, le parvis et les quatre rues.
+      const place = (1 - Math.hypot(x / 6.6, (z - 2) / 3.1)) * 3;
+      const sud = Math.min(1.35 - Math.abs(x), z, 7.6 - z);
+      const ouest = Math.min(1.15 - Math.abs(z - 1.1), -x, 9 + x);
+      const nord = Math.min(1.0 - Math.abs(x - 2.6 + (z + 4) * 0.12), 1 - z, z + 6.6);
+      const bord = Math.max(place, sud, ouest, nord) + (bruit(x * 2.2 + 50, z * 2.2 + 50, 8) - 0.5) * 0.6 + (bruit(x * 7 + 50, z * 7 + 50, 9) - 0.5) * 0.35;
+      const k = (j * toile.width + i) * 4;
+      if (bord < 0) d.data[k + 3] = 0;
+      else {
+        const f = bord < 0.14 ? 0.45 : 1.02;
+        // Pavés clairs et chauds, comme ceux du dessin.
+        d.data[k] = Math.min(255, d.data[k] * 1.22 * f);
+        d.data[k + 1] = Math.min(255, d.data[k + 1] * 1.08 * f);
+        d.data[k + 2] = Math.min(255, d.data[k + 2] * 0.95 * f);
+      }
+    }
+  }
+  ctx.putImageData(d, 0, 0);
+  const tex = new THREE.CanvasTexture(toile);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const g = new THREE.PlaneGeometry(l, p, l * 2, p * 2);
+  g.rotateX(-Math.PI / 2);
+  const pos = g.getAttribute('position');
+  for (let k = 0; k < pos.count; k++) pos.setY(k, relief.hauteur(cx + pos.getX(k), cz + pos.getZ(k)) + 0.05);
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: pixels(tex), alphaTest: 0.5, alphaToCoverage: true }));
+  m.position.set(cx, 0, cz);
+  m.receiveShadow = true;
+  return m;
+}
+
+/** Ombre douce au pied d'un bâtiment : elle l'ancre dans le sol. */
+function ombrePied(l, p) {
+  const toile = document.createElement('canvas');
+  toile.width = toile.height = 64;
+  const ctx = toile.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 8, 32, 32, 32);
+  g.addColorStop(0, 'rgba(20,14,30,0.62)');
+  g.addColorStop(0.6, 'rgba(20,14,30,0.4)');
+  g.addColorStop(1, 'rgba(20,14,30,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(l, p).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(toile), transparent: true, depthWrite: false }));
+  m.renderOrder = 1;
+  return m;
+}
+
+/**
+ * Magnolia en quartiers : chaque bâtiment du dessin est posé séparément sur le sol, avec sa propre ombre, le long de
+ * rues pavées. On passe devant et derrière les maisons du regard : la ville fait partie du paysage.
+ */
+export function construireMagnolia(textures, uniformes, relief, [cx, cz]) {
+  const groupe = new THREE.Group();
+  groupe.add(construirePaves(textures, relief, cx, cz));
+  const poses = Object.entries(QUARTIERS).map(([nom, q]) => {
+    decouper(textures, `magnolia_${nom}`, q);
+    return [nom, q.x, q.z, q.taille ?? 1];
+  });
+  const modeles = {};
+  for (const [nom, dx, dz, taille] of [...poses, ...MAISONS_EN_PLUS]) {
+    const cle = `magnolia_${nom}`;
+    modeles[nom] ??= [formeVolume(cle, textures, { grille: 28, epaisseur: 0.16, penche: 0.42 }), matiereVolume(cle, textures, uniformes)];
+    const l = modeles[nom][0].userData.largeur * TAILLE_PIXEL * 1.06 * taille;
+    const y = relief.hauteur(cx + dx, cz + dz);
+    const pied = ombrePied(l * 1.25, 2.2);
+    pied.position.set(cx + dx - 0.15, y + 0.09, cz + dz - 0.35);
+    groupe.add(pied, poserVolume(...modeles[nom], { x: cx + dx, y: y - 0.05, z: cz + dz, l }));
+  }
+  // La place : fontaine, réverbères, étals.
+  for (const [nom, dx, dz, h] of [
+    ['fontaine', 0, 3.1, 1.5], ['reverbere_magnolia', -1.5, 6.3, 1.5], ['reverbere_magnolia', 1.5, 6.3, 1.5], ['reverbere_magnolia', -1.9, 1.2, 1.5], ['reverbere_magnolia', 1.9, 1.2, 1.5],
+    ['etal_marche', 3.6, 1.7, 1.3], ['etal_legumes', -3.7, 2, 1.3],
+  ]) {
+    if (!textures[nom]) continue;
+    const { width, height } = textures[nom].image;
+    const g = new THREE.PlaneGeometry((h * width) / height, h).translate(0, h / 2, 0).rotateX(-0.35);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: textures[nom], alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }));
+    m.position.set(cx + dx, relief.hauteur(cx + dx, cz + dz) + 0.02, cz + dz);
+    m.castShadow = true;
+    groupe.add(m);
+  }
+  return groupe;
 }
 
 // ---------- La mini-carte ----------
