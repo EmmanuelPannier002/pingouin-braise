@@ -52,6 +52,9 @@ il n'est **couché qu'à la mort**. Le jeu prend la 2e image de `ko` comme pose 
 couchée (feuilles de bandit, faux mage, Bora), il fabrique une pose accroupie à partir de la garde.
 On peut aussi fournir `<id>_affaibli.png` (1 ligne de 4 images, 256 × 64).
 
+**Sens de la chute :** couché **sur le ventre**, la tête est à gauche ; couché **sur le dos**, la tête est à droite et les pieds à gauche.
+Un personnage sur le dos avec la tête à gauche meurt tourné du mauvais côté : le corriger avec `outils/recaler_sprites.py --retourner-ko`.
+
 **Dimensions de la feuille :**
 - personnage ou ennemi normal : **256 × 320 px** (4 × 64 de large, 5 × 64 de haut) ;
 - personnage **détaillé** de taille normale (ex. : Reby) : **512 × 640 px** en combat et **512 × 512** en exploration, cases de 128 × 128,
