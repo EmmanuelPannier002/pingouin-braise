@@ -255,6 +255,24 @@ describe('Bora de Prominens', () => {
     }
   });
 
+  it("Enfer de la protubérance : Happy en vol n'est pas touché, ni comme cible ni par les éclaboussures", () => {
+    for (const bora of [E.bora, E.bora_furieux]) {
+      for (const vise of ['happy', 'lucy']) {
+        const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy()], ennemis: [bora] });
+        forcerTour(etat, bora.id);
+        executerAction(etat, { acteurId: bora.id, actionId: bora.actions.find((x) => actions[x].effet.type === 'charge'), cibleId: vise });
+        forcerTour(etat, 'happy');
+        executerAction(etat, { acteurId: 'happy', actionId: 'vol', cibleId: bora.id });
+        const { pv } = unite(etat, 'happy');
+        forcerTour(etat, bora.id);
+        const tir = atterrir(etat, bora.id);
+        expect(tir.some((e) => e.type === 'degats' && e.cible === 'happy')).toBe(false);
+        expect(tir.some((e) => e.type === 'degats' && e.cible === 'lucy')).toBe(true); // il vise alors quelqu'un d'autre
+        expect(unite(etat, 'happy')).toMatchObject({ pv, envol: { actionId: 'vol' } });
+      }
+    }
+  });
+
   it("une charge est toujours suivie de l'attaque, même si la cible visée est tombée entre-temps", () => {
     for (const bora of [E.bora, E.bora_furieux]) {
       const enfer = bora.actions.find((a) => actions[a].effet.type === 'charge');

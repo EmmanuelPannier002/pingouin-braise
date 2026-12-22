@@ -59,7 +59,8 @@ function jouerTour(chemins) {
     // Chemin impossible ce tour-ci : retour au menu principal.
     for (let k = 0; k < 4 && titre() !== acteur; k++) menu.querySelector('.retour')?.click();
   }
-  if (!cliquer('Attaque')) boutons().find((b) => !b.disabled)?.click();
+  // Personne à frapper (Bora s'est envolé) et plus de PM : la défense, sinon il tourne en rond dans les menus.
+  if (!cliquer('Attaque') && !cliquer('Défense')) boutons().find((b) => !b.disabled)?.click();
   viser();
   return `${acteur} : Attaque`;
 }
@@ -141,7 +142,8 @@ try {
     const titres = await Promise.all(deux.map((p) => p.locator('.combat-fin h2').textContent()));
     if (titres[0] !== titres[1]) echec(`fins différentes : ${titres.join(' / ')}`);
     else console.log(`✓ même fin : ${titres[0]}`);
-    await hote.locator('.combat-fin button').first().click();
+    // Le premier clic peut seulement passer l'animation de l'expérience : on insiste jusqu'à quitter l'écran de fin.
+    for (let k = 0; k < 20 && (await hote.evaluate(() => (document.querySelector('.combat-fin button')?.click(), Boolean(document.querySelector('.combat-fin'))))); k++) await hote.waitForTimeout(300);
     await Promise.all(deux.map((p) => p.waitForFunction(() => !document.querySelector('.combat'), null, { timeout: 60000 })));
     await hote.waitForTimeout(2500);
     const parties = await Promise.all(deux.map((p) => p.evaluate(() => JSON.stringify([window.__partie.equipe, window.__partie.heros, window.__partie.guilde, window.__partie.histoire]))));
