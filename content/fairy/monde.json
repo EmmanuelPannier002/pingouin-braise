@@ -418,6 +418,7 @@
     {
       "id": "magnolia",
       "type": "ville",
+      "degagement": 12,
       "nomCote": "gauche",
       "position": [
         690,

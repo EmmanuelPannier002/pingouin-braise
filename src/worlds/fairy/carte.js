@@ -12,12 +12,13 @@ import { creerSceneExploration } from '../../engine/exploration.js';
 import { creerMiniCarte } from '../../engine/minicarte.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { avancer, creerCompteurRencontres } from '../../progression/rencontres.js';
+import villes from '../../../content/fairy/villesCarte.json';
 import {
   IMAGES_CARTE,
-  construireMagnolia,
   construireMer,
   construireRoutes,
   construireSol,
+  construireVille,
   dessinerSur,
   formeVolume,
   halo,
@@ -29,6 +30,13 @@ import {
 } from './decorCarte.js';
 import { creerRelief } from './reliefCarte.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
+
+/** Images dont les villes ont besoin en plus des planches de la carte. */
+const imagesVilles = Object.values(villes).flatMap((v) => (v.planche ? [v.paves.image, ...v.objets.map(([nom]) => nom)] : []));
+
+/** Vrai si (x, z) est dans une des ellipses [cx, cz, rx, rz], posées autour de `centre` et agrandies de `marge`. */
+const dansEllipses = (x, z, [ox, oz], ellipses, marge = 0) =>
+  ellipses.some(([cx, cz, rx, rz]) => Math.hypot((x - ox - cx) / (rx + marge), (z - oz - cz) / (rz + marge)) < 1);
 
 function hasardGraine(graine) {
   let s = graine;
@@ -112,7 +120,7 @@ export async function creerSceneCarte(jeu, options) {
   const [jx2, jz2] = versMonde([monde.jouable.x2, monde.jouable.y2]);
   const bornes = { x1: jx1, x2: jx2, z1: jz1, z2: jz2 };
 
-  const dessins = await chargerTextures(Object.fromEntries([...IMAGES_CARTE, 'panneau_bois', 'sol_paves', 'fontaine', 'reverbere_magnolia', 'etal_marche', 'etal_legumes'].map((nom) => [nom, adressesTextures[nom]])));
+  const dessins = await chargerTextures(Object.fromEntries([...IMAGES_CARTE, 'panneau_bois', ...imagesVilles].map((nom) => [nom, adressesTextures[nom]])));
 
   // Lieux (en coordonnées du monde) : on garde leurs abords plats, libres de montagnes et d'arbres.
   const lieux = Object.fromEntries(
@@ -127,7 +135,7 @@ export async function creerSceneCarte(jeu, options) {
     terres: [monde.terre, ...(monde.iles ?? [])].map((t) => t.map(versMonde)),
     rivieres: monde.rivieres.map((r) => r.map(versMonde)),
     plats: [...Object.values(lieux).map((l) => ({ x: l.pos[0], z: l.pos[1], r: l.degagement ?? 8 })), { x: portail[0], z: portail[1], r: 3 }],
-    etangs: [{ x: lieux.magnolia.pos[0] - 6.2, z: lieux.magnolia.pos[1] - 4.2, r: 2 }],
+    etangs: Object.values(lieux).flatMap((l) => (villes[l.id]?.etangs ?? []).map(([x, z, r]) => ({ x: l.pos[0] + x, z: l.pos[1] + z, r }))),
     montagnes: groupes(monde.montagnes),
     forets: groupes(monde.forets),
     emprise,
@@ -161,6 +169,14 @@ export async function creerSceneCarte(jeu, options) {
         const cx = bornes.x1 + (i + 0.5) * PAS;
         const cz = bornes.z1 + (j + 0.5) * PAS;
         if (Math.hypot(cx - x, cz - z) < r) praticable[j * gx + i] = 0;
+      }
+    }
+  };
+  /** On entre dans une ville en touchant sa place : l'intérieur est fermé, un trajet au clic la contourne donc. */
+  const bloquerPlace = (centre, ellipses) => {
+    for (let j = 0; j < gz; j++) {
+      for (let i = 0; i < gx; i++) {
+        if (dansEllipses(bornes.x1 + (i + 0.5) * PAS, bornes.z1 + (j + 0.5) * PAS, centre, ellipses)) praticable[j * gx + i] = 0;
       }
     }
   };
@@ -229,7 +245,23 @@ export async function creerSceneCarte(jeu, options) {
   const prairie = { x: (monde.jouable.x1 + monde.jouable.x2) / 2, y: (monde.jouable.y1 + monde.jouable.y2) / 2, r: monde.jouable.x2 - monde.jouable.x1 };
   semer(prairie, 170, 2600, (x, z) => planter(x, z, ['arbreClair', 'arbreClair', 'arbreSombre', 'sapin']));
 
-  // Magnolia et Hargeon : les dessins d'Emmanuel, couchés vers la caméra et posés sur la carte.
+  /** Une ville découpée en bâtiments (villesCarte.json) : ses maisons, ses arbres et ce qu'on ne traverse pas. */
+  const batir = (id) => {
+    const [x, z] = lieux[id].pos;
+    const plan = villes[id];
+    const { groupe, maisons } = construireVille(plan, dessins, uniformes, relief, [x, z]);
+    scene.add(groupe);
+    for (const m of maisons) bloquerDisque(m.x, m.z - 0.5, m.l * 0.4);
+    bloquerPlace([x, z], plan.entree);
+    for (const [dx, dz, r] of plan.bloquer) bloquerDisque(x + dx, z + dz, r);
+    for (const [nom, dx, dz, l] of plan.arbres) {
+      poser(nom, x + dx, z + dz, l);
+      bloquerDisque(x + dx, z + dz, 0.45);
+    }
+    return groupe;
+  };
+
+  // Hargeon : le dessin d'Emmanuel, couché vers la caméra et posé sur la carte.
   const ville = (nom, lieu, dz, l) => {
     const m = poserVolume(formeVolume(nom, dessins, { grille: 44, epaisseur: 0.12, penche: 0.62 }), matiereVolume(nom, dessins, uniformes), {
       x: lieu.pos[0],
@@ -241,14 +273,7 @@ export async function creerSceneCarte(jeu, options) {
     return m;
   };
   const magnolia = lieux.magnolia;
-  scene.add(construireMagnolia(dessins, uniformes, relief, magnolia.pos));
-  // Des arbres entre les maisons et autour de l'étang.
-  for (const [nom, dx, dz, l] of [
-    ['arbreSombre', -8.9, -4.2, 1.9], ['arbreClair', -7.9, -6.8, 1.6], ['arbreClair', -5.6, -7.1, 1.8], ['sapin', -3.6, -7, 1.5], ['arbreClair', -1.6, -5.4, 1.6],
-    ['arbreSombre', -3.3, -1.3, 1.6], ['arbreClair', -7.7, -0.8, 1.3], ['arbreClair', -8.9, 4.2, 1.5], ['arbreClair', -4.7, 6.1, 1.2], ['arbreClair', 3.1, -0.4, 1.1],
-    ['arbreClair', 8.7, -0.5, 1.4], ['sapin', 9.6, -3.4, 1.8], ['arbreClair', 6.6, -5.4, 1.7], ['arbreClair', 5.3, 6.2, 1.3], ['arbreClair', 8.5, 4.2, 1.2], ['arbreSombre', 12.4, 3.4, 1.8], ['arbreClair', -11.6, -1.8, 1.7],
-  ]) poser(nom, magnolia.pos[0] + dx, magnolia.pos[1] + dz, l);
-  bloquerDisque(magnolia.pos[0], magnolia.pos[1], 4.6);
+  batir('magnolia');
 
   const hargeon = lieux.hargeon;
   const port = ville('hargeon', hargeon, 4.2, 10.5);
@@ -469,8 +494,8 @@ export async function creerSceneCarte(jeu, options) {
     sorties: [
       {
         invite: T.entrerVille.replace('{nom}', nomVille),
-        proche: (pos) => Math.hypot(pos.x - magnolia.pos[0], pos.z - magnolia.pos[1]) < 7,
-        franchie: (pos) => Math.hypot(pos.x - magnolia.pos[0], pos.z - magnolia.pos[1]) < 5.3,
+        proche: (pos) => dansEllipses(pos.x, pos.z, magnolia.pos, villes.magnolia.entree, 1.9),
+        franchie: (pos) => dansEllipses(pos.x, pos.z, magnolia.pos, villes.magnolia.entree, 0.9),
         action: options.entrerVille,
       },
     ],
