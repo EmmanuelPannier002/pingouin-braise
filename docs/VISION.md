@@ -136,6 +136,9 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki, Jet et Droy sont arrivés.
   Elfman, Loki, Jet et Droy ont leurs feuilles d'exploration et de combat, mais ne sont pas encore jouables (statistiques à décider).
   Les répliques changent avec l'histoire (`dialogueSi`).
+  Ils se promènent dans la salle selon leur caractère (`flane` dans `guilde.json`, règles dans `src/engine/flanerie.js`) : Loki reste
+  près d'une femme (`genre: "f"`), Grey cherche les coins vides, Droy ne quitte pas Jet, Elfman va partout, Cana tourne autour de son
+  tonneau. Mirajane, Makarov et Roméo restent à leur place. À deux, c'est l'hôte qui les fait bouger.
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
   forêts et montagnes (`content/fairy/monde.json`, coordonnées de la carte de référence). Pour l'instant :
   Magnolia, Hargeon au sud et le bois de Magnolia à l'est (ouverts une fois leur mission acceptée), et un portail vers le hub.

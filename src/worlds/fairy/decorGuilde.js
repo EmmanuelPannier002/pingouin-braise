@@ -624,6 +624,19 @@ export function construireGuilde(scene, { banniere: defBanniere, missionsRez, mi
       { x1: 2.1, x2: 2.6, z1: z2 - 0.1, z2: z2 + 3 }, // montants de la porte
       { x1: -2.6, x2: -2.1, z1: z2 - 0.1, z2: z2 + 3 },
     ],
+    // Où les mages qui flânent peuvent s'arrêter : pas derrière le bar, ni devant la porte, le tableau ou l'escalier.
+    promenade: {
+      zones: [
+        { x1: -9, z1: -8.5, x2: 7.3, z2: 11 },
+        { x1: -11, z1: 1.5, x2: -9, z2: 11 },
+        { x1: 7.3, z1: 6.8, x2: 10.8, z2: 11 },
+      ],
+      interdits: [
+        { x: 0, z: 11, r: 3 },
+        { x: T.x, z: T.z + 0.6, r: 3.8 },
+        { x: (E.x1 + E.x2) / 2, z: E.bas + 0.4, r: 2.4 },
+      ],
+    },
   };
 
   let temps = 0;

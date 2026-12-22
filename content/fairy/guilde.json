@@ -67,7 +67,8 @@
             "Si tu cherches un toit, Lucy, il y a de jolis appartements au bord du canal. Le loyer, par contre…"
           ]
         }
-      ]
+      ],
+      "genre": "f"
     },
     {
       "id": "makarov",
@@ -140,7 +141,10 @@
             "Natsu ! Tu me cherches ? On règle ça dehors !"
           ]
         }
-      ]
+      ],
+      "flane": {
+        "seul": true
+      }
     },
     {
       "id": "wendy",
@@ -155,7 +159,8 @@
         "Bonjour ! Je soigne et je renforce l'équipe avec ma magie du vent.",
         "Mon sort Vernier rend tout le monde plus rapide en combat, tu verras !"
       ],
-      "absent": true
+      "absent": true,
+      "genre": "f"
     },
     {
       "id": "erza",
@@ -170,7 +175,8 @@
         "Je suis Erza Scarlet. Ici, on respecte les règles de la guilde.",
         "Une mission acceptée doit être menée à son terme. Compris ?"
       ],
-      "absent": true
+      "absent": true,
+      "genre": "f"
     },
     {
       "id": "cana",
@@ -205,7 +211,11 @@
             "Une bagarre à midi, une autre à seize heures. Tu t'y feras."
           ]
         }
-      ]
+      ],
+      "genre": "f",
+      "flane": {
+        "rayon": 2.5
+      }
     },
     {
       "id": "elfman",
@@ -240,7 +250,8 @@
             "Des bandits dans le bois ? Un vrai homme leur ferait face !"
           ]
         }
-      ]
+      ],
+      "flane": {}
     },
     {
       "id": "loki",
@@ -275,7 +286,12 @@
             "U-une constellationniste ?! Désolé, je viens de me rappeler un truc urgent. Très loin d'ici !"
           ]
         }
-      ]
+      ],
+      "flane": {
+        "pres": {
+          "genre": "f"
+        }
+      }
     },
     {
       "id": "jet",
@@ -310,7 +326,8 @@
             "Des bandits dans le bois ? Le temps que tu lises l'affiche, j'y suis déjà !"
           ]
         }
-      ]
+      ],
+      "flane": {}
     },
     {
       "id": "droy",
@@ -345,7 +362,10 @@
             "Le bois de Magnolia ? Plein de belles plantes… et de bandits, en ce moment."
           ]
         }
-      ]
+      ],
+      "flane": {
+        "avec": "jet"
+      }
     },
     {
       "id": "romeo",
