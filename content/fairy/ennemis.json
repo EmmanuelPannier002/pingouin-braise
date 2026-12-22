@@ -96,16 +96,16 @@
     "cheveux": "#2a1a10",
     "taille": "normal",
     "stats": {
-      "pv": 105,
+      "pv": 140,
       "pm": 0,
-      "force": 19,
-      "defense": 7,
+      "force": 26,
+      "defense": 9,
       "magie": 4,
       "esprit": 4,
       "resistance": 6,
       "precision": 6,
       "chance": 5,
-      "vitesse": 8
+      "vitesse": 10
     },
     "actions": [
       "attaque",
@@ -115,8 +115,8 @@
       "attaque": 3,
       "coup_de_gourdin": 1
     },
-    "xp": 60,
-    "joyaux": 250,
+    "xp": 80,
+    "joyaux": 300,
     "sprite": "bandit",
     "teinte": {
       "rotation": 95,
@@ -131,7 +131,7 @@
     "cheveux": "#2a1a10",
     "taille": "normal",
     "stats": {
-      "pv": 230,
+      "pv": 300,
       "pm": 0,
       "force": 19,
       "defense": 8,
@@ -375,7 +375,7 @@
       "vitesse": 12
     },
     "xp": 700,
-    "joyaux": 5000,
+    "joyaux": 2000,
     "nom": "Bora de Prominens",
     "couleur": "#6a3fa0",
     "cheveux": "#2a1a3a",
@@ -504,7 +504,8 @@
     "xp": 190,
     "joyaux": 350,
     "resistances": {
-      "glace": 50
+      "glace": 50,
+      "feu": -25
     }
   },
   {
@@ -539,7 +540,8 @@
     "xp": 600,
     "joyaux": 0,
     "resistances": {
-      "glace": 75
+      "glace": 75,
+      "feu": -25
     },
     "iaAffaibli": {
       "poing_colosse": 2,
@@ -578,7 +580,8 @@
     "xp": 150,
     "joyaux": 0,
     "resistances": {
-      "glace": 75
+      "glace": 75,
+      "feu": -25
     },
     "iaAffaibli": {
       "poing_colosse": 2,
@@ -618,7 +621,8 @@
     "xp": 900,
     "joyaux": 2000,
     "resistances": {
-      "glace": 75
+      "glace": 75,
+      "feu": -25
     },
     "iaAffaibli": {
       "poing_colosse": 2,

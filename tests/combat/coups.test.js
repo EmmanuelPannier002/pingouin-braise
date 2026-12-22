@@ -43,3 +43,18 @@ describe('le mage du mont Hakobe', () => {
     expect(evts.at(-1)).toEqual({ type: 'fin', issue: 'victoire' });
   });
 });
+
+describe('Filet violet', () => {
+  it('blesse un seul ennemi et le ralentit', () => {
+    const cible = (id) => ({ ...ennemi(id, 9999), stats: { ...ennemi(id, 9999).stats, resistance: 0 } });
+    const { c, evts } = lancer('filet_violet', [cible('a'), cible('b')], 1);
+    expect(evts.filter((e) => e.type === 'degats').map((e) => e.cible)).toEqual(['a']);
+    expect(c.unites.find((u) => u.id === 'a').statuts.lenteur).toBe(2);
+    expect(c.unites.find((u) => u.id === 'b').statuts.lenteur).toBe(0);
+  });
+
+  it("ne ralentit pas un ennemi qu'il vient de vaincre", () => {
+    const { evts } = lancer('filet_violet', [ennemi('a', 1), ennemi('b', 9999)], 1);
+    expect(evts.map((e) => e.type)).toEqual(['action', 'degats', 'ko']);
+  });
+});

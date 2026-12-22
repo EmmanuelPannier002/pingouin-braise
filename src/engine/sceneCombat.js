@@ -72,7 +72,9 @@ function positionsEnnemis(defs) {
   const pos = [];
   const zNormaux = normaux.length === 1 ? [1.2] : normaux.length === 2 ? [-1.6, 2.2] : [-1.8, 0.1, 2.0];
   normaux.forEach(({ i }, k) => (pos[i] = [-2.7 - (k % 2) * 0.5, zNormaux[k] ?? k]));
-  grands.forEach(({ i }, k) => (pos[i] = [-4.6 + k * 0.6, -0.4 + k * 1.5]));
+  // Trois grands : écartés, celui du milieu devant, sinon ils se cachent les uns les autres.
+  const trois = [[-6.1, -2.6], [-3.7, 0.7], [-1.6, -3.4]];
+  grands.forEach(({ i }, k) => (pos[i] = grands.length === 3 ? trois[k] : [-4.6 + k * 0.6, -0.4 + k * 1.5]));
   return pos;
 }
 

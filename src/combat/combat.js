@@ -11,6 +11,7 @@
  *   cout: PM dépensés, rang: multiplicateur d'attente après l'action (1 = normal),
  *   effet:
  *     { type: 'degats', base: 'force' | 'magie', puissance, element?, couleur?, coups?, part? }
+ *        statut: { statut, duree } : altération tentée sur chaque cible touchée et encore debout (Filet violet)
  *        coups : autant de petits coups, chacun sur une cible au hasard parmi celles de l'action ; part : part des dégâts par coup
  *   | { type: 'statut', statut: 'hate' | 'lenteur' | 'defense', duree }
  *   | { type: 'envol', puis: <effet joué au retour> }   l'acteur s'envole (on ne peut plus le viser)
@@ -141,6 +142,7 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     nom,
     camp,
     ordre,
+    niveau: def.niveau ?? 1,
     stats: normaliserStats(def.stats),
     pvMax: def.stats.pv,
     pmMax: def.stats.pm ?? 0,
@@ -182,7 +184,8 @@ function identifiants(defs) {
  * @param {{ heros: object[], ennemis: object[], actions: Record<string, object>, hasard: () => number, meteo?: object }} options
  *   meteo : { nom, resume, elements: { feu: 0.75 } } multiplie les dégâts de ces éléments, pour les deux camps (blizzard)
  *   renforts : { id: définition } des unités que l'effet 'renfort' peut appeler ; en plus d'un combattant normal,
- *     `parMagie: { stat: n }` ajoute n × la magie de l'invocateur
+ *     `parMagie: { stat: n }` ajoute n × la magie de l'invocateur, `croissance: { stat: n }` ajoute n par niveau
+ *     de l'invocateur après le premier, et `ecartInvocateur: { stat: n }` vaut la statistique de l'invocateur + n
  */
 export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, renforts = {} }) {
   if (!hasard) throw new Error('creerCombat : un générateur « hasard » est obligatoire');
@@ -266,6 +269,8 @@ function appelerRenfort(etat, acteur, effet) {
   if (!def) throw new Error(`Renfort inconnu : ${effet.unite}`);
   const stats = normaliserStats(def.stats);
   for (const [cle, n] of Object.entries(def.parMagie ?? {})) stats[cle] += Math.round(n * acteur.stats.magie);
+  for (const [cle, n] of Object.entries(def.croissance ?? {})) stats[cle] += n * (acteur.niveau - 1);
+  for (const [cle, n] of Object.entries(def.ecartInvocateur ?? {})) stats[cle] = Math.max(1, acteur.stats[cle] + n);
   // Un identifiant neuf à chaque appel : l'exemplaire précédent reste dans la liste, hors combat.
   const numero = etat.unites.filter((u) => u.modele === def.id).length + 1;
   const u = creerUnite({ ...def, stats }, acteur.camp, etat.unites.length, { id: `${def.id}_${numero}`, nom: def.nom });
@@ -451,6 +456,7 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
       evenements.push({ type: 'chute', cible: cible.id });
     }
     infliger(etat, cible, montant, { faiblesse, resiste, critique }, evenements);
+    if (effet.statut && estVivant(cible)) appliquerEffet(etat, acteur, cible, { type: 'statut', ...effet.statut }, evenements);
     if (effet.eclaboussure && montant > 0) {
       // Une partie des dégâts touche aussi les autres membres de son camp.
       const eclat = Math.max(1, Math.round(montant * effet.eclaboussure));

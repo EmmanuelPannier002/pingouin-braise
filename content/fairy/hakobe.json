@@ -256,7 +256,9 @@
     },
     "colosse_2": {
       "ennemis": [
-        "colosse_blesse"
+        "mini_yeti",
+        "colosse_blesse",
+        "mini_yeti"
       ],
       "decor": "grotte",
       "intro": "introColosse2",
@@ -264,7 +266,9 @@
     },
     "colosse_3": {
       "ennemis": [
-        "colosse_furieux"
+        "ours_blanc",
+        "colosse_furieux",
+        "ours_blanc"
       ],
       "decor": "grotte",
       "intro": "introColosse3",
@@ -457,8 +461,11 @@
       "z": -31,
       "rayon": 1.2,
       "ennemis": [
-        "colosse_furieux"
+        "ours_blanc",
+        "colosse_furieux",
+        "ours_blanc"
       ],
+      "chefAffiche": "colosse_furieux",
       "boss": "colosse_3",
       "unique": true,
       "drapeau": "colosse_vaincu",

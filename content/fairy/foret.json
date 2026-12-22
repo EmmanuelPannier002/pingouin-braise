@@ -38,7 +38,7 @@
   },
   "combats": {
     "chef_bandits": {
-      "ennemis": ["bandit", "chef_bandits", "bandit"],
+      "ennemis": ["bandit", "chef_bandits", "bandit", "bandit"],
       "decor": "clairiere",
       "intro": "introChef"
     }
@@ -51,6 +51,6 @@
     { "id": "foret_1", "x": -6, "z": 14, "rayon": 2.5, "ennemis": ["bandit", "bandit"], "nom": "Bandits" },
     { "id": "foret_2", "x": 9, "z": -4, "rayon": 3, "ennemis": ["bandit", "bandit_costaud"], "nom": "Bandits" },
     { "id": "foret_3", "x": -7, "z": -26, "rayon": 2.5, "ennemis": ["bandit", "bandit_costaud", "bandit"], "nom": "Bandits" },
-    { "id": "chef_bandits", "x": 0, "z": -40, "rayon": 1.5, "ennemis": ["bandit", "chef_bandits", "bandit"], "chefAffiche": "chef_bandits", "boss": "chef_bandits", "unique": true, "drapeau": "chef_bandits_vaincu", "nom": "Barbak, le chef des bandits" }
+    { "id": "chef_bandits", "x": 0, "z": -40, "rayon": 1.5, "ennemis": ["bandit", "chef_bandits", "bandit", "bandit"], "chefAffiche": "chef_bandits", "boss": "chef_bandits", "unique": true, "drapeau": "chef_bandits_vaincu", "nom": "Barbak, le chef des bandits" }
   ]
 }
