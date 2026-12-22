@@ -53,8 +53,8 @@ const STATUTS = {
   defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', icone: 'garde_haute', genre: 'bonus', nom: 'En défense', aide: (v) => `Dégâts reçus −${v * 100}\u00a0%.` },
   plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', icone: 'bouclier_elements', genre: 'bonus', nom: 'Protection des éléments', aide: (v) => `Résistance à tous les éléments +${v}\u00a0%.` },
   attaque: { texte: `Attaque +${Math.round(BONUS_ATTAQUE * 100)}\u00a0% !`, couleur: 0xff5a3a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque renforcée', aide: (v) => `Attaques physiques +${Math.round(v * 100)}\u00a0%.`, finDeTour: true },
-  chant_attaque: { texte: `Attaque et magie +${pourcent(BONUS_CHANT_ATTAQUE)} !`, couleur: 0xff8a4a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque et magie renforcées', aide: (v) => `Force et magie +${pourcent(v)}.`, finDeTour: true },
-  chant_defense: { texte: `Défense et esprit +${pourcent(BONUS_CHANT_DEFENSE)} !`, couleur: 0x7db7ff, classe: 'defense', icone: 'defense_plus', genre: 'bonus', nom: 'Défense et esprit renforcés', aide: (v) => `Défense et esprit +${pourcent(v)}.`, finDeTour: true },
+  chant_attaque: { texte: `For. et Mag. +${pourcent(BONUS_CHANT_ATTAQUE)}`, couleur: 0xff8a4a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque et magie renforcées', aide: (v) => `Force et magie +${pourcent(v)}.`, finDeTour: true },
+  chant_defense: { texte: `Déf. et Esp. +${pourcent(BONUS_CHANT_DEFENSE)}`, couleur: 0x7db7ff, classe: 'defense', icone: 'defense_plus', genre: 'bonus', nom: 'Défense et esprit renforcés', aide: (v) => `Défense et esprit +${pourcent(v)}.`, finDeTour: true },
   chant_esquive: { texte: `Esquive +${pourcent(BONUS_CHANT_ESQUIVE)} !`, couleur: 0x9dffd8, classe: 'hate', icone: 'envol', genre: 'bonus', nom: 'Esquive renforcée', aide: (v) => `${pourcent(v)} de chances en plus d'esquiver les attaques physiques.`, finDeTour: true },
   horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', icone: 'horloge', genre: 'neutre', nom: 'Dans l\'horloge', aide: () => `Ni blessé ni soigné, ne joue pas. Récupère ${SOIN_HORLOGE * 100}\u00a0% de ses PV à chaque tour passé.` },
   levitation: { texte: 'Lévitation !', couleur: 0xd8b0ff, classe: 'levitation', icone: 'resiste_terre', genre: 'bonus', nom: 'Lévitation', aide: (v) => `Flotte au-dessus du sol : résistance à la terre +${v}\u00a0%.` },
@@ -62,8 +62,8 @@ const STATUTS = {
   malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', icone: 'malade', genre: 'malus', nom: 'Mal des transports', aide: () => 'Ne peut pas jouer de tout le combat, mais personne ne peut le viser.' },
 };
 const NB_FRISE = 10;
-/** Où se placent les esprits venus en renfort : devant l'équipe (deux au plus : deux clés d'or). */
-const POSITIONS_RENFORT = [[0.9, 0.5], [-0.1, -1.9]];
+/** Où se placent les esprits venus en renfort : devant l'équipe, puis derrière elle (deux au plus : deux clés d'or). */
+const POSITIONS_RENFORT = [[0.9, 0.5], [4.3, -3.4]];
 /** Où il se met pour protéger quelqu'un : juste devant lui, côté ennemis (décalage). */
 const DEVANT_PROTEGE = [-2.1, 0, 0.35];
 

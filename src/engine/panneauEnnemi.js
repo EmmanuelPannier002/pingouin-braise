@@ -85,7 +85,7 @@ export function creerPanneauEnnemi() {
         boite.append(jauge('PM', 'pm', 0, 1, '???'), el('p', 'panneau-inconnu', 'Pas encore analysé : faiblesses et résistances inconnues.'));
         return;
       }
-      boite.append(jauge('PM', 'pm', u.pm, u.pmMax, `${u.pm}/${u.pmMax}`), section('Faiblesses', faiblesses, 'malus'), section('Résistances', resistances, 'bonus'));
+      boite.append(jauge('PM', 'pm', u.pm, u.pmMax, u.pmMax ? `${u.pm}/${u.pmMax}` : 'aucun'), section('Faiblesses', faiblesses, 'malus'), section('Résistances', resistances, 'bonus'));
     },
     fermer() {
       panneau.id = null;

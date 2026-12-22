@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { appliquerAction, chargerDonnees, derniereAuberge, nouvellesDonnees, partie, seReposer, subirGameOver } from '../../src/worlds/fairy/partie.js';
+import ville from '../../content/fairy/ville.json';
+import { appliquerAction, chargerDonnees, derniereAuberge, etalage, nouvellesDonnees, partie, seReposer, subirGameOver } from '../../src/worlds/fairy/partie.js';
 
 const textes = { repose: 'Reposés ({prix})', pasAssez: 'Pas assez ({prix})', enForme: 'En forme' };
 
@@ -250,5 +251,26 @@ describe('Partie commencée avant la baisse des PM', () => {
     expect(natsu.actions).toContain('poing_acier_dragon');
     expect(natsu.menus[1].actions).toEqual(['poing_acier_dragon']);
     expect(happy.actions).toContain('levitation');
+  });
+});
+
+describe('arrivage de clés après le mont Hakobe', () => {
+  const marchand = ville.magasinEquipement.personnages.find((p) => p.id === 'marchand_equipement');
+  const cles = ['cle_kross', 'cle_lyra', 'cle_cancer'];
+
+  it("n'arrive qu'une fois la mission accomplie, y compris dans une partie qui l'avait déjà finie", () => {
+    const d = nouvellesDonnees();
+    chargerDonnees(d);
+    expect(etalage(marchand).articles).not.toEqual(expect.arrayContaining(cles));
+    chargerDonnees({ ...d, guilde: { ...d.guilde, accomplies: ['disparition_macao'] } });
+    expect(etalage(marchand).articles).toEqual([...marchand.articles, ...cles]);
+  });
+
+  it('acheter la clé de Cancer le fait arriver au niveau de Lucy', () => {
+    const d = nouvellesDonnees();
+    chargerDonnees({ ...d, guilde: { ...d.guilde, joyaux: 20000 }, heros: { ...d.heros, lucy: { ...d.heros.lucy, niveau: 5 } } });
+    expect(partie.esprits.cancer).toBeUndefined();
+    expect(appliquerAction({ type: 'acheter', objet: 'cle_cancer' }).ok).toBe(true);
+    expect(partie.esprits.cancer.niveau).toBe(5);
   });
 });

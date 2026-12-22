@@ -200,7 +200,7 @@ html, body {
 .panneau-ennemi {
   position: absolute; top: 12px; right: 12px; z-index: 3; width: min(290px, 60vw); box-sizing: border-box; padding: 16px 20px; pointer-events: auto;
   display: flex; flex-direction: column; gap: 5px; font-size: 14px; text-shadow: none;
-  --texte: #3a2412; color: var(--texte); background: linear-gradient(#f7e9c6, #ead4a0); border: 5px solid #5b371c; outline: 2px solid #e2b64c; outline-offset: -4px; border-radius: 6px;
+  --texte: #3a2412; --bois: #5b371c; color: var(--texte); background: linear-gradient(#f7e9c6, #ead4a0); border: 5px solid var(--bois); outline: 2px solid #e2b64c; outline-offset: -4px; border-radius: 6px;
 }
 .panneau-ennemi[hidden] { display: none; }
 .interface-images .panneau-ennemi { padding: 26px 30px; background: none; border: 0 solid; border-image: var(--ui-cadre) 18 fill / 36px; outline: 0; border-radius: 0; image-rendering: pixelated; }

@@ -165,7 +165,19 @@ D'autres mondes pourront s'ajouter comme des modules.
   Mêmes statistiques de base que Lucy (sans son équipement), sauf Aquarius (magie +4, puis +1 par niveau) et l'esprit taureau
   (force +18, puis +3 par niveau). Les clés d'argent n'ont pas de niveau : leurs effets et leur coût sont fixes.
   **Meuh love** (taureau, niveau 4, 30 PM, effet `garde`) : il prend tous les dégâts de Lucy jusqu'à son prochain tour ; impossible à
-  son dernier tour. Plus tard, Aquarius pourra rester en combat : lui donner des `actions` et un effet `renfort`.
+  son dernier tour. **Tous les 10 niveaux de l'invocatrice**, un esprit venu se battre (Tauros, Cancer) reste 1 tour de plus : 4 tours au
+  niveau 10 (`dureeRenfort`). C'est déjà codé, mais sans effet tant que le niveau maximum est 8. Plus tard, Aquarius pourra rester en combat : lui donner des `actions` et un effet `renfort`.
+- **Kross, Lyra et Cancer** : trois clés vendues une fois la mission du mont Hakobe accomplie, à l'armurier de Magnolia et chez la vendeuse
+  de clés de Hargeon (`arrivage` d'un marchand : `{ mission, articles, accueil }`). Prix : 2 200, 4 000 et 10 000 joyaux.
+  - **Kross** (argent, 5 PM, effet `analyse`) : révèle un ennemi jusqu'à la fin du combat.
+  - **Lyra** (argent, 24 PM, effet `hasard`) : une musique au hasard pour toute l'équipe. Attaque et magie +15 % (28 %), défense et esprit
+    +50 % (28 %), soin de 0,8 × la magie de Lucy (32 %), esquive +15 points (12 %). Les bonus durent 3 tours. Pas de musique de chance.
+  - **Cancer** (or, 50 PM, +6 par niveau, effet `renfort`, 3 tours) : statistiques de Lucy, avec force +5 (puis +1 par niveau) et vitesse +4.
+    Soin de renaissance capillaire : 80 % des PV et 50 % des PM d'un allié, pour tous ses PM (jauge pleine exigée). À garder : l'invoquer coûte plus que la moitié des
+    PM de Lucy, sinon il lui rendrait plus de magie qu'il n'en coûte.
+  Images encore provisoires (dessinées en code). Avec deux clés d'or, deux esprits peuvent être sur le terrain (`POSITIONS_RENFORT`).
+- **PV des ennemis cachés** : on ne voit que leur barre de vie. Toucher un ennemi (ou son nom) ouvre son panneau (`panneauEnnemi.js`) ; PV, PM,
+  faiblesses et résistances n'y sont écrits que s'il a été analysé par Kross.
 - **Macao, le mage retrouvé** (`heros.json`, identifiant `mauvefeu` gardé pour les sauvegardes) : c'est lui, sous un mauvais sort,
   qui était Balkan. Après le 3e combat, Balkan devient blanc et disparaît, Macao apparaît à genoux (`metamorphose` dans `index.js`) et
   rejoint tout de suite l'équipe au niveau 2. On rentre tout droit à la guilde (`ramenerMage`, drapeau `mage_rentre`) : retrouvailles

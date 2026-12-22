@@ -51,7 +51,7 @@ Trois entrées : l'action (`actions.json`), la clé (`equipements.json` : `type:
 propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de `src/progression/esprits.js` ou, à défaut, `creerCombat`).
 - Il passe et repart : `invocation: { id, nom… }` dans l'action ; feuille `<id>_combat.png`.
 - Il reste se battre : effet `renfort` avec `unite` et `duree`.
-- Le menu « Invocation » de Lucy se remplit tout seul d'après les clés portées. Prévoir où l'on trouve la clé (coffre, boutique).
+- Le menu « Invocation » de Lucy se remplit tout seul d'après les clés portées. Prévoir où l'on trouve la clé (coffre, boutique ; `arrivage` d'un marchand pour ne la vendre qu'après une mission).
 - À 2, l'esprit est joué par le joueur de Lucy, sauf dans `colosse_2` : essayer ce combat avec `deux-joueurs.mjs --commandes "Invocation>Clé d'or>…"`.
 
 ## Un fond de combat
