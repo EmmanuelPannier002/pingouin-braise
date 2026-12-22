@@ -22,11 +22,10 @@
     "coffreTrouve": "Trouvé : {objets} !",
     "coffreQui": "Coffre",
     "titrePort": "Port de Hargeon",
-    "titreRuines": "Ruines du port de Hargeon",
     "plusTard": "Plus tard…",
     "auRestaurant": "Au Goéland Doré…",
     "introBateau": "Natsu, terrassé par le mal des transports, ne peut pas se battre : Lucy et Happy affrontent Bora !",
-    "introRuines": "Bora, furieux, surgit des ruines du port avec deux de ses faux mages !",
+    "introRuines": "Bora, furieux, surgit sur le port avec deux de ses faux mages !",
     "victoireFinale": "Bora est vaincu ! Rentrez à la guilde de Magnolia : Maître Makarov attend votre rapport.",
     "retourGuilde": "Rentrer à Magnolia",
     "choixTitre": "Qui joue qui ?",
@@ -400,7 +399,7 @@
       },
       {
         "qui": "Happy",
-        "texte": "Il s'est sauvé dans les ruines du port ! Il rôde avec ses faux mages, il faut le trouver !"
+        "texte": "Il s'est sauvé sur le port ! Il rôde avec ses faux mages, il faut le trouver !"
       },
       {
         "qui": "Lucy",
@@ -517,7 +516,7 @@
     "lucyGuilde": [
       {
         "qui": "Maître Makarov",
-        "texte": "Hé hé ! Alors c'est vous qui avez démasqué ce faux Salamandre ? Bon travail… même si le port de Hargeon a pris cher."
+        "texte": "Hé hé ! Alors c'est vous qui avez démasqué ce faux Salamandre ? Bon travail… même si le bateau a pris cher."
       },
       {
         "qui": "Natsu",

@@ -82,7 +82,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Résiste au feu, un peu faible à l'eau. On ne peut fuir aucun des deux combats.
   Phase 1 sur le pont du bateau (fond `fond_pont_bateau`) : Natsu a le **mal des transports**, il est hors combat ;
   Lucy (niveau 1) et Happy se battent seuls, il faut Happy au moins niveau 2 pour avoir une chance (réglé par simulation).
-  Phase 2 dans les ruines du port : Bora furieux **rôde** comme un ennemi normal, avec deux faux mages tirés au hasard ;
+  Phase 2 sur le port (intact, seule l'épave fume) : Bora furieux **rôde** comme un ennemi normal, avec deux faux mages tirés au hasard ;
   le toucher lance la scène puis le combat, très dur (pensé pour une équipe de niveau 3 à 4). Il a 350 PV, et sa
   vitesse passe de 12 à 14 quand ses deux faux mages sont tombés (`accelerationSeul`).
 - **Faux mages de Fairy Tail** (port de Hargeon) : feu, glace, foudre, terre, plus forts que les bandits.

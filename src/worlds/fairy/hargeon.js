@@ -273,7 +273,7 @@ export async function creerSceneHargeon(jeu, o) {
 }
 
 /**
- * Le port de Hargeon (normal, ou en ruines après le bateau).
+ * Le port de Hargeon (après le bateau, le même avec l'épave qui fume).
  * @param {{ hargeon, joueurs, arrivee: 'ville'|{x,z}, etape(), recit?: string, drapeau, marquer, coffreOuvert(id), ouvrirCoffre(id) → texte,
  *           rodeurs?(defs) → Promise<hooks>, menu, allerVille(), entrerBateau(api), affronterBora(api), apresRecit?(api) }} o
  */
@@ -398,6 +398,6 @@ export async function creerScenePort(jeu, o) {
         action: o.allerVille,
       },
     ],
-    textes: { titre: ruines ? T.titreRuines : T.titrePort, aide: T.aide, parler: T.parler, suivant: T.suivant },
+    textes: { titre: T.titrePort, aide: T.aide, parler: T.parler, suivant: T.suivant },
   });
 }
