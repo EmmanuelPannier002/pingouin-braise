@@ -264,10 +264,10 @@
   },
   {
     "id": "mauvefeu",
-    "nom": "Mauvefeu",
+    "nom": "Macao",
     "niveau": 2,
     "couleur": "#8f5bd6",
-    "cheveux": "#b9b3c9",
+    "cheveux": "#2f2b52",
     "sprite": "macao",
     "stats": {
       "pv": 105,
@@ -318,7 +318,6 @@
           "pluie_violette"
         ]
       }
-    ],
-    "bete": "mage_violet"
+    ]
   }
 ]

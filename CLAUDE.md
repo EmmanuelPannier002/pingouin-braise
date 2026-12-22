@@ -64,6 +64,8 @@ docs/          VISION.md, décisions, fiche des sprites
 - **Tout changement graphique** (décor, texture, sprite, meuble, bâtiment) passe par le skill `graphismes`
   (`.claude/skills/graphismes/SKILL.md`) : le lire avant de coder, suivre sa vérification avant de livrer, et y
   ajouter la leçon dès qu'un bug graphique lui a échappé.
+- **Planche de sprites, ennemi, esprit, fond de combat, équilibrage, jeu à 2, mise en ligne** : suivre les recettes du même skill
+  (`.claude/skills/graphismes/references/contenu.md`), avec ses outils prêts à lancer.
 - Tester avant de livrer : tests unitaires (Vitest) pour la logique, et vérification du jeu
   dans un navigateur (`npm run dev`).
 - Les sprites de ChatGPT arrivent souvent mal alignés : passer par l'outil de découpage

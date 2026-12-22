@@ -36,7 +36,7 @@ exactement ce format : on peut les remplacer un par un.
 
 Utilisée pendant les combats au tour par tour (caméra fixe, vue de côté légèrement plongeante).
 
-- **Héros : regardent vers la GAUCHE.** **Ennemis : regardent vers la DROITE.**
+- **Tout le monde regarde vers la GAUCHE**, ennemis compris : le jeu retourne lui-même les feuilles des ennemis.
 - 5 lignes (une par animation) × 4 colonnes (4 images par animation), lues de gauche à droite.
 
 | Ligne | Animation | Contenu des 4 images | Lecture |
@@ -118,7 +118,7 @@ Utilisée dans le hub et les mondes (le personnage se déplace dans le décor).
 > - pixels nets sans anticrénelage, contour sombre de 1 pixel, lumière venant d'en haut à gauche, 24 couleurs maximum ;
 > - pas d'ombre au sol, pas de texte, pas de décor.
 
-Pour un **ennemi**, remplacer « regarde vers la gauche » par « regarde vers la droite ».
+Pour un **ennemi**, garder aussi « regarde vers la gauche » : le jeu le retourne.
 Pour un **grand ennemi**, demander **512 × 640 pixels** et des cases de **128 × 128**.
 Pour la **feuille d'exploration**, demander **256 × 256 pixels**, 4 lignes (face, profil gauche,
 profil droit, dos) × 4 images de marche, l'image 1 de chaque ligne étant une pose debout neutre.
