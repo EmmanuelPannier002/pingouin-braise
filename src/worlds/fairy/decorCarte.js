@@ -580,6 +580,31 @@ function construirePaves({ image, place, rues, taille: [l, p] = [21, 17] }, text
   return m;
 }
 
+/** Quais et pontons de bois : planches au-dessus de l'eau, posées sur des pieux. */
+function construirePonton([x1, z1, x2, z2], textures, cx, cz) {
+  const [l, p, dessus] = [x2 - x1, z2 - z1, 0.5];
+  const groupe = new THREE.Group();
+  const planches = textures.sol_ponton.clone();
+  planches.wrapS = planches.wrapT = THREE.RepeatWrapping;
+  planches.repeat.set(l / 2.4, p / 2.4);
+  const bois = new THREE.MeshLambertMaterial({ color: 0x6b3d20 });
+  const plateau = new THREE.Mesh(new THREE.BoxGeometry(l, 0.2, p), [bois, bois, new THREE.MeshLambertMaterial({ map: planches, color: new THREE.Color(2.6, 1.9, 1.35) }), bois, bois, bois]);
+  plateau.position.set(cx + (x1 + x2) / 2, dessus - 0.1, cz + (z1 + z2) / 2);
+  groupe.add(plateau);
+  const pieu = new THREE.CylinderGeometry(0.15, 0.15, 1.5, 8);
+  const [nx, nz] = [Math.max(1, Math.round(l / 1.6)), Math.max(1, Math.round(p / 1.6))];
+  for (let i = 0; i <= nx; i++) {
+    for (let j = 0; j <= nz; j++) {
+      if (i > 0 && i < nx && j < nz) continue; // seulement les bords
+      const m = new THREE.Mesh(pieu, bois);
+      m.position.set(cx + x1 + (i / nx) * l, dessus - 0.6, cz + z1 + (j / nz) * p);
+      groupe.add(m);
+    }
+  }
+  groupe.traverse((m) => (m.castShadow = m.receiveShadow = true));
+  return groupe;
+}
+
 /** Ombre douce au pied d'un bâtiment : elle l'ancre dans le sol. */
 function ombrePied(l, p) {
   const toile = document.createElement('canvas');
@@ -604,6 +629,11 @@ function ombrePied(l, p) {
 export function construireVille(plan, textures, uniformes, relief, [cx, cz]) {
   const groupe = new THREE.Group();
   if (plan.paves) groupe.add(construirePaves(plan.paves, textures, relief, cx, cz));
+  for (const ponton of plan.pontons ?? []) groupe.add(construirePonton(ponton, textures, cx, cz));
+  const sol = (dx, dz) => {
+    const surPonton = (plan.pontons ?? []).some(([x1, z1, x2, z2]) => dx > x1 && dx < x2 && dz > z1 && dz < z2);
+    return surPonton ? 0.5 : relief.hauteur(cx + dx, cz + dz);
+  };
   const modeles = {};
   for (const [nom, b] of Object.entries(plan.batiments)) {
     const cle = `${plan.planche}_${nom}`;
@@ -611,13 +641,28 @@ export function construireVille(plan, textures, uniformes, relief, [cx, cz]) {
     modeles[nom] = [formeVolume(cle, textures, { grille: 28, epaisseur: b.epaisseur ?? 0.16, penche: 0.42 }), matiereVolume(cle, textures, uniformes)];
   }
   const maisons = [];
+  const lueurs = [];
   for (const [nom, dx, dz, taille] of [...Object.entries(plan.batiments).map(([n, b]) => [n, b.x, b.z, b.taille]), ...plan.copies]) {
     const l = modeles[nom][0].userData.largeur * plan.unitesParPixel * 1.06 * taille;
     const [x, z] = [cx + dx, cz + dz];
-    const y = relief.hauteur(x, z);
+    const volume = (y) => poserVolume(...modeles[nom], { x, y, z, l });
+    if (plan.batiments[nom].flotte) {
+      groupe.add(volume(-0.25)); // un bateau : la coque dans l'eau
+      continue;
+    }
+    const y = sol(dx, dz);
     const pied = ombrePied(l * 1.25, 2.2);
     pied.position.set(x - 0.15, y + 0.09, z - 0.35);
-    groupe.add(pied, poserVolume(...modeles[nom], { x, y: y - 0.05, z, l }));
+    const batiment = volume(y - 0.05);
+    groupe.add(pied, batiment);
+    const { lueur } = plan.batiments[nom];
+    if (lueur) {
+      // Une lanterne allumée, à sa place sur le dessin.
+      const lumiere = halo(0xffb84a, 0.9);
+      lumiere.position.copy(modeles[nom][0].userData.point(...lueur));
+      batiment.add(lumiere);
+      lueurs.push(lumiere);
+    }
     if (l < 4) maisons.push({ x, z, l }); // les grands bâtiments ont leurs propres disques (bloquer)
   }
   // Petits objets : fontaine, réverbères, étals.
@@ -626,11 +671,11 @@ export function construireVille(plan, textures, uniformes, relief, [cx, cz]) {
     const { width, height } = textures[nom].image;
     const g = new THREE.PlaneGeometry((h * width) / height, h).translate(0, h / 2, 0).rotateX(-0.35);
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: textures[nom], alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }));
-    m.position.set(cx + dx, relief.hauteur(cx + dx, cz + dz) + 0.02, cz + dz);
+    m.position.set(cx + dx, sol(dx, dz) + 0.02, cz + dz);
     m.castShadow = true;
     groupe.add(m);
   }
-  return { groupe, maisons };
+  return { groupe, maisons, lueurs };
 }
 
 // ---------- La mini-carte ----------
