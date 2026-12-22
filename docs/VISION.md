@@ -100,7 +100,7 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (50 PM), Éther plus (150), Éther X (200),
   vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
   de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
-  équipement.
+  équipement, attribution des personnages.
 - **Tableau des quêtes** : au début, une seule mission, l'imposteur de Hargeon (5 000 J). Quand Lucy est entrée dans la
   guilde (`"si": "lucy_membre"`), deux autres apparaissent : la chasse aux bandits (2 500 J) et l'avis de recherche de Macao.
   Récompenses volontairement modestes : de quoi s'équiper un peu, pas devenir riche (demande d'Emmanuel).
@@ -165,6 +165,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   Lucy arrive au niveau 1. Les deux navigateurs jouent le même combat : toute donnée qui change avant un
   combat doit être modifiée avant le changement de lieu (sinon ils se désynchronisent et le jeu se bloque).
   En solo, on dirige tout le monde.
+- **Attribuer personnages** : dans le menu, un onglet permet de changer à tout moment, hors combat, qui joue quel
+  héros et avec lequel on se promène (seul : le meneur). Le changement se voit tout de suite chez les deux joueurs et
+  il est sauvegardé. Chaque joueur garde toujours au moins un héros (sinon, échange) ; un nouveau venu va à celui qui en a
+  le moins ; un héros absent retrouve son joueur en revenant ; un esprit invoqué suit son invocateur (`src/progression/roles.js`).
   Tout ce qu'un joueur fait se voit chez l'autre : dialogues de l'histoire, dialogues des PNJ (en haut de l'écran
   de l'autre, sans l'arrêter), écran noir de l'auberge, coffres, achats, habitants et pigeons. Une nouveauté visible
   passe par `raconterPartage`, `fonduPartage`, `effetPartage`, ou `userData.partage` pour un objet animé du décor.

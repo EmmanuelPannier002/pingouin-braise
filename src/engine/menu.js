@@ -38,6 +38,8 @@ function jauge(libelle, classe, valeur, max) {
  *                                      portes: [{ id, nom, description }], disponibles: [{ id, nom, description, quantite }] }] }]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.equiper]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.desequiper]
+ * @param {object} [o.attribution]  onglet « Attribuer personnages » : { duo, heros() → [{ id, nom, couleur, portrait?,
+ *                                      joueur: 'moi'|'ami', dirige: 'moi'|'ami'|null }], attribuer(id, 'moi'|'ami'), diriger(id), info?() }
  * @param {string} [o.monnaie]  nom de la monnaie (« J »…)
  * @param {() => void} fermer
  */
@@ -59,6 +61,7 @@ export function creerMenu(o, fermer) {
       ['objets', 'Objets'],
     ];
     if (o.equipement) onglets.push(['equipement', 'Équipement']);
+    if (o.attribution) onglets.push(['attribution', 'Attribuer personnages']);
     for (const [cle, nom] of onglets) {
       const b = el('button', `menu-onglet${onglet === cle ? ' actif' : ''}`, nom);
       b.addEventListener('click', () => {
@@ -75,7 +78,8 @@ export function creerMenu(o, fermer) {
     croix.addEventListener('click', fermer);
     haut.append(croix);
     boite.append(haut);
-    boite.append(onglet === 'equipe' ? pageEquipe() : onglet === 'objets' ? pageObjets() : pageEquipement());
+    const pages = { equipe: pageEquipe, objets: pageObjets, equipement: pageEquipement, attribution: pageAttribution };
+    boite.append(pages[onglet]());
     boite.append(el('div', 'menu-note', note));
   }
 
@@ -152,6 +156,48 @@ export function creerMenu(o, fermer) {
       ligne.append(nom, el('span', 'qte', `× ${objet.quantite}`), cibles);
       page.append(ligne);
     }
+    return page;
+  }
+
+  /** Qui joue qui ? Chaque clic est appliqué tout de suite, chez les deux joueurs. */
+  function pageAttribution() {
+    const a = o.attribution;
+    const page = el('div', 'liste-objets');
+    page.append(
+      el(
+        'p',
+        'attribution-aide',
+        a.duo
+          ? "Choisis qui joue chaque personnage en combat, et avec lequel tu te promènes. Chacun garde toujours au moins un personnage : si besoin, vous échangez."
+          : 'Choisis le personnage avec lequel tu te promènes. En combat, tu joues toute l\'équipe.',
+      ),
+    );
+    for (const h of a.heros()) {
+      const ligne = el('div', 'ligne-objet attribution-ligne');
+      const portrait = el('div', 'fiche-portrait');
+      if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
+      else portrait.textContent = h.nom.slice(0, 1);
+      const nom = el('div', 'fiche-nom', h.nom);
+      if (h.dirige === 'ami') nom.append(el('small', '', 'Ton ami se promène avec'));
+      const boutons = el('div', 'menu-cibles');
+      if (a.duo) {
+        for (const [qui, texte] of [['moi', 'Moi'], ['ami', 'Mon ami']]) {
+          const b = el('button', `menu-action attribution-choix${h.joueur === qui ? ' choisi' : ''}`, texte);
+          b.setAttribute('aria-pressed', String(h.joueur === qui));
+          b.addEventListener('click', () => h.joueur !== qui && a.attribuer(h.id, qui));
+          boutons.append(b);
+        }
+      }
+      const marcher = el('button', `menu-action attribution-choix${h.dirige === 'moi' ? ' choisi' : ''}`, h.dirige === 'moi' ? '🚶 Avec toi' : '🚶 Diriger');
+      marcher.disabled = h.joueur !== 'moi';
+      marcher.title = `Se promener avec ${h.nom}`;
+      marcher.addEventListener('click', () => h.dirige !== 'moi' && a.diriger(h.id));
+      boutons.append(marcher);
+      ligne.append(portrait, nom, boutons);
+      page.append(ligne);
+    }
+    const info = a.info?.();
+    if (info) page.append(el('p', 'attribution-aide', info));
     return page;
   }
 

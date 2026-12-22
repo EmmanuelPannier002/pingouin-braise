@@ -370,6 +370,11 @@
     "aideFuir": "Quitter le combat : l'ennemi est repoussé et reste sonné quelques secondes.",
     "fuite": "Vous prenez la fuite !",
     "plusTard": "Un peu plus tard…",
+    "attribution": {
+      "moi": "Tu joues maintenant {heros}",
+      "ami": "Ton ami joue maintenant {heros}",
+      "plusTard": "Ici, on ne change pas de marcheur : tu verras ton nouveau personnage dans le prochain lieu."
+    },
     "avis": {
       "acheter": "{joueur} a acheté : {objet}",
       "equiper": "{joueur} équipe {heros} : {objet}",
