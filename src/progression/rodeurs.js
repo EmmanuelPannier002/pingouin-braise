@@ -35,11 +35,17 @@ export function tirerGroupe(def, hasard = Math.random) {
   return def.chef ? [def.chef, ...tires] : tires;
 }
 
-/** Tire un nouveau groupe, différent du précédent (à l'ordre près) dès que c'est possible. */
+/**
+ * Tire un nouveau groupe, différent du précédent (à l'ordre près) dès que c'est possible. La taille n'est tirée
+ * qu'une fois : ses chances (`tailles`) restent exactement celles demandées.
+ */
 export function retirerGroupe(def, precedent, hasard = Math.random) {
   const cle = (ids) => [...ids].sort().join();
   let groupe = tirerGroupe(def, hasard);
-  for (let essai = 0; def.groupe && essai < 20 && cle(groupe) === cle(precedent); essai++) groupe = tirerGroupe(def, hasard);
+  if (!def.groupe) return groupe;
+  const taille = groupe.length - (def.chef ? 1 : 0);
+  const memeTaille = { ...def, groupe: { parmi: def.groupe.parmi, min: taille } };
+  for (let essai = 0; essai < 20 && cle(groupe) === cle(precedent); essai++) groupe = tirerGroupe(memeTaille, hasard);
   return groupe;
 }
 

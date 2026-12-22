@@ -1,7 +1,7 @@
 /**
  * La grotte du mont Hakobe : un boyau entre des parois de roche et de glace, éclairé par des cristaux,
  * et au fond la salle du colosse, coupée en deux par un mur de glace (`mur`) tant que Lucy est prisonnière.
- * Images attendues (sinon dessins de neige.js) : sol_roche_grotte, stalagmite_glace, cristaux_glace.
+ * Images (sinon dessins de neige.js) : sol_roche_grotte, stalagmite_glace, cristaux_glace, paroi_grotte (pas encore d'image).
  */
 import * as THREE from 'three';
 import { coffre, objetsDecor } from './decorHargeon.js';
@@ -32,7 +32,7 @@ export const COFFRES_GROTTE = { grotte_ouest: { x: 15, z: -2.4 } };
 /** @returns {{ carte, coffres, lacryma, mettreAJour(dt, joueur, camera) }} */
 export function construireGrotte(scene, { textures = {}, mur = true }) {
   const tx = { ...textures };
-  tx.stalagmite_glace ??= textureParoi();
+  tx.paroi_grotte ??= textureParoi();
   tx.cristaux_glace ??= textureCristaux();
   const o = objetsDecor(tx);
   const hasard = hasardGraine(613);
@@ -55,7 +55,7 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
 
   const roche = tx.sol_roche_grotte?.clone() ?? textureSolGrotte();
   roche.wrapS = roche.wrapT = THREE.RepeatWrapping;
-  roche.repeat.set(90 / 5, 110 / 5);
+  roche.repeat.set(90 / 7, 110 / 7);
   roche.needsUpdate = true;
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(90, 110), new THREE.MeshLambertMaterial({ map: roche }));
   sol.rotation.x = -Math.PI / 2;
@@ -84,8 +84,10 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
     lueurs.push(l);
   }
 
-  // Les parois : de grandes aiguilles serrées ; celles qui sont au sud du chemin s'effacent devant le joueur.
-  const lointaines = [];
+  // Les parois : de grandes aiguilles de roche serrées, et des stalagmites de glace entre elles ; celles qui sont au sud du chemin s'effacent devant le joueur.
+  const LARGEURS = { paroi_grotte: 2.4, ...(tx.stalagmite_glace && { stalagmite_glace: 1.5 }) };
+  const lointaines = Object.fromEntries(Object.keys(LARGEURS).map((nom) => [nom, []]));
+  const glace = hasardGraine(29); // à part, pour ne pas déplacer les aiguilles
   for (let gz = BORNES_GROTTE.z1 - 8; gz < 38; gz += 1.7) {
     for (let gx = -26; gx < 28; gx += 1.7) {
       const x = gx + (hasard() - 0.5) * 0.9;
@@ -93,31 +95,34 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
       const d = hors(x, z);
       if (d < 0.6 || d > 9) continue;
       const e = d < 1.8 ? 0.45 + hasard() * 0.3 : 0.9 + Math.min(0.9, d * 0.14) + hasard() * 0.3;
+      const nom = LARGEURS.stalagmite_glace && glace() < 0.35 ? 'stalagmite_glace' : 'paroi_grotte';
       let devant = false;
       for (let k = 1; k <= 7 && !devant; k++) devant = [-1.5, 0, 1.5].some((dx) => hors(x + dx, z - k) < 0);
       if (!devant) {
-        lointaines.push([x, z, e]);
+        lointaines[nom].push([x, z, e]);
         continue;
       }
-      const p = poser(panneau('stalagmite_glace', 2.4 * e), x, z);
+      const p = poser(panneau(nom, LARGEURS[nom] * e), x, z);
       effaceur.ajouter([p], { x1: x - e, x2: x + e, z1: z, z2: z, hauteur: 4 * e });
     }
   }
-  const modele = panneau('stalagmite_glace', 2.4);
-  const foule = new THREE.InstancedMesh(modele.geometry, modele.material, lointaines.length);
   const m4 = new THREE.Matrix4();
-  lointaines.forEach(([x, z, e], i) => foule.setMatrixAt(i, m4.makeScale(e, e, e).setPosition(x, 0, z)));
-  foule.frustumCulled = false;
-  scene.add(foule);
+  for (const [nom, liste] of Object.entries(lointaines)) {
+    const modele = panneau(nom, LARGEURS[nom]);
+    const foule = new THREE.InstancedMesh(modele.geometry, modele.material, liste.length);
+    liste.forEach(([x, z, e], i) => foule.setMatrixAt(i, m4.makeScale(e, e, e).setPosition(x, 0, z)));
+    foule.frustumCulled = false;
+    scene.add(foule);
+  }
 
   if (mur) {
     // Le mur de glace : on voit Lucy au travers.
-    const glace = new THREE.Mesh(
+    const paroiGlace = new THREE.Mesh(
       new THREE.PlaneGeometry(18, 3.4),
       new THREE.MeshBasicMaterial({ map: textureMurGlace(), transparent: true, opacity: 0.62, depthWrite: false, fog: false }),
     );
-    glace.position.set(0, 1.7, POINTS_GROTTE.mur - 0.4);
-    scene.add(glace);
+    paroiGlace.position.set(0, 1.7, POINTS_GROTTE.mur - 0.4);
+    scene.add(paroiGlace);
   }
 
   let temps = 0;
