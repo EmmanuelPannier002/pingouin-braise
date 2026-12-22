@@ -1422,6 +1422,7 @@ async function sceneEquipement(jeu) {
     scene,
     decor,
     titre: ville.magasinEquipement.titre,
+    ombres: true,
     joueurs: joueurs(),
     pnj: ville.magasinEquipement.personnages,
     menu: menuPartie,

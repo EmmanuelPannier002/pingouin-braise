@@ -1,156 +1,207 @@
 /**
  * Intérieurs de Magnolia : le magasin d'équipement.
- * Même pièce que les intérieurs de Hargeon (interieursHargeon.js) ; textes et personnages dans content/fairy/ville.json.
+ * Même pièce que les intérieurs de Hargeon (interieursHargeon.js) ; ses objets en volume sont dans armurerie.js ;
+ * textes et personnages dans content/fairy/ville.json.
  */
 import * as THREE from 'three';
 import { boite, particulesFlottantes } from '../../engine/decor.js';
-import { dessinerPictogramme } from '../../engine/pictogrammes.js';
+import {
+  arme, armure, bouclier, coussin, dagues, embleme, enclume, etagere, forge, meule, ombrer, pieces, pin, pins, placer, planche, presentoir, ratelierMural,
+  registre, tonneauArmes, tourner,
+} from './armurerie.js';
 import { objetsDecor } from './decorHargeon.js';
-import { comptoir, piece, poser, SALLE } from './interieursHargeon.js';
+import { HAUTEUR, lanterneMurale, piece, poser, poserTapisEpais, SALLE, tapis } from './interieursHargeon.js';
+import { enRelief, meubleEnCouches } from './relief.js';
 
-const BOIS = '#6b4226';
-const BOIS_CLAIR = '#8a5a34';
-const BOIS_SOMBRE = '#4a2c18';
-
-/** Morceaux de l'image « etal_armes » (x, y, largeur, hauteur) : les armes du haut, et la rangée de dagues. */
-const ARMES = { rayon: [44, 116, 294, 92], dagues: [12, 236, 356, 58] };
+export { toile } from './armurerie.js';
 
 /** Les pins en vitrine : la couleur de leur pierre (claire, sombre). */
 const PIERRES = [['#d8321f', '#8a1f14'], ['#2f7fe0', '#1a4fa8'], ['#3f9a6a', '#246a45'], ['#8a3fd0', '#5a2590'], ['#ffd84a', '#c8902a'], ['#9fe6ff', '#4aa8d0'], ['#ff7a1f', '#b04a10'], ['#c79bff', '#8a5ac8']];
 
-/** Une toile en gros pixels, prête à poser sur un volume. */
-export function toile(largeur, hauteur, dessin) {
-  const t = document.createElement('canvas');
-  t.width = largeur;
-  t.height = hauteur;
-  dessin(t.getContext('2d'), largeur, hauteur);
-  const tex = new THREE.CanvasTexture(t);
-  tex.magFilter = THREE.NearestFilter;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshLambertMaterial({ map: tex });
+/** Le comptoir sculpté (planche « objets_taverne », sans ses chopes) : panneaux en retrait, colonnes, socle et plateau qui avancent. */
+const COUCHES_COMPTOIR = [
+  [[6, 60, 226, 98], 0, 0.72],
+  [[14, 74, 22, 66], 0.7, 0.1],
+  [[74, 74, 22, 66], 0.7, 0.1],
+  [[146, 74, 22, 66], 0.7, 0.1],
+  [[202, 74, 22, 66], 0.7, 0.1],
+  [[4, 138, 230, 20], 0.7, 0.14],
+  [[2, 56, 234, 18], 0.7, 0.18],
+];
+
+function comptoirSculpte(o, textures, l) {
+  const g = new THREE.Group();
+  const corps = meubleEnCouches(o, 'comptoir', textures.comptoir, l, COUCHES_COMPTOIR);
+  if (corps) g.add(corps);
+  else placer(g, planche(o, l, 1, 0.75), 0, 0.5, 0.37);
+  const haut = corps ? (102 * l) / 238 : 1;
+  placer(g, planche(o, l + 0.16, 0.09, 1.02, '#e8b898'), 0, haut + 0.04, 0.45);
+  g.userData.haut = haut + 0.085;
+  return ombrer(g);
 }
 
-/** Velours bordé d'or, avec des objets alignés dessus : [[nom, couleurs?]…]. */
-function velours(objets, colonnes, couleur, ombre) {
-  const lignes = Math.ceil(objets.length / colonnes);
-  return toile(colonnes * 16 + 6, lignes * 16 + 6, (ctx, l, h) => {
-    ctx.fillStyle = '#c8962e';
-    ctx.fillRect(0, 0, l, h);
-    ctx.fillStyle = ombre;
-    ctx.fillRect(2, 2, l - 4, h - 4);
-    ctx.fillStyle = couleur;
-    ctx.fillRect(3, 4, l - 6, h - 7);
-    objets.forEach(([nom, couleurs], i) => dessinerPictogramme(ctx, nom, 5 + (i % colonnes) * 16, 5 + Math.floor(i / colonnes) * 16, couleurs));
-  });
-}
-
-/** Une image posée sur un fond de bois sombre (les armes de l'étal, sans l'étal). */
-function rayonnage(o, rect) {
-  const image = o.morceau('etal_armes', rect)?.image;
-  if (!image) return null;
-  return toile(rect[2], rect[3], (ctx, l, h) => {
-    ctx.fillStyle = '#3a2214';
-    ctx.fillRect(0, 0, l, h);
-    ctx.drawImage(image, 0, 0);
-  });
-}
-
-/** Un panneau accroché au mur du fond, dans un cadre de bois. */
-function cadreMural(scene, matiere, x, y, l, h) {
-  poser(scene, boite(l + 0.24, h + 0.24, 0.14, BOIS), x, SALLE.z1 + 0.08, y);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(l, h), matiere);
-  poser(scene, face, x, SALLE.z1 + 0.17, y);
-}
-
-/** Table d'exposition : un meuble de bois, sa marchandise sur le dessus. */
-function presentoir(scene, carte, o, matiere, x, z, l, p) {
-  const planches = o.morceau('panneau_bois', [6, 20, 176, 86]);
-  let face = new THREE.MeshLambertMaterial({ color: BOIS });
-  if (planches) {
-    const tex = planches.clone();
-    tex.repeat.set(l / 1.6, 1);
-    tex.needsUpdate = true;
-    face = o.matImage(tex);
+/** Plinthe, cimaise, corniche, lattes et poteaux : les trois murs ne sont plus de simples images. */
+function boiseries(scene, o) {
+  const S = SALLE;
+  const [l, p] = [S.x2 - S.x1, S.z2 - S.z1 + 2];
+  const zc = (S.z1 + S.z2) / 2 + 1;
+  for (const [y, h, e, teinte] of [[0.11, 0.22, 0.12, '#a87860'], [1.26, 0.13, 0.17, '#e0ac88'], [HAUTEUR - 0.14, 0.28, 0.3, '#c89878']]) {
+    poser(scene, planche(o, l, h, e, teinte), 0, S.z1 + e / 2, y);
+    for (const cote of [-1, 1]) poser(scene, planche(o, e, h, p, teinte), cote * (S.x2 - e / 2), zc, y);
   }
-  const meuble = new THREE.Mesh(new THREE.BoxGeometry(l, 0.8, p), face);
-  meuble.castShadow = meuble.receiveShadow = true;
-  poser(scene, meuble, x, z, 0.4);
-  poser(scene, boite(l + 0.16, 0.08, p + 0.16, BOIS_CLAIR), x, z, 0.84);
-  const dessus = new THREE.Mesh(new THREE.PlaneGeometry(l - 0.1, p - 0.06), matiere);
-  dessus.rotation.x = -Math.PI / 2;
-  poser(scene, dessus, x, z, 0.9);
-  carte.obstacles.push({ x1: x - l / 2 - 0.1, z1: z - p / 2 - 0.1, x2: x + l / 2 + 0.1, z2: z + p / 2 + 0.1 });
-}
-
-/** L'allée : un tapis rouge à liseré d'or, de la porte au comptoir. */
-function allee(scene) {
-  const matiere = toile(40, 112, (ctx, l, h) => {
-    ctx.fillStyle = '#4a1f1c';
-    ctx.fillRect(0, 0, l, h);
-    ctx.fillStyle = '#c8962e';
-    ctx.fillRect(2, 2, l - 4, h - 4);
-    ctx.fillStyle = '#8a3a34';
-    ctx.fillRect(3, 3, l - 6, h - 6);
-    ctx.fillStyle = '#a85a48';
-    for (let y = 14; y < h - 8; y += 14) for (let k = 0; k < 4; k++) ctx.fillRect(l / 2 - 4 + k, y - k, 8 - 2 * k, 1 + 2 * k);
-  });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 7), matiere);
-  m.rotation.x = -Math.PI / 2;
+  // Lattes du lambris, et le même bas de mur sur les côtés.
+  const lattes = [];
+  for (let x = S.x1 + 0.25; x < S.x2; x += 0.5) lattes.push([x, S.z1 + 0.03, 0]);
+  for (const cote of [-1, 1]) {
+    poser(scene, planche(o, 0.04, 1.2, p, '#906450'), cote * (S.x2 - 0.02), zc, 0.6);
+    for (let z = S.z1 + 0.4; z < S.z2 + 2; z += 0.5) lattes.push([cote * (S.x2 - 0.06), z, 1]);
+  }
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 1, 0.07), new THREE.MeshLambertMaterial({ color: '#744634' }), lattes.length);
+  const place = new THREE.Matrix4();
+  lattes.forEach(([x, z, tourne], k) => m.setMatrixAt(k, place.makeRotationY((tourne * Math.PI) / 2).setPosition(x, 0.7, z)));
   m.receiveShadow = true;
-  poser(scene, m, 0, 1.9, 0.02);
+  scene.add(m);
+  // Poteaux aux angles et entre les râteliers.
+  for (const x of [S.x1 + 0.14, -1.9, 1.9, S.x2 - 0.14]) poser(scene, planche(o, 0.26, HAUTEUR, 0.26, '#c89878'), x, S.z1 + 0.13, HAUTEUR / 2);
+  for (const cote of [-1, 1]) for (const z of [-1.9, 2.1]) poser(scene, planche(o, 0.24, HAUTEUR, 0.26, '#c89878'), cote * (S.x2 - 0.12), z, HAUTEUR / 2);
 }
 
-/** Le magasin d'équipement : comptoir au fond, armes au mur, pins et dagues sur les présentoirs. */
+/** Le magasin d'équipement : comptoirs garnis au fond, râteliers aux murs, armures, présentoirs et coin du forgeron. */
 export function construireMagasinEquipement(scene, { textures = {} } = {}) {
   const o = objetsDecor(textures);
   const carte = piece(scene, { mur: 'brique', teinteMur: '#d8c0a0', murImage: textures.mur_taverne, solImage: textures.parquet_taverne, teinteSol: '#e0d0c0' });
+  // Une seule lumière porte des ombres : celle du jour. Celle de la lampe se croiserait avec elle.
+  scene.traverse((m) => {
+    if (m.isPointLight) m.castShadow = false;
+    if (m.isMesh) m.receiveShadow = true;
+  });
   // Lumière du jour qui entre par la porte : sans elle, les personnages éclairés de dos seraient noirs.
-  scene.add(new THREE.HemisphereLight(0xfff0d8, 0x6a5040, 1.1));
-  const jour = new THREE.DirectionalLight(0xffe8c8, 0.7);
-  jour.position.set(2, 6, 10);
+  scene.add(new THREE.HemisphereLight(0xfff0d8, 0x6a5040, 0.8));
+  const jour = new THREE.DirectionalLight(0xffe8c8, 1.3);
+  jour.position.set(-5, 11, 9);
+  jour.castShadow = true;
+  jour.shadow.mapSize.set(2048, 2048);
+  Object.assign(jour.shadow.camera, { left: -11, right: 11, top: 10, bottom: -10, near: 1, far: 40 });
+  jour.shadow.bias = -0.0008;
+  jour.shadow.normalBias = 0.02;
   scene.add(jour);
-  allee(scene);
+  boiseries(scene, o);
+
+  // Le tapis tissé, de la porte au comptoir.
+  // Le motif est dessiné en largeur, puis tourné.
+  const allee = tapis(7.4, 2.6, '#8a2f2a', '#3a1a1c');
+  allee.rotation.z = Math.PI / 2;
+  poserTapisEpais(scene, carte, allee, 2.6, 7.4, '#3a1a1c', '#c9a878', 0, 1.7, { enLong: true });
+
+  // ---------- Au mur du fond ----------
+  poser(scene, ratelierMural(o, textures, 3.3, 1.42, [
+    ['arme_epee', -1.2, 0.1], ['arme_epee', -0.72, 0.1], ['arme_epee', -0.24, 0.1], ['arme_bouclier', 0.42, 0.72], ['arme_heaume', 1.15, 0.38],
+  ]), -4.15, SALLE.z1 + 0.02, 1.86);
+  poser(scene, ratelierMural(o, textures, 3.3, 1.42, [
+    ['arme_heaume', -1.15, 0.38], ['arme_bouclier_bleu', -0.42, 0.72], ['arme_hache', 0.26, 0.2], ['arme_hache', 0.76, 0.2], ['arme_epee', 1.24, 0.1],
+  ]), 4.15, SALLE.z1 + 0.02, 1.86);
+  poser(scene, embleme(o, textures), 0, SALLE.z1 + 0.02, 2.2);
+
   // Le comptoir est ouvert au milieu : l'armurier s'y tient, et on le voit en entier.
-  for (const x of [-2.2, 2.2]) comptoir(scene, carte, x, 2.4, [], o, SALLE.z1, false);
   carte.obstacles.push({ x1: SALLE.x1, z1: SALLE.z1, x2: SALLE.x2, z2: SALLE.z1 + 0.6 });
+  const garnitures = [
+    () => {
+      const dague = arme(textures, 'arme_dague_rouge', 0.07);
+      if (dague) {
+        dague.position.set(0.05, 0.22, 0.26);
+        dague.rotation.x = -1.15;
+      }
+      return [[registre(), 0.72, 0.5, 0.12], [pieces([[0, 0, 5], [0.16, 0.05, 3], [0.06, 0.17, 2]]), 0.2, 0.62], [coussin(dague), -0.4, 0.46], [tourner(textures.arme_heaume, 0.4), -0.98, 0.42, 0.25]];
+    },
+    () => {
+      const medaille = pin(PIERRES[1], 0.36);
+      medaille.position.set(0, 0.2, 0.12);
+      medaille.rotation.x = -0.9;
+      const coffret = enRelief(textures.coffre_ferme, { largeur: 0.56, profondeur: 0.36, bosses: 0.03 });
+      return [[coffret, -0.8, 0.22], [coussin(medaille, '#2f4f8a'), -0.08, 0.46], [enRelief(textures.marteau, { largeur: 0.24, profondeur: 0.12 }), 0.42, 0.72, 0.5, -Math.PI / 2], [tourner(textures.arme_heaume, 0.4), 0.95, 0.42, -0.25]];
+    },
+  ];
+  [-2.45, 2.45].forEach((x, i) => {
+    const c = poser(scene, comptoirSculpte(o, textures, 2.5), x, SALLE.z1 + 0.95);
+    for (const [objet, dx, dz, ry = 0, rx = 0] of garnitures[i]()) placer(c, objet, dx, c.userData.haut + (rx ? 0.01 : 0), dz, [rx, 0, ry && rx ? ry : 0]) && !rx && (objet.rotation.y = ry);
+    carte.obstacles.push({ x1: x - 1.33, z1: SALLE.z1, x2: x + 1.33, z2: SALLE.z1 + 1.95 });
+  });
 
-  // Au mur : les armes de part et d'autre, et l'emblème du magasin derrière l'armurier.
-  const armes = rayonnage(o, ARMES.rayon);
-  if (armes) for (const x of [-4.4, 4.4]) cadreMural(scene, armes, x, 2.5, 3.6, 1.13);
-  cadreMural(scene, velours([['bracelet'], ['fouet'], ['pin']], 3, '#2f4f8a', '#1c2f58'), 0, 3.1, 2.4, 0.98);
-
-  // Les présentoirs : dagues à gauche, pins à droite.
-  const dagues = rayonnage(o, ARMES.dagues);
-  const pins = velours(PIERRES.map(([b, n]) => ['pin', { b, n }]), 4, '#7a1f2c', '#4a101a');
-  presentoir(scene, carte, o, dagues ?? pins, -4.3, -1.6, 3.2, 0.95);
-  presentoir(scene, carte, o, pins, 4.3, -1.6, 2.4, 1.25);
-
-  // Tonneaux et caisses dans les coins, chandeliers près de la porte.
-  for (const [nom, l, x, z, r] of [
-    ['tonneau', 1, -6.1, -4.7, 0.55],
-    ['tonneau', 1, -5, -4.9, 0.5],
-    ['caisse', 1.05, 6, -4.7, 0.6],
-    ['caisse', 0.95, 4.9, -4.9, 0.5],
-    ['tonneau', 1, -6.1, 2.6, 0.55],
-    ['caisse', 1.05, 6.1, 2.4, 0.6],
-  ]) {
-    const objet = o.objetPort(nom, l) ?? boite(l, l, l, BOIS_SOMBRE);
-    poser(scene, objet, x, z);
-    carte.obstacles.push({ x, z, r });
+  // Dans les angles du fond : une armure, et de quoi s'armer à côté.
+  for (const cote of [-1, 1]) {
+    poser(scene, armure(o, textures, cote < 0 ? '#ffffff' : '#ffe2b0'), cote * 6.2, -4.75).rotation.y = -cote * 0.3;
+    carte.obstacles.push({ x: cote * 6.2, z: -4.75, r: 0.6 });
   }
+  poser(scene, tonneauArmes(o, textures, [['arme_epee', -0.12, -0.1, 0.12, 0.2], ['arme_epee', 0.14, -0.04, -0.14, 0.12], ['arme_hache', 0, 0.06, 0.05, 0.62]], 0.95), -4.85, -4.85);
+  poser(scene, tonneauArmes(o, textures, [['arme_hache', -0.14, -0.06, 0.2, 0.6], ['arme_epee', 0.12, 0, -0.1, 0.16]], 0.95), 4.85, -4.85);
+  for (const x of [-4.85, 4.85]) carte.obstacles.push({ x, z: -4.85, r: 0.5 });
+
+  // ---------- Les présentoirs : dagues à gauche, pins à droite ----------
+  for (const [x, l, p, couleur, garnir] of [
+    [-4.4, 3.2, 0.95, ['#5a2018', '#6e2a20'], dagues(o, textures)],
+    [4.5, 2.6, 1.1, ['#6a1826', '#7e2432'], pins(PIERRES, 4)],
+  ]) {
+    poser(scene, presentoir(o, l, p, couleur, garnir), x, -1.7);
+    carte.obstacles.push({ x1: x - l / 2 - 0.15, z1: -1.7 - p / 2 - 0.15, x2: x + l / 2 + 0.15, z2: -1.7 + p / 2 + 0.15 });
+  }
+
+  // ---------- Le coin du forgeron, à gauche ----------
+  const foyer = poser(scene, forge(o), -6.05, 0.85);
+  foyer.rotation.y = Math.PI / 2;
+  poser(scene, enclume(o, textures), -4.55, 1.35).rotation.y = 0.25;
+  const pierre = poser(scene, meule(o, textures), -5.85, 3);
+  pierre.rotation.y = 0.2;
+  carte.obstacles.push({ x1: -6.7, z1: 0.05, x2: -5.4, z2: 1.65 }, { x: -4.65, z: 1.4, r: 0.65 }, { x: -5.85, z: 3, r: 0.75 });
+
+  // ---------- L'essayage et la réserve, à droite ----------
+  poser(scene, armure(o, textures, '#b9c8e8'), 6, 0.7).rotation.y = -0.4;
+  carte.obstacles.push({ x: 6, z: 0.7, r: 0.6 });
+  const reserve = poser(scene, o.caisse(1), 6.1, 2.9);
+  reserve.rotation.y = 0.12;
+  poser(scene, o.caisse(0.72), 5.15, 3.2).rotation.y = -0.3;
+  const appuye = bouclier(textures, 0.92, '_vert');
+  if (appuye) {
+    appuye.rotation.set(-0.28, -0.1, 0);
+    poser(scene, appuye, 6.05, 3.52, 0.46);
+  }
+  const pose = tourner(textures.arme_heaume, 0.42);
+  if (pose) poser(scene, pose, 5.95, 2.9, 1).rotation.y = -0.3;
+  carte.obstacles.push({ x1: 5.5, z1: 2.3, x2: 6.7, z2: 3.75 }, { x: 5.15, z: 3.2, r: 0.45 });
+
+  // ---------- Les murs de côté ----------
+  for (const cote of [-1, 1]) {
+    const mur = new THREE.Group();
+    // Repère du mur : x le long du mur, z vers la salle.
+    const etendard = enRelief(textures.guilde_etendard, { largeur: 1.15, profondeur: 0.06, bosses: 0.07 });
+    placer(mur, etendard, cote * 0.1, 1.75, 0.06);
+    const trophee = new THREE.Group();
+    for (const s of [-1, 1]) placer(trophee, arme(textures, 'arme_hache'), s * 0.42, -0.42, s > 0 ? 0 : 0.09, [0, 0, s * 0.62]);
+    placer(trophee, bouclier(textures, 0.82, cote < 0 ? '_vert' : ''), 0, 0, 0.18);
+    placer(mur, trophee, cote * -3.9, 2.6, 0.06);
+    placer(mur, etagere(o, 2.2, [
+      [tourner(textures.arme_heaume, 0.4), -0.75], [tourner(textures.arme_heaume, 0.4), -0.2], [enRelief(textures.coffre_ferme, { largeur: 0.56, profondeur: 0.3 }), 0.6],
+    ], cote * 0.8), cote * 3.95, 1.95, 0);
+    mur.rotation.y = (-cote * Math.PI) / 2;
+    ombrer(mur);
+    poser(scene, mur, cote * SALLE.x2, 0.1);
+    lanterneMurale(scene, o, cote * (SALLE.x2 - 0.4), 2.7, -1.75).traverse((m) => m.isPointLight && (m.intensity = 2.2));
+  }
+
+  // Chandeliers près de la porte.
   const flammes = [];
   for (const x of [-3.4, 3.4]) {
-    const chandelier = o.objetPort('chandelier', 1);
+    const chandelier = enRelief(textures.chandelier, { largeur: 1, profondeur: 0.1 });
     if (!chandelier) continue;
+    chandelier.add(o.ombreAuSol(0.45));
     poser(scene, chandelier, x, 4.8);
     const f = o.halo(0.7, 0xffc870);
-    poser(scene, f, x, 4.85, 1.6);
+    poser(scene, f, x, 4.95, 1.6);
     flammes.push(f);
     carte.obstacles.push({ x, z: 4.8, r: 0.35 });
   }
   // Ceux qui flânent ne s'arrêtent ni devant la porte ni devant le comptoir.
   carte.promenade = {
-    zones: [{ x1: -6, z1: -0.4, x2: 6, z2: 4.2 }],
+    zones: [{ x1: -3.6, z1: -0.4, x2: 5, z2: 4.2 }],
     interdits: [{ x: 0, z: 5.5, r: 2.4 }, { x: 0, z: -3.2, r: 1.6 }],
   };
   const poussieres = particulesFlottantes({ nombre: 30, boite: [12, 3, 10], centre: [0, 2, 0], couleur: 0xffe0a8, taille: 0.04 });
@@ -161,6 +212,8 @@ export function construireMagasinEquipement(scene, { textures = {} } = {}) {
     mettreAJour(dt) {
       temps += dt;
       flammes.forEach((f, k) => f.scale.setScalar(0.65 + Math.sin(temps * 9 + k * 1.7) * 0.06));
+      foyer.userData.animer(temps);
+      pierre.userData.animer(temps);
       poussieres.mettreAJour?.(dt);
     },
   };
