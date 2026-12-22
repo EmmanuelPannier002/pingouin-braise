@@ -510,7 +510,7 @@
   },
   {
     "id": "colosse_neige",
-    "nom": "Grondegivre",
+    "nom": "Balkan",
     "couleur": "#6b579a",
     "taille": "grand",
     "bete": "grand_yeti",
@@ -551,7 +551,7 @@
   },
   {
     "id": "colosse_blesse",
-    "nom": "Grondegivre",
+    "nom": "Balkan",
     "couleur": "#6b579a",
     "taille": "grand",
     "bete": "grand_yeti",
@@ -591,7 +591,7 @@
   },
   {
     "id": "colosse_furieux",
-    "nom": "Grondegivre",
+    "nom": "Balkan",
     "couleur": "#6b579a",
     "taille": "grand",
     "bete": "grand_yeti",
