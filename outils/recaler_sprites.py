@@ -19,8 +19,8 @@ Ce script :
 
   6. option --miroir : retourne chaque case (feuille de combat livrée tournée vers la droite :
      dans assets/, elles regardent toutes à gauche, et le jeu retourne celles des ennemis) ;
-  7. option --retourner-ko : retourne seulement la ligne « ko », quand le personnage couché regarde vers la droite
-     alors qu'il est debout tourné vers la gauche (Bora, bandit et faux mage étaient ainsi) ;
+  7. option --retourner-ko : retourne seulement la ligne « ko », quand le personnage y est couché d'emblée, sans passer
+     à genoux, avec le visage vers la droite (Bora, bandit et faux mage étaient ainsi) ;
   8. option --case 128 : feuille de combat d'un grand ennemi (512 × 640, pieds sur y = 124).
 
 Utilisation :
