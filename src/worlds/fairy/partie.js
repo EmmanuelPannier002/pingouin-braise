@@ -405,7 +405,7 @@ export function finDeCombat(etatCombat, ennemis) {
     unites: etatCombat.unites.filter((u) => !(u.statuts.malade > 0) && !u.invocateur),
     xp: victoire ? xpDesEnnemis(ennemis) : 0,
   });
-  // Entre deux combats, la mana revient à 80 % (au moins).
+  // Après chaque combat, chacun récupère 65 % de ses PM max.
   partie.heros = Object.fromEntries(Object.entries(etats).map(([id, e]) => [id, H[id] ? recupererPm(H[id], e, E) : e]));
   // Toute l'équipe récupère 25 % de ses PV max, ainsi que ceux qui ont combattu sans en faire partie (Lucy au bateau).
   const combattants = etatCombat.unites.filter((u) => u.camp === 'heros' && !u.invocateur).map((u) => u.modele);

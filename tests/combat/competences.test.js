@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import actions from '../../content/fairy/actions.json';
 import heros from '../../content/fairy/heros.json';
 import esprits from '../../content/fairy/esprits.json';
-import { actionsDisponibles, atterrir, calculerDegats, coutAction, creerCombat, debuterTour, effetsActifs, executerAction, passerTour, resistance, tourImpose } from '../../src/combat/index.js';
+import { actionsDisponibles, atterrir, calculerDegats, coutAction, creerCombat, debuterTour, effetsActifs, executerAction, passerSablier, passerTour, resistance, tourImpose } from '../../src/combat/index.js';
 import { espritsAuCombat } from '../../src/progression/esprits.js';
 import { actionsAuNiveau, statsAuNiveau } from '../../src/progression/progression.js';
 
@@ -92,7 +92,7 @@ describe("Poing d'acier du dragon", () => {
 });
 
 describe('Lévitation', () => {
-  it("s'apprend au niveau 4 et donne +50 en terre seulement, pendant 3 tours de la cible", () => {
+  it("s'apprend au niveau 4 et donne +50 en terre seulement, pendant 3 passages du sablier", () => {
     expect(actionsAuNiveau(H.happy, 3)).not.toContain('levitation');
     expect(actionsAuNiveau(H.happy, 4)).toContain('levitation');
     const happy = { ...H.happy, stats: { ...H.happy.stats, vitesse: 60 }, actions: ['levitation'] };
@@ -105,15 +105,10 @@ describe('Lévitation', () => {
     }
     executerAction(c, { acteurId: h.id, actionId: 'levitation', cibleId: n.id });
     expect(['terre', 'feu', 'foudre'].map((x) => resistance(n, x))).toEqual([50, 0, 0]);
-    expect(effetsActifs(n)).toEqual([{ statut: 'levitation', valeur: 50, tours: 3 }]);
+    expect(effetsActifs(n)).toEqual([{ statut: 'levitation', valeur: 50, sabliers: 3 }]);
     for (const reste of [2, 1, 0]) {
-      actif = debuterTour(c);
-      while (actif !== n) {
-        passerTour(c, actif.id);
-        actif = debuterTour(c);
-      }
+      passerSablier(c.unites);
       expect(n.statuts.levitation).toBe(reste);
-      passerTour(c, n.id);
     }
     expect(resistance(n, 'terre')).toBe(0);
   });
@@ -129,6 +124,14 @@ describe('Coût des invocations', () => {
       couts.slice(1).forEach((x, i) => expect(x).toBeGreaterThan(couts[i]));
     }
     for (const id of ['plue', 'horologium']) expect(coutAction(actions[id], renforts(8))).toBe(actions[id].cout);
+  });
+
+  it('Tauros coûte environ la moitié de la mana de Lucy jusqu\'au niveau 15, puis de moins en moins', () => {
+    const part = (n) => coutAction(actions.tonnecorne, { tonnecorne: { niveau: n } }) / statsAuNiveau(H.lucy, n).pm;
+    for (let n = 2; n <= 15; n++) expect(part(n)).toBeGreaterThan(0.49);
+    for (let n = 3; n <= 15; n++) expect(part(n)).toBeLessThanOrEqual(0.5);
+    expect(part(25)).toBeLessThan(0.4);
+    expect([1, 3, 5, 8].map((n) => coutAction(actions.tonnecorne, { tonnecorne: { niveau: n } }))).toEqual([45, 49, 62, 81]);
   });
 
   it('Lucy peut toujours appeler Tauros deux fois au niveau 3 (combat où elle est seule)', () => {

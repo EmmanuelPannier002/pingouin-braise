@@ -178,7 +178,7 @@
       "resistance": 1,
       "precision": 1,
       "chance": 2,
-      "vitesse": 2
+      "vitesse": [2, 2, 1, 2, 1, 1, 1]
     },
     "actions": [
       "coup_de_patte",

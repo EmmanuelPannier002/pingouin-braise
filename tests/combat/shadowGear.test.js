@@ -5,7 +5,7 @@ import actions from '../../content/fairy/actions.json';
 import foret from '../../content/fairy/foret.json';
 import {
   actionsDisponibles, chanceEsquive, choisirActionIA, ciblesPossibles, creerCombat, creerHasard, debuterTour, ESQUIVE_MAX_CELERITE, executerAction,
-  effetsActifs, frise, unite, vitesseEffective,
+  effetsActifs, frise, passerSablier, unite, vitesseEffective,
 } from '../../src/combat/index.js';
 import { creerEtatHeros, definitionCombat } from '../../src/progression/progression.js';
 import { tirerGroupe } from '../../src/progression/rodeurs.js';
@@ -83,7 +83,7 @@ describe('Hermès', () => {
     expect(vitesseEffective(jet)).toBeCloseTo(vitesse * 1.4);
     expect(chanceEsquive(unite(etat, 'bandit'), jet)).toBeGreaterThan(esquive);
     expect(chanceEsquive(unite(etat, 'bandit'), jet)).toBeLessThanOrEqual(ESQUIVE_MAX_CELERITE);
-    expect(effetsActifs(jet)).toEqual([{ statut: 'celerite', valeur: 1.4, tours: 3 }]);
+    expect(effetsActifs(jet)).toEqual([{ statut: 'celerite', valeur: 1.4, sabliers: 2 }]);
   });
 });
 
@@ -142,6 +142,7 @@ describe('Solid Script Silence', () => {
       expect(choix).toEqual({ acteurId: 'mage_bandit', actionId: 'attaque', cibleId: 'levy' });
       unite(etat, 'levy').pv = 82;
       executerAction(etat, choix);
+      passerSablier(etat.unites);
     }
     expect(mage.statuts.silence).toBe(0);
     auTourDe(etat, 'mage_bandit');

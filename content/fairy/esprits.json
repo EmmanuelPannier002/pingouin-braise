@@ -9,9 +9,13 @@
     "maitre": "lucy",
     "partXp": 0.75,
     "ecart": {
-      "force": 18
+      "pv": 20,
+      "force": 18,
+      "defense": 3,
+      "vitesse": -2
     },
     "ecartParNiveau": {
+      "pv": 4,
       "force": 3
     },
     "actions": [

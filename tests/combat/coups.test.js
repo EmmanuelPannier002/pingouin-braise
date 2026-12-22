@@ -49,7 +49,7 @@ describe('Filet violet', () => {
     const cible = (id) => ({ ...ennemi(id, 9999), stats: { ...ennemi(id, 9999).stats, resistance: 0 } });
     const { c, evts } = lancer('filet_violet', [cible('a'), cible('b')], 1);
     expect(evts.filter((e) => e.type === 'degats').map((e) => e.cible)).toEqual(['a']);
-    expect(c.unites.find((u) => u.id === 'a').statuts.lenteur).toBe(2);
+    expect(c.unites.find((u) => u.id === 'a').statuts.lenteur).toBe(4);
     expect(c.unites.find((u) => u.id === 'b').statuts.lenteur).toBe(0);
   });
 

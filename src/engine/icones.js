@@ -77,7 +77,7 @@ export function preparerIcones() {
 /**
  * L'icône d'un état.
  * @param {{ icone: string, genre: 'bonus'|'malus'|'neutre', nom: string, aide: string, tours?: number, duree?: string }} e
- *   tours : petit nombre affiché dans le coin ; duree : la phrase qui l'explique dans la bulle
+ *   tours : petit nombre affiché dans le coin (tours, ou passages du sablier) ; duree : la phrase qui l'explique dans la bulle
  */
 export function creerIcone(e) {
   const b = document.createElement('span');
@@ -102,7 +102,7 @@ export function creerIcone(e) {
 }
 
 /**
- * La bulle qui explique une icône, au survol de la souris ou au toucher. Une seule pour tout l'écran.
+ * La bulle qui explique une icône (ou le sablier de l'ordre des tours), au survol de la souris ou au toucher. Une seule pour tout l'écran.
  * @param {HTMLElement} racine  l'interface qui contient les icônes
  * @returns {{ verifier() }}  à appeler quand des icônes ont pu disparaître
  */
@@ -129,7 +129,7 @@ export function installerBulle(racine) {
     const dessus = r.top - p.top - bulle.offsetHeight - 6;
     bulle.style.transform = `translate(${Math.round(x)}px, ${Math.round(dessus > 4 ? dessus : r.bottom - p.top + 6)}px)`;
   };
-  const sous = (evt) => evt.target.closest?.('.icone-etat');
+  const sous = (evt) => evt.target.closest?.('.icone-etat, .jeton-sablier');
   racine.addEventListener('pointerover', (evt) => {
     const cible = sous(evt);
     if (cible) ouvrir(cible);

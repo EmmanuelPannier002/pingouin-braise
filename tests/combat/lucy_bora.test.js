@@ -14,6 +14,7 @@ import {
   effetsActifs,
   executerAction,
   frise,
+  passerSablier,
   predireTours,
   resistance,
   tourImpose,
@@ -104,29 +105,26 @@ describe('Lucy et ses clés', () => {
     expect(bandit.pm).toBe(pmBandit);
   });
 
-  it('Plue donne +25 de résistance à tous les éléments pendant 3 tours', () => {
+  it('Plue donne +25 de résistance à tous les éléments pendant 3 passages du sablier', () => {
     const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_plue'])], ennemis: [E.bandit] });
     forcerTour(etat, 'lucy');
     executerAction(etat, { acteurId: 'lucy', actionId: 'plue' });
     const happy = unite(etat, 'happy');
     expect(resistance(happy, 'foudre')).toBe(-25 + 25);
     expect(resistance(happy, 'eau')).toBe(25);
-    for (let i = 0; i < 3; i++) {
-      forcerTour(etat, 'happy');
-      executerAction(etat, { acteurId: 'happy', actionId: 'defense' });
-    }
+    for (let i = 0; i < 3; i++) passerSablier(etat.unites);
     expect(resistance(happy, 'eau')).toBe(0);
   });
 
-  it("les effets actifs donnent leur valeur et les tours restants, jusqu'à leur fin", () => {
+  it("les effets actifs donnent leur valeur et les passages restants du sablier, jusqu'à leur fin", () => {
     const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_plue'])], ennemis: [E.bandit] });
     const happy = unite(etat, 'happy');
     expect(effetsActifs(happy)).toEqual([]);
     forcerTour(etat, 'lucy');
     executerAction(etat, { acteurId: 'lucy', actionId: 'plue' });
-    for (const tours of [3, 2, 1]) {
-      expect(effetsActifs(happy)).toEqual([{ statut: 'plue', valeur: 25, tours }]);
-      forcerTour(etat, 'happy');
+    for (const sabliers of [3, 2, 1]) {
+      expect(effetsActifs(happy)).toEqual([{ statut: 'plue', valeur: 25, sabliers }]);
+      passerSablier(etat.unites);
     }
     expect(effetsActifs(happy)).toEqual([]);
     // Le mal des transports dure tout le combat : pas de compte à rebours.
@@ -136,7 +134,7 @@ describe('Lucy et ses clés', () => {
     expect(effetsActifs(happy)).toEqual([]);
   });
 
-  it('réinvoquer Plue remet le compteur à 3 tours, sans cumuler ni la durée ni la résistance', () => {
+  it('réinvoquer Plue remet le compteur à 3, sans cumuler ni la durée ni la résistance', () => {
     const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_plue'])], ennemis: [E.bandit] });
     const happy = unite(etat, 'happy');
     const invoquer = () => {
@@ -144,13 +142,13 @@ describe('Lucy et ses clés', () => {
       forcerTour(etat, 'lucy');
       executerAction(etat, { acteurId: 'lucy', actionId: 'plue' });
     };
-    const pleine = [{ statut: 'plue', valeur: 25, tours: 3 }];
+    const pleine = [{ statut: 'plue', valeur: 25, sabliers: 3 }];
     invoquer();
     invoquer();
     expect(effetsActifs(happy)).toEqual(pleine);
-    forcerTour(etat, 'happy');
-    forcerTour(etat, 'happy');
-    expect(effetsActifs(happy)[0].tours).toBe(1);
+    passerSablier(etat.unites);
+    passerSablier(etat.unites);
+    expect(effetsActifs(happy)[0].sabliers).toBe(1);
     invoquer();
     expect(effetsActifs(happy)).toEqual(pleine);
     expect(resistance(happy, 'eau')).toBe(25);
