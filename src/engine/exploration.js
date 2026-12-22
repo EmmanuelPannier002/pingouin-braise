@@ -82,7 +82,8 @@ export function creerSceneExploration(jeu, o) {
   let recul = 0; // recul actuel de la caméra, qui glisse vers sa valeur visée
 
   // ---------- Personnages ----------
-  const nouveauSprite = (feuille) => new SpriteAnime(feuille, { taille: TAILLES_CASE.normal, ...FEUILLE_EXPLORATION });
+  // Une feuille plus large (cases de 128) donne un personnage plus grand : le boss Balkan.
+  const nouveauSprite = (feuille) => new SpriteAnime(feuille, { taille: Math.max(TAILLES_CASE.normal, feuille.width / FEUILLE_EXPLORATION.colonnes), ...FEUILLE_EXPLORATION });
   const joueur = nouveauSprite(o.joueur.feuille);
   // Les héros (et les ennemis visibles) restent visibles en silhouette derrière les maisons.
   joueur.activerSilhouette(0x9fc4ff);
@@ -141,6 +142,7 @@ export function creerSceneExploration(jeu, o) {
     const [px, pz] = mobile(def) ? pointLibre(def.position[0], def.position[1]) : def.position;
     sprite.objet.position.set(px, def.hauteur ?? 0, pz);
     sprite.objet.scale.setScalar(def.echelle ?? 1);
+    sprite.objet.visible = !def.cache;
     sprite.jouer(def.direction ?? 'bas');
     sprite.image = Math.floor(Math.random() * 4);
     scene.add(sprite.objet);
@@ -148,6 +150,7 @@ export function creerSceneExploration(jeu, o) {
     const fiche = {
       def,
       sprite,
+      cache: Boolean(def.cache), // apparaîtra pendant une scène
       get x() {
         return sprite.objet.position.x;
       },
@@ -934,7 +937,7 @@ export function creerSceneExploration(jeu, o) {
           const visible = !p.cache && (p.def.assis ? proche?.pnj === p : sp.distanceTo(pos) < (p.def.balade ? 6 : 13));
           p.etiquette.hidden = !visible;
           if (visible) {
-            const haut = (p.def.hauteur ?? 0) + 2.1 * (p.def.echelle ?? 1);
+            const haut = (p.def.hauteur ?? 0) + (p.sprite.hauteur + 0.1) * (p.def.echelle ?? 1);
             placer(p.etiquette, sp.clone().add(new THREE.Vector3(0, haut - (p.def.hauteur ?? 0), 0)));
           }
           p.etiquette.classList.toggle('proche', proche?.pnj === p);
@@ -944,7 +947,7 @@ export function creerSceneExploration(jeu, o) {
         for (const d of distants) placer(d.etiquette, d.sprite.objet.position.clone().add(new THREE.Vector3(0, 2.05, 0)));
         for (const r of rodeurs) {
           r.etiquette.hidden = !r.sprite.objet.visible;
-          if (r.sprite.objet.visible) placer(r.etiquette, r.sprite.objet.position.clone().add(new THREE.Vector3(0, 2.05, 0)));
+          if (r.sprite.objet.visible) placer(r.etiquette, r.sprite.objet.position.clone().add(new THREE.Vector3(0, r.sprite.hauteur + 0.05, 0)));
         }
       }
     },

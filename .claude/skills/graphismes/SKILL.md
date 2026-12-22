@@ -1,9 +1,12 @@
 ---
 name: graphismes
-description: Intégrer, placer ou corriger une image, une texture, un sprite, un meuble ou un bâtiment dans le décor du jeu. À utiliser dès qu'une tâche change ce que le joueur voit en 3D (src/worlds/**/decor*.js, intérieurs, assets/textures, assets/sprites), avant d'écrire du code et avant de livrer.
+description: Concevoir le jeu Pingouin Braisé sans repartir de zéro. À utiliser avant de coder et avant de livrer, dès qu'une tâche touche à une image, un décor, un meuble ou un bâtiment, une planche de sprites reçue, un ennemi, un boss, un esprit, un fond de combat, l'équilibrage, le jeu à deux ou la mise en ligne.
 ---
 
-# Graphismes : intégrer une image dans le décor
+# Concevoir le jeu : graphismes et contenu
+
+**Planche de sprites reçue, ennemi, esprit, fond de combat, équilibrage, test à 2 joueurs, publication :** suivre la recette de
+[`references/contenu.md`](references/contenu.md), qui donne aussi les outils déjà prêts. La suite de cette page concerne les décors.
 
 Le format des feuilles de sprites est dans `docs/SPRITES.md`. Ici : comment poser les images
 dans la scène 3D pour que ce soit beau **vu par le joueur**, et comment le vérifier.
@@ -119,8 +122,8 @@ npm run dev -- --port 5173
 node .claude/skills/graphismes/scripts/captures.mjs hargeon /tmp/captures "-13,-8" "-20,-8" "-5,-8" "-13,-20"
 ```
 
-Le script prévient si un point est inaccessible au joueur : en choisir un autre. Pour un combat, ouvrir
-`?monde=fairy&lieu=mission&mission=<id>` (le script ne gère que les lieux où l'on marche).
+Le script prévient si un point est inaccessible au joueur : en choisir un autre. Pour un combat : `combat.mjs`
+(voir `references/contenu.md`), qui photographie le menu et toutes les poses.
 Avant de livrer, faire aussi **la visite complète** (tous les lieux, une à deux minutes) : une brique de
 `decorVille.js` sert dans plusieurs lieux.
 
