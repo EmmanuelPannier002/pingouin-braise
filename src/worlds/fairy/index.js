@@ -113,6 +113,7 @@ export async function creerScene(jeu, { retourHub }) {
   if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie', 'equipement', 'bateau', 'guilde', 'foret', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
+    if (params.has('jour')) partie.histoire.hargeon_jour = true; // …&etape=terminee&jour : Hargeon de jour, une fois Bora vaincu
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
     // &drapeaux=lucy_membre,disparition_macao : moments de l'histoire déjà passés.
     for (const cle of params.get('drapeaux')?.split(',') ?? []) partie.histoire[cle] = true;
