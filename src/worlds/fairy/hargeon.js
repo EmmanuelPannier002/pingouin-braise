@@ -276,7 +276,7 @@ export async function creerSceneHargeon(jeu, o) {
 const PLAN_EPAVE = { position: new THREE.Vector3(-0.8, 2.4, -37.6), cible: new THREE.Vector3(2.2, 0.3, -57) };
 
 /**
- * Le port de Hargeon (normal, ou en ruines après le bateau).
+ * Le port de Hargeon (après le bateau, le même avec l'épave qui fume).
  * @param {{ hargeon, joueurs, arrivee: 'ville'|{x,z}, etape(), recit?: string, drapeau, marquer, coffreOuvert(id), ouvrirCoffre(id) → texte,
  *           rodeurs?(defs) → Promise<hooks>, menu, allerVille(), entrerBateau(api), affronterBora(api), apresRecit?(api) }} o
  */
@@ -405,6 +405,6 @@ export async function creerScenePort(jeu, o) {
         action: o.allerVille,
       },
     ],
-    textes: { titre: ruines ? T.titreRuines : T.titrePort, aide: T.aide, parler: T.parler, suivant: T.suivant },
+    textes: { titre: T.titrePort, aide: T.aide, parler: T.parler, suivant: T.suivant },
   });
 }

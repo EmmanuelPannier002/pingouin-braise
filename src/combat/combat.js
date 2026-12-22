@@ -62,6 +62,7 @@ import {
   appliquerStatutVitesse,
   avancerJusquAuProchain,
   debuterTourUnite,
+  estEnrage,
   doitPartir,
   estVivant,
   MULTIPLICATEURS_VITESSE,
@@ -169,6 +170,11 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     // IA quand il reste moins de la moitié des PV (Bora devient plus dangereux).
     iaAffaibli: def.iaAffaibli ? { ...def.iaAffaibli } : null,
     accelerationSeul: def.accelerationSeul ?? null,
+    // Part des PV sous laquelle il fait deux actions par tour (0.3 : sous 30 %).
+    doubleAction: def.doubleAction ?? null,
+    attaquesVariees: def.attaquesVariees ?? false,
+    rejoue: false, // vrai entre sa première et sa deuxième action du même tour
+    premiereDifferee: false, // vrai si la première était un atterrissage ou la fin d'une charge
     // Menus de commandes du héros (« Magie », « Invocation »…) et attaque de base.
     menus: def.menus ?? null,
     attaque: def.attaque ?? null,
@@ -247,6 +253,13 @@ export function campAdverse(nomCamp) {
 /** Démarre le tour suivant et renvoie l'unité qui doit jouer. */
 export function debuterTour(etat) {
   if (etat.issue) return null;
+  // Deuxième action du même tour : personne ne s'intercale, et ses effets ne perdent pas un tour de plus.
+  const encore = etat.unites.find((x) => x.rejoue && estVivant(x));
+  if (encore) {
+    etat.actifId = encore.id;
+    etat.tour += 1;
+    return encore;
+  }
   const u = avancerJusquAuProchain(etat.unites);
   if (!u) return null;
   debuterTourUnite(u);
@@ -310,8 +323,26 @@ function appelerRenfort(etat, acteur, effet) {
   return u;
 }
 
+/** Il est enragé et n'a pas encore fait sa deuxième action de ce tour. */
+function deuxiemeActionPossible(u) {
+  return !u.rejoue && estEnrage(u);
+}
+
+function enAttente(u) {
+  return Boolean(u.envol || u.charge);
+}
+
 /** Fin du tour d'une unité : un esprit dont c'était le dernier tour s'en va. */
 function finDeTour(etat, acteur, evenements) {
+  const aAgi = !['passe', 'tour_horloge', 'malade'].includes(evenements[0].type);
+  if (aAgi && deuxiemeActionPossible(acteur) && !enAttente(acteur) && camp(etat, campAdverse(acteur.camp)).some(estVivant)) {
+    acteur.rejoue = true;
+    acteur.premiereDifferee = ['atterrissage', 'declenchement'].includes(evenements[0].type);
+    evenements.push({ type: 'rejoue', cible: acteur.id });
+    etat.actifId = null;
+    return;
+  }
+  acteur.rejoue = false;
   if (acteur.statuts.attaque > 0) acteur.statuts.attaque -= 1;
   if (doitPartir(acteur)) {
     acteur.pv = 0;
@@ -582,7 +613,7 @@ export function atterrir(etat, acteurId) {
 
 /** Vrai si l'unité a une action en attente (envol, charge) à jouer au début de son tour. */
 export function aUneActionEnAttente(u) {
-  return Boolean(u.envol || u.charge);
+  return enAttente(u);
 }
 
 /**
@@ -631,6 +662,7 @@ export function passerTour(etat, acteurId) {
  *  { type: 'statut', cible, statut, duree }   ou   { type: 'rate', cible, statut }
  *  { type: 'envol', acteur }                  (l'acteur agira au début de son prochain tour : atterrir)
  *  { type: 'acceleration', cible }            (resté seul, il joue plus vite)
+ *  { type: 'rejoue', cible }                 (enragé, il fait une deuxième action dans le même tour)
  *  { type: 'renfort', cible, duree }          (un esprit entre sur le terrain ; `cible` : son identifiant)
  *  { type: 'depart', cible }                  (il a joué son dernier tour)
  *  { type: 'garde', cible, protege }          (un esprit se place devant son invocateur)
@@ -739,7 +771,10 @@ export function ciblesObjet(etat, acteurId) {
  * puis la prédiction.
  */
 export function frise(etat, n = 8) {
-  if (etat.actifId) return [etat.actifId, ...predireTours(etat.unites, n - 1, etat.actifId)];
+  if (etat.actifId) {
+    const debut = deuxiemeActionPossible(uniteActive(etat)) ? [etat.actifId, etat.actifId] : [etat.actifId];
+    return [...debut, ...predireTours(etat.unites, n - debut.length, etat.actifId)];
+  }
   return predireTours(etat.unites, n);
 }
 
@@ -776,6 +811,13 @@ export function choisirActionIA(etat, acteurId) {
     options[a.id] = poids?.[a.id] ?? 1;
   }
 
+  // Première de ses deux actions : une attaque immédiate, car s'envoler ou se concentrer finirait son tour.
+  // Et s'il vient d'atterrir, il ne repart pas aussitôt : on ne pourrait plus jamais le toucher.
+  if (deuxiemeActionPossible(acteur) || (acteur.rejoue && acteur.premiereDifferee)) {
+    const immediates = Object.keys(options).filter((id) => !etat.actions[id].effet.puis);
+    if (immediates.length) for (const id of Object.keys(options)) if (!immediates.includes(id)) delete options[id];
+  }
+
   const ids = Object.keys(options);
   // Plus personne à viser (tous envolés…) : on passe son tour.
   if (ids.length === 0) return { acteurId, actionId: null };
@@ -800,7 +842,8 @@ export function choisirActionIA(etat, acteurId) {
     cibleId = affaiblies.length && hasard() < 0.35 ? choisir(hasard, affaiblies) : choisir(hasard, cibles);
     // Une cible dont on connaît une résistance (Natsu et le feu) : on lui envoie
     // ce qu'on a de plus puissant parmi ce qui marche sur elle.
-    if (etat.connaissances?.[acteur.camp]?.[cibleId]?.length) {
+    // Sauf un combattant aux attaques variées : il garde l'attaque qu'il a tirée, qui marche déjà sur elle.
+    if (!acteur.attaquesVariees && etat.connaissances?.[acteur.camp]?.[cibleId]?.length) {
       const puissance = (id) => (etat.actions[id].effet.puis ?? etat.actions[id].effet).puissance ?? 0;
       const fortes = Object.keys(ciblesParAction)
         .filter((id) => {

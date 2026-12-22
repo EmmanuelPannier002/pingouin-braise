@@ -388,11 +388,11 @@
       "crane_ecarlate"
     ],
     "ia": {
-      "tapis_ecarlate": 3,
+      "tapis_ecarlate": 2,
       "enfer_protuberance_furieux": 2,
       "fouet_protuberance": 3,
-      "douche_ecarlate": 0,
-      "crane_ecarlate": 0
+      "douche_ecarlate": 2,
+      "crane_ecarlate": 2
     },
     "iaAffaibli": {
       "tapis_ecarlate": 2,
@@ -406,6 +406,8 @@
       "eau": -25
     },
     "accelerationSeul": 2,
+    "doubleAction": 0.3,
+    "attaquesVariees": true,
     "sprite": "bora"
   },
   {
