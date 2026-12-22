@@ -72,8 +72,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   est donné aux parties déjà commencées. Page « Équipement » du menu : le héros au centre, un carré par emplacement ; toucher un
   carré ouvre une petite fenêtre à côté pour équiper, remplacer ou retirer.
 - **Bora de Prominens** (boss de Hargeon, futur personnage jouable) : Tapis écarlate (s'envole puis pique),
-  Enfer de la protubérance (son attaque ultime : un tour de charge où l'on voit qui est visé, puis un rayon qui met K.O.
-  la plupart des héros sans défense ; Lucy en défense avec Plue perd 40 à 50 PV ; les autres prennent 25 %), Fouet de la protubérance
+  Enfer de la protubérance (son attaque ultime : un tour de charge où l'on voit qui est visé, puis un rayon,
+  jamais critique : environ 80 PV à Lucy sans protection, 60 avec Plue, 30 si elle se défend en plus, demande d'Emmanuel : elle ne doit
+  pas tomber d'un coup avec une résistance ; les autres prennent 25 %), Fouet de la protubérance
   (atteint en vol, plus fort contre Happy), Douche écarlate (feu sur tous, faible), Crâne écarlate (feu, très fort).
   Il ne lance pas de feu sur Natsu. Les deux derniers seulement sous la moitié de ses PV (`iaAffaibli`).
   Résiste au feu, un peu faible à l'eau. On ne peut fuir aucun des deux combats.

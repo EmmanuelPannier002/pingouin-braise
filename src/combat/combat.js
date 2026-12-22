@@ -12,6 +12,7 @@
  *   effet:
  *     { type: 'degats', base: 'force' | 'magie', puissance, element?, couleur?, coups?, part? }
  *        statut: { statut, duree } : altération tentée sur chaque cible touchée et encore debout (Filet violet)
+ *        critique : false pour une attaque qui ne fait jamais de coup critique (Enfer de la protubérance)
  *        coups : autant de petits coups, chacun sur une cible au hasard parmi celles de l'action ; part : part des dégâts par coup
  *   | { type: 'statut', statut: 'hate' | 'lenteur' | 'defense', duree }
  *   | { type: 'envol', puis: <effet joué au retour> }   l'acteur s'envole (on ne peut plus le viser)
@@ -361,7 +362,8 @@ export function calculerDegats(acteur, cible, effet, hasard, meteo = null) {
   if (magique) degats *= 1 + (acteur.bonusMagie?.[effet.element] ?? 0) / 100;
   degats *= meteo?.elements?.[effet.element] ?? 1;
   degats *= 0.9 + hasard() * 0.2;
-  const critique = hasard() < chanceCritique(acteur.stats.chance);
+  // Le hasard est tiré dans tous les cas : les deux joueurs restent au même point.
+  const critique = hasard() < chanceCritique(acteur.stats.chance) && effet.critique !== false;
   if (critique) degats *= BONUS_CRITIQUE;
   if (cible.statuts.defense > 0) degats *= REDUCTION_DEFENSE;
   const r = resistance(cible, effet.element);
