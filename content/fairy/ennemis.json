@@ -415,11 +415,11 @@
     "taille": "normal",
     "bete": "mini_yeti",
     "stats": {
-      "pv": 165,
+      "pv": 125,
       "pm": 0,
-      "force": 19,
+      "force": 16,
       "defense": 11,
-      "magie": 17,
+      "magie": 14,
       "esprit": 9,
       "resistance": 9,
       "precision": 8,
@@ -434,8 +434,8 @@
       "attaque": 3,
       "boule_de_neige": 2
     },
-    "xp": 80,
-    "joyaux": 150,
+    "xp": 50,
+    "joyaux": 80,
     "resistances": {
       "glace": 50,
       "feu": -25
@@ -448,9 +448,9 @@
     "taille": "normal",
     "bete": "tigre_sabre",
     "stats": {
-      "pv": 85,
+      "pv": 68,
       "pm": 0,
-      "force": 24,
+      "force": 20,
       "defense": 6,
       "magie": 4,
       "esprit": 6,
@@ -467,8 +467,8 @@
       "griffe_sabre": 3,
       "morsure_sabre": 1
     },
-    "xp": 85,
-    "joyaux": 170,
+    "xp": 50,
+    "joyaux": 95,
     "resistances": {
       "glace": 25
     }
@@ -480,9 +480,9 @@
     "taille": "grand",
     "bete": "ours_blanc",
     "stats": {
-      "pv": 250,
+      "pv": 180,
       "pm": 0,
-      "force": 30,
+      "force": 23,
       "defense": 12,
       "magie": 5,
       "esprit": 9,
@@ -501,8 +501,8 @@
       "etreinte_ours": 2,
       "griffes_ours": 1
     },
-    "xp": 190,
-    "joyaux": 350,
+    "xp": 110,
+    "joyaux": 190,
     "resistances": {
       "glace": 50,
       "feu": -25

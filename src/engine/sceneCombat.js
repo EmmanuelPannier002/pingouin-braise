@@ -65,11 +65,35 @@ const POSITIONS_HEROS_4 = [
   [1, -3.2],
 ];
 
+/**
+ * Places [x, z] des groupes nombreux, par « nombre d'ennemis / nombre de grands ». Personne ne doit cacher la tête
+ * d'un autre, ni passer sous le menu en bas à gauche (z ≤ -0,7, ou bien x ≥ -2,2). Ils regardent à droite : quand des grands se
+ * chevauchent, ils sont en diagonale, le plus proche à gauche.
+ */
+const COINS = [[-6.3, -3.3], [-2.9, -3.6], [-4.7, -0.8], [-1.1, 0.3]];
+const PLACES_GROUPE = {
+  '2/2': [[-5.6, -2.2], [-2.3, -1.4]],
+  '3/0': [[-5.3, -2.2], [-1.6, -2.2], [-2.2, 0.4]],
+  '3/1': [[-5.6, -2.8], [-1.9, -2.9], [-3.8, -0.7]],
+  '3/2': [[-5.6, -2.8], [-1.9, -2.9], [-3.8, -0.7]],
+  '4/0': [[-6.3, -2.8], [-3.4, -3.2], [-4.4, -0.8], [-0.9, 0.5]],
+  '4/1': COINS,
+  '4/2': COINS,
+  '4/3': [[-6, -1], [-4, -2.2], [-1.4, -3.4], [-2, 0.6]],
+  '4/4': [[-5.5, -0.8], [-4.4, -1.8], [-2.9, -2.8], [-1.2, -3.8]],
+};
+
 function positionsEnnemis(defs) {
   // Les grands au fond au centre, les autres devant, répartis.
   const normaux = defs.map((d, i) => ({ d, i })).filter(({ d }) => d.taille !== 'grand');
   const grands = defs.map((d, i) => ({ d, i })).filter(({ d }) => d.taille === 'grand');
   const pos = [];
+  // Groupes nombreux : des places fixes, les grands au fond (d'abord les places des grands, puis des autres).
+  const places = PLACES_GROUPE[`${defs.length}/${grands.length}`];
+  if (places) {
+    [...grands, ...normaux].forEach(({ i }, k) => (pos[i] = places[k]));
+    return pos;
+  }
   const zNormaux = normaux.length === 1 ? [1.2] : normaux.length === 2 ? [-1.6, 2.2] : [-1.8, 0.1, 2.0];
   normaux.forEach(({ i }, k) => (pos[i] = [-2.7 - (k % 2) * 0.5, zNormaux[k] ?? k]));
   // Trois grands : écartés, celui du milieu devant, sinon ils se cachent les uns les autres.

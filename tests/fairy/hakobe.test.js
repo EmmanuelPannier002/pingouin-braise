@@ -5,6 +5,7 @@ import actions from '../../content/fairy/actions.json';
 import equipements from '../../content/fairy/equipements.json';
 import objets from '../../content/fairy/objets.json';
 import { calculerDegats, creerCombat, creerHasard } from '../../src/combat/index.js';
+import { retirerGroupe } from '../../src/progression/rodeurs.js';
 import { chemin } from '../../src/engine/collisions.js';
 import { COFFRES_GROTTE, horsGrotte, POINTS_GROTTE } from '../../src/worlds/fairy/decorGrotte.js';
 import { PLANS_HAKOBE } from '../../src/worlds/fairy/decorHakobe.js';
@@ -14,9 +15,34 @@ const E = Object.fromEntries(ennemis.map((e) => [e.id, e]));
 
 describe('Mont Hakobe', () => {
   it('toutes les bêtes existent, avec des attaques connues', () => {
-    const ids = [...hakobe.rodeurs.flatMap((r) => r.ennemis), ...Object.values(hakobe.combats).flatMap((c) => c.ennemis)];
+    const ids = [...hakobe.rodeurs.flatMap((r) => r.ennemis ?? hakobe.groupes[r.groupe].parmi), ...Object.values(hakobe.combats).flatMap((c) => c.ennemis)];
     for (const id of ids) for (const a of E[id].actions) expect(actions[a], a).toBeTruthy();
     for (const r of hakobe.rodeurs.filter((d) => d.boss)) expect(hakobe.combats[r.boss] && hakobe.scenes[r.boss]).toBeTruthy();
+  });
+
+  it('combats ordinaires au hasard : 2 bêtes (15 %), 3 (65 %) ou 4 (20 %), dès la première fois et à chaque retour', () => {
+    const groupe = hakobe.groupes.betes;
+    expect(groupe).toEqual({ parmi: ['mini_yeti', 'tigre_sabre', 'ours_blanc'], tailles: { 2: 15, 3: 65, 4: 20 } });
+    const ordinaires = [hakobe, hakobe.hauteurs, hakobe.grotte].flatMap((l) => l.rodeurs).filter((r) => !r.boss);
+    expect(ordinaires.every((r) => r.groupe === 'betes' && !r.ennemis)).toBe(true);
+
+    const hasard = creerHasard(5);
+    const tours = 20000;
+    const compte = { 2: 0, 3: 0, 4: 0 };
+    const chefs = {};
+    let g = retirerGroupe({ groupe }, [], hasard);
+    for (let i = 0; i < tours; i++) {
+      const avant = g;
+      g = retirerGroupe({ groupe }, avant, hasard);
+      expect([...g].sort()).not.toEqual([...avant].sort());
+      compte[g.length] += 1;
+      chefs[g[0]] = (chefs[g[0]] ?? 0) + 1;
+    }
+    expect(compte[2] / tours).toBeCloseTo(0.15, 1.5);
+    expect(compte[3] / tours).toBeCloseTo(0.65, 1.5);
+    expect(compte[4] / tours).toBeCloseTo(0.2, 1.5);
+    // La bête visible sur la carte (la première du groupe) change aussi : les trois sortent aussi souvent.
+    for (const id of groupe.parmi) expect(chefs[id] / tours).toBeCloseTo(1 / 3, 1.5);
   });
 
   const LIEUX = {

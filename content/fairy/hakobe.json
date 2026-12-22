@@ -294,52 +294,35 @@
       "x": 5,
       "z": 19,
       "rayon": 2.5,
-      "ennemis": [
-        "mini_yeti",
-        "mini_yeti"
-      ]
+      "groupe": "betes"
     },
     {
       "id": "hakobe_2",
       "x": -8,
       "z": 5,
       "rayon": 3,
-      "ennemis": [
-        "tigre_sabre",
-        "tigre_sabre"
-      ]
+      "groupe": "betes"
     },
     {
       "id": "hakobe_3",
       "x": -17.5,
       "z": -1.5,
       "rayon": 1.5,
-      "ennemis": [
-        "mini_yeti",
-        "tigre_sabre"
-      ],
-      "nom": "Bêtes des neiges"
+      "groupe": "betes"
     },
     {
       "id": "hakobe_4",
       "x": 7,
       "z": -13,
       "rayon": 3,
-      "ennemis": [
-        "ours_blanc"
-      ]
+      "groupe": "betes"
     },
     {
       "id": "hakobe_5",
       "x": -5,
       "z": -29,
       "rayon": 2.5,
-      "ennemis": [
-        "mini_yeti",
-        "tigre_sabre",
-        "tigre_sabre"
-      ],
-      "nom": "Bêtes des neiges"
+      "groupe": "betes"
     },
     {
       "id": "colosse_1",
@@ -385,30 +368,21 @@
         "x": -6,
         "z": 19,
         "rayon": 2.5,
-        "ennemis": [
-          "tigre_sabre",
-          "tigre_sabre"
-        ]
+        "groupe": "betes"
       },
       {
         "id": "hauteurs_2",
         "x": 8,
         "z": 1,
         "rayon": 2.5,
-        "ennemis": [
-          "mini_yeti",
-          "tigre_sabre"
-        ],
-        "nom": "Bêtes des neiges"
+        "groupe": "betes"
       },
       {
         "id": "hauteurs_3",
         "x": 0,
         "z": -18,
         "rayon": 2.5,
-        "ennemis": [
-          "ours_blanc"
-        ]
+        "groupe": "betes"
       }
     ]
   },
@@ -438,21 +412,14 @@
         "x": 6,
         "z": 9,
         "rayon": 2,
-        "ennemis": [
-          "mini_yeti",
-          "mini_yeti"
-        ]
+        "groupe": "betes"
       },
       {
         "id": "grotte_2",
         "x": -5,
         "z": -4,
         "rayon": 2,
-        "ennemis": [
-          "ours_blanc",
-          "mini_yeti"
-        ],
-        "nom": "Bêtes de la grotte"
+        "groupe": "betes"
       }
     ],
     "boss": {
@@ -488,6 +455,20 @@
       ],
       "direction": "droite",
       "fixe": true
+    }
+  },
+  "groupes": {
+    "betes": {
+      "parmi": [
+        "mini_yeti",
+        "tigre_sabre",
+        "ours_blanc"
+      ],
+      "tailles": {
+        "2": 15,
+        "3": 65,
+        "4": 20
+      }
     }
   }
 }

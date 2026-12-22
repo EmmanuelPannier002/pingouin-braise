@@ -112,9 +112,10 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
 
   const neige = tx.sol_neige?.clone() ?? textureNeige();
   neige.wrapS = neige.wrapT = THREE.RepeatWrapping;
-  neige.repeat.set(150 / 5, 170 / 5);
+  neige.repeat.set(150 / 7, 170 / 7);
   neige.needsUpdate = true;
-  const plaine = new THREE.Mesh(new THREE.PlaneGeometry(150, 170), new THREE.MeshLambertMaterial({ map: neige }));
+  // Assombrie : l'image est presque blanche, et le halo du rendu effacerait les personnages.
+  const plaine = new THREE.Mesh(new THREE.PlaneGeometry(150, 170), new THREE.MeshLambertMaterial({ map: neige, color: tx.sol_neige ? '#c3cddd' : '#ffffff' }));
   plaine.rotation.x = -Math.PI / 2;
   plaine.position.z = -10;
   plaine.receiveShadow = true;

@@ -78,6 +78,8 @@ Autres pièges déjà rencontrés :
 - retourner une image avec une échelle négative (`scale.x = -1`, `InstancedMesh`) la rend toute noire, car sa face
   éclairée passe derrière : retourner les UV, ou s'en passer ;
 - une lampe posée sur la neige éblouit tout l'écran : baisser son intensité (lacryma du mont Hakobe) ;
+- une image presque blanche (fond de combat enneigé) déclenche le halo du rendu et efface les personnages : l'assombrir
+  avec `teinte` (`tableauEtSol` dans `decorCombat.js`, `color` du sol dans `decorHakobe.js`) ; `tableauEtSol` reprend aussi le sol peint du tableau sur le sol 3D, sans raccord ;
 - une image existe déjà dans `assets/textures/<monde>/` mais le code dessine encore un bloc : lister le dossier avant.
 
 ## 6. Relief
@@ -97,6 +99,8 @@ Un sol ou une mer qui disparaît d'un coup = une erreur de shader : lire la cons
 - Exploration : lignes bas, gauche, droite, haut ; vérifier que gauche et droite ne sont pas inversées.
 - Combat : héros et ennemis doivent se faire face **à l'écran**. Regarder si le jeu retourne déjà la feuille
   (`src/worlds/fairy/sprites.js`) avant de la retourner soi-même.
+- Groupes de 3 ou 4 en combat : photographier avec le bouton « Fuir » (menu plus haut) ; personne ne cache une tête ni ne
+  passe sous le menu (`PLACES_GROUPE` dans `sceneCombat.js`).
 - Bateau, animal, enseigne : l'avant va dans le sens du déplacement, et aucun texte ne se lit à l'envers.
 
 ## 8. Cohérence 2D / 3D

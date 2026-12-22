@@ -54,6 +54,43 @@ function tableauDeFond(scene, nom, { largeur = 54, z = -16, bas = -6 } = {}) {
   return plan;
 }
 
+/**
+ * Tableau dont le sol est peint aussi : le sol 3D reprend ce sol peint, aux mêmes couleurs exactes, pour qu'on
+ * ne voie pas de raccord. `horizon` : ligne où le sol commence dans l'image (0 en haut, 1 en bas) ; le tableau
+ * est calé pour qu'elle tombe pile au bord du sol 3D. Renvoie null si l'image n'existe pas.
+ */
+function tableauEtSol(scene, nom, { horizon, teinte = '#ffffff', largeur = 24, z = -6 }) {
+  const hauteur = (largeur * 2) / 3;
+  const fond = tableauDeFond(scene, nom, { largeur, z, bas: -(1 - horizon) * hauteur });
+  if (!fond) return null;
+  fond.material.color.set(teinte);
+  const texture = chargerTexture(images[nom], (t) => {
+    // On ne garde que le sol, répété en miroir pour que ses bords se rejoignent.
+    const { width, height } = t.image;
+    const haut = Math.ceil(height * horizon) + 4;
+    const toile = document.createElement('canvas');
+    toile.width = width;
+    toile.height = height - haut;
+    toile.getContext('2d').drawImage(t.image, 0, -haut);
+    t.image = toile;
+    t.needsUpdate = true;
+  });
+  texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping;
+  const [l, p] = [largeur * 3, 26];
+  texture.repeat.set(3, p / 9);
+  texture.offset.set(1, 1 - p / 9); // le haut du sol peint touche le tableau, à l'endroit au milieu
+  const geo = new THREE.PlaneGeometry(l, p);
+  const solPeint = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: texture, color: teinte, fog: false }));
+  const ombres = new THREE.Mesh(geo, new THREE.ShadowMaterial({ color: 0x1a2850, opacity: 0.35 }));
+  ombres.receiveShadow = true;
+  for (const [m, y] of [[solPeint, 0], [ombres, 0.01]]) {
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(0, y, z + p / 2);
+    scene.add(m);
+  }
+  return fond;
+}
+
 export function construireDecorClairiere(scene) {
   scene.background = new THREE.Color(0xf0b890);
   scene.fog = new THREE.Fog(0xf0b890, 14, 34);
@@ -332,40 +369,41 @@ export function construireDecorNeige(scene) {
   scene.background = new THREE.Color(ciel);
   scene.fog = new THREE.Fog(ciel, 18, 40);
   eclairage(scene, { soleil: 0xf4f6ff, ciel: 0xdce9ff, solCouleur: 0x8fa3c4, intensiteSoleil: 1.5, position: [-6, 11, 7] }).hemi.intensity = 1.5;
-  const fond = tableauDeFond(scene, 'fond_hakobe_neige', { largeur: 24, z: -6, bas: -5.3 });
-  if (!fond) {
+  // Le tableau a déjà ses sapins, ses rochers et sa neige au sol. Il est assombri : une neige presque blanche
+  // déclenche le halo lumineux du rendu, qui efface les personnages.
+  if (!tableauEtSol(scene, 'fond_hakobe_neige', { horizon: 676 / 1024, teinte: '#aebad0' })) {
     const plan = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ map: tableauNeige(), color: '#d4dbe6', fog: false }));
     plan.position.set(0, 2.7, -6);
     scene.add(plan);
-  }
-  const url = images.sol_neige;
-  const tex = url ? chargerTexture(url) : textureNeige();
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(50 / 5, 26 / 5);
-  const neige = new THREE.Mesh(new THREE.PlaneGeometry(50, 26), new THREE.MeshLambertMaterial({ map: tex }));
-  neige.rotation.x = -Math.PI / 2;
-  neige.position.z = 7;
-  neige.receiveShadow = true;
-  scene.add(neige);
-  // Quelques rochers et sapins sur les côtés, hors des places des combattants.
-  const rocherNeige = images.rocher_neige ? null : textureRocherNeige();
-  const sapinNeige = images.sapin_neige ? null : textureSapinNeige();
-  for (const [nom, dessin, l, x, z] of [
-    ['rocher_neige', rocherNeige, 2.2, -7.4, -3],
-    ['rocher_neige', rocherNeige, 1.5, 6.6, -3.4],
-    ['sapin_neige', sapinNeige, 2.6, 8.4, -3.8],
-    ['sapin_neige', sapinNeige, 2.9, -9.4, -3.6],
-  ]) {
-    let objet = objetImage(nom, l);
-    if (!objet) {
-      const geo = new THREE.PlaneGeometry(l, (l * dessin.image.height) / dessin.image.width);
-      geo.translate(0, geo.parameters.height / 2, 0);
-      objet = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: dessin, alphaTest: 0.5, side: THREE.DoubleSide }));
-      objet.castShadow = true;
+    const url = images.sol_neige;
+    const tex = url ? chargerTexture(url) : textureNeige();
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(50 / 5, 26 / 5);
+    const neige = new THREE.Mesh(new THREE.PlaneGeometry(50, 26), new THREE.MeshLambertMaterial({ map: tex }));
+    neige.rotation.x = -Math.PI / 2;
+    neige.position.z = 7;
+    neige.receiveShadow = true;
+    scene.add(neige);
+    // Quelques rochers et sapins sur les côtés, hors des places des combattants.
+    const rocherNeige = images.rocher_neige ? null : textureRocherNeige();
+    const sapinNeige = images.sapin_neige ? null : textureSapinNeige();
+    for (const [nom, dessin, l, x, z] of [
+      ['rocher_neige', rocherNeige, 2.2, -7.4, -3],
+      ['rocher_neige', rocherNeige, 1.5, 6.6, -3.4],
+      ['sapin_neige', sapinNeige, 2.6, 8.4, -3.8],
+      ['sapin_neige', sapinNeige, 2.9, -9.4, -3.6],
+    ]) {
+      let objet = objetImage(nom, l);
+      if (!objet) {
+        const geo = new THREE.PlaneGeometry(l, (l * dessin.image.height) / dessin.image.width);
+        geo.translate(0, geo.parameters.height / 2, 0);
+        objet = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: dessin, alphaTest: 0.5, side: THREE.DoubleSide }));
+        objet.castShadow = true;
+      }
+      objet.position.x = x;
+      objet.position.z = z;
+      scene.add(objet);
     }
-    objet.position.x = x;
-    objet.position.z = z;
-    scene.add(objet);
   }
   const blizzard = creerBlizzard({ nombre: 420, boite: [26, 9, 14], taille: 0.12, vent: [-7, -3.6, 1] });
   scene.add(blizzard.objet);
@@ -377,21 +415,22 @@ export function construireDecorGrotte(scene) {
   scene.background = new THREE.Color(0x18202f);
   scene.fog = new THREE.Fog(0x18202f, 18, 38);
   eclairage(scene, { soleil: 0xf4f4ff, ciel: 0xe4ecfa, solCouleur: 0x59627a, intensiteSoleil: 2.2, position: [-5, 10, 8] }).hemi.intensity = 1.4;
-  if (!tableauDeFond(scene, 'fond_hakobe_grotte', { largeur: 24, z: -6, bas: -5.3 })) {
+  if (!tableauEtSol(scene, 'fond_hakobe_grotte', { horizon: 656 / 1024 })) {
     const plan = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ map: tableauGrotte(), fog: false }));
     plan.position.set(0, 2.7, -6);
     scene.add(plan);
+    const url = images.sol_roche_grotte;
+    const tex = url ? chargerTexture(url) : textureSolGrotte();
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(50 / 5, 26 / 5);
+    const roche = new THREE.Mesh(new THREE.PlaneGeometry(50, 26), new THREE.MeshLambertMaterial({ map: tex }));
+    roche.rotation.x = -Math.PI / 2;
+    roche.position.z = 7;
+    roche.receiveShadow = true;
+    scene.add(roche);
   }
-  const url = images.sol_roche_grotte;
-  const tex = url ? chargerTexture(url) : textureSolGrotte();
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(50 / 5, 26 / 5);
-  const roche = new THREE.Mesh(new THREE.PlaneGeometry(50, 26), new THREE.MeshLambertMaterial({ map: tex }));
-  roche.rotation.x = -Math.PI / 2;
-  roche.position.z = 7;
-  roche.receiveShadow = true;
-  scene.add(roche);
-  const lueurs = [[-7, -2], [0, -4], [7, -2]].map(([x, z]) => {
+  // Plus en retrait des places du fond : trop près, elles brûlent le pelage des ours.
+  const lueurs = [[-8.5, -5], [0, -5], [8.5, -5]].map(([x, z]) => {
     const l = new THREE.PointLight(0x8fd0ff, 5, 11, 1.5);
     l.position.set(x, 2.2, z);
     scene.add(l);
