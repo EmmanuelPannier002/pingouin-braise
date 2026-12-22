@@ -37,18 +37,20 @@ describe('Balkan, troisième combat', () => {
     [balkan, ours].forEach((u, i) => expect(degats(u, 'poing_colosse') / avant[i]).toBeCloseTo(1.15, 2));
     expect(degats(balkan, 'souffle_givre')).toBe(givre);
     expect(c.unites.filter((u) => u.camp === 'heros').every((u) => !(u.statuts.attaque > 0))).toBe(true);
-    expect(effetsActifs(balkan)).toEqual([{ statut: 'attaque', valeur: 0.15, tours: 3 }]);
+    expect(effetsActifs(balkan)).toEqual([{ statut: 'attaque', valeur: 0.15, sabliers: 3 }]);
   });
 
-  it('dure 3 vrais tours pour lui, sans être relancé, puis il peut recommencer', () => {
+  it('dure 3 passages du sablier, sans être relancé, puis il peut recommencer', () => {
     const { c, balkan } = combat();
     tourDe(c, balkan);
     executerAction(c, { acteurId: balkan.id, actionId: 'cri_guerre', cibleId: balkan.id });
-    for (let tour = 1; tour <= 3; tour++) {
-      tourDe(c, balkan);
-      expect(balkan.statuts.attaque).toBeGreaterThan(0);
-      for (let k = 0; k < 40; k++) expect(choisirActionIA(c, balkan.id).actionId).not.toBe('cri_guerre');
-      passerTour(c, balkan.id);
+    let passages = 0;
+    while (balkan.statuts.attaque > 0) {
+      const u = debuterTour(c);
+      passages += c.passages.length;
+      expect(balkan.statuts.attaque).toBe(3 - passages);
+      if (u === balkan && passages < 3) for (let k = 0; k < 40; k++) expect(choisirActionIA(c, balkan.id).actionId).not.toBe('cri_guerre');
+      passerTour(c, u.id);
     }
     expect(balkan.statuts.attaque).toBe(0);
     tourDe(c, balkan);

@@ -31,7 +31,7 @@ describe("esprit en renfort", () => {
   it('se bat exactement 3 de ses tours, avec ses propres PV, puis repart', () => {
     const c = combat();
     const id = invoquer(c).find((e) => e.type === 'renfort').cible;
-    expect(unite(c, id).pvMax).toBe(LUCY.stats.pv);
+    expect(unite(c, id).pvMax).toBe(LUCY.stats.pv + taureau.ecart.pv);
     expect(unite(c, 'lucy').pm).toBe(200 - actions.tonnecorne.cout);
     expect(actionsDisponibles(c, 'lucy').find((a) => a.id === 'tonnecorne').utilisable).toBe(false);
     const tours = [];

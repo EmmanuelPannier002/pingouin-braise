@@ -8,7 +8,8 @@
  * {
  *   nom, description,
  *   cible: 'ennemi' | 'tous_ennemis' | 'allie' | 'soi',
- *   cout: PM dépensés, coutParNiveau?: PM en plus à chaque niveau de l'esprit invoqué après le premier (voir coutAction),
+ *   cout: PM dépensés, coutParNiveau?: PM en plus à chaque niveau de l'esprit invoqué après le premier, un nombre ou des
+ *     paliers [{ jusquAu?: niveau, gain }] (voir coutAction),
  *   coutTotal?: true : coûte tous les PM du lanceur, qui doit avoir sa jauge pleine (Cancer),
  *   saufSoi?: true : « allie » sans le lanceur lui-même,
  *   rang: multiplicateur d'attente après l'action (1 = normal),
@@ -21,6 +22,8 @@
  *        coups : autant de petits coups, chacun sur une cible au hasard parmi celles de l'action ; part : part des dégâts par coup
  *        (statut.certain : true = ne peut pas rater, sauf sur une cible immunisée)
  *   | { type: 'statut', statut: 'hate' | 'lenteur' | 'defense', duree }
+ *        duree : nombre de passages du sablier (voir frise.js), pour les alliés comme pour les ennemis. Seuls « defense »
+ *        (jusqu'au prochain tour), « horloge » et « sonne » se comptent en tours de celui qui les porte
  *   | { type: 'envol', puis: <effet joué au retour> }   l'acteur s'envole (on ne peut plus le viser)
  *        et agit au début de son tour suivant : puis = { type: 'degats', … } ou { type: 'soin', puissance, multiplicateur?, bonusSoi? }
  *   | { type: 'charge', puis: <effet> }                 l'acteur se concentre (il reste visible) et lâche
@@ -47,15 +50,15 @@
  *   | 'tous' (tout le monde, alliés et lanceur compris : Aquarius n'est pas contrôlable).
  *
  * Statuts particuliers (en plus de hâte, lenteur, défense) :
- *   plue     +25 de résistance à tous les éléments (dure `duree` tours de l'unité)
- *   attaque  +15 % de force, donc sur les coups physiques seulement (l'unité joue `duree` tours avec)
+ *   plue     +25 de résistance à tous les éléments 
+ *   attaque  +15 % de force, donc sur les coups physiques seulement
  *   chant_attaque  +15 % de force et de magie ; chant_defense  +50 % de défense et d'esprit ; chant_esquive  +15 points d'esquive
- *            (musiques de Lyra ; comme « attaque », l'unité joue `duree` tours avec)
+ *            (musiques de Lyra)
  *   horloge  enfermé dans l'horloge (Horologium) : ne joue pas, ne peut être ni blessé ni soigné,
  *            et récupère 20 % de ses PV max à chacun de ses tours sautés (`duree` tours)
- *   levitation  +50 de résistance à la terre (dure `duree` tours de l'unité)
- *   celerite  vitesse × 1,4 et +15 points d'esquive, qui peut alors monter à 40 % (dure `duree` tours de l'unité, comme la hâte)
- *   silence  ne peut plus faire que son attaque de base ou se défendre (l'unité joue `duree` tours avec) ;
+ *   levitation  +50 de résistance à la terre
+ *   celerite  vitesse × 1,4 et +15 points d'esquive, qui peut alors monter à 40 %
+ *   silence  ne peut plus faire que son attaque de base ou se défendre ;
  *            une attaque déjà en préparation part quand même
  *   sonne    passe son prochain tour, et perd l'attaque qu'elle chargeait
  *   malade   mal des transports (Natsu sur un bateau) : ne joue pas, et on ne peut pas le viser
@@ -82,13 +85,17 @@ import {
   accelerer,
   appliquerStatutVitesse,
   avancerJusquAuProchain,
+  creerSablier,
   debuterTourUnite,
   estEnrage,
   doitPartir,
   estVivant,
+  limiterVitesses,
   MULTIPLICATEURS_VITESSE,
-  predireTours,
+  predireOrdre,
   replacerApresAction,
+  SABLIER,
+  STATUTS_SABLIER,
   delai,
 } from './frise.js';
 import { choisir, choisirPondere } from './hasard.js';
@@ -112,8 +119,6 @@ export const BONUS_ATTAQUE = 0.15;
 export const BONUS_CHANT_ATTAQUE = 0.15;
 export const BONUS_CHANT_DEFENSE = 0.5;
 export const BONUS_CHANT_ESQUIVE = 0.15;
-/** Statuts qui perdent un tour à la fin du tour de l'unité (les autres : au début). */
-const STATUTS_FIN_DE_TOUR = ['attaque', 'silence', 'chant_attaque', 'chant_defense', 'chant_esquive'];
 /** Un esprit venu se battre reste un tour de plus tous les 10 niveaux de son invocateur. */
 export const NIVEAUX_PAR_TOUR = 10;
 /** Part des PV max récupérée à chaque tour passé dans l'horloge. */
@@ -155,10 +160,11 @@ export function resistance(unite, element) {
 }
 
 /**
- * Effets en cours sur une unité, pour l'affichage : [{ statut, valeur?, tours? }].
+ * Effets en cours sur une unité, pour l'affichage : [{ statut, valeur?, sabliers?, tours? }].
  *   valeur : multiplicateur de vitesse (hâte, lenteur), part des dégâts en moins (défense), points de résistance (plue, lévitation),
  *            part de force en plus (attaque), bonus des musiques (chant_*)
- *   tours  : tours de l'unité avant la fin (1 = s'arrête au début de son prochain tour) ;
+ *   sabliers : passages du sablier avant la fin (STATUTS_SABLIER)
+ *   tours  : pour les autres, tours de l'unité avant la fin (1 = s'arrête au début de son prochain tour) ;
  *            absent quand l'effet dure tout le combat (malade)
  */
 export function effetsActifs(unite) {
@@ -175,10 +181,10 @@ export function effetsActifs(unite) {
   };
   return Object.entries(unite.statuts)
     .filter(([, tours]) => tours > 0)
-    .map(([statut, tours]) => ({
+    .map(([statut, reste]) => ({
       statut,
       ...(statut in valeurs ? { valeur: valeurs[statut] } : {}),
-      ...(statut === 'malade' ? {} : { tours }),
+      ...(statut === 'malade' ? {} : STATUTS_SABLIER.includes(statut) ? { sabliers: reste } : { tours: reste }),
     }));
 }
 
@@ -263,6 +269,10 @@ export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, ren
     ...heros.map((d, i) => creerUnite(d, 'heros', i, idsHeros[i])),
     ...ennemis.map((d, i) => creerUnite(d, 'ennemis', heros.length + i, idsEnnemis[i])),
   ];
+  // Un héros malade ne joue pas : sa vitesse ne compte ni pour la limite, ni pour le rythme du sablier.
+  const joueurs = unites.filter((u) => !(u.statuts.malade > 0));
+  limiterVitesses(unites, joueurs.length ? joueurs : unites);
+  const sablier = creerSablier(joueurs.length ? joueurs : unites);
   for (const u of unites) {
     for (const a of u.actions) {
       if (!actions[a]) throw new Error(`Action inconnue « ${a} » pour ${u.nom}`);
@@ -275,6 +285,8 @@ export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, ren
   const gardien = unites.find((u, i) => u.camp === 'heros' && heros[i].horlogeAuto);
   return {
     unites,
+    sablier,
+    passages: [], // passages du sablier juste avant le tour en cours (pour l'affichage), voir debuterTour
     actions,
     hasard,
     meteo,
@@ -302,9 +314,13 @@ export function campAdverse(nomCamp) {
   return nomCamp === 'heros' ? 'ennemis' : 'heros';
 }
 
-/** Démarre le tour suivant et renvoie l'unité qui doit jouer. */
+/**
+ * Démarre le tour suivant et renvoie l'unité qui doit jouer. Si le sablier est passé entre-temps, `etat.passages`
+ * donne, pour chaque passage, ce que chacun a perdu : [[{ cible, statut, reste }]].
+ */
 export function debuterTour(etat) {
   if (etat.issue) return null;
+  etat.passages = [];
   // Deuxième action du même tour : personne ne s'intercale, et ses effets ne perdent pas un tour de plus.
   const encore = etat.unites.find((x) => x.rejoue && estVivant(x));
   if (encore) {
@@ -312,11 +328,10 @@ export function debuterTour(etat) {
     etat.tour += 1;
     return encore;
   }
-  const u = avancerJusquAuProchain(etat.unites);
+  const u = avancerJusquAuProchain(etat.unites, etat.sablier, (pertes) => etat.passages.push(pertes));
   if (!u) return null;
   debuterTourUnite(u);
   u.garde = null;
-  for (const statut of ['plue', 'levitation']) if (u.statuts[statut] > 0) u.statuts[statut] -= 1;
   etat.actifId = u.id;
   etat.tour += 1;
   return u;
@@ -331,15 +346,23 @@ function espritDe(action) {
   return action.effet.type === 'renfort' ? action.effet.unite : action.invocation?.id;
 }
 
+/** PM en plus pour un esprit de ce niveau. Avec des paliers, chaque niveau gagné ajoute le `gain` du palier où il se trouve. */
+function surcoutNiveau(parNiveau, niveau) {
+  if (!Array.isArray(parNiveau)) return (parNiveau ?? 0) * (niveau - 1);
+  let total = 0;
+  for (let n = 2; n <= niveau; n++) total += parNiveau.find((p) => n <= (p.jusquAu ?? Infinity))?.gain ?? 0;
+  return Math.floor(total);
+}
+
 /**
- * PM que coûte une action. Invoquer un esprit coûte un peu plus cher à chaque niveau qu'il gagne (`coutParNiveau`).
+ * PM que coûte une action. Invoquer un esprit coûte plus cher à chaque niveau qu'il gagne (`coutParNiveau`).
  * `esprits` : { id: { niveau } }, les `renforts` du combat ou les esprits de la partie.
  * `pmMax` : ceux du lanceur, pour une action qui les coûte tous (`coutTotal`).
  */
 export function coutAction(action, esprits = {}, pmMax = 0) {
   if (action.coutTotal) return pmMax;
   const niveau = esprits[espritDe(action)]?.niveau ?? 1;
-  return (action.cout ?? 0) + (action.coutParNiveau ?? 0) * (niveau - 1);
+  return (action.cout ?? 0) + surcoutNiveau(action.coutParNiveau, niveau);
 }
 
 /** Liste des actions d'une unité, avec leur coût du moment et l'indication « utilisable » (assez de PM). */
@@ -408,6 +431,7 @@ function appelerRenfort(etat, acteur, effet) {
   const numero = etat.unites.filter((u) => u.modele === def.id).length + 1;
   const u = creerUnite(def, acteur.camp, etat.unites.length, { id: `${def.id}_${numero}`, nom: def.nom });
   u.invocateur = acteur.modele;
+  u.plafondVitesse = acteur.plafondVitesse;
   u.toursRestants = dureeRenfort(effet, acteur.niveau);
   u.attente = delai(u) * 0.5;
   etat.unites.push(u);
@@ -444,7 +468,6 @@ function finDeTour(etat, acteur, evenements) {
   }
   acteur.rejoue = false;
   acteur.bloquee = null;
-  for (const statut of STATUTS_FIN_DE_TOUR) if (acteur.statuts[statut] > 0) acteur.statuts[statut] -= 1;
   if (acteur.graine && estVivant(acteur)) nourrirGraine(etat, acteur, evenements);
   if (doitPartir(acteur)) {
     acteur.pv = 0;
@@ -711,8 +734,6 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
     }
     if (effet.statut in MULTIPLICATEURS_VITESSE) appliquerStatutVitesse(cible, effet.statut, effet.duree);
     else cible.statuts[effet.statut] = effet.duree ?? 1;
-    // Le tour où on le lance ne compte pas : il perd un tour dès la fin de celui-ci (finDeTour).
-    if (STATUTS_FIN_DE_TOUR.includes(effet.statut) && cible === acteur) cible.statuts[effet.statut] += 1;
     if (effet.statut === 'sonne') cible.charge = null; // il perd sa concentration
     if (effet.statut === 'horloge') {
       cible.envol = null;
@@ -941,14 +962,19 @@ export function ciblesObjet(etat, acteurId) {
 
 /**
  * Ordre des prochains tours pour la frise : l'unité active en premier (si un tour est en cours),
- * puis la prédiction.
+ * puis la prédiction. SABLIER marque chaque passage du sablier, en plus des `n` tours.
  */
-export function frise(etat, n = 8) {
+export function friseAvecSablier(etat, n = 8) {
   if (etat.actifId) {
     const debut = deuxiemeActionPossible(uniteActive(etat)) ? [etat.actifId, etat.actifId] : [etat.actifId];
-    return [...debut, ...predireTours(etat.unites, n - debut.length, etat.actifId)];
+    return [...debut, ...predireOrdre(etat.unites, n - debut.length, etat.actifId, etat.sablier)];
   }
-  return predireTours(etat.unites, n);
+  return predireOrdre(etat.unites, n, null, etat.sablier);
+}
+
+/** Les mêmes tours, sans le sablier. */
+export function frise(etat, n = 8) {
+  return friseAvecSablier(etat, n).filter((id) => id !== SABLIER);
 }
 
 /** Une action sur une cible au hasard parmi celles qu'on peut blesser (ou rien, s'il n'y en a pas). */

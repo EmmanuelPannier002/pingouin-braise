@@ -83,18 +83,19 @@ describe('Lyra', () => {
     expect(chanceEsquive({ stats: { vitesse: 20 } }, n) - chanceEsquive({ stats: { vitesse: 20 } }, { ...n, statuts: {} })).toBeCloseTo(0.15);
   });
 
-  it('un bonus sert pendant 3 tours de chacun, lanceuse comprise', () => {
+  it('un bonus dure 3 passages du sablier, pour tout le monde en même temps', () => {
     const seule = { ...actions, lyra: { ...actions.lyra, effet: { type: 'hasard', tirages: [{ nom: 'x', poids: 1, effet: effetTire('Chant de bravoure') }] } } };
     const c = creerCombat({ heros: [heroine(), natsu()], ennemis: [mur], actions: seule, hasard: milieu, renforts: renforts() });
     lancer(c, 'lyra');
-    for (const id of ['lucy', 'natsu']) expect(effetsActifs(unite(c, id))).toEqual([{ statut: 'chant_attaque', valeur: 0.15, tours: 3 }]);
-    const joues = { lucy: 0, natsu: 0 };
-    while (unite(c, 'natsu').statuts.chant_attaque || unite(c, 'lucy').statuts.chant_attaque) {
+    for (const id of ['lucy', 'natsu']) expect(effetsActifs(unite(c, id))).toEqual([{ statut: 'chant_attaque', valeur: 0.15, sabliers: 3 }]);
+    let passages = 0;
+    while (passages < 3) {
+      for (const id of ['lucy', 'natsu']) expect(unite(c, id).statuts.chant_attaque).toBe(3 - passages);
       const u = debuterTour(c);
-      if (u.statuts.chant_attaque) joues[u.id] += 1;
+      passages += c.passages.length;
       passerTour(c, u.id);
     }
-    expect(joues).toEqual({ lucy: 3, natsu: 3 });
+    for (const id of ['lucy', 'natsu']) expect(unite(c, id).statuts.chant_attaque).toBe(0);
   });
 
   it('peut être appelée 2 ou 3 fois par combat, même après un esprit de clé d\'or', () => {

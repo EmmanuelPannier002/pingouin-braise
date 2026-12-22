@@ -19,7 +19,7 @@ import {
   effetsActifs,
   estMagique,
   executerAction,
-  frise,
+  friseAvecSablier,
   gardienDe,
   BONUS_ATTAQUE,
   BONUS_CHANT_ATTAQUE,
@@ -28,6 +28,7 @@ import {
   BONUS_ESQUIVE_CELERITE,
   SOIN_HORLOGE,
   passerTour,
+  SABLIER,
   tourImpose,
   unite,
   utiliserObjet,
@@ -42,26 +43,26 @@ import { creerIcone, installerBulle, preparerIcones } from './icones.js';
 import { habillerJauges } from './jauges.js';
 import { creerPanneauEnnemi } from './panneauEnnemi.js';
 import { portrait } from './portraits.js';
+import { creerJetonSablier } from './sablier.js';
 import { SpriteAnime } from './spriteAnime.js';
 import { feuilleCombatProvisoire } from './spritesProvisoires.js';
 
 const COULEURS_ELEMENTS = { feu: 0xff6a2a, glace: 0x9fe3ff, ombre: 0xa45bff, eau: 0x3fa7ff, foudre: 0xffe14a, terre: 0xb08850 };
 const pourcent = (v) => `${Math.round(v * 100)}\u00a0%`;
-// texte : annonce au moment où l'effet arrive ; icone, genre, nom, aide(valeur) : son icône et la bulle qui l'explique ;
-// finDeTour : l'effet s'arrête à la fin d'un tour de l'unité (sinon au début).
+// texte : annonce au moment où l'effet arrive ; icone, genre, nom, aide(valeur) : son icône et la bulle qui l'explique.
 const STATUTS = {
   hate: { texte: 'Hâte !', couleur: 0x7dff9a, classe: 'hate', icone: 'hate', genre: 'bonus', nom: 'Hâte', aide: (v) => `Vitesse ×${v} : joue plus souvent.` },
   lenteur: { texte: 'Lenteur…', couleur: 0xc08cff, classe: 'lenteur', icone: 'lenteur', genre: 'malus', nom: 'Lenteur', aide: (v) => `Vitesse ÷${1 / v} : joue moins souvent.` },
   defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', icone: 'garde_haute', genre: 'bonus', nom: 'En défense', aide: (v) => `Dégâts reçus −${v * 100}\u00a0%.` },
   plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', icone: 'bouclier_elements', genre: 'bonus', nom: 'Protection des éléments', aide: (v) => `Résistance à tous les éléments +${v}\u00a0%.` },
-  attaque: { texte: `Attaque +${Math.round(BONUS_ATTAQUE * 100)}\u00a0% !`, couleur: 0xff5a3a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque renforcée', aide: (v) => `Attaques physiques +${Math.round(v * 100)}\u00a0%.`, finDeTour: true },
-  chant_attaque: { texte: `For. et Mag. +${pourcent(BONUS_CHANT_ATTAQUE)}`, couleur: 0xff8a4a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque et magie renforcées', aide: (v) => `Force et magie +${pourcent(v)}.`, finDeTour: true },
-  chant_defense: { texte: `Déf. et Esp. +${pourcent(BONUS_CHANT_DEFENSE)}`, couleur: 0x7db7ff, classe: 'defense', icone: 'defense_plus', genre: 'bonus', nom: 'Défense et esprit renforcés', aide: (v) => `Défense et esprit +${pourcent(v)}.`, finDeTour: true },
-  chant_esquive: { texte: `Esquive +${pourcent(BONUS_CHANT_ESQUIVE)} !`, couleur: 0x9dffd8, classe: 'hate', icone: 'envol', genre: 'bonus', nom: 'Esquive renforcée', aide: (v) => `${pourcent(v)} de chances en plus d'esquiver les attaques physiques.`, finDeTour: true },
+  attaque: { texte: `Attaque +${Math.round(BONUS_ATTAQUE * 100)}\u00a0% !`, couleur: 0xff5a3a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque renforcée', aide: (v) => `Attaques physiques +${Math.round(v * 100)}\u00a0%.` },
+  chant_attaque: { texte: `For. et Mag. +${pourcent(BONUS_CHANT_ATTAQUE)}`, couleur: 0xff8a4a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque et magie renforcées', aide: (v) => `Force et magie +${pourcent(v)}.` },
+  chant_defense: { texte: `Déf. et Esp. +${pourcent(BONUS_CHANT_DEFENSE)}`, couleur: 0x7db7ff, classe: 'defense', icone: 'defense_plus', genre: 'bonus', nom: 'Défense et esprit renforcés', aide: (v) => `Défense et esprit +${pourcent(v)}.` },
+  chant_esquive: { texte: `Esquive +${pourcent(BONUS_CHANT_ESQUIVE)} !`, couleur: 0x9dffd8, classe: 'hate', icone: 'envol', genre: 'bonus', nom: 'Esquive renforcée', aide: (v) => `${pourcent(v)} de chances en plus d'esquiver les attaques physiques.` },
   horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', icone: 'horloge', genre: 'neutre', nom: 'Dans l\'horloge', aide: () => `Ni blessé ni soigné, ne joue pas. Récupère ${SOIN_HORLOGE * 100}\u00a0% de ses PV à chaque tour passé.` },
   levitation: { texte: 'Lévitation !', couleur: 0xd8b0ff, classe: 'levitation', icone: 'resiste_terre', genre: 'bonus', nom: 'Lévitation', aide: (v) => `Flotte au-dessus du sol : résistance à la terre +${v}\u00a0%.` },
   celerite: { texte: 'Vitesse et esquive !', couleur: 0xffc04a, classe: 'hate', icone: 'hate', genre: 'bonus', nom: 'Célérité', aide: (v) => `Vitesse ×${String(v).replace('.', ',')}, et esquive +${Math.round(BONUS_ESQUIVE_CELERITE * 100)}\u00a0% contre les coups physiques.` },
-  silence: { texte: 'Silence !', couleur: 0xb9c6e8, classe: 'silence', icone: 'silence', genre: 'malus', nom: 'Réduit au silence', aide: () => 'Ne peut faire que son attaque de base : ni magie, ni technique.', finDeTour: true },
+  silence: { texte: 'Silence !', couleur: 0xb9c6e8, classe: 'silence', icone: 'silence', genre: 'malus', nom: 'Réduit au silence', aide: () => 'Ne peut faire que son attaque de base : ni magie, ni technique.' },
   sonne: { texte: 'Sonné !', couleur: 0xffe14a, classe: 'sonne', icone: 'etourdi', genre: 'malus', nom: 'Sonné', aide: () => 'Passe son prochain tour.' },
   malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', icone: 'malade', genre: 'malus', nom: 'Mal des transports', aide: () => 'Ne peut pas jouer de tout le combat, mais personne ne peut le viser.' },
 };
@@ -310,11 +311,11 @@ export function creerSceneCombat(jeu, options) {
     if (u.charge) liste.push({ icone: 'charge', genre: 'bonus', nom: 'Charge une attaque', aide: `Prépare ${actions[u.charge.actionId].nom}.`, duree: 'L\'attaque part à son prochain tour.' });
     const tireur = etat.unites.find((x) => x.charge?.cibleId === u.id);
     if (tireur) liste.push({ icone: 'vise', genre: 'malus', nom: 'Visé !', aide: `${tireur.nom} prépare ${actions[tireur.charge.actionId].nom} et le prend pour cible.`, duree: `L'attaque part au prochain tour de ${tireur.nom}.` });
-    for (const { statut, valeur, tours } of effetsActifs(u)) {
+    for (const { statut, valeur, tours, sabliers } of effetsActifs(u)) {
       const info = STATUTS[statut];
       if (!info) continue;
-      const duree = !tours ? undefined : info.finDeTour ? `Encore ${pluriel(tours)} de ${u.nom}.` : tours > 1 ? `S'arrête dans ${tours} tours de ${u.nom}.` : `S'arrête au prochain tour de ${u.nom}.`;
-      liste.push({ icone: info.icone, genre: info.genre, nom: info.nom, aide: info.aide(valeur), tours, duree });
+      const duree = sabliers ? `Encore ${sabliers} passage${sabliers > 1 ? 's' : ''} du sablier.` : !tours ? undefined : tours > 1 ? `S'arrête dans ${tours} tours de ${u.nom}.` : `S'arrête au prochain tour de ${u.nom}.`;
+      liste.push({ icone: info.icone, genre: info.genre, nom: info.nom, aide: info.aide(valeur), tours: sabliers ?? tours, duree });
     }
     return liste;
   }
@@ -368,7 +369,8 @@ export function creerSceneCombat(jeu, options) {
   function majFrise() {
     ui.frise.replaceChildren(el('div', 'frise-titre', 'Ordre des tours'));
     const liste = el('div', 'frise-liste');
-    frise(etat, NB_FRISE).forEach((id, i) => {
+    friseAvecSablier(etat, NB_FRISE).forEach((id, i) => {
+      if (id === SABLIER) return liste.append(creerJetonSablier());
       const u = unite(etat, id);
       const jeton = el('div', `jeton ${u.camp}${i === 0 && etat.actifId ? ' actif' : ''}`);
       jeton.style.setProperty('--couleur', visuels[id].def.couleur);
@@ -389,6 +391,19 @@ export function creerSceneCombat(jeu, options) {
     });
     ui.frise.append(liste);
     if (etat.meteo) ui.frise.append(el('div', 'frise-meteo', `${etat.meteo.nom} : ${etat.meteo.resume}`));
+    ui.bulle?.verifier();
+  }
+
+  /** Le sablier passe : son jeton file hors de la frise, et les icônes qui viennent de perdre 1 s'allument. */
+  async function animerSablier(pertes) {
+    const jeton = ui.frise.querySelector('.jeton-sablier:not(.parti)');
+    jeton?.classList.add('parti');
+    for (const id of new Set(pertes.map((p) => p.cible))) {
+      const icones = (ui.lignesEquipe[id] ?? ui.barresEnnemis[id])?.statuts;
+      const touches = pertes.filter((p) => p.cible === id).map((p) => STATUTS[p.statut].nom);
+      for (const icone of icones?.children ?? []) if (touches.includes(icone.etat.nom)) icone.classList.add('sablier-passe');
+    }
+    await animateur.attendre(0.45);
   }
 
   function message(texte) {
@@ -1322,6 +1337,8 @@ export function creerSceneCombat(jeu, options) {
     message('');
     while (!etat.issue && !quitte) {
       const acteur = debuterTour(etat);
+      for (const pertes of etat.passages) await animerSablier(pertes);
+      if (quitte) return;
       majFrise();
       majEquipe();
       await finirLaGarde(acteur);

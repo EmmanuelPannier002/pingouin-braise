@@ -4,6 +4,7 @@ import {
   atterrir,
   calculerSoin,
   chanceEsquive,
+  passerSablier,
   passerTour,
   utiliserObjet,
   calculerDegats,
@@ -154,11 +155,11 @@ describe('magies', () => {
     const vulcain = unite(etat, 'vulcain');
     vulcain.attente = 100;
     executerAction(etat, { acteurId: 'wendy', actionId: 'vent_contraire', cibleId: 'vulcain' });
-    expect(vulcain.statuts.lenteur).toBe(3);
+    expect(vulcain.statuts.lenteur).toBe(5);
     expect(vulcain.attente).toBeCloseTo(200);
   });
 
-  it('la hâte finit par se dissiper au fil des tours de la cible', () => {
+  it('la hâte se dissipe au fil des passages du sablier, pas des tours de la cible', () => {
     const etat = combatTest();
     forcerTour(etat, 'wendy');
     executerAction(etat, { acteurId: 'wendy', actionId: 'vernier', cibleId: 'natsu' });
@@ -166,6 +167,8 @@ describe('magies', () => {
       forcerTour(etat, 'natsu');
       executerAction(etat, { acteurId: 'natsu', actionId: 'defense' });
     }
+    expect(unite(etat, 'natsu').statuts.hate).toBe(3);
+    for (let i = 0; i < 3; i++) passerSablier(etat.unites);
     expect(unite(etat, 'natsu').statuts.hate).toBe(0);
   });
 

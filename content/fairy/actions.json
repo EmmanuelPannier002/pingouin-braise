@@ -38,7 +38,7 @@
   },
   "vernier": {
     "nom": "Vernier",
-    "description": "Hâte : un allié joue deux fois plus souvent pendant 3 tours.",
+    "description": "Hâte : un allié joue deux fois plus souvent pendant 3 passages du sablier.",
     "cible": "allie",
     "cout": 6,
     "rang": 1,
@@ -50,14 +50,14 @@
   },
   "vent_contraire": {
     "nom": "Vent contraire",
-    "description": "Lenteur : un ennemi joue deux fois moins souvent pendant 3 tours.",
+    "description": "Lenteur : un ennemi joue deux fois moins souvent pendant 5 passages du sablier.",
     "cible": "ennemi",
     "cout": 6,
     "rang": 1,
     "effet": {
       "type": "statut",
       "statut": "lenteur",
-      "duree": 3
+      "duree": 5
     }
   },
   "griffes": {
@@ -87,14 +87,14 @@
   },
   "chaines_lentes": {
     "nom": "Chaînes d'ombre",
-    "description": "Lenteur sur un héros pendant 2 tours.",
+    "description": "Lenteur sur un héros pendant 3 passages du sablier.",
     "cible": "ennemi",
     "cout": 10,
     "rang": 1,
     "effet": {
       "type": "statut",
       "statut": "lenteur",
-      "duree": 2
+      "duree": 3
     }
   },
   "coup_de_poing": {
@@ -199,7 +199,7 @@
   },
   "levitation": {
     "nom": "Lévitation",
-    "description": "Fait flotter un allié, ou Happy lui-même, au-dessus du sol : +50 de résistance à la terre pendant 3 tours.",
+    "description": "Fait flotter un allié, ou Happy lui-même, au-dessus du sol : +50 de résistance à la terre pendant 3 passages du sablier.",
     "cible": "allie",
     "cout": 6,
     "rang": 1,
@@ -244,7 +244,7 @@
   },
   "plue": {
     "nom": "Plue",
-    "description": "Invoque Plue (clé d'argent) : toute l'équipe gagne +25 de résistance à tous les éléments (feu, glace, foudre, terre, eau) pendant 3 tours.",
+    "description": "Invoque Plue (clé d'argent) : toute l'équipe gagne +25 de résistance à tous les éléments (feu, glace, foudre, terre, eau) pendant 3 passages du sablier.",
     "cible": "tous_allies",
     "cout": 12,
     "rang": 1,
@@ -313,7 +313,7 @@
   },
   "lyra": {
     "nom": "Lyra",
-    "description": "Invoque Lyra (clé d'argent). Elle joue une musique au hasard pour toute l'équipe : attaque et magie +15 %, ou défense et esprit +50 %, ou un petit soin (0,8 × la magie de Lucy), ou, plus rarement, esquive +15 %. Les bonus durent 3 tours.",
+    "description": "Invoque Lyra (clé d'argent). Elle joue une musique au hasard pour toute l'équipe : attaque et magie +15 %, ou défense et esprit +50 %, ou un petit soin (0,8 × la magie de Lucy), ou, plus rarement, esquive +15 %. Les bonus durent 3 passages du sablier.",
     "cible": "tous_allies",
     "cout": 24,
     "rang": 1,
@@ -637,7 +637,7 @@
   },
   "cri_guerre": {
     "nom": "Cri de guerre",
-    "description": "Un hurlement qui galvanise toute la bande : +15 % d'attaque physique pour lui et ses alliés pendant 3 tours.",
+    "description": "Un hurlement qui galvanise toute la bande : +15 % d'attaque physique pour lui et ses alliés pendant 3 passages du sablier.",
     "cible": "tous_allies",
     "cout": 0,
     "rang": 1,
@@ -679,7 +679,7 @@
     "description": "Invoque Tauros (clé d'or) : il se bat à vos côtés pendant 3 de ses tours, avec sa propre barre de vie et sa grande hache.",
     "cible": "soi",
     "cout": 45,
-    "coutParNiveau": 2,
+    "coutParNiveau": [{ "jusquAu": 3, "gain": 2 }, { "jusquAu": 15, "gain": 6.5 }, { "gain": 2 }],
     "rang": 1,
     "effet": {
       "type": "renfort",
@@ -776,7 +776,7 @@
   },
   "filet_violet": {
     "nom": "Filet violet",
-    "description": "Des cordes de feu violet s'enroulent autour d'un ennemi : dégâts magiques de feu (×0,8), et lenteur pendant 2 tours (elle peut rater).",
+    "description": "Des cordes de feu violet s'enroulent autour d'un ennemi : dégâts magiques de feu (×0,8), et lenteur pendant 4 passages du sablier (elle peut rater).",
     "cible": "ennemi",
     "cout": 14,
     "rang": 1,
@@ -789,7 +789,7 @@
       "couleur": "#a44bff",
       "statut": {
         "statut": "lenteur",
-        "duree": 2
+        "duree": 4
       }
     }
   },
@@ -821,11 +821,11 @@
   },
   "hermes": {
     "nom": "Hermès",
-    "description": "La magie de vitesse au maximum : vitesse ×1,4 et +15 % d'esquive pendant 3 tours.",
+    "description": "La magie de vitesse au maximum : vitesse ×1,4 et +15 % d'esquive pendant 2 passages du sablier.",
     "cible": "soi",
     "cout": 26,
     "rang": 1,
-    "effet": { "type": "statut", "statut": "celerite", "duree": 3 }
+    "effet": { "type": "statut", "statut": "celerite", "duree": 2 }
   },
   "petite_graine": {
     "nom": "Petite graine",
@@ -846,13 +846,13 @@
   },
   "script_silence": {
     "nom": "Solid Script Silence",
-    "description": "Le mot SILENCE tombe sur un ennemi : pendant 3 tours, il ne peut plus faire que son attaque de base. Peut rater.",
+    "description": "Le mot SILENCE tombe sur un ennemi : pendant 4 passages du sablier, il ne peut plus faire que son attaque de base. Peut rater.",
     "cible": "ennemi",
     "cout": 8,
     "rang": 1,
     "visuel": "mot",
     "mot": "SILENCE",
-    "effet": { "type": "statut", "statut": "silence", "duree": 3 }
+    "effet": { "type": "statut", "statut": "silence", "duree": 4 }
   },
   "script_feu": {
     "nom": "Solid Script Feu",
