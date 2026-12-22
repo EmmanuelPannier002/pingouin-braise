@@ -226,38 +226,52 @@
         "duree": 2.4
       }
     ],
-    "retourGuilde": [
+    "retrouvaillesRomeo": [
       {
         "qui": "Roméo",
-        "texte": "Papa !! …C'est toi ? C'est vraiment toi ?"
+        "texte": "Papa… ? PAPA !!"
+      },
+      {
+        "fondu": " ",
+        "duree": 0.7
+      },
+      {
+        "effet": "etreinte"
       },
       {
         "qui": "Macao",
-        "texte": "C'est moi, bonhomme. Pardon d'avoir été si long. La montagne ne voulait plus me lâcher."
+        "texte": "Je suis là, bonhomme. Je suis rentré. Pardon d'avoir été si long."
       },
       {
         "qui": "Roméo",
         "texte": "Je leur ai dit que tu reviendrais ! Je l'ai dit à tout le monde !"
       },
       {
-        "qui": "Lucy",
-        "texte": "Alors c'est toi, Macao ! C'est vrai, ce qu'on raconte sur tes flammes ?"
-      },
-      {
         "qui": "Macao",
-        "texte": "Violettes, oui. Et elles s'accrochent comme des cordes. Tu verras ça bien assez tôt."
-      },
-      {
-        "qui": "Maître Makarov",
-        "texte": "Une malédiction dans la neige du mont Hakobe… Voilà qui n'est pas arrivé là tout seul. Il faudra ouvrir l'œil."
-      },
-      {
-        "qui": "Macao",
-        "texte": "Alors on l'ouvrira ensemble. Je fais équipe avec eux, maintenant."
+        "texte": "Et tu avais raison. Serre encore un peu : ça réchauffe mieux que toutes mes flammes."
       },
       {
         "qui": "Happy",
-        "texte": "Aye ! Et il porte les bagages !"
+        "texte": "Natsu… tu pleures ?"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Pas du tout ! C'est… de la neige qui fond !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "C'est pour ça que je voulais entrer à Fairy Tail."
+      },
+      {
+        "qui": "Roméo",
+        "texte": "Merci, Natsu ! Merci à vous tous ! Vous êtes les plus forts !"
+      },
+      {
+        "qui": "Macao",
+        "texte": "Et moi, je fais équipe avec eux, maintenant. Tu seras fier de ton père, promis."
+      },
+      {
+        "effet": "mirajane"
       }
     ]
   },
@@ -464,22 +478,77 @@
       "nom": "Balkan"
     }
   },
-  "guildeRetour": {
-    "mauvefeu": {
-      "position": [
-        1.7,
-        10
-      ],
-      "direction": "gauche",
-      "fixe": true
-    },
+  "devantGuilde": {
+    "nomEtreinte": "Macao et Roméo",
+    "passantsCaches": [
+      "passant_4",
+      "ecolier"
+    ],
     "romeo": {
       "position": [
-        -0.2,
-        9.8
+        -1.3,
+        -40.6
       ],
-      "direction": "droite",
+      "direction": "bas"
+    },
+    "mirajane": {
+      "position": [
+        1.05,
+        -41.7
+      ],
+      "direction": "bas",
       "fixe": true
+    },
+    "etreinte": [
+      0,
+      -39.4
+    ],
+    "departMacao": [
+      4.2,
+      -38.7
+    ],
+    "departRomeo": [
+      -0.4,
+      -41.2
+    ],
+    "places": [
+      [
+        -1.9,
+        -39.7,
+        "droite"
+      ],
+      [
+        -2.8,
+        -39.1,
+        "droite"
+      ],
+      [
+        1.9,
+        -39.8,
+        "gauche"
+      ],
+      [
+        2.9,
+        -39.3,
+        "gauche"
+      ],
+      [
+        -3.7,
+        -38.4,
+        "droite"
+      ]
+    ],
+    "plan": {
+      "position": [
+        0,
+        4.6,
+        -28.9
+      ],
+      "cible": [
+        0,
+        0.3,
+        -39.4
+      ]
     }
   },
   "groupes": {

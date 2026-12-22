@@ -25,8 +25,8 @@ export async function creerSceneGuilde(jeu, options) {
   // Certains mages, missions et répliques n'apparaissent qu'à partir d'un moment de l'histoire (`si`).
   const vrai = (cle) => !cle || Boolean(options.drapeaux()[cle]);
   const missionsRez = missionsDuTableau(missions, 'rez', options.drapeaux());
-  const pnj = [...guilde.pnj.filter((p) => !options.pnj?.some((q) => q.id === p.id)), ...(options.pnj ?? [])]
-    .filter((p) => !p.absent && vrai(p.si))
+  const pnj = guilde.pnj
+    .filter((p) => !p.absent && !options.absents?.includes(p.id) && vrai(p.si))
     .map((p) => ({
       ...p,
       // Relu à chaque conversation : l'histoire avance pendant qu'on est dans la salle.
@@ -174,7 +174,6 @@ export async function creerSceneGuilde(jeu, options) {
       synchro.surDemarrer?.(api);
       bourse = el('div', 'guilde-bourse', texteBourse());
       api.ui.append(bourse);
-      options.arriver?.(api);
       if (options.accueil) {
         const a = el('div', 'guilde-accueil');
         a.append(el('h1', '', guilde.accueil.titre), el('p', '', guilde.accueil.sousTitre));

@@ -494,7 +494,7 @@
     },
     {
       "lieu": "magnolia",
-      "texte": "Ramener Macao à la guilde",
+      "texte": "Ramener Macao à Roméo, devant la guilde",
       "si": { "colosse_vaincu": true, "mage_rentre": false }
     },
     {

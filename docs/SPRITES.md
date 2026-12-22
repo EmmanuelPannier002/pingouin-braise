@@ -202,6 +202,33 @@ tout seul. Fichiers attendus : `assets/sprites/fairy/bora_combat.png` et `bora_e
 
 Une fois les images reçues : les passer dans `outils/recaler_sprites.py` (voir section 6).
 
+## 8 bis. Roméo et l'étreinte avec Macao (images provisoires pour l'instant)
+
+Roméo est dessiné en code (`apparence` dans `guilde.json`) et l'étreinte est composée par `src/worlds/fairy/etreinte.js`.
+Fichiers attendus : `romeo_exploration.png` (256 × 256) et `etreinte_exploration.png` (256 × 64). Joindre à ChatGPT la feuille de Macao.
+Dans le jeu, Roméo est affiché à 78 % (`echelle`) : il se dessine à la taille normale.
+
+**Message pour Roméo :**
+
+> Dessine une feuille de marche en **pixel art**, même style que l'image jointe (Macao).
+> Personnage : **Roméo, le fils de Macao, un garçon d'environ 8 ans**. Cheveux bleu nuit courts et en épis, comme ceux de son père, grands yeux,
+> tee-shirt jaune moutarde, short gris-bleu, chaussures marron. Proportions d'enfant, l'air courageux et gentil.
+> - image PNG de **256 × 256 pixels**, **fond transparent**, grille de **4 colonnes × 4 lignes** de cases de **64 × 64**, sans marge ni trait ;
+> - ligne 1 : de face, ligne 2 : profil vers la gauche, ligne 3 : profil vers la droite, ligne 4 : de dos ;
+> - dans chaque ligne, 4 images : 1 debout neutre, 2 pied gauche en avant, 3 debout neutre, 4 pied droit en avant ;
+> - personnage centré, pieds à 4 pixels du bas, même taille partout (environ 50 px de haut) ;
+> - pixels nets, contour sombre de 1 pixel, lumière d'en haut à gauche, pas d'ombre, pas de texte, pas de décor.
+
+**Message pour l'étreinte (dans la même conversation) :**
+
+> Avec les deux mêmes personnages, dessine **Macao à genoux qui serre Roméo dans ses bras**. Roméo est debout à gauche, tourné vers la droite,
+> les bras autour du cou de son père ; Macao est à droite, tourné vers la gauche, les bras dans le dos de son fils.
+> Tous les deux ont les yeux fermés et un grand sourire.
+> - image PNG de **256 × 64 pixels**, **fond transparent**, **une seule ligne de 4 cases** de **64 × 64**, sans marge ni trait ;
+> - les 4 images forment une petite boucle : ils se bercent doucement (1 pixel), et deux petits cœurs roses montent au-dessus d'eux ;
+> - genoux et pieds à 4 pixels du bas, même taille et même place partout, Roméo arrive à peu près à la hauteur de la tête de son père à genoux ;
+> - pixels nets, contour sombre de 1 pixel, lumière d'en haut à gauche, pas d'ombre, pas de texte, pas de décor.
+
 ## 9. Décors encore dessinés en code (à passer en images)
 
 Hargeon et le port (décembre 2026) :

@@ -54,6 +54,12 @@
           ]
         },
         {
+          "si": "colosse_vaincu",
+          "dialogue": [
+            "Vous avez ramené Macao ! Allez vite voir Roméo : il guette devant la porte."
+          ]
+        },
+        {
           "si": "disparition_macao",
           "dialogue": [
             "Pauvre Roméo… Je garde un lait chaud pour lui. Ramenez-nous Macao, d'accord ?",
@@ -93,6 +99,12 @@
           ]
         },
         {
+          "si": "colosse_vaincu",
+          "dialogue": [
+            "Macao est vivant… Bien. Mais c'est à Roméo de l'entendre en premier : il est dehors, devant la porte."
+          ]
+        },
+        {
           "si": "disparition_macao",
           "dialogue": [
             "Macao est solide… Mais je serai plus tranquille quand vous l'aurez retrouvé.",
@@ -126,6 +138,12 @@
           "si": "mage_rentre",
           "dialogue": [
             "Une malédiction dans la neige ? La glace, c'est mon rayon. La prochaine fois, emmenez-moi."
+          ]
+        },
+        {
+          "si": "colosse_vaincu",
+          "dialogue": [
+            "Vous voilà. Le petit attend son père devant la porte. Ne le faites pas traîner."
           ]
         },
         {
@@ -199,6 +217,12 @@
           ]
         },
         {
+          "si": "colosse_vaincu",
+          "dialogue": [
+            "Les cartes parlent d'un petit garçon, juste devant la porte. Allez, dépêchez-vous !"
+          ]
+        },
+        {
           "si": "disparition_macao",
           "dialogue": [
             "Les cartes disent que Macao est vivant. Elles disent aussi qu'il y a un gros singe avec lui."
@@ -238,6 +262,12 @@
           ]
         },
         {
+          "si": "colosse_vaincu",
+          "dialogue": [
+            "Un fils qui attend son père dehors, sans bouger… ÇA, c'est un homme !"
+          ]
+        },
+        {
           "si": "disparition_macao",
           "dialogue": [
             "Un père qui se bat pour son fils… ÇA, c'est un homme !"
@@ -271,6 +301,12 @@
           "si": "mage_rentre",
           "dialogue": [
             "Tout est bien qui finit bien. Et Lucy a une nouvelle clé d'or ? …Je vais prendre l'air."
+          ]
+        },
+        {
+          "si": "colosse_vaincu",
+          "dialogue": [
+            "Macao, enfin ! Roméo est devant la porte. Certaines retrouvailles n'attendent pas."
           ]
         },
         {
@@ -314,6 +350,12 @@
           ]
         },
         {
+          "si": "colosse_vaincu",
+          "dialogue": [
+            "Vite, vite ! Roméo fait les cent pas devant la porte !"
+          ]
+        },
+        {
           "si": "disparition_macao",
           "dialogue": [
             "Le mont Hakobe ? Même moi, je n'y cours pas : on ne voit pas ses pieds dans ce blizzard."
@@ -347,6 +389,12 @@
           "si": "mage_rentre",
           "dialogue": [
             "Roméo a retrouvé le sourire. Ça vaut toutes les récompenses du tableau."
+          ]
+        },
+        {
+          "si": "colosse_vaincu",
+          "dialogue": [
+            "Macao ! Roméo est sorti t'attendre devant la porte. File le voir !"
           ]
         },
         {
