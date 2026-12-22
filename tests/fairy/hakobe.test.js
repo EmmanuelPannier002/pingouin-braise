@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import hakobe from '../../content/fairy/hakobe.json';
+import guilde from '../../content/fairy/guilde.json';
 import ennemis from '../../content/fairy/ennemis.json';
 import actions from '../../content/fairy/actions.json';
 import equipements from '../../content/fairy/equipements.json';
@@ -8,7 +9,8 @@ import { creerEtatHeros, definitionCombat } from '../../src/progression/progress
 import objets from '../../content/fairy/objets.json';
 import { calculerDegats, creerCombat, creerHasard } from '../../src/combat/index.js';
 import { retirerGroupe } from '../../src/progression/rodeurs.js';
-import { chemin } from '../../src/engine/collisions.js';
+import { bloque, chemin } from '../../src/engine/collisions.js';
+import { POINTS_VILLE, ZONES_VILLE } from '../../src/worlds/fairy/decorVille.js';
 import { COFFRES_GROTTE, horsGrotte, POINTS_GROTTE } from '../../src/worlds/fairy/decorGrotte.js';
 import { PLANS_HAKOBE } from '../../src/worlds/fairy/decorHakobe.js';
 import { appliquerAction, chargerDonnees, nouvellesDonnees, partie } from '../../src/worlds/fairy/partie.js';
@@ -107,5 +109,28 @@ describe('Mont Hakobe', () => {
     expect(partie.heros.lucy).toEqual(avant);
     appliquerAction({ type: 'rejoindre', heros: 'lucy' });
     expect(partie.equipe).toContain('lucy');
+  });
+
+  it('devant la guilde, Roméo, le cercle des héros et l’étreinte sont à des endroits libres, sans boucher la porte', () => {
+    const D = hakobe.devantGuilde;
+    const carte = { zones: ZONES_VILLE, obstacles: [] };
+    for (const [x, z] of [D.romeo.position, D.etreinte, D.departMacao, D.departRomeo, ...D.places]) expect(bloque(x, z, carte, 0.3), `${x},${z}`).toBe(false);
+    // On peut encore entrer dans la guilde sans parler à Roméo.
+    const avecRomeo = { ...carte, obstacles: [{ x: D.romeo.position[0], z: D.romeo.position[1], r: 0.35 }] };
+    expect(chemin({ x: 0, z: -35 }, { x: 0.4, z: POINTS_VILLE.porteGuilde.z + 0.1 }, avecRomeo, { limite: 30000 })).toBeTruthy();
+    // Une place par héros de l'histoire (Macao est joué à part ; les autres équipes ne jouent pas cette scène).
+    const autres = Object.values(guilde.equipes).flatMap((e) => e.membres ?? []);
+    expect(D.places.length).toBeGreaterThanOrEqual(heros.filter((h) => !autres.includes(h.id)).length - 1);
+  });
+
+  it('entre le 3e combat et les retrouvailles, toute la guilde envoie vers Roméo au lieu de demander Macao', () => {
+    const parlent = guilde.pnj.filter((p) => p.id !== 'romeo' && p.dialogueSi?.some((d) => d.si === 'disparition_macao'));
+    expect(parlent.length).toBeGreaterThan(0);
+    for (const p of parlent) {
+      const ordre = p.dialogueSi.map((d) => d.si);
+      expect(ordre.indexOf('mage_rentre'), p.id).toBeLessThan(ordre.indexOf('colosse_vaincu'));
+      expect(ordre.indexOf('colosse_vaincu'), p.id).toBeGreaterThan(-1);
+      expect(ordre.indexOf('colosse_vaincu'), p.id).toBeLessThan(ordre.indexOf('disparition_macao'));
+    }
   });
 });

@@ -6,13 +6,15 @@ import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { BORNES_VILLE, construireVille, POINTS_VILLE } from './decorVille.js';
 import { chargerTextures } from '../../engine/textures.js';
+import { creerAnimationEtreinte, feuilleEtreinte } from './etreinte.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
 
 const decaler = ([x, z], [dx, dz]) => [x + dx, z + dz];
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ ville, guilde, joueurs, arrivee: 'porte'|'guilde'|'auberge'|'equipement', entrerGuilde(), entrerEquipement(), quitterVille() }} options
+ * `pnj` : personnages en plus selon l'histoire (Roméo devant la guilde) ; `etreinte: true` : l'image de Macao et Roméo enlacés.
+ * @param {{ ville, guilde, pnj?: object[], joueurs, arrivee: 'porte'|'guilde'|'auberge'|'equipement', entrerGuilde(), entrerEquipement(), quitterVille() }} options
  */
 export async function creerSceneVille(jeu, options) {
   const { ville, guilde, arrivee, entrerGuilde, quitterVille } = options;
@@ -22,12 +24,14 @@ export async function creerSceneVille(jeu, options) {
   const decor = construireVille(scene, { banniere: guilde.banniere, textures, textes: T });
 
   // Qui on dirige, qui nous suit, et (à 2) le personnage de l'autre joueur.
+  const pnj = [...ville.pnj, ...(options.pnj ?? [])];
+  for (const def of pnj) if (def.etreinte) def.animer = await creerAnimationEtreinte();
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = options.joueurs;
   const [feuilleJoueur, feuillesCompagnons, feuillesDistants, ...feuillesPnj] = await Promise.all([
     feuilleExploration(meneur),
     Promise.all(suite.map((def) => feuilleExploration(def))),
     Promise.all(distants.map((def) => feuilleExploration(def))),
-    ...ville.pnj.map((def) => feuilleExploration(def)),
+    ...pnj.map((def) => (def.etreinte ? feuilleEtreinte() : feuilleExploration(def))),
   ]);
 
   const P = POINTS_VILLE;
@@ -40,6 +44,7 @@ export async function creerSceneVille(jeu, options) {
     scene,
     menu: options.menu,
     surPnj: options.surPnj,
+    plan: options.plan,
     carte: decor.carte,
     mettreAJourDecor: (dt, pos) => decor.mettreAJour(dt, pos),
     bornes: BORNES_VILLE,
@@ -57,7 +62,7 @@ export async function creerSceneVille(jeu, options) {
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
     chaqueImage: synchro.chaqueImage,
     surQuitter: synchro.surQuitter,
-    pnj: ville.pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
+    pnj: pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
     interactifs: [
       {
         x: P.fontaine.x,

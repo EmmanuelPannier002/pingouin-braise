@@ -106,24 +106,12 @@ Utilisée dans le hub et les mondes (le personnage se déplace dans le décor).
 
 ## 5. Message type à envoyer à ChatGPT
 
-> Dessine une feuille de sprites en **pixel art** pour un jeu vidéo, style Octopath Traveler.
-> Personnage : **[description : nom, vêtements, couleurs, coiffure, arme/magie]**.
->
-> Format strict :
-> - image PNG de **256 × 320 pixels**, **fond transparent** ;
-> - grille de **4 colonnes × 5 lignes** de cases de **64 × 64 pixels**, collées, sans marge ni trait de grille ;
-> - le personnage **regarde vers la gauche** (vue de profil, légèrement de trois quarts) ;
-> - dans chaque case : personnage centré horizontalement, **pieds sur la ligne à 4 pixels du bas**, même taille et même position d'une case à l'autre ;
-> - ligne 1 : respiration en garde (4 images) ; ligne 2 : attaque au corps à corps (4 images) ;
->   ligne 3 : lancement de magie, bras levés (4 images) ; ligne 4 : recul après un coup (4 images) ;
->   ligne 5 : à terre, KO (4 images) ;
-> - pixels nets sans anticrénelage, contour sombre de 1 pixel, lumière venant d'en haut à gauche, 24 couleurs maximum ;
-> - pas d'ombre au sol, pas de texte, pas de décor.
+Les prompts et les modèles sont dans un seul document : https://claude.ai/artifact/DMt1Bt7vkwehynaW6WCztX. Ne pas en réécrire ici.
 
-Pour un **ennemi**, garder aussi « regarde vers la gauche » : le jeu le retourne.
-Pour un **grand ennemi**, demander **512 × 640 pixels** et des cases de **128 × 128**.
-Pour la **feuille d'exploration**, demander **256 × 256 pixels**, 4 lignes (face, profil gauche,
-profil droit, dos) × 4 images de marche, l'image 1 de chaque ligne étant une pose debout neutre.
+Ce qui a donné les personnages que l'on garde (Macao, Jet, Droy, Elfman, Loki) : image de **1024 × 1280** (marche : 1024 × 1024), cases de
+256, **blocs de 4 × 4 pixels** (un bloc = un pixel du jeu), **24 couleurs maximum**, contour sombre, environ 200 pixels de haut dont 72 pour la
+tête, et « dessine d'abord la case en haut à gauche, puis recopie ce personnage à l'identique ». Toujours joindre `macao_combat.png`.
+Un **ennemi** regarde aussi vers la gauche : le jeu le retourne. **Grand ennemi** : blocs de 2 × 2 pixels, il remplit presque toute la case.
 
 ---
 
@@ -203,6 +191,14 @@ tout seul. Fichiers attendus : `assets/sprites/fairy/bora_combat.png` et `bora_e
 > - pixels nets, contour sombre de 1 pixel, lumière d'en haut à gauche, pas d'ombre, pas de texte, pas de décor.
 
 Une fois les images reçues : les passer dans `outils/recaler_sprites.py` (voir section 6).
+
+## 8 bis. Roméo et le câlin avec Macao
+
+Les images reçues avaient des pixels trop fins : elles ont été ramenées au style du jeu (cases de 64, 24 couleurs au plus, contour
+de 1 pixel, têtes agrandies, yeux et bouches redessinés à la main).
+
+- `romeo_exploration.png` (256 × 256) : sa marche, comme les autres personnages.
+- `romeo_calin.png` (64 × 64) : une seule pose ; `src/worlds/fairy/etreinte.js` les fait respirer et fait monter les cœurs (`coeur.png`, 9 × 8).
 
 ## 9. Décors encore dessinés en code (à passer en images)
 
