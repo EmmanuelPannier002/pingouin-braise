@@ -510,6 +510,11 @@
     },
     {
       "lieu": "magnolia",
+      "texte": "Rejoindre Lucy dans son nouvel appartement, sur la place de la fontaine",
+      "si": { "mage_rentre": true, "appartement_lucy": false }
+    },
+    {
+      "lieu": "magnolia",
       "texte": "Bandits du bois : repartir avec Shadow Gear (parler à Maître Makarov)",
       "si": { "bandits_foret": true, "chef_bandits_vaincu": false }
     },

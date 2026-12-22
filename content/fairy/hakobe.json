@@ -40,7 +40,8 @@
     "choixEsprit": "Lucy se bat seule, mais elle va appeler Tauros : celui qui ne joue pas Lucy jouera l'esprit taureau. Si personne ne la prend, l'hôte joue Lucy et l'ami joue l'esprit.",
     "missionRendueQui": "Mirajane",
     "missionRendue": "Mission accomplie ! Voilà votre récompense : {joyaux} joyaux. Et un lait chaud pour tout le monde !",
-    "mageRejoint": "Macao rejoint l'équipe !"
+    "mageRejoint": "Macao rejoint l'équipe !",
+    "mageQuitte": "Et Macao, tu te reposes ici avec Roméo ! Il quitte donc l'équipe pour le moment."
   },
   "scenes": {
     "arrivee": [
@@ -268,7 +269,7 @@
       },
       {
         "qui": "Macao",
-        "texte": "Et moi, je fais équipe avec eux, maintenant. Tu seras fier de ton père, promis."
+        "texte": "Je vous dois une fière chandelle. Mais pour l'instant, je reste ici, avec mon fils. Le jour où il vous faudra des flammes violettes, venez me chercher."
       },
       {
         "effet": "mirajane"

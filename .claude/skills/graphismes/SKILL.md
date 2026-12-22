@@ -64,6 +64,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - PNJ assis : `assis: true` et `feuilleAssise()` (`src/engine/assis.js`) fabriquent la pose à partir de la feuille debout.
   Clients de la taverne : `taverne.clients` dans `hargeon.json` (table + côté), places dans `TABLES_TAVERNE`.
 - Un personnage éclairé seulement par derrière est tout noir : prévoir une lampe côté caméra (sud) près de lui.
+- Intérieur en plein jour (retour d'Emmanuel : « trop sombre, il fait jour dehors ») : plusieurs fenêtres, dont une sur chaque mur visible,
+  taches de soleil au sol, parquet et lambris clairs, et l'option `jour` de `piece()` (lumière blanche du ciel, lampes orange presque
+  éteintes). Exemple : `appartementLucy.js`. Puis vérifier que rien n'éblouit : cheminée (`chemineeImage(o, 0.25)`), murs presque blancs.
 - `teinte` : une forte rotation tache les cheveux roux, bruns ou blonds (pris pour de la peau) ; rester sous 30°.
 
 - Cinématique (`src/engine/cinematique.js`, exemple `naufrage.js`) : viser bas, car les répliques couvrent le bas de l'image ; éclairer les
@@ -102,6 +105,14 @@ Autres pièges déjà rencontrés :
 - Arbre ou buisson en image : `volumeImage()` (`decorCarte.js`) le bombe. Sapin, rocher, souche, tronc, tente, fougère, champignons :
   déjà modelés dans `objetsForet.js`, à réutiliser.
 - Un arbre en volume posé sur un talus cache bien plus loin qu'un panneau : l'effacer jusqu'à 13 unités au sud du joueur.
+- Intérieur, rideaux et tapis compris : une image de face prend de l'épaisseur avec `enRelief()` (`src/worlds/fairy/relief.js`), et se compose en couches plus ou moins avancées
+  avec `meubleEnCouches()` (cheminée, bibliothèque, buffet). `bosses` fait onduler les plis d'un rideau ou d'un coussin.
+  Objet rond (baignoire, panier) : une forme tournée (`tournee()` dans `salleDeBain.js`) habillée de sa propre image vue de face ; pattes, robinet et mousse
+  en morceaux détourés à part. Meuble contre un mur de côté : on n'en voit que la tranche, tourner vers la caméra ce qu'il porte.
+- Meuble dessiné avec son dessus (bureau, carton) : le découper et rebâtir plateau, face et pieds. Une seule image debout met les pieds
+  du fond « dans le mur » (bug du bureau de Lucy).
+- Murs : plinthe, cimaise, corniche, lattes en saillie. Les ombres portées (`ombres: true` dans `creerSceneInterieur`) font ressortir
+  le tout ; ce qui est accroché au mur d'où vient le soleil ne doit pas en porter.
 
 Une façade plate ne suffit pas : ajouter des volumes devant (encadrement de porte, marche, jardinières, corniche,
 tonneaux, lanterne ; voir `ornerMur()`), en plus du `bumpMap`. Si un détail passe en volume, l'enlever de l'image
@@ -115,7 +126,7 @@ découper bâtiment par bâtiment (`content/fairy/villesCarte.json`, `construire
 autour de pavés au bord irrégulier, avec de l'espace entre les maisons. Regarder le résultat du nord, du sud, de l'est et de l'ouest.
 Un bâtiment caché en partie sur le dessin se complète avec `ajouts` (bas de mur, porte, trait de contour) ; un quai se bâtit en vrai
 (`pontons`), et un bateau porte `flotte`.
-Les ombres portées (`shadowMap`) ne sont allumées que sur cette carte.
+Les ombres portées (`shadowMap`) ne sont allumées que sur cette carte et chez Lucy.
 Un sol ou une mer qui disparaît d'un coup = une erreur de shader : lire la console du navigateur, pas seulement `pageerror`.
 
 ## 7. Sens des sprites

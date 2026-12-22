@@ -127,7 +127,28 @@ export function chargerDonnees(d) {
   }
   // Les PM maximum ont baissé depuis certaines sauvegardes : les jauges ne dépassent pas le maximum.
   for (const id of Object.keys(partie.heros).filter((x) => H[x])) partie.heros[id] = bornerPvPm(id, partie.heros[id]);
+  if (partie.histoire.mage_rentre) laisserPartirMage();
   accueillirEsprits();
+}
+
+/**
+ * Macao reste avec Roméo (demande d'Emmanuel) : il quitte l'équipe, une seule fois (drapeau « mage_parti »), aussi dans les
+ * parties où il y était encore. Il garde son niveau et sa cigarette ; l'équipement qu'on lui avait prêté revient dans le sac.
+ */
+function laisserPartirMage() {
+  if (partie.histoire.mage_parti) return;
+  partie.histoire = { ...partie.histoire, mage_parti: true };
+  const equipe = partie.equipe.filter((id) => id !== 'mauvefeu');
+  partie.equipe = equipe.length ? equipe : ['natsu'];
+  // Une autre équipe est en mission : il quitte aussi celle qui attend à la guilde.
+  const attente = partie.histoire.equipe_attente;
+  if (attente) partie.histoire.equipe_attente = { ...attente, equipe: attente.equipe.filter((id) => id !== 'mauvefeu') };
+  for (const objet of [...partie.heros.mauvefeu.equipement]) {
+    if (!E[objet] || H.mauvefeu.equipementDepart.includes(objet)) continue;
+    const { etat, inventaire } = desequiper(partie.heros.mauvefeu, partie.objets, objet);
+    partie.heros.mauvefeu = bornerPvPm('mauvefeu', etat);
+    partie.objets = inventaire;
+  }
 }
 
 /**
@@ -326,6 +347,10 @@ export function appliquerAction(action) {
   }
   if (action.type === 'quitter') {
     partie.equipe = partie.equipe.filter((id) => id !== action.heros);
+    return { ok: true, texte: '' };
+  }
+  if (action.type === 'departMage') {
+    laisserPartirMage();
     return { ok: true, texte: '' };
   }
   if (action.type === 'rendreMission') {
@@ -777,6 +802,11 @@ export function ficheEquipe(id) {
 /** Un héros n'est plus dans l'équipe (Lucy enlevée) ; il garde son niveau et son équipement. */
 export function quitterEquipe(id) {
   faire({ type: 'quitter', heros: id });
+}
+
+/** Macao a retrouvé son fils : il quitte l'équipe et rend l'équipement prêté. */
+export function quitterMage() {
+  faire({ type: 'departMage' });
 }
 
 /** Parler à l'aubergiste : retient le lieu, et soigne l'équipe contre quelques joyaux si besoin. Renvoie { ok, texte }. */

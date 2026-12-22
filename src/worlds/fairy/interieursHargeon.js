@@ -19,7 +19,7 @@ import { tablee } from './vaisselle.js';
 export const SALLE = { x1: -7, x2: 7, z1: -6, z2: 6 };
 /** La taverne est plus grande que les autres pièces. */
 const SALLE_TAVERNE = { x1: -9.5, x2: 9.5, z1: -7, z2: 6 };
-const HAUTEUR = 5;
+export const HAUTEUR = 5;
 const BOIS = '#6b4226';
 const BOIS_CLAIR = '#8a5a34';
 const BOIS_SOMBRE = '#4a2c18';
@@ -70,7 +70,7 @@ export function asseoirClient(client) {
 
 const plat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur });
 
-function materiauTexture(type, repetX, repetY, teinte = '#ffffff') {
+export function materiauTexture(type, repetX, repetY, teinte = '#ffffff') {
   // `type` peut être une texture image (planche « textures_port ») : on la répète en gros pixels.
   if (type?.isTexture) {
     const tex = type.clone();
@@ -91,7 +91,7 @@ function materiauTexture(type, repetX, repetY, teinte = '#ffffff') {
  * `murImage` / `solImage` : textures images du mur et du sol (sinon les textures dessinées en code) ;
  * une tuile image couvre `tuile` unités.
  */
-export function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false, salle = SALLE, murImage = null, solImage = null, teinteSol = '#ffffff', tuile = 2.5 }) {
+export function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false, salle = SALLE, murImage = null, solImage = null, teinteSol = '#ffffff', tuile = 2.5, jour = null, ouest = true }) {
   const SALLE = salle;
   scene.background = new THREE.Color(0x140e0a);
   const l = SALLE.x2 - SALLE.x1;
@@ -113,22 +113,24 @@ export function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance =
   murEst.rotation.y = -Math.PI / 2;
   murEst.position.x = SALLE.x2;
   // Bas des murs en lambris.
-  const lambris = materiauTexture('lambris', l / 2, 0.6);
+  const lambris = materiauTexture(jour?.lambris ?? 'lambris', l / 2, 0.6);
   const bas = new THREE.Mesh(new THREE.PlaneGeometry(l, 1.2), lambris);
   bas.position.set(0, 0.6, SALLE.z1 + 0.01);
-  scene.add(murNord, murOuest, murEst, bas);
+  scene.add(murNord, murEst, bas);
+  if (ouest) scene.add(murOuest); // sinon le lieu pose sa propre cloison, avec une porte
   // Seuil de la porte, au sud.
   const seuil = boite(2.2, 0.06, 0.8, BOIS_SOMBRE);
   seuil.position.set(0, 0.03, SALLE.z2 + 0.4);
   scene.add(seuil);
 
+  // Le plein jour (`jour: { ciel, sol, force, lampes }`) : la lumière vient du dehors, les lampes ne font qu'un appoint.
   // La nuit : lumière bleutée, lampes plus faibles.
-  scene.add(new THREE.HemisphereLight(nuit ? 0x9aa4d8 : ambiance, 0x3a2a20, nuit ? 1.0 : 1.1));
-  const lampe = new THREE.PointLight(0xffc880, nuit ? 10 : 16, 16, 1.4);
+  scene.add(new THREE.HemisphereLight(jour?.ciel ?? (nuit ? 0x9aa4d8 : ambiance), jour?.sol ?? 0x3a2a20, jour?.force ?? (nuit ? 1.0 : 1.1)));
+  const lampe = new THREE.PointLight(0xffc880, jour?.lampes ?? (nuit ? 10 : 16), 16, 1.4);
   lampe.position.set(0, 4.2, -1);
-  lampe.castShadow = true;
+  lampe.castShadow = !jour;
   scene.add(lampe);
-  const lampe2 = new THREE.PointLight(0xffc880, 8, 12, 1.6);
+  const lampe2 = new THREE.PointLight(0xffc880, (jour?.lampes ?? 16) / 2, 12, 1.6);
   lampe2.position.set(0, 3.5, 4);
   scene.add(lampe2);
 
@@ -171,7 +173,7 @@ function rondin(haut, bas, hauteur, tour, dessus, y) {
 }
 
 /** Tabouret en volume, à la hauteur des personnages assis. */
-function tabouret(o) {
+export function tabouret(o) {
   const g = new THREE.Group();
   const h = ASSISE_PIXELS / 32;
   g.add(rondin(0.28, 0.27, 0.09, matiereTable(o, 'tranche', BOIS, 2), matiereTable(o, 'dessus', BOIS_CLAIR, 0.5, 1), h - 0.045));
@@ -185,7 +187,7 @@ function tabouret(o) {
 }
 
 /** Table ronde en volume (on voit les clients derrière), avec le plat et la chope de chaque client. */
-function tableRonde(o, textures, clients) {
+export function tableRonde(o, textures, clients) {
   const g = new THREE.Group();
   const dessus = matiereTable(o, 'dessus', BOIS_CLAIR, 1, 3);
   const tranche = matiereTable(o, 'tranche', BOIS, 5);
@@ -262,7 +264,7 @@ function lanterneMurale(scene, o, x, y, z, { lumiere = true } = {}) {
 }
 
 /** Tapis (rectangle à motifs, dessiné en code). */
-function tapis(l, p, couleur, bord) {
+export function tapis(l, p, couleur, bord) {
   const t = document.createElement('canvas');
   t.width = l * 16;
   t.height = p * 16;
@@ -325,11 +327,11 @@ function cheminee(o) {
     g.add(f);
     flammes.push(f);
   }
-  const feu = new THREE.PointLight(0xff8a30, 10, 9, 1.5);
+  const feu = new THREE.PointLight(0xff8a30, 10 * force, 9, 1.5);
   feu.position.set(0, 0.8, 1);
   g.add(feu);
   if (o) {
-    const h = o.halo(2.2, 0xff8a30);
+    const h = o.halo(2.2 * taille, 0xff8a30);
     h.position.set(0, 0.6, 0.5);
     g.add(h);
   }
@@ -338,22 +340,24 @@ function cheminee(o) {
       f.scale.y = 1 + Math.sin(t * 11 + k * 2) * 0.25;
       f.scale.x = 1 + Math.sin(t * 7 + k) * 0.12;
     });
-    feu.intensity = 9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2;
+    feu.intensity = force * (9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2);
   };
   return g;
 }
 
 /** Cheminée en image (planche « objets_taverne ») : le feu peint, avec une lumière et un halo qui vacillent. */
-function chemineeImage(o) {
+/** `force` : éclat du feu (1 le soir ; moins en plein jour, sinon le mur derrière devient tout blanc). */
+export function chemineeImage(o, force = 1) {
   const g = o.objetPort('cheminee', 3);
-  const feu = new THREE.PointLight(0xff8a30, 10, 9, 1.5);
+  const taille = Math.sqrt(force);
+  const feu = new THREE.PointLight(0xff8a30, 10 * force, 9, 1.5);
   feu.position.set(0, 0.8, 1);
-  const h = o.halo(2.2, 0xff8a30);
+  const h = o.halo(2.2 * taille, 0xff8a30);
   h.position.set(0, 0.8, 0.15);
   g.add(feu, h);
   g.userData.animer = (t) => {
-    feu.intensity = 9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2;
-    h.scale.setScalar(2.1 + Math.sin(t * 9) * 0.12);
+    feu.intensity = force * (9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2);
+    h.scale.setScalar((2.1 + Math.sin(t * 9) * 0.12) * taille);
   };
   return g;
 }
@@ -780,12 +784,20 @@ export async function creerSceneInterieur(jeu, o) {
     menu: o.menu,
     surPnj: o.surPnj,
     occupe: o.occupe,
+    plan: o.plan,
     vitesse: o.vitesse,
     carte: o.decor.carte,
     mettreAJourDecor: (dt) => o.decor.mettreAJour(dt),
     bornes: { x1: salle.x1 + 0.5, x2: salle.x2 - 0.5, z1: salle.z1 + 0.5, z2: SORTIE + 1 },
     decalageCamera: new THREE.Vector3(0, 6.2, 8.2),
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, salle.x1 + 3.6, salle.x2 - 3.6), z: THREE.MathUtils.clamp(pos.z, salle.z1 + 4.5, 4) }),
+    cadrer: (pos) => {
+      // Plusieurs pièces (`salleDe`) : la caméra reste dans celle où l'on est ; une pièce étroite est vue en son milieu.
+      const s = o.decor.salleDe?.(pos) ?? salle;
+      const milieu = (s.x1 + s.x2) / 2;
+      const marge = Math.min(3.6, (s.x2 - s.x1) / 2);
+      const x = marge < 3.6 ? milieu : THREE.MathUtils.clamp(pos.x, s.x1 + marge, s.x2 - marge);
+      return { x, z: THREE.MathUtils.clamp(pos.z, salle.z1 + 4.5, 4) };
+    },
     recentrage: (c) => THREE.MathUtils.clamp(4 - c.z, 0, 2.5),
     avanceCamera: 0.5,
     flou: [0.45, 2.5],
@@ -796,8 +808,13 @@ export async function creerSceneInterieur(jeu, o) {
       synchro.chaqueImage?.(api, dt);
       o.chaqueImage?.(api, dt);
     },
-    surQuitter: synchro.surQuitter,
+    surQuitter: () => {
+      if (o.ombres) jeu.rendu.renderer.shadowMap.enabled = false;
+      synchro.surQuitter?.();
+    },
     surDemarrer: (api) => {
+      // Ombres portées : seulement là où l'éclairage est réglé pour (appartement de Lucy).
+      if (o.ombres) jeu.rendu.renderer.shadowMap.enabled = true;
       synchro.surDemarrer?.(api);
       o.surDemarrer?.(api);
     },

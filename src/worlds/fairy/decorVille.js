@@ -38,6 +38,7 @@ export const POINTS_VILLE = {
   chapelle: { x: 27, z: 4.4 }, // devant la porte de la cathédrale
   gare: { x: -17, z: 26.2 },
   equipement: { x: 12.8, z: -8.6 }, // devant la porte du magasin d'équipement
+  appartement: { x: -10, z: -8.6 }, // devant la maison rose, où Lucy emménage après le mont Hakobe
 };
 
 export const BORNES_VILLE = { x1: -31, x2: 31, z1: -43, z2: 37 };

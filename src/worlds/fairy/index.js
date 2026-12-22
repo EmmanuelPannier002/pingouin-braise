@@ -27,6 +27,7 @@ import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles
 import { creerSceneSentier } from './foret.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { construireMagasinEquipement } from './interieursVille.js';
+import { construireAppartement, PLAN_APPARTEMENT } from './appartementLucy.js';
 import { creerSceneNaufrage } from './naufrage.js';
 import { asseoirClient, construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
@@ -49,6 +50,7 @@ import {
   ouvrirCoffre,
   preparerLucy,
   quitterEquipe,
+  quitterMage,
   rejoindreEquipe,
   rendreMission,
   soignerTous,
@@ -117,7 +119,7 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.has('jour')) partie.histoire.hargeon_jour = true; // …&etape=terminee&jour : Hargeon de jour, une fois Bora vaincu
@@ -125,7 +127,7 @@ export async function creerScene(jeu, { retourHub }) {
     // &drapeaux=lucy_membre,disparition_macao : moments de l'histoire déjà passés.
     for (const cle of params.get('drapeaux')?.split(',') ?? []) partie.histoire[cle] = true;
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
-    if (['restaurant', 'magie', 'equipement', 'bateau'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
+    if (['restaurant', 'magie', 'equipement', 'appartement', 'bateau'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     if (params.get('lieu') === 'guilde') return fabriquer('guilde', { arrivee: params.get('arrivee') ?? 'porte' });
     return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') });
   }
@@ -270,6 +272,7 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'bateau') return sceneBateau(jeu, params);
   if (nom === 'magie') return sceneMagie(jeu, params);
   if (nom === 'equipement') return sceneEquipement(jeu, params);
+  if (nom === 'appartement') return sceneAppartement(jeu);
   if (nom === 'histoire') return sceneHistoire(jeu, params);
   if (nom === 'naufrage') return sceneNaufrage(jeu);
   throw new Error(`Lieu inconnu : ${nom}`);
@@ -359,7 +362,7 @@ async function recomposerPromenade() {
 
 /** Macao est libéré du mauvais sort, mais il n'a pas encore retrouvé Roméo, qui l'attend devant la porte de la guilde. */
 const macaoAttendu = () => Boolean(partie.histoire.colosse_vaincu) && !partie.histoire.mage_rentre;
-/** Les retrouvailles se jouent avec l'équipe de l'histoire, pas pendant la mission d'une autre équipe. */
+/** … et c'est bien l'équipe de l'histoire qui se promène : une autre équipe (Shadow Gear) ne joue pas leurs retrouvailles. */
 const macaoEnRetour = () => macaoAttendu() && !equipeActive();
 
 /** Qui je dirige, qui me suit, et le personnage de mon ami (à 2). */
@@ -786,6 +789,9 @@ function sceneVille(jeu, { arrivee }) {
     surPnj: surPnjVille,
     entrerGuilde: () => aller('guilde', { arrivee: 'porte' }),
     entrerEquipement: () => aller('equipement', {}),
+    entrerAppartement: partie.histoire.mage_rentre ? () => aller('appartement') : undefined,
+    chezLucyFerme: amisPresents() ? null : ville.appartement.textes.ferme,
+    surDemarrer: annoncerAppartement,
     quitterVille: () => aller('carte', { arrivee: 'magnolia' }),
   });
 }
@@ -950,16 +956,20 @@ function retrouvailles() {
     enCours = true;
     const mission = missions.find((m) => m.id === hakobe.mission);
     await jouerScene(api, hakobe, 'retrouvaillesRomeo', { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage });
-    await raconterPartage(api, [{ qui: T.missionRendueQui, texte: T.missionRendue.replace('{joyaux}', formaterJoyaux(mission.recompense)) }]);
+    await raconterPartage(api, [
+      { qui: T.missionRendueQui, texte: T.missionRendue.replace('{joyaux}', formaterJoyaux(mission.recompense)) },
+      { qui: T.missionRendueQui, texte: T.mageQuitte },
+    ]);
     rendreMission(mission.id);
     avancerHistoire('mage_rentre', true);
     // On ne se réveille plus au fond de la grotte après une défaite.
     avancerHistoire('point_controle', null);
-    rejoindreEquipe('mauvefeu'); // vieilles parties : il est peut-être rentré sans avoir rejoint l'équipe
+    quitterMage();
     soignerTous(partie.equipe);
     sauvegarder();
-    await fonduPartage(api, guilde.textes.plusTard, 1.4);
-    api.partir(() => aller('ville', { arrivee: 'guilde' }));
+    // Macao reste avec son fils (il a quitté l'équipe) ; les trois autres se retrouvent chez Lucy.
+    await fonduPartage(api, ville.appartement.textes.transition, 2.6);
+    api.partir(() => aller('appartement'));
   };
 
   histoire.enregistrerEffets({
@@ -1418,6 +1428,97 @@ async function sceneEquipement(jeu) {
     surPnj: surPnjVille,
     sortir: () => aller('ville', { arrivee: 'equipement' }),
     textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortirEquipement },
+  });
+}
+
+/** Natsu, Lucy et Happy sont là : ni une autre équipe (`equipe_active`, quêtes secondaires), ni l'un d'eux absent. */
+const amisPresents = () => !partie.histoire.equipe_active && ville.appartement.habitants.every((id) => partie.equipe.includes(id));
+
+/** Parties où la quête du mont Hakobe était déjà finie : Lucy dit une fois où elle habite, et on y va quand on veut. */
+async function annoncerAppartement(api) {
+  const h = partie.histoire;
+  if (!h.mage_rentre || h.appartement_lucy || h.appartement_annonce || !amisPresents() || session.role === 'invite') return;
+  await attendreAmi();
+  await attendre(0.8);
+  // On a déjà ouvert le menu, parlé à quelqu'un ou quitté la ville : ce sera pour la prochaine fois.
+  if (session?.apiPromenade !== api || api.occupe()) return;
+  await jouerScene(api, ville.appartement, 'annonce', { raconter: raconterPartage });
+  avancerHistoire('appartement_annonce', true);
+}
+
+/**
+ * L'appartement de Lucy. La première fois (drapeau « appartement_lucy ») : elle rentre, Natsu et Happy sont déjà à table.
+ * À 2, l'hôte mène la scène et chacun la voit ; ensuite, on y revient librement.
+ */
+async function sceneAppartement(jeu) {
+  retenir('appartement', {});
+  const A = ville.appartement;
+  const T = { ...ville.textes, ...A.textes };
+  const P = PLAN_APPARTEMENT;
+  const premiere = !partie.histoire.appartement_lucy && amisPresents();
+  const scene = new THREE.Scene();
+  const decor = construireAppartement(scene, { textures: await chargerTextures(adressesTextures), etiquettes: A.etiquettes, festin: premiere });
+  const histoire = optionsHistoire();
+  const j = joueurs();
+  const place = (id) => P.places[id] ?? [...P.entree, 'haut'];
+  // Un seul cadrage pour les trois, assez haut pour que la bulle ne cache personne.
+  let plan = premiere ? { position: new THREE.Vector3(1.7, 5.6, 8.6), cible: new THREE.Vector3(1.7, -0.2, 0.6) } : null;
+  let enCinematique = premiere;
+  if (premiere) {
+    j.decalage = [0, 0];
+    session.personnagesFixes = true;
+  }
+  histoire.enregistrerEffets({
+    // Dans le noir d'un fondu : tout le monde se retrouve au milieu de la pièce, libre de se promener.
+    finArrivee: () => {
+      plan = null;
+      enCinematique = false;
+      const api = session?.apiPromenade;
+      if (!api) return;
+      session.personnagesFixes = false;
+      const [cx, cz] = P.milieu;
+      api.placerJoueur(cx + (session.role === 'invite' ? 1.2 : 0), cz, 'bas');
+      j.suite.forEach((def, i) => api.placerCompagnon(i, cx - 1.1 * (i + 1), cz + 0.3, 'bas'));
+      recomposerPromenade();
+    },
+  });
+  const [x, z, direction] = place(j.meneur.id);
+  const dire = (lignes) => (api) => api.ouvrirDialogue(lignes);
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: A.titre,
+    ombres: true,
+    joueurs: j,
+    pnj: [],
+    menu: menuPartie,
+    plan: () => plan,
+    occupe: () => enCinematique,
+    depart: premiere ? [x, z] : P.entree,
+    direction: premiere ? direction : 'haut',
+    interactifs: [
+      { x: 4.1, z: 2.4, portee: 1.3, invite: T.carton, objet: decor.cartons[0], regard: 'droite', action: dire(A.details.cartons[0]) },
+      { x: -4, z: 3.9, portee: 1.3, invite: T.carton, objet: decor.cartons[3], regard: 'gauche', action: dire(A.details.cartons[1]) },
+      { x: P.bureau.x, z: P.bureau.z + 0.95, portee: 1.2, invite: T.roman, objet: decor.roman, regard: 'haut', action: dire(A.details.roman) },
+      { x: P.cheminee.x, z: P.cheminee.z + 1.2, portee: 1.2, invite: T.cheminee, regard: 'haut', action: dire(A.details.cheminee) },
+      { x: P.baignoire.x, z: P.baignoire.z + 1.2, portee: 1.3, invite: T.baignoire, objet: decor.bain, regard: 'haut', action: dire(A.details.baignoire) },
+    ],
+    sortir: () => aller('ville', { arrivee: 'appartement' }),
+    textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortie },
+    surDemarrer: async (api) => {
+      if (!premiere) return;
+      j.suite.forEach((def, i) => api.placerCompagnon(i, ...place(def.id), true));
+      if (!histoire.meneurDeScene) return;
+      await attendreAmi();
+      await attendre(1);
+      if (session?.apiPromenade !== api) return;
+      await jouerScene(api, A, 'arrivee', histoire);
+      histoire.marquer('appartement_lucy');
+      const noir = fonduPartage(api, A.textes.apres, 1.8);
+      await attendre(0.9);
+      effetPartage('finArrivee');
+      await noir;
+    },
   });
 }
 

@@ -24,6 +24,7 @@ const TOUR = {
   restaurant: ['-6,0', '6,0'],
   magie: ['0,4', '-4,0', '4,0'],
   equipement: ['0,4', '-4,1.5', '4,1.5', '0,-3'],
+  'appartement&drapeaux=mage_rentre,appartement_lucy&equipe=natsu,happy,lucy': ['0,4', '-3,1', '3,1.5', '1,-3'],
   bateau: ['0,2'],
   hakobe: ['0,31', '-7,5', '7,-12', '17,-18', '0,-45', '0,-50'],
   foret: ['0,27', '-6,16', '-17,12', '8,-4', '18,-9', '-7,-27', '0,-39', '0,-45'],

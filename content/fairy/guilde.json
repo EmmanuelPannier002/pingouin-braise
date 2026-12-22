@@ -79,7 +79,7 @@
         {
           "si": "mage_rentre",
           "dialogue": [
-            "Regardez Roméo : il n'a pas lâché son père depuis son retour. Bravo à vous quatre."
+            "Regardez Roméo : il n'a pas lâché son père depuis son retour. Bravo à vous trois."
           ]
         },
         {
@@ -99,7 +99,7 @@
           "si": "lucy_membre",
           "dialogue": [
             "Lucy, la marque te va à ravir ! Deux nouvelles demandes sont arrivées au tableau.",
-            "Si tu cherches un toit, Lucy, il y a de jolis appartements au bord du canal. Le loyer, par contre…"
+            "Si tu cherches un toit, Lucy, il y a de jolis appartements près de la fontaine. Le loyer, par contre…"
           ]
         }
       ],
@@ -499,7 +499,7 @@
         {
           "si": "mage_rentre",
           "dialogue": [
-            "Merci d'avoir retrouvé mon papa ! Vous êtes les meilleurs !",
+            "Merci d'avoir retrouvé mon papa ! Il reste avec moi, maintenant. Vous êtes les meilleurs !",
             "Merci encore ! Quand je serai grand, mes flammes seront violettes comme celles de papa, et c'est moi qui vous aiderai."
           ]
         },
@@ -510,6 +510,19 @@
             "Mon père est le plus fort. Il a dit qu'il battrait dix-neuf Vulcains, rien que pour moi."
           ]
         }
+      ]
+    },
+    {
+      "id": "macao",
+      "nom": "Macao",
+      "couleur": "#8f5bd6",
+      "cheveux": "#2f2b52",
+      "si": "mage_parti",
+      "sprite": "macao",
+      "position": [2.5, -8.7],
+      "dialogue": [
+        "Je souffle un peu avec Roméo : je lui dois quelques soirées. Pas de mission pour moi en ce moment.",
+        "Mais le jour où il vous faudra des flammes violettes, venez me chercher !"
       ]
     }
   ],

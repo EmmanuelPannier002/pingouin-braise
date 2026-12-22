@@ -20,6 +20,7 @@ describe('plan de la ville', () => {
       [-17, 25],
       [20, 23.5],
       [POINTS_VILLE.equipement.x, POINTS_VILLE.equipement.z],
+      [POINTS_VILLE.appartement.x, POINTS_VILLE.appartement.z],
     ]) {
       expect(chemin(point(POINTS_VILLE.devantGuilde), point(but), carte, { limite: 30000 })).not.toBeNull();
     }
