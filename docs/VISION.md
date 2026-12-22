@@ -121,6 +121,14 @@ D'autres mondes pourront s'ajouter comme des modules.
   les deux derniers combats. Partie 3 (à faire) : le mage aux flammes violettes, jouable au niveau 2, et le retour à la guilde.
   Le colosse, l'esprit et le mage dessinés ici sont des créations originales : leur nom est dans `content/`, et une image
   nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`, `balkan_exploration.png`) remplace le dessin.
+- **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
+  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (`decorGrotte.js`, sans blizzard, lacryma au fond).
+  La **clé de Tonnecorne** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
+  l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
+  toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
+- **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
+  propres PV, puis repart ; un seul à la fois ; il a l'attribut `invocateur` et ne gagne pas d'XP. À deux, il est joué par le joueur
+  de Lucy, sauf dans `colosse_2` où l'autre joueur le prend.
 - **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki est arrivé.
   Les répliques changent avec l'histoire (`dialogueSi`).
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,

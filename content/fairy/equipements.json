@@ -164,6 +164,18 @@
     "description": "Clé d'or. Aquarius : raz-de-marée d'eau sur tout le monde, alliés compris."
   },
   {
+    "id": "cle_tonnecorne",
+    "nom": "Clé de Tonnecorne",
+    "type": "cle",
+    "rang": "or",
+    "action": "tonnecorne",
+    "pour": [
+      "lucy"
+    ],
+    "prix": 0,
+    "description": "Clé d'or. Tonnecorne : un esprit taureau à la hache qui se bat 3 tours aux côtés de l'équipe, avec ses propres PV."
+  },
+  {
     "id": "cle_plue",
     "nom": "Clé de Plue",
     "type": "cle",

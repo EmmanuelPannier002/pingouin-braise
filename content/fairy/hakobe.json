@@ -24,11 +24,20 @@
     "lacryma": "Toucher la lacryma (Entrée)",
     "lacrymaQui": "Lacryma",
     "lacrymaTexte": "Une douce chaleur vous enveloppe. Toute l'équipe est soignée, et vous reviendrez ici en cas de défaite.",
-    "grotte": "Examiner la grotte (Entrée)",
+    "grotte": "Contourner l'éboulis par la corniche (Entrée)",
     "grotteQui": "Grotte",
     "grotteFermee": [
-      "Un éboulis de neige et de glace bouche l'entrée. Des traces énormes disparaissent dessous."
-    ]
+      "Un éboulis de neige et de glace bouche l'entrée. Par où est passé ce colosse ?"
+    ],
+    "entrerGrotte": "Entrer dans la grotte (Entrée)",
+    "mur": "S'approcher du mur de glace (Entrée)",
+    "redescendre": "Redescendre",
+    "introEnnemisGrotte": "Des yeux brillent dans le noir !",
+    "introColosse2": "À Lucy de jouer ! Invocation › Clé d'or › Tonnecorne",
+    "introColosse3": "Grondegivre voit rouge ! Dernier assaut !",
+    "victoireColosse2": "Tonnecorne et Lucy ont fait plier le colosse !",
+    "victoireColosse3": "Grondegivre s'effondre. Le vent se tait enfin.",
+    "choixEsprit": "Lucy se bat seule, mais elle va appeler Tonnecorne : celui qui ne joue pas Lucy jouera l'esprit taureau. Si personne ne la prend, l'hôte joue Lucy et l'ami joue l'esprit."
   },
   "scenes": {
     "arrivee": [
@@ -96,6 +105,108 @@
         "qui": "Natsu",
         "texte": "Alors on trouvera un autre passage. Tiens bon, Lucy. On arrive."
       }
+    ],
+    "retrouvailles": [
+      {
+        "qui": "Happy",
+        "texte": "Natsu ! De la lumière, derrière la glace ! C'est Lucy !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Vous en avez mis du temps ! Il est parti chercher à manger… et je crois que le repas, c'est moi !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Recule, je fais fondre ce mur !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Attends ! Si le plafond tombe, on est tous dessous. Il y a une fente, là. Tu as quelque chose à me passer ?"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! On a trouvé une clé dans la neige. Elle est lourde, et elle sent l'étable."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Une clé d'or ! Celle de Tonnecorne ! Je veux l'essayer : sans eau, Aquarius ne me servira pas à grand-chose ici."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Équipez-la-moi dans le menu, puis revenez me voir. Si vous oubliez, je me débrouillerai !"
+      }
+    ],
+    "colosse_2": [
+      {
+        "qui": "Lucy",
+        "texte": "Chut… Il revient."
+      },
+      {
+        "qui": "Grondegivre",
+        "texte": "Petite lumière… Encore debout ?"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Debout, et pas toute seule ! Ouvre-toi, porte du Taureau de cuivre !"
+      }
+    ],
+    "arriveeNatsu": [
+      {
+        "qui": "Lucy",
+        "texte": "On l'a eu ! …Pourquoi il se relève ?!"
+      },
+      {
+        "fondu": "Le mur de glace vole en éclats…",
+        "duree": 2
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Désolé du retard ! J'ai trouvé un endroit où taper sans faire tomber le plafond."
+      },
+      {
+        "qui": "Happy",
+        "texte": "C'est moi qui l'ai trouvé !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Regardez ses yeux… Il pleure. Quelque chose le tient de l'intérieur."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Alors on va cogner jusqu'à ce que ça le lâche."
+      }
+    ],
+    "colosse_3": [
+      {
+        "qui": "Grondegivre",
+        "texte": "Partez… PARTEZ ! Non… RESTEZ DANS LA GLACE !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Ensemble, cette fois. À fond !"
+      }
+    ],
+    "malediction": [
+      {
+        "fondu": "La fourrure tombe en flocons. À la place du colosse, un homme est étendu.",
+        "duree": 3
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Un homme ?! Il était dedans depuis le début ?"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Natsu, regarde son bras ! La marque de la guilde !"
+      },
+      {
+        "qui": "Le mage disparu",
+        "texte": "La neige… elle parlait. Elle entrait dans ma tête. J'ai voulu lutter, et puis… plus rien."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "C'est fini. Quelqu'un t'attend à la maison. On rentre."
+      }
     ]
   },
   "combats": {
@@ -105,6 +216,22 @@
       ],
       "decor": "neige",
       "intro": "introColosse"
+    },
+    "colosse_2": {
+      "ennemis": [
+        "colosse_blesse"
+      ],
+      "decor": "grotte",
+      "intro": "introColosse2",
+      "sansMeteo": true
+    },
+    "colosse_3": {
+      "ennemis": [
+        "colosse_furieux"
+      ],
+      "decor": "grotte",
+      "intro": "introColosse3",
+      "sansMeteo": true
     }
   },
   "coffres": {
@@ -186,5 +313,119 @@
       "drapeau": "lucy_enlevee",
       "nom": "Grondegivre"
     }
-  ]
+  ],
+  "coffreCle": "hauteurs_cle",
+  "hauteurs": {
+    "nom": "Hauteurs du mont Hakobe",
+    "scenes": {
+      "arrivee": [
+        {
+          "qui": "Happy",
+          "texte": "Le vent est encore plus fort, ici. Accroche-toi à moi, Natsu !"
+        },
+        {
+          "qui": "Natsu",
+          "texte": "Tu pèses trois kilos. Allez : on trouve l'autre entrée, et on récupère Lucy."
+        }
+      ]
+    },
+    "coffres": {
+      "hauteurs_cle": {
+        "cle_tonnecorne": 1
+      },
+      "hauteurs_est": {
+        "super_potion": 2,
+        "ether": 1
+      }
+    },
+    "rodeurs": [
+      {
+        "id": "hauteurs_1",
+        "x": -6,
+        "z": 19,
+        "rayon": 2.5,
+        "ennemis": [
+          "tigre_sabre",
+          "tigre_sabre"
+        ]
+      },
+      {
+        "id": "hauteurs_2",
+        "x": 8,
+        "z": 1,
+        "rayon": 2.5,
+        "ennemis": [
+          "mini_yeti",
+          "tigre_sabre"
+        ],
+        "nom": "Bêtes des neiges"
+      },
+      {
+        "id": "hauteurs_3",
+        "x": 0,
+        "z": -18,
+        "rayon": 2.5,
+        "ennemis": [
+          "ours_blanc"
+        ]
+      }
+    ]
+  },
+  "grotte": {
+    "nom": "Grotte du mont Hakobe",
+    "scenes": {
+      "arrivee": [
+        {
+          "qui": "Happy",
+          "texte": "Plus de vent… Mais il y a des grognements partout."
+        },
+        {
+          "qui": "Natsu",
+          "texte": "Et mes flammes tiennent de nouveau. Ça tombe bien !"
+        }
+      ]
+    },
+    "coffres": {
+      "grotte_ouest": {
+        "super_potion": 2,
+        "ether": 2
+      }
+    },
+    "rodeurs": [
+      {
+        "id": "grotte_1",
+        "x": 6,
+        "z": 9,
+        "rayon": 2,
+        "ennemis": [
+          "mini_yeti",
+          "mini_yeti"
+        ]
+      },
+      {
+        "id": "grotte_2",
+        "x": -5,
+        "z": -4,
+        "rayon": 2,
+        "ennemis": [
+          "ours_blanc",
+          "mini_yeti"
+        ],
+        "nom": "Bêtes de la grotte"
+      }
+    ],
+    "boss": {
+      "id": "colosse_3",
+      "x": 0,
+      "z": -31,
+      "rayon": 1.2,
+      "ennemis": [
+        "colosse_furieux"
+      ],
+      "boss": "colosse_3",
+      "unique": true,
+      "drapeau": "colosse_vaincu",
+      "nom": "Grondegivre"
+    }
+  }
 }

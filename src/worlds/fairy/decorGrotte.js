@@ -1,0 +1,138 @@
+/**
+ * La grotte du mont Hakobe : un boyau entre des parois de roche et de glace, éclairé par des cristaux,
+ * et au fond la salle du colosse, coupée en deux par un mur de glace (`mur`) tant que Lucy est prisonnière.
+ * Images attendues (sinon dessins de neige.js) : sol_roche_grotte, stalagmite_glace, cristaux_glace.
+ */
+import * as THREE from 'three';
+import { coffre, objetsDecor } from './decorHargeon.js';
+import { briques } from './decorVille.js';
+import { lacryma } from './interieursHargeon.js';
+import { textureCristaux, textureMurGlace, textureParoi, textureSolGrotte } from './neige.js';
+import { calqueSentier, creerSentier } from './sentier.js';
+
+const { creerEffaceur, hasardGraine, panneau } = briques;
+
+const LIGNES = [
+  [[0, 40], [0, 18], [6, 10], [2, 2], [-6, -4], [0, -14], [0, -24]],
+  [[2, 2], [14, -1]],
+];
+const CLAIRIERES = [
+  { x: 0, z: 19, r: 4 },
+  { x: 6, z: 9, r: 4 },
+  { x: 14, z: -1, r: 3.2 },
+  { x: -5, z: -4, r: 4.2 },
+  { x: 0, z: -25, r: 8.5 },
+];
+const { distance, hors } = creerSentier({ lignes: LIGNES, largeur: 2.5, clairieres: CLAIRIERES });
+export const horsGrotte = hors;
+export const POINTS_GROTTE = { arrivee: [0, 19], sortie: 23.5, lacryma: { x: -4.4, z: -18.4 }, mur: -25.4 };
+export const BORNES_GROTTE = { x1: -20, x2: 22, z1: -35, z2: 25 };
+export const COFFRES_GROTTE = { grotte_ouest: { x: 15, z: -2.4 } };
+
+/** @returns {{ carte, coffres, lacryma, mettreAJour(dt, joueur, camera) }} */
+export function construireGrotte(scene, { textures = {}, mur = true }) {
+  const tx = { ...textures };
+  tx.stalagmite_glace ??= textureParoi();
+  tx.cristaux_glace ??= textureCristaux();
+  const o = objetsDecor(tx);
+  const hasard = hasardGraine(613);
+  const noir = 0x18202f;
+  scene.background = new THREE.Color(noir);
+  scene.fog = new THREE.Fog(noir, 20, 44);
+  scene.add(new THREE.HemisphereLight(0xe4ecfa, 0x59627a, 2.5));
+  const clarte = new THREE.DirectionalLight(0xf2f4ff, 1.5);
+  scene.add(clarte, clarte.target);
+
+  const carte = { zones: [], obstacles: [], libre: (x, z) => hors(x, z) < 0 && z < 25 && (!mur || z > POINTS_GROTTE.mur) };
+  const effaceur = creerEffaceur();
+  const poser = (objet, x, z, r) => {
+    objet.position.x = x;
+    objet.position.z = z;
+    scene.add(objet);
+    if (r) carte.obstacles.push({ x, z, r });
+    return objet;
+  };
+
+  const roche = tx.sol_roche_grotte?.clone() ?? textureSolGrotte();
+  roche.wrapS = roche.wrapT = THREE.RepeatWrapping;
+  roche.repeat.set(90 / 5, 110 / 5);
+  roche.needsUpdate = true;
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(90, 110), new THREE.MeshLambertMaterial({ map: roche }));
+  sol.rotation.x = -Math.PI / 2;
+  sol.position.z = -5;
+  scene.add(
+    sol,
+    // Une coulée de glace usée par les pas.
+    calqueSentier({ ...BORNES_GROTTE, z2: 40 }, {
+      dedans: (x, z) => Math.min(distance(x, z) - 1.2, Math.hypot(x, z + 25) - 6),
+      couleurs: [[128, 146, 168], [140, 158, 178], [154, 172, 190], [116, 134, 158]],
+      bord: [84, 96, 118],
+    }),
+  );
+
+  const cristal = poser(lacryma(o), POINTS_GROTTE.lacryma.x, POINTS_GROTTE.lacryma.z, 0.6);
+  const coffres = {};
+  for (const [id, p] of Object.entries(COFFRES_GROTTE)) coffres[id] = poser(coffre(), p.x, p.z, 0.55);
+
+  // Quelques gros cristaux éclairent le chemin.
+  const lueurs = [];
+  for (const [x, z] of [[-3.6, 16.6], [9.6, 6.8], [-9.4, -6], [4, -12], [-7.6, -25], [7.6, -25]]) {
+    poser(panneau('cristaux_glace', 1.7), x, z, 0.6);
+    const l = new THREE.PointLight(0x8fd0ff, 7, 9, 1.5);
+    l.position.set(x, 1.7, z + 0.7);
+    scene.add(l);
+    lueurs.push(l);
+  }
+
+  // Les parois : de grandes aiguilles serrées ; celles qui sont au sud du chemin s'effacent devant le joueur.
+  const lointaines = [];
+  for (let gz = BORNES_GROTTE.z1 - 8; gz < 38; gz += 1.7) {
+    for (let gx = -26; gx < 28; gx += 1.7) {
+      const x = gx + (hasard() - 0.5) * 0.9;
+      const z = gz + (hasard() - 0.5) * 0.9;
+      const d = hors(x, z);
+      if (d < 0.6 || d > 9) continue;
+      const e = d < 1.8 ? 0.45 + hasard() * 0.3 : 0.9 + Math.min(0.9, d * 0.14) + hasard() * 0.3;
+      let devant = false;
+      for (let k = 1; k <= 7 && !devant; k++) devant = [-1.5, 0, 1.5].some((dx) => hors(x + dx, z - k) < 0);
+      if (!devant) {
+        lointaines.push([x, z, e]);
+        continue;
+      }
+      const p = poser(panneau('stalagmite_glace', 2.4 * e), x, z);
+      effaceur.ajouter([p], { x1: x - e, x2: x + e, z1: z, z2: z, hauteur: 4 * e });
+    }
+  }
+  const modele = panneau('stalagmite_glace', 2.4);
+  const foule = new THREE.InstancedMesh(modele.geometry, modele.material, lointaines.length);
+  const m4 = new THREE.Matrix4();
+  lointaines.forEach(([x, z, e], i) => foule.setMatrixAt(i, m4.makeScale(e, e, e).setPosition(x, 0, z)));
+  foule.frustumCulled = false;
+  scene.add(foule);
+
+  if (mur) {
+    // Le mur de glace : on voit Lucy au travers.
+    const glace = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 3.4),
+      new THREE.MeshBasicMaterial({ map: textureMurGlace(), transparent: true, opacity: 0.62, depthWrite: false, fog: false }),
+    );
+    glace.position.set(0, 1.7, POINTS_GROTTE.mur - 0.4);
+    scene.add(glace);
+  }
+
+  let temps = 0;
+  return {
+    carte,
+    coffres,
+    lacryma: cristal,
+    mettreAJour(dt, joueur, camera) {
+      temps += dt;
+      effaceur.mettreAJour(dt, joueur, camera);
+      cristal.userData.cristal.position.y = (cristal.userData.hauteurCristal ?? 1.25) + Math.sin(temps * 2) * 0.08;
+      lueurs.forEach((l, k) => (l.intensity = 7 + Math.sin(temps * 1.3 + k * 1.7) * 1.6));
+      if (!joueur) return;
+      clarte.position.set(joueur.x - 6, 14, joueur.z + 12);
+      clarte.target.position.set(joueur.x, 0, joueur.z);
+    },
+  };
+}

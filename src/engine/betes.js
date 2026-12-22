@@ -4,7 +4,7 @@
  *
  * Une bête est une liste de volumes (ellipses, griffes) posés du fond vers l'avant. Chaque pixel prend
  * une couleur de la palette selon l'orientation du volume : lumière d'en haut à gauche, contour sombre.
- * Dans les données d'un ennemi : "bete": "mini_yeti" | "tigre_sabre" | "ours_blanc" | "grand_yeti".
+ * Dans les données d'un ennemi : "bete": "mini_yeti" | "tigre_sabre" | "ours_blanc" | "grand_yeti" | "taureau".
  */
 import { FEUILLE_COMBAT, FEUILLE_EXPLORATION, LIGNE_AFFAIBLI, TAILLES_CASE } from './formatSprites.js';
 
@@ -24,6 +24,9 @@ const P = Object.fromEntries(
     givre: ['#22507a', '#3279a6', '#4fa9cf', '#8bd8ee', '#d8f8ff'],
     violet: ['#33284f', '#4d3d74', '#6b579a', '#8d79bb', '#b3a2d6'],
     corne: ['#6e5a48', '#9c8468', '#cbb693', '#ece0c2', '#fffbea'],
+    cuivre: ['#5a2c22', '#96492e', '#cb7440', '#eba668', '#ffdca6'],
+    sarcelle: ['#16343c', '#215059', '#33747a', '#55a09c', '#8fcfc2'],
+    acier: ['#39424f', '#5c6a7a', '#8b9bab', '#c0ccd8', '#f4f9ff'],
     cuir: ['#3c2418', '#5e3a24', '#855434', '#a8744a', '#c69a6a'],
   }).map(([nom, c]) => [nom, c.map(rvb)]),
 );
@@ -278,7 +281,64 @@ function quadrupede(a, pose, i, k, ours) {
   }
 }
 
+/** L'esprit taureau : un colosse sarcelle aux cornes de cuivre, tablier de forgeron, une hache à double lame. */
+function taureau(a, pose, i, k) {
+  const m = mouvement(pose, i);
+  const sol = 60 * k;
+  if (pose === 'ko') Object.assign(m, { dx: 2 + i, bas: Math.min(1, i * 0.5), yeux: false });
+  const X = (v) => (v + m.dx) * k;
+  const b = m.bas * 8;
+  const Y = (v) => (v + m.dy + b) * k;
+  const sabot = (x, pal) => {
+    a.boule(X(x), sol - (8 - b * 0.3) * k, 5 * k, (8 - b * 0.4) * k, pal);
+    a.boule(X(x - 1), sol - 2 * k, 5 * k, 2.4 * k, P.corne);
+  };
+  // Queue, bras du fond, jambes.
+  for (let t = 0; t <= 1; t += 0.1) a.boule(X(46 + t * 8), Y(42 + t * 6 + Math.sin(i + t * 3) * 2), 1.5 * k, 1.5 * k, t > 0.8 ? P.cuivre : P.sarcelle);
+  sabot(40, P.sarcelle);
+  a.boule(X(44), Y(34), 4.6 * k, 10 * k, P.sarcelle, { angle: -0.35 });
+  sabot(28, P.sarcelle);
+  // Torse large, taille fine, tablier.
+  a.boule(X(34), Y(43), 9.5 * k, 8 * k, P.sarcelle);
+  a.boule(X(34), Y(31), 14 * k, 10.5 * k, P.sarcelle);
+  a.boule(X(30), Y(45), 8 * k, 9 * k, P.cuir);
+  a.pointe(X(26), Y(38), X(38), Y(24), 2.4 * k, P.cuir);
+  // Une étoile de cuivre sur l'épaule : la marque de sa clé.
+  for (let r = 0; r < 5; r++) {
+    const an = (r / 5) * Math.PI * 2 - Math.PI / 2;
+    a.pointe(X(40), Y(27), X(40) + Math.cos(an) * 3.6 * k, Y(27) + Math.sin(an) * 3.6 * k, 1.8 * k, P.cuivre);
+  }
+  // Tête : mufle, anneau, cornes en avant.
+  a.pointe(X(29), Y(15), X(37), Y(5), 4 * k, P.cuivre);
+  a.boule(X(33), Y(18), 3.4 * k, 2.4 * k, P.sarcelle, { angle: 0.4 });
+  a.boule(X(25), Y(18), 7.5 * k, 7 * k, P.sarcelle);
+  a.boule(X(27), Y(12), 5 * k, 3.4 * k, P.cuivre, { poils: 0.12 });
+  a.boule(X(19), Y(21), 5 * k, 4 * k, P.cuir);
+  a.pointe(X(23), Y(13), X(14), Y(5), 4 * k, P.cuivre);
+  a.plat(X(15.5), Y(20), 1.6 * k, 1.4 * k, NOIR);
+  a.plat(X(15), Y(23.4), 5 * k, (m.gueule ? 2.4 : 0.9) * k, NOIR);
+  a.boule(X(15.4), Y(23.6), 1.5 * k, 1.7 * k, P.cuivre);
+  if (m.yeux) {
+    a.plat(X(20), Y(15.4), 2.8 * k, 2.2 * k, P.cuivre[4]);
+    a.plat(X(20), Y(15.8), 1.2 * k, 1.6 * k, NOIR);
+    a.plat(X(19), Y(14.2), 4.6 * k, k, NOIR);
+  } else a.plat(X(19.6), Y(16.4), 3.4 * k, k, NOIR);
+  // La hache : portée devant lui, levée (magie, élan) ou abattue (attaque).
+  const [main, bout] = m.bras > 0.5 ? [[17, 38], [7, 46]] : m.bras < 0 ? [[27, 12], [35, 7]] : [[17, 42], [10, 24]];
+  const an = Math.atan2(bout[1] - main[1], bout[0] - main[0]);
+  const [cx, cy] = [Math.cos(an), Math.sin(an)];
+  for (let t = -12; t <= 18; t += 0.7) a.boule(X(main[0] + cx * t), Y(main[1] + cy * t), 1.4 * k, 1.4 * k, P.cuir);
+  const tete = [main[0] + cx * 14, main[1] + cy * 14];
+  for (const s of [-1, 1]) a.boule(X(tete[0] - cy * 5.4 * s), Y(tete[1] + cx * 5.4 * s), 7.4 * k, 5.2 * k, P.acier, { angle: an });
+  a.boule(X(tete[0]), Y(tete[1]), 2.2 * k, 2.2 * k, P.cuivre);
+  // Bras de devant, jusqu'au manche.
+  const L = Math.hypot(main[0] - 30, main[1] - 30);
+  a.boule(X((30 + main[0]) / 2), Y((30 + main[1]) / 2), (L / 2 + 3) * k, 4.8 * k, P.sarcelle, { angle: Math.atan2(main[1] - 30, main[0] - 30) });
+  a.boule(X(main[0]), Y(main[1]), 3.8 * k, 3.4 * k, P.sarcelle);
+}
+
 const DESSINS = {
+  taureau,
   mini_yeti: (a, pose, i, k) => yeti(a, pose, i, k, false),
   grand_yeti: (a, pose, i, k) => yeti(a, pose, i, k, true),
   tigre_sabre: (a, pose, i, k) => quadrupede(a, pose, i, k, false),

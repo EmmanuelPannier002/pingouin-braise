@@ -74,6 +74,7 @@ export function avancerJusquAuProchain(unites) {
  */
 export function debuterTourUnite(unite) {
   unite.statuts.defense = 0;
+  if (unite.toursRestants > 0) unite.toursRestants -= 1;
   for (const statut of Object.keys(MULTIPLICATEURS_VITESSE)) {
     if (unite.statuts[statut] > 0) unite.statuts[statut] -= 1;
   }
@@ -109,6 +110,11 @@ export function accelerer(unite, bonus) {
  * que chacun fait une action de rang 1. Ne modifie pas les unités reçues.
  * `actifId` : unité en train de jouer, qui sera replacée après son action.
  */
+/** Un invoqué (`toursRestants`) a joué son dernier tour : il quitte le terrain. */
+export function doitPartir(unite) {
+  return unite.toursRestants === 0 && estVivant(unite);
+}
+
 export function predireTours(unites, n, actifId = null) {
   const copie = unites.map((u) => ({
     id: u.id,
@@ -117,11 +123,13 @@ export function predireTours(unites, n, actifId = null) {
     pv: u.pv,
     stats: u.stats,
     attente: u.attente,
+    toursRestants: u.toursRestants,
     statuts: { ...u.statuts },
   }));
   if (actifId) {
     const actif = copie.find((u) => u.id === actifId);
-    if (actif && estVivant(actif)) replacerApresAction(actif, 1);
+    if (actif && doitPartir(actif)) actif.pv = 0;
+    else if (actif && estVivant(actif)) replacerApresAction(actif, 1);
   }
   const ordre = [];
   for (let i = 0; i < n; i++) {
@@ -129,7 +137,8 @@ export function predireTours(unites, n, actifId = null) {
     if (!u) break;
     ordre.push(u.id);
     debuterTourUnite(u);
-    replacerApresAction(u, 1);
+    if (doitPartir(u)) u.pv = 0;
+    else replacerApresAction(u, 1);
   }
   return ordre;
 }

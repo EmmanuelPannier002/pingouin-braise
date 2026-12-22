@@ -203,7 +203,7 @@ export async function feuilleCombat(def, camp) {
 const ESPRITS = [...new Set(Object.values(actions).map((a) => a.invocation?.id).filter(Boolean))];
 
 /** Charge toutes les feuilles de combat d'un combat : { [id]: image }, et celles des esprits (« esprit:<id> »). */
-export async function feuillesCombat(heros, ennemis) {
+export async function feuillesCombat(heros, ennemis, renforts = {}) {
   const feuilles = {};
   // Les esprits regardent à gauche comme les héros ; pas de ligne « affaibli ».
   for (const id of ESPRITS) {
@@ -211,8 +211,10 @@ export async function feuillesCombat(heros, ennemis) {
     const image = url ? await charger(url, null) : null;
     if (image) feuilles[`esprit:${id}`] = image;
   }
+  // Les esprits que l'équipe peut appeler sur le terrain (effet « renfort »).
+  const appeles = heros.flatMap((h) => h.actions.map((a) => renforts[actions[a]?.effet.unite]).filter(Boolean));
   for (const [liste, camp] of [
-    [heros, 'heros'],
+    [[...heros, ...appeles], 'heros'],
     [ennemis, 'ennemis'],
   ]) {
     for (const def of liste) {

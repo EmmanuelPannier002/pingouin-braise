@@ -1,0 +1,31 @@
+[
+  {
+    "id": "tonnecorne",
+    "nom": "Tonnecorne",
+    "couleur": "#33747a",
+    "taille": "grand",
+    "bete": "taureau",
+    "sprite": "taurus",
+    "stats": {
+      "pv": 60,
+      "pm": 0,
+      "force": 12,
+      "defense": 10,
+      "magie": 5,
+      "esprit": 9,
+      "resistance": 10,
+      "precision": 10,
+      "chance": 8,
+      "vitesse": 13
+    },
+    "parMagie": {
+      "pv": 3,
+      "force": 0.7
+    },
+    "actions": [
+      "hache_tonnecorne",
+      "hache_tournante",
+      "defense"
+    ]
+  }
+]

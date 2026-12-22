@@ -18,6 +18,8 @@
  *        l'effet au début de son tour suivant ; puis.eclaboussure (0 à 1) : part des dégâts reçue aussi
  *        par les autres membres du camp visé (Enfer de la protubérance de Bora)
  *   | { type: 'soin', puissance, multiplicateur?, bonusSoi? }  soin = puissance + magie × multiplicateur (× bonusSoi sur soi)
+ *   | { type: 'renfort', unite: id, duree }              un esprit vient se battre `duree` de ses propres tours, avec ses PV
+ *        et ses attaques (définitions : `renforts` de creerCombat) ; un seul exemplaire à la fois
  *   Options d'un effet de dégâts : bonusContre: { idModele: multiplicateur } (Fouet contre Happy).
  *   Options d'une action : atteintEnVol (peut viser une unité envolée, qui retombe),
  *   invocation (id de l'esprit invoqué, pour l'affichage).
@@ -52,6 +54,7 @@ import {
   appliquerStatutVitesse,
   avancerJusquAuProchain,
   debuterTourUnite,
+  doitPartir,
   estVivant,
   MULTIPLICATEURS_VITESSE,
   predireTours,
@@ -177,8 +180,10 @@ function identifiants(defs) {
  * Crée un combat.
  * @param {{ heros: object[], ennemis: object[], actions: Record<string, object>, hasard: () => number, meteo?: object }} options
  *   meteo : { nom, resume, elements: { feu: 0.75 } } multiplie les dégâts de ces éléments, pour les deux camps (blizzard)
+ *   renforts : { id: définition } des unités que l'effet 'renfort' peut appeler ; en plus d'un combattant normal,
+ *     `parMagie: { stat: n }` ajoute n × la magie de l'invocateur
  */
-export function creerCombat({ heros, ennemis, actions, hasard, meteo = null }) {
+export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, renforts = {} }) {
   if (!hasard) throw new Error('creerCombat : un générateur « hasard » est obligatoire');
   const idsHeros = identifiants(heros);
   const idsEnnemis = identifiants(ennemis);
@@ -201,6 +206,7 @@ export function creerCombat({ heros, ennemis, actions, hasard, meteo = null }) {
     actions,
     hasard,
     meteo,
+    renforts,
     gardien: gardien ? { proprietaire: gardien.id, disponible: true } : null,
     // Ce que chaque camp a appris pendant le combat : les éléments auxquels une cible résiste
     // (les ennemis ne savent pas que Natsu ne craint pas le feu… avant d'avoir essayé).
@@ -244,8 +250,40 @@ export function actionsDisponibles(etat, id) {
   const u = unite(etat, id);
   return u.actions.map((idAction) => {
     const def = etat.actions[idAction];
-    return { id: idAction, ...def, utilisable: u.pm >= (def.cout ?? 0) };
+    return { id: idAction, ...def, utilisable: u.pm >= (def.cout ?? 0) && !renfortPresent(etat, def.effet) };
   });
+}
+
+/** L'esprit que cet effet appelle est déjà sur le terrain. */
+function renfortPresent(etat, effet) {
+  return effet.type === 'renfort' && etat.unites.some((u) => u.modele === effet.unite && estVivant(u));
+}
+
+/** Un esprit entre sur le terrain, dans le camp de l'invocateur. Il joue bientôt, sans hasard : la frise le montre. */
+function appelerRenfort(etat, acteur, effet) {
+  const def = etat.renforts[effet.unite];
+  if (!def) throw new Error(`Renfort inconnu : ${effet.unite}`);
+  const stats = normaliserStats(def.stats);
+  for (const [cle, n] of Object.entries(def.parMagie ?? {})) stats[cle] += Math.round(n * acteur.stats.magie);
+  // Un identifiant neuf à chaque appel : l'exemplaire précédent reste dans la liste, hors combat.
+  const numero = etat.unites.filter((u) => u.modele === def.id).length + 1;
+  const u = creerUnite({ ...def, stats }, acteur.camp, etat.unites.length, { id: `${def.id}_${numero}`, nom: def.nom });
+  u.invocateur = acteur.modele;
+  u.toursRestants = effet.duree;
+  u.attente = delai(u) * 0.5;
+  etat.unites.push(u);
+  return u;
+}
+
+/** Fin du tour d'une unité : un esprit dont c'était le dernier tour s'en va. */
+function finDeTour(etat, acteur, evenements) {
+  if (doitPartir(acteur)) {
+    acteur.pv = 0;
+    acteur.parti = true;
+    viderStatuts(acteur);
+    evenements.push({ type: 'depart', cible: acteur.id });
+  }
+  etat.actifId = null;
 }
 
 /** Identifiants des cibles valides pour une action. */
@@ -324,8 +362,8 @@ function accelererDernier(etat, evenements) {
 
 function verifierIssue(etat) {
   if (camp(etat, 'ennemis').every((u) => !estVivant(u))) etat.issue = 'victoire';
-  // Défaite quand plus personne ne peut se battre (un héros malade ne compte pas).
-  else if (camp(etat, 'heros').every((u) => !estVivant(u) || u.statuts.malade > 0)) etat.issue = 'defaite';
+  // Défaite quand plus personne ne peut se battre (ni un héros malade, ni un esprit sans son invocatrice ne comptent).
+  else if (camp(etat, 'heros').every((u) => !estVivant(u) || u.statuts.malade > 0 || u.invocateur)) etat.issue = 'defaite';
   return etat.issue;
 }
 
@@ -342,7 +380,7 @@ function viderStatuts(u) {
  */
 function sauverParHorloge(etat, cible, evenements) {
   const g = etat.gardien;
-  if (!g?.disponible || cible.camp !== 'heros') return false;
+  if (!g?.disponible || cible.camp !== 'heros' || cible.invocateur) return false;
   const proprietaire = unite(etat, g.proprietaire);
   if (proprietaire !== cible && !estVivant(proprietaire)) return false;
   g.disponible = false;
@@ -441,6 +479,9 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
       cible.charge = null;
     }
     evenements.push({ type: 'statut', cible: cible.id, statut: effet.statut, duree: effet.duree });
+  } else if (effet.type === 'renfort') {
+    const u = appelerRenfort(etat, acteur, effet);
+    evenements.push({ type: 'renfort', cible: u.id, duree: effet.duree });
   } else {
     throw new Error(`Effet inconnu : ${effet.type}`);
   }
@@ -470,7 +511,7 @@ export function atterrir(etat, acteurId) {
   if (cible) appliquerEffet(etat, acteur, cible, effet, evenements);
   replacerApresAction(acteur, 1);
   accelererDernier(etat, evenements);
-  etat.actifId = null;
+  finDeTour(etat, acteur, evenements);
   if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
   return evenements;
 }
@@ -501,7 +542,7 @@ export function tourImpose(etat, acteurId) {
   }
   if (!evenements) return null;
   replacerApresAction(acteur, 1);
-  etat.actifId = null;
+  finDeTour(etat, acteur, evenements);
   if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
   return evenements;
 }
@@ -510,8 +551,9 @@ export function tourImpose(etat, acteurId) {
 export function passerTour(etat, acteurId) {
   const acteur = unite(etat, acteurId);
   replacerApresAction(acteur, 0.5);
-  etat.actifId = null;
-  return [{ type: 'passe', acteur: acteurId }];
+  const evenements = [{ type: 'passe', acteur: acteurId }];
+  finDeTour(etat, acteur, evenements);
+  return evenements;
 }
 
 /**
@@ -525,6 +567,8 @@ export function passerTour(etat, acteurId) {
  *  { type: 'statut', cible, statut, duree }   ou   { type: 'rate', cible, statut }
  *  { type: 'envol', acteur }                  (l'acteur agira au début de son prochain tour : atterrir)
  *  { type: 'acceleration', cible }            (resté seul, il joue plus vite)
+ *  { type: 'renfort', cible, duree }          (un esprit entre sur le terrain ; `cible` : son identifiant)
+ *  { type: 'depart', cible }                  (il a joué son dernier tour)
  *  { type: 'fin', issue }
  */
 export function executerAction(etat, { acteurId, actionId, cibleId }) {
@@ -537,6 +581,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   }
   const cout = action.cout ?? 0;
   if (acteur.pm < cout) throw new Error(`${acteur.nom} n'a pas assez de PM`);
+  if (renfortPresent(etat, action.effet)) throw new Error(`${action.nom} est déjà sur le terrain`);
 
   const possibles = ciblesPossibles(etat, acteurId, actionId);
   let cibles;
@@ -564,7 +609,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   }
   replacerApresAction(acteur, action.rang ?? 1);
   accelererDernier(etat, evenements);
-  etat.actifId = null;
+  finDeTour(etat, acteur, evenements);
   if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
   return evenements;
 }
@@ -594,7 +639,7 @@ export function utiliserObjet(etat, { acteurId, objet, cibleId }) {
     evenements.push({ type: 'pm', cible: cible.id, montant });
   }
   replacerApresAction(acteur, 1);
-  etat.actifId = null;
+  finDeTour(etat, acteur, evenements);
   return evenements;
 }
 

@@ -526,5 +526,41 @@
       "puissance": 0.9,
       "element": "glace"
     }
+  },
+  "tonnecorne": {
+    "nom": "Tonnecorne",
+    "description": "Invoque Tonnecorne (clé d'or) : il se bat à vos côtés pendant 3 de ses tours, avec sa propre barre de vie et sa grande hache.",
+    "cible": "soi",
+    "cout": 45,
+    "rang": 1,
+    "effet": {
+      "type": "renfort",
+      "unite": "tonnecorne",
+      "duree": 3
+    }
+  },
+  "hache_tonnecorne": {
+    "nom": "Coup de hache",
+    "description": "La grande hache s'abat sur un ennemi. Très puissant.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1.3
+    }
+  },
+  "hache_tournante": {
+    "nom": "Hache tournante",
+    "description": "La hache balaie tous les ennemis.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 0.8
+    }
   }
 }

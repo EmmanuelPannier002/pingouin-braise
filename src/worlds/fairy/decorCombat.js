@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { arbre, boite, eclairage, lanterne, particulesFlottantes, pilier, rocher, sol, tonneau } from '../../engine/decor.js';
-import { creerBlizzard, tableauNeige, textureNeige, textureRocherNeige, textureSapinNeige } from './neige.js';
+import { creerBlizzard, tableauGrotte, tableauNeige, textureNeige, textureRocherNeige, textureSapinNeige, textureSolGrotte } from './neige.js';
 import { solClairiere } from './solCombat.js';
 
 const images = Object.fromEntries(
@@ -370,4 +370,41 @@ export function construireDecorNeige(scene) {
   const blizzard = creerBlizzard({ nombre: 420, boite: [26, 9, 14], taille: 0.12, vent: [-7, -3.6, 1] });
   scene.add(blizzard.objet);
   return { mettreAJour: (dt) => blizzard.mettreAJour(dt, { x: 0, z: 1 }) };
+}
+
+/** La grotte du mont Hakobe : pas de vent, des cristaux qui luisent (image fond_hakobe_grotte, sinon dessin). */
+export function construireDecorGrotte(scene) {
+  scene.background = new THREE.Color(0x18202f);
+  scene.fog = new THREE.Fog(0x18202f, 18, 38);
+  eclairage(scene, { soleil: 0xf4f4ff, ciel: 0xe4ecfa, solCouleur: 0x59627a, intensiteSoleil: 2.2, position: [-5, 10, 8] }).hemi.intensity = 1.4;
+  if (!tableauDeFond(scene, 'fond_hakobe_grotte', { largeur: 24, z: -6, bas: -5.3 })) {
+    const plan = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ map: tableauGrotte(), fog: false }));
+    plan.position.set(0, 2.7, -6);
+    scene.add(plan);
+  }
+  const url = images.sol_roche_grotte;
+  const tex = url ? chargerTexture(url) : textureSolGrotte();
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(50 / 5, 26 / 5);
+  const roche = new THREE.Mesh(new THREE.PlaneGeometry(50, 26), new THREE.MeshLambertMaterial({ map: tex }));
+  roche.rotation.x = -Math.PI / 2;
+  roche.position.z = 7;
+  roche.receiveShadow = true;
+  scene.add(roche);
+  const lueurs = [[-7, -2], [0, -4], [7, -2]].map(([x, z]) => {
+    const l = new THREE.PointLight(0x8fd0ff, 5, 11, 1.5);
+    l.position.set(x, 2.2, z);
+    scene.add(l);
+    return l;
+  });
+  const givre = particulesFlottantes({ nombre: 60, boite: [18, 5, 9], centre: [0, 2.4, 0], couleur: 0xbfe4ff, taille: 0.06 });
+  scene.add(givre.objet);
+  let temps = 0;
+  return {
+    mettreAJour(dt) {
+      temps += dt;
+      givre.mettreAJour(dt);
+      lueurs.forEach((l, k) => (l.intensity = 5 + Math.sin(temps * 1.4 + k * 2) * 1.4));
+    },
+  };
 }

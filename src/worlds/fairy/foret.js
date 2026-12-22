@@ -1,25 +1,28 @@
 /**
  * Les lieux où l'on suit un sentier : des ennemis rôdent, un chef attend au bout.
  *  - le bois de Magnolia (« Chasse aux bandits ») : content/fairy/foret.json, decorForet.js ;
- *  - le mont Hakobe : content/fairy/hakobe.json, decorHakobe.js.
+ *  - le mont Hakobe, ses hauteurs et sa grotte : content/fairy/hakobe.json, decorHakobe.js, decorGrotte.js.
  */
 import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { bloque } from '../../engine/collisions.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { BORNES_FORET, COFFRES_FORET, construireForet, POINTS_FORET } from './decorForet.js';
-import { BORNES_HAKOBE, COFFRES_HAKOBE, construireHakobe, POINTS_HAKOBE } from './decorHakobe.js';
+import { BORNES_GROTTE, COFFRES_GROTTE, construireGrotte, POINTS_GROTTE } from './decorGrotte.js';
+import { construireHakobe, PLANS_HAKOBE } from './decorHakobe.js';
 import { jouerScene } from './hargeon.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
 
 /** Le décor de chaque lieu ; `arrivee` : clé de la scène jouée à la première visite (et de son drapeau). */
 const DECORS = {
   foret: { construire: construireForet, bornes: BORNES_FORET, coffres: COFFRES_FORET, points: POINTS_FORET, camera: 27, drapeau: 'foret_arrivee' },
-  hakobe: { construire: construireHakobe, bornes: BORNES_HAKOBE, coffres: COFFRES_HAKOBE, points: POINTS_HAKOBE, camera: 32, drapeau: 'hakobe_arrivee' },
+  hakobe: { construire: construireHakobe, ...PLANS_HAKOBE.hakobe, camera: 32, drapeau: 'hakobe_arrivee' },
+  hauteurs: { construire: (scene, o) => construireHakobe(scene, { ...o, etage: 'hauteurs' }), ...PLANS_HAKOBE.hauteurs, camera: 32, drapeau: 'hauteurs_arrivee' },
+  grotte: { construire: construireGrotte, bornes: BORNES_GROTTE, coffres: COFFRES_GROTTE, points: POINTS_GROTTE, camera: 21, drapeau: 'grotte_arrivee' },
 };
 
 /**
- * `decor` : 'foret' | 'hakobe' ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…).
+ * `decor` : 'foret' | 'hakobe' ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…) ; `pnj`, `effets`, `optionsDecor` : idem.
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ decor, lieu, interactifs?, joueurs, arrivee?: {x, z}, recit?: string, drapeau(cle), marquer(cle), menu, rodeurs(defs) → Promise<hooks>,
  *           coffreOuvert(id), ouvrirCoffre(id) → texte, sortir(), et optionsHistoire() pour le jeu à 2 }} o
@@ -29,10 +32,10 @@ export async function creerSceneSentier(jeu, o) {
   const D = DECORS[o.decor];
   const T = F.textes;
   const scene = new THREE.Scene();
-  const decor = D.construire(scene, { textures: await chargerTextures(adressesTextures) });
+  const decor = D.construire(scene, { textures: await chargerTextures(adressesTextures), ...o.optionsDecor });
   for (const [id, c] of Object.entries(decor.coffres)) if (o.coffreOuvert(id)) c.userData.ouvrir();
   // Un coffre s'ouvre sous les yeux des deux joueurs.
-  o.enregistrerEffets(Object.fromEntries(Object.entries(decor.coffres).map(([id, c]) => [`coffre:${id}`, () => c.userData.ouvrir()])));
+  o.enregistrerEffets({ ...o.effets, ...Object.fromEntries(Object.entries(decor.coffres).map(([id, c]) => [`coffre:${id}`, () => c.userData.ouvrir()])) });
   const rodeurs = await o.rodeurs(F.rodeurs);
 
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
@@ -41,6 +44,8 @@ export async function creerSceneSentier(jeu, o) {
     Promise.all(suite.map((d) => feuilleExploration(d))),
     Promise.all(distants.map((d) => feuilleExploration(d))),
   ]);
+  const pnj = o.pnj ?? [];
+  const feuillesPnj = await Promise.all(pnj.map((d) => feuilleExploration(d)));
   const depart = typeof o.arrivee === 'object' ? [o.arrivee.x, o.arrivee.z] : D.points.arrivee;
 
   return creerSceneExploration(jeu, {
@@ -78,7 +83,7 @@ export async function creerSceneSentier(jeu, o) {
         await jouerScene(api, F, 'arrivee', { raconter: o.raconter, fondu: o.fondu });
       }
     },
-    pnj: [],
+    pnj: pnj.map((def, i) => ({ def, feuille: feuillesPnj[i] })),
     interactifs: [...(o.interactifs?.(decor, D.points) ?? []), ...Object.entries(D.coffres).map(([id, p]) => ({
       x: p.x,
       z: p.z + 1.1,
@@ -94,7 +99,7 @@ export async function creerSceneSentier(jeu, o) {
     }))],
     sorties: [
       {
-        invite: T.sortie,
+        invite: o.inviteSortie ?? T.sortie,
         proche: (pos) => pos.z > D.points.sortie - 2.5,
         franchie: (pos) => pos.z > D.points.sortie,
         action: o.sortir,

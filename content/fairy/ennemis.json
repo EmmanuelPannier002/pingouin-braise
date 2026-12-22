@@ -546,5 +546,84 @@
       "bond_colosse": 3,
       "souffle_givre": 2
     }
+  },
+  {
+    "id": "colosse_blesse",
+    "nom": "Grondegivre",
+    "couleur": "#6b579a",
+    "taille": "grand",
+    "bete": "grand_yeti",
+    "sprite": "balkan",
+    "stats": {
+      "pv": 150,
+      "pm": 0,
+      "force": 22,
+      "defense": 12,
+      "magie": 18,
+      "esprit": 11,
+      "resistance": 14,
+      "precision": 12,
+      "chance": 8,
+      "vitesse": 12
+    },
+    "actions": [
+      "poing_colosse",
+      "souffle_givre"
+    ],
+    "ia": {
+      "poing_colosse": 3,
+      "bond_colosse": 2,
+      "souffle_givre": 1
+    },
+    "xp": 150,
+    "joyaux": 0,
+    "resistances": {
+      "glace": 75
+    },
+    "iaAffaibli": {
+      "poing_colosse": 2,
+      "bond_colosse": 3,
+      "souffle_givre": 2
+    }
+  },
+  {
+    "id": "colosse_furieux",
+    "nom": "Grondegivre",
+    "couleur": "#6b579a",
+    "taille": "grand",
+    "bete": "grand_yeti",
+    "sprite": "balkan",
+    "stats": {
+      "pv": 540,
+      "pm": 0,
+      "force": 31,
+      "defense": 12,
+      "magie": 26,
+      "esprit": 11,
+      "resistance": 14,
+      "precision": 12,
+      "chance": 8,
+      "vitesse": 15
+    },
+    "actions": [
+      "poing_colosse",
+      "bond_colosse",
+      "souffle_givre"
+    ],
+    "ia": {
+      "poing_colosse": 3,
+      "bond_colosse": 2,
+      "souffle_givre": 1
+    },
+    "xp": 900,
+    "joyaux": 2000,
+    "resistances": {
+      "glace": 75
+    },
+    "iaAffaibli": {
+      "poing_colosse": 2,
+      "bond_colosse": 3,
+      "souffle_givre": 2
+    }
   }
 ]
