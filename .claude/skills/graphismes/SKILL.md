@@ -52,6 +52,11 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   caisses renversées : une caisse penchée traverse le sol et ses voisines. Vérifier chaque version d'un lieu selon l'histoire.
 - Rien ne flotte ni ne s'enfonce : base à y = 0, ombre au sol. Deux surfaces au même endroit clignotent :
   les décaler de 0,02.
+- Rues pavées qui se croisent (retour d'Emmanuel : « le sol au milieu tremble ») : chacune à sa hauteur, et la même texture calée
+  sur le monde avec `calerAuMonde()`, pour que le croisement ne se voie pas. Aucune capture fixe ne montre ce défaut : après tout
+  changement de sol, lancer `node .claude/skills/graphismes/scripts/sols.mjs [lieu …]`, qui liste les sols superposés.
+- Herbe contre pavés ou terre (retour d'Emmanuel : « la frontière est trop nette ») : jamais de ligne droite. `creerLisiere()`
+  (`src/worlds/fairy/lisiere.js`) fait déborder l'herbe, jusque dans les joints. Une nouvelle rue s'ajoute à ses `sols`, l'eau et les quais à ses `neutres`.
 
 ## 4. Personnages toujours visibles
 
@@ -111,6 +116,8 @@ Autres pièges déjà rencontrés :
   avec `meubleEnCouches()` (cheminée, bibliothèque, buffet). `bosses` fait onduler les plis d'un rideau ou d'un coussin.
   Objet rond (baignoire, panier) : une forme tournée (`tournee()` dans `salleDeBain.js`) habillée de sa propre image vue de face ; pattes, robinet et mousse
   en morceaux détourés à part. Meuble contre un mur de côté : on n'en voit que la tranche, tourner vers la caméra ce qu'il porte.
+- Objet lourd posé dehors (ancre) : **couché**, jamais debout tout seul sur les pavés. `enRelief()` avec `bombe` arrondit l'image comme une
+  barre de métal ; la coucher (`rotation.x = -π/2`) avec une ombre à sa forme. Exemple : `ancreCouchee()` dans `decorHargeon.js`.
 - Tapis : `tapis()` (motif tissé, 32 px par unité) posé avec `poserTapisEpais()` (`interieursHargeon.js`) : tranche, franges, et le sol relevé
   dans `carte.hauteurSol` pour que les ombres restent dessus. Jamais de grands aplats de couleur.
 - Meuble dessiné avec son dessus (bureau, carton) : le découper et rebâtir plateau, face et pieds. Une seule image debout met les pieds

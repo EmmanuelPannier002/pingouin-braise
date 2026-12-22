@@ -52,3 +52,13 @@ export function repeter(textures, nom, repetX = 1, repetY = 1) {
   tex.needsUpdate = true;
   return tex;
 }
+
+/**
+ * Cale la texture d'un sol sur les coordonnées du monde (une répétition tous les `pas` unités), au lieu du coin de
+ * chaque dalle : deux dalles voisines ou superposées montrent alors exactement les mêmes pavés, sans raccord visible.
+ */
+export function calerAuMonde(tex, x1, z1, x2, z2, pas = 4) {
+  tex.repeat.set((x2 - x1) / pas, (z2 - z1) / pas);
+  tex.offset.set((x1 / pas) % 1, (-z2 / pas) % 1);
+  return tex;
+}
