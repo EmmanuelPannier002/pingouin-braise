@@ -43,6 +43,7 @@
     "resistances": {
       "feu": 150
     },
+    "emplacements": { "pin": 3, "bracelet": 2 },
     "attaque": "coup_de_poing",
     "menus": [
       {
@@ -196,6 +197,7 @@
     "resistances": {
       "foudre": -25
     },
+    "emplacements": { "pin": 5 },
     "croissanceResistances": {
       "feu": 1
     }
@@ -252,6 +254,7 @@
         ]
       }
     ],
+    "emplacements": { "pin": 3, "fouet": 1 },
     "cles": {
       "or": 1,
       "argent": 1,
@@ -262,7 +265,8 @@
     },
     "equipementDepart": [
       "cle_aquarius",
-      "cle_plue"
+      "cle_plue",
+      "fouet_use"
     ]
   },
   {
@@ -321,6 +325,8 @@
           "pluie_violette"
         ]
       }
-    ]
+    ],
+    "emplacements": { "pin": 3, "bracelet": 1, "cigarette": 1 },
+    "equipementDepart": ["cigarette_macao"]
   }
 ]

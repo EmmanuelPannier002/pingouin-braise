@@ -1,5 +1,6 @@
 import './style.css';
 import { Jeu } from './engine/jeu.js';
+import { habillerInterface } from './engine/habillageInterface.js';
 import { habillerJauges } from './engine/jauges.js';
 import { creerHub } from './hub/hub.js';
 import { mondes } from './worlds/index.js';
@@ -12,6 +13,8 @@ const jeu = new Jeu({
 
 // Barres de vie et de mana en images (combat et menu).
 habillerJauges();
+// Parchemin, bordures dorées et gemmes (menu, fenêtres, écran de victoire).
+habillerInterface();
 
 function allerAuHub() {
   return jeu.changerScene((j) => creerHub(j, { entrerMonde }));

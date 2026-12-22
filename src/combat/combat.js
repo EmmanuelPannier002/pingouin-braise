@@ -35,6 +35,7 @@
  *
  * Statuts particuliers (en plus de hâte, lenteur, défense) :
  *   plue     +25 de résistance à tous les éléments (dure `duree` tours de l'unité)
+ *   attaque  +15 % de force, donc sur les coups physiques seulement (l'unité joue `duree` tours avec)
  *   horloge  enfermé dans l'horloge (Horologium) : ne joue pas, ne peut être ni blessé ni soigné,
  *            et récupère 20 % de ses PV max à chacun de ses tours sautés (`duree` tours)
  *   malade   mal des transports (Natsu sur un bateau) : ne joue pas, et on ne peut pas le viser
@@ -51,6 +52,7 @@
  *   resistances?: { element: valeur }   résistance élémentaire en % : négative = faiblesse (-50 : +50 % de dégâts),
  *        0 à 100 = dégâts réduits (100 : aucun dégât), au-delà de 100 = l'élément soigne
  *        (150 : soigne 50 % des dégâts qu'il aurait faits, et rend la moitié de ce soin en PM ; Natsu mange le feu)
+ *   bonusMagie?: { element: n }         dégâts magiques de cet élément, en % de plus (Bracelet de feu)
  *   ia?: { idAction: poids }, xp?,
  *   accelerationSeul?: vitesse gagnée, une seule fois, quand tous ses alliés sont tombés (Bora au port) }
  */
@@ -76,6 +78,8 @@ export const BONUS_CRITIQUE = 1.5;
 export const ELEMENTS = ['feu', 'glace', 'foudre', 'terre', 'eau'];
 /** Bonus de résistance à tous les éléments donné par Plue. */
 export const BONUS_PLUE = 25;
+/** Cri de guerre : part de force en plus. */
+export const BONUS_ATTAQUE = 0.15;
 /** Part des PV max récupérée à chaque tour passé dans l'horloge. */
 export const SOIN_HORLOGE = 0.2;
 /** Part des dégâts reçus rendue en PM à un héros (« la douleur recharge la magie »). */
@@ -112,13 +116,14 @@ export function resistance(unite, element) {
 
 /**
  * Effets en cours sur une unité, pour l'affichage : [{ statut, valeur?, tours? }].
- *   valeur : multiplicateur de vitesse (hâte, lenteur), part des dégâts en moins (défense), points de résistance (plue)
+ *   valeur : multiplicateur de vitesse (hâte, lenteur), part des dégâts en moins (défense), points de résistance (plue),
+ *            part de force en plus (attaque)
  *   tours  : tours de l'unité avant la fin (1 = s'arrête au début de son prochain tour) ;
  *            absent quand l'effet dure tout le combat (malade)
  */
 export function effetsActifs(unite) {
   if (!estVivant(unite)) return [];
-  const valeurs = { ...MULTIPLICATEURS_VITESSE, defense: 1 - REDUCTION_DEFENSE, plue: BONUS_PLUE };
+  const valeurs = { ...MULTIPLICATEURS_VITESSE, defense: 1 - REDUCTION_DEFENSE, plue: BONUS_PLUE, attaque: BONUS_ATTAQUE };
   return Object.entries(unite.statuts)
     .filter(([, tours]) => tours > 0)
     .map(([statut, tours]) => ({
@@ -155,6 +160,7 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     actions: [...def.actions],
     // Anciennes données : « faiblesses: ['feu'] » vaut une résistance de -50.
     resistances: { ...Object.fromEntries((def.faiblesses ?? []).map((e) => [e, -50])), ...(def.resistances ?? {}) },
+    bonusMagie: { ...(def.bonusMagie ?? {}) },
     envol: null,
     charge: null,
     garde: null, // id de l'unité qu'il protège (effet 'garde')
@@ -165,7 +171,7 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     // Menus de commandes du héros (« Magie », « Invocation »…) et attaque de base.
     menus: def.menus ?? null,
     attaque: def.attaque ?? null,
-    statuts: { hate: 0, lenteur: 0, defense: 0, plue: 0, horloge: 0, malade: 0, ...(def.statuts ?? {}) },
+    statuts: { hate: 0, lenteur: 0, defense: 0, plue: 0, attaque: 0, horloge: 0, malade: 0, ...(def.statuts ?? {}) },
     attente: 0,
   };
 }
@@ -305,6 +311,7 @@ function appelerRenfort(etat, acteur, effet) {
 
 /** Fin du tour d'une unité : un esprit dont c'était le dernier tour s'en va. */
 function finDeTour(etat, acteur, evenements) {
+  if (acteur.statuts.attaque > 0) acteur.statuts.attaque -= 1;
   if (doitPartir(acteur)) {
     acteur.pv = 0;
     acteur.parti = true;
@@ -346,11 +353,12 @@ export function estMagique(effet) {
 
 export function calculerDegats(acteur, cible, effet, hasard, meteo = null) {
   const magique = estMagique(effet);
-  const attaque = magique ? acteur.stats.magie : acteur.stats.force;
+  const attaque = magique ? acteur.stats.magie : acteur.stats.force * (acteur.statuts?.attaque > 0 ? 1 + BONUS_ATTAQUE : 1);
   const protection = magique ? cible.stats.esprit : cible.stats.defense;
   const bonus = effet.bonusContre?.[cible.modele] ?? 1;
   let degats = attaque * effet.puissance * bonus - protection * 0.5;
   degats *= effet.part ?? 1;
+  if (magique) degats *= 1 + (acteur.bonusMagie?.[effet.element] ?? 0) / 100;
   degats *= meteo?.elements?.[effet.element] ?? 1;
   degats *= 0.9 + hasard() * 0.2;
   const critique = hasard() < chanceCritique(acteur.stats.chance);
@@ -517,6 +525,8 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
     }
     if (effet.statut in MULTIPLICATEURS_VITESSE) appliquerStatutVitesse(cible, effet.statut, effet.duree);
     else cible.statuts[effet.statut] = effet.duree ?? 1;
+    // Le tour où on le lance ne compte pas : il perd un tour dès la fin de celui-ci (finDeTour).
+    if (effet.statut === 'attaque' && cible === acteur) cible.statuts.attaque += 1;
     if (effet.statut === 'horloge') {
       cible.envol = null;
       cible.charge = null;
@@ -749,6 +759,8 @@ export function choisirActionIA(etat, acteurId) {
     if ((poids?.[a.id] ?? 1) <= 0) continue; // poids 0 : jamais (Bora garde ses gros sorts pour plus tard)
     let cibles = ciblesPossibles(etat, acteurId, a.id);
     if (a.effet.type === 'statut') {
+      // Un effet de groupe ne se relance pas tant que le lanceur l'a encore.
+      if (a.cible === 'tous_allies' && acteur.statuts[a.effet.statut] > 0) cibles = [];
       cibles = cibles.filter((id) => !(unite(etat, id).statuts[a.effet.statut] > 0));
     }
     const effet = a.effet.puis ?? a.effet;

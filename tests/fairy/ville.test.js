@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bloque, chemin } from '../../src/engine/collisions.js';
 import { POINTS_VILLE, ZONES_VILLE } from '../../src/worlds/fairy/decorVille.js';
 import ville from '../../content/fairy/ville.json';
+import equipements from '../../content/fairy/equipements.json';
 
 const carte = { zones: ZONES_VILLE, obstacles: [] };
 const point = ([x, z]) => ({ x, z });
@@ -18,9 +19,17 @@ describe('plan de la ville', () => {
       [-26, 0],
       [-17, 25],
       [20, 23.5],
+      [POINTS_VILLE.equipement.x, POINTS_VILLE.equipement.z],
     ]) {
       expect(chemin(point(POINTS_VILLE.devantGuilde), point(but), carte, { limite: 30000 })).not.toBeNull();
     }
+  });
+
+  it("le magasin d'équipement ne vend que des pins", () => {
+    const { articles } = ville.magasinEquipement.personnages.find((p) => p.service === 'boutique');
+    expect(articles.length).toBeGreaterThan(0);
+    for (const id of articles) expect(equipements.find((e) => e.id === id)).toMatchObject({ type: 'pin', prix: expect.any(Number) });
+    for (const id of articles) expect(equipements.find((e) => e.id === id).prix).toBeGreaterThan(0);
   });
 
   it('on ne marche pas sur l’eau du canal', () => {

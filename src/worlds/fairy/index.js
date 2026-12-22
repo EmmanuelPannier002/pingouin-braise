@@ -26,6 +26,7 @@ import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousse
 import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
 import { creerSceneSentier } from './foret.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
+import { construireMagasinEquipement } from './interieursVille.js';
 import { asseoirClient, construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
@@ -109,14 +110,14 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie', 'bateau', 'guilde', 'foret', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'restaurant', 'magie', 'equipement', 'bateau', 'guilde', 'foret', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
     // &drapeaux=lucy_membre,disparition_macao : moments de l'histoire déjà passés.
     for (const cle of params.get('drapeaux')?.split(',') ?? []) partie.histoire[cle] = true;
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
-    if (['restaurant', 'magie', 'bateau'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
+    if (['restaurant', 'magie', 'equipement', 'bateau'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     if (params.get('lieu') === 'guilde') return fabriquer('guilde', { arrivee: params.get('arrivee') ?? 'porte' });
     return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') });
   }
@@ -259,6 +260,7 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'restaurant') return sceneRestaurant(jeu, params);
   if (nom === 'bateau') return sceneBateau(jeu, params);
   if (nom === 'magie') return sceneMagie(jeu, params);
+  if (nom === 'equipement') return sceneEquipement(jeu, params);
   if (nom === 'histoire') return sceneHistoire(jeu, params);
   throw new Error(`Lieu inconnu : ${nom}`);
 }
@@ -675,7 +677,7 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
 function surPnjVille(def, api) {
   const S = ville.services;
   if (def.service === 'boutique') {
-    ouvrirBoutique(api, { titre: def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles });
+    ouvrirBoutique(api, { titre: def.titre ?? def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles });
     return true;
   }
   if (def.service === 'auberge') {
@@ -759,6 +761,7 @@ function sceneVille(jeu, { arrivee }) {
     menu: menuPartie,
     surPnj: surPnjVille,
     entrerGuilde: () => aller('guilde', { arrivee: 'porte' }),
+    entrerEquipement: () => aller('equipement', {}),
     quitterVille: () => aller('carte', { arrivee: 'magnolia' }),
   });
 }
@@ -1260,6 +1263,25 @@ async function sceneBateau(jeu) {
       await jouerScene(api, hargeon, 'entreeBateau', histoire);
       enCinematique = false;
     },
+  });
+}
+
+/** Le magasin d'équipement de Magnolia : l'armurier au comptoir, un soldat et un aventurier qui flânent. */
+async function sceneEquipement(jeu) {
+  retenir('equipement', {});
+  const T = ville.textes;
+  const scene = new THREE.Scene();
+  const decor = construireMagasinEquipement(scene, { textures: await chargerTextures(adressesTextures) });
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: ville.magasinEquipement.titre,
+    joueurs: joueurs(),
+    pnj: ville.magasinEquipement.personnages,
+    menu: menuPartie,
+    surPnj: surPnjVille,
+    sortir: () => aller('ville', { arrivee: 'equipement' }),
+    textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortirEquipement },
   });
 }
 

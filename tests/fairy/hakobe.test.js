@@ -3,6 +3,8 @@ import hakobe from '../../content/fairy/hakobe.json';
 import ennemis from '../../content/fairy/ennemis.json';
 import actions from '../../content/fairy/actions.json';
 import equipements from '../../content/fairy/equipements.json';
+import heros from '../../content/fairy/heros.json';
+import { creerEtatHeros, definitionCombat } from '../../src/progression/progression.js';
 import objets from '../../content/fairy/objets.json';
 import { calculerDegats, creerCombat, creerHasard } from '../../src/combat/index.js';
 import { retirerGroupe } from '../../src/progression/rodeurs.js';
@@ -85,6 +87,16 @@ describe('Mont Hakobe', () => {
     expect(degats('feu')).toBe(100);
     expect(degats('glace', meteo)).toBe(100);
     expect(degats(undefined, meteo)).toBe(100);
+  });
+
+  it('le Bracelet de feu ajoute 30 % aux dégâts magiques de feu de Natsu, pas à Poing de feu (physique)', () => {
+    const natsu = heros.find((h) => h.id === 'natsu');
+    const EQ = Object.fromEntries(equipements.map((e) => [e.id, e]));
+    const def = definitionCombat(natsu, { ...creerEtatHeros(natsu), equipement: ['bracelet_feu'] }, EQ);
+    const cible = { id: 'b', nom: 'B', stats: { pv: 100, defense: 0, esprit: 0 }, actions: [] };
+    const { unites } = creerCombat({ heros: [{ ...def, stats: { ...def.stats, force: 100, magie: 100, chance: 0 } }], ennemis: [cible], actions, hasard: creerHasard(1) });
+    const degats = (base, element) => calculerDegats(unites[0], unites[1], { base, puissance: 1, element }, () => 0.5).montant;
+    expect([degats('force', 'feu'), degats('magie', 'feu'), degats('force'), degats('magie', 'glace')]).toEqual([100, 130, 100, 100]);
   });
 
   it("Lucy enlevée quitte l'équipe, garde son niveau et son équipement, et peut revenir", () => {

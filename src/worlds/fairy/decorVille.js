@@ -37,6 +37,7 @@ export const POINTS_VILLE = {
   fontaine: { x: 0, z: 0 },
   chapelle: { x: 27, z: 4.4 }, // devant la porte de la cathédrale
   gare: { x: -17, z: 26.2 },
+  equipement: { x: 12.8, z: -8.6 }, // devant la porte du magasin d'équipement
 };
 
 export const BORNES_VILLE = { x1: -31, x2: 31, z1: -43, z2: 37 };
@@ -79,6 +80,24 @@ function texturePixel(largeur, hauteur, dessin) {
   filtrerDecor(tex, { grosPixels: true });
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/** Panneau de bois avec le nom d'un magasin, à poser sur sa façade. */
+export function enseigne(texte, couleur = '#f4e7c8') {
+  const tex = texturePixel(128, 32, (ctx, W, H) => {
+    ctx.fillStyle = '#5a3a22';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = couleur;
+    ctx.fillRect(3, 3, W - 6, H - 6);
+    ctx.fillStyle = '#3a2412';
+    ctx.font = 'bold 15px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texte, W / 2, H / 2 + 1);
+  });
+  tex.magFilter = THREE.LinearFilter;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: tex }));
+  return m;
 }
 
 /** Goutte d'eau : un disque à bord doux (un point sans image serait un carré blanc). */
@@ -1455,7 +1474,7 @@ function fumees(points) {
  * @param {{ banniere: { texte, couleur }, textures?: Record<string, THREE.Texture> }} donnees
  * @returns {{ carte, fontaine, chapelle, gare, mettreAJour(dt, joueur) }}
  */
-export function construireVille(scene, { banniere, textures = {} }) {
+export function construireVille(scene, { banniere, textures = {}, textes = {} }) {
   T = textures;
   scene.background = new THREE.Color(0x9fd0f0);
   scene.fog = new THREE.Fog(0x9fd0f0, 40, 90);
@@ -1665,13 +1684,15 @@ export function construireVille(scene, { banniere, textures = {} }) {
   // Au nord de la place, de part et d'autre de la Grand-Rue.
   poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: graine++ }, -10, -12.5);
   poserMaison({ l: 8, p: 6, etages: 3, face: 'sud', graine: graine++ }, 10, -12.5);
+  // C'est le magasin d'équipement : son enseigne au-dessus de la vitrine, et ses armes en étal devant.
+  if (textes.enseigneEquipement) poser(enseigne(textes.enseigneEquipement), 9, -9.42, 4.45);
   // Rangée derrière (décor lointain).
   rangee(-21, 'sud', [-21, -13], 8, 7, [2, 3]);
   rangee(21, 'sud', [-21], 8, 7, 3);
   poserMaison({ l: 9, p: 7, etages: 2, face: 'sud', graine: graine++ }, -28, -20);
   // L'auberge, à l'enseigne dorée.
-  const enseigne = boite(1.2, 0.8, 0.1, '#e0b850');
-  poser(enseigne, -5.15, -18.2, 3.2).rotation.y = Math.PI / 2;
+  const enseigneAuberge = boite(1.2, 0.8, 0.1, '#e0b850');
+  poser(enseigneAuberge, -5.15, -18.2, 3.2).rotation.y = Math.PI / 2;
 
   // ---------- Place de la fontaine ----------
   // La fontaine en image, dont l'eau ondule (voir panneau) ; sinon la fontaine en volumes.
@@ -1816,6 +1837,8 @@ export function construireVille(scene, { banniere, textures = {} }) {
     // Deux étals de plus sur la place, de part et d'autre de la fontaine.
     [-11.8, 4.6, 'etal_legumes'],
     [11.8, 3.2, 'etal_goodies'],
+    // Devant le magasin d'équipement.
+    [9, -8.7, 'etal_armes'],
   ];
   for (const [x, z, nom, c1, c2, marchandise] of etals) {
     let e = panneau(nom, 3.6, { ombre: true });

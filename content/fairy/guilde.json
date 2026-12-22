@@ -431,6 +431,7 @@
       "clesDetail": "{heros} peut maintenant porter {or} et {argent} (menu, onglet Équipement).",
       "cleOr": ["clé d'or", "clés d'or"],
       "cleArgent": ["clé d'argent", "clés d'argent"],
+      "placeCle": "une place de plus pour une {cle}",
       "resistance": "Résistance"
     },
     "victoireMission": "Mission accomplie ! +{joyaux} joyaux",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { desequiper, emplacements, equiper } from '../../src/progression/equipement.js';
+import { desequiper, emplacements, equiper, rangerEnTrop } from '../../src/progression/equipement.js';
 import { creerEtatHeros, definitionCombat, statsDuHeros } from '../../src/progression/progression.js';
 import heros from '../../content/fairy/heros.json';
 import equipements from '../../content/fairy/equipements.json';
@@ -9,9 +9,28 @@ const H = parId(heros);
 const EQ = parId(equipements);
 
 describe('Équipement', () => {
-  it('3 pins et 2 bracelets ; Lucy a 1 clé d\'or et 1 d\'argent, +1 d\'argent au niveau 3, +1 d\'or au niveau 5', () => {
+  it('chaque héros a ses propres emplacements', () => {
+    expect(emplacements(H.happy, 5)).toEqual({ pin: 5 });
+    expect(emplacements(H.mauvefeu, 2)).toEqual({ pin: 3, bracelet: 1, cigarette: 1 });
+    expect(emplacements(H.grey, 1)).toEqual({ pin: 3, bracelet: 2 });
+    const essai = (id, objet) => equiper(H[id], { ...creerEtatHeros(H[id]), equipement: [] }, { [objet]: 1 }, EQ[objet], EQ);
+    expect(essai('lucy', 'fouet_tresse').ok).toBe(true);
+    expect(essai('mauvefeu', 'cigarette_macao').ok).toBe(true);
+    for (const [id, objet] of [['natsu', 'fouet_tresse'], ['lucy', 'cigarette_macao'], ['happy', 'bracelet_pierre'], ['lucy', 'bracelet_pierre']]) {
+      expect(essai(id, objet).raison).toBe('pour');
+    }
+  });
+
+  it("ce qui ne rentre plus retourne dans le sac, sans rien perdre", () => {
+    const etat = { ...creerEtatHeros(H.mauvefeu), equipement: ['bracelet_pierre', 'pin_force', 'bracelet_pierre', 'inconnu'] };
+    const r = rangerEnTrop(H.mauvefeu, etat, { bracelet_pierre: 1 }, EQ);
+    expect(r.etat.equipement).toEqual(['bracelet_pierre', 'pin_force', 'inconnu']);
+    expect(r.inventaire).toEqual({ bracelet_pierre: 2 });
+  });
+
+  it('Natsu : 3 pins et 2 bracelets ; Lucy a un fouet, 1 clé d\'or et 1 d\'argent, +1 d\'argent au niveau 3, +1 d\'or au niveau 5', () => {
     expect(emplacements(H.natsu, 1)).toEqual({ pin: 3, bracelet: 2 });
-    expect(emplacements(H.lucy, 1)).toEqual({ pin: 3, bracelet: 2, cle_or: 1, cle_argent: 1 });
+    expect(emplacements(H.lucy, 1)).toEqual({ pin: 3, fouet: 1, cle_or: 1, cle_argent: 1 });
     for (const n of [3, 4]) expect(emplacements(H.lucy, n)).toMatchObject({ cle_or: 1, cle_argent: 2 });
     expect(emplacements(H.lucy, 5)).toMatchObject({ cle_or: 2, cle_argent: 2 });
   });
@@ -33,15 +52,15 @@ describe('Équipement', () => {
   });
 
   it('les bracelets ajoutent des résistances, les clés ne vont qu\'à Lucy', () => {
-    const etat = { ...creerEtatHeros(H.happy), equipement: ['bracelet_isolant'] };
-    expect(definitionCombat(H.happy, etat, EQ).resistances).toEqual({});
+    const etat = { ...creerEtatHeros(H.natsu), equipement: ['bracelet_isolant'] };
+    expect(definitionCombat(H.natsu, etat, EQ).resistances).toEqual({ feu: 150, foudre: 25 });
     expect(equiper(H.natsu, creerEtatHeros(H.natsu), { cle_plue: 1 }, EQ.cle_plue, EQ).raison).toBe('pour');
     // Lucy a déjà Plue : sa place d'argent est prise, Horologium ne rentre pas avant le niveau 3.
     expect(definitionCombat(H.lucy, creerEtatHeros(H.lucy), EQ).actions).toContain('plue');
     expect(equiper(H.lucy, creerEtatHeros(H.lucy), { cle_horologium: 1 }, EQ.cle_horologium, EQ).raison).toBe('plein');
   });
 
-  it("Lucy commence avec les clés d'Aquarius et de Plue", () => {
-    expect(creerEtatHeros(H.lucy).equipement).toEqual(['cle_aquarius', 'cle_plue']);
+  it("Lucy commence avec les clés d'Aquarius et de Plue, et un vieux fouet", () => {
+    expect(creerEtatHeros(H.lucy).equipement).toEqual(['cle_aquarius', 'cle_plue', 'fouet_use']);
   });
 });

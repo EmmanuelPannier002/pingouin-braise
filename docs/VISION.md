@@ -59,10 +59,18 @@ D'autres mondes pourront s'ajouter comme des modules.
   Pendant la protection, le héros est dessiné à genoux derrière la vitre de l'horloge (`src/engine/abri.js`, réglages `abri` de l'action),
   puis il en ressort à sa place.
 - **Équipement** (`content/fairy/equipements.json`, logique dans `src/progression/equipement.js`) :
-  3 pins (+3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ; +20 PV ; +10 PM ; +2 Vitesse) et
-  2 bracelets (+25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ; runique +6 Magie +10 PM ;
-  vitalité +60 PV). Les pins se vendent au magasin de magie de Hargeon (les bracelets ne sont plus en vente
-  pour l'instant). Onglet « Équipement » du menu.
+  chaque héros a ses emplacements (`emplacements` dans `heros.json`) : Natsu 3 pins et 2 bracelets ; Happy 5 pins ; Lucy 3 pins,
+  1 fouet et ses clés ; Macao 3 pins, 1 bracelet et 1 cigarette. Pins : +3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ;
+  +20 PV ; +10 PM ; +2 Vitesse. Bracelets : +25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ;
+  runique +6 Magie +10 PM ; vitalité +60 PV ; **feu** (Natsu seulement) +30 % aux dégâts de feu **magiques**, donc Souffle de feu mais pas Poing de feu, qui est physique
+  (`degatsMagiques` dans `equipements.json`). Lucy part avec un Fouet usé (+1 Force), Macao avec sa cigarette (+2 Force, Magie et Esprit).
+  **En vente : seulement les 8 pins**, au magasin de magie de Hargeon et au magasin d'équipement de Magnolia
+  (place de la fontaine ; on y entre : l'armurier au comptoir, un soldat et un aventurier qui flânent).
+  **Au mont Hakobe**, dans des coffres : Pin de givre (+10 en glace) et Pin d'endurance au début du chemin, Fouet tressé
+  (+4 Force, +3 Magie) juste avant Balkan, Bracelet de feu dans les hauteurs, avant la grotte.
+  Si les emplacements d'un héros changent, ce qu'il porte en trop retourne dans le sac au chargement ; un nouvel équipement de départ
+  est donné aux parties déjà commencées. Page « Équipement » du menu : le héros au centre, un carré par emplacement ; toucher un
+  carré ouvre une petite fenêtre à côté pour équiper, remplacer ou retirer.
 - **Bora de Prominens** (boss de Hargeon, futur personnage jouable) : Tapis écarlate (s'envole puis pique),
   Enfer de la protubérance (son attaque ultime : un tour de charge où l'on voit qui est visé, puis un rayon qui met K.O.
   la plupart des héros sans défense ; Lucy en défense avec Plue perd 40 à 50 PV ; les autres prennent 25 %), Fouet de la protubérance
@@ -135,6 +143,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
   l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
+  Dans ce 3e combat seulement (demande d'Emmanuel), Balkan a deux attaques de plus : **Cri de guerre** (+15 % d'attaque physique
+  pour lui et ses ours pendant 3 tours, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
   propres PV, puis repart ; un seul à la fois ; il a l'attribut `invocateur`. À deux, il est joué par le joueur
   de Lucy, sauf dans `colosse_2` où l'autre joueur le prend.
@@ -312,6 +322,7 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
    - ✅ Écran de victoire (`src/engine/finCombat.js`) : une carte par héros (tête, niveau, PV, PM, statistiques, barre
      d'XP qui se remplit), la bourse qui augmente, puis une annonce par niveau gagné avec tout ce qu'il débloque.
      Cadres tirés de `assets/interface/interface_victoire.png` (`src/engine/habillageInterface.js`).
+   - ✅ Menu, boutique, écrans de partie et grande carte dans le même style : parchemin, bordures dorées, gemmes bleues.
    - ✅ Niveaux, stats, objets, boutique, auberge, menu ; kits de Natsu et Happy ; carte du royaume et entrée de Hargeon.
    - ✅ **Jouer à 2** par lien (choix des personnages, une sauvegarde par partie).
    - ✅ Esquive, résistances par élément, combats aléatoires sur la carte, flammes du Poing de feu.

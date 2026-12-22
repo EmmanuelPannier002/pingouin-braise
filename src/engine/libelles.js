@@ -16,10 +16,3 @@ export const ORDRE_STATS = ['force', 'defense', 'magie', 'esprit', 'resistance',
 
 /** Noms des éléments. */
 export const ELEMENTS = { feu: 'Feu', glace: 'Glace', vent: 'Vent', ombre: 'Ombre', foudre: 'Foudre', eau: 'Eau', terre: 'Terre' };
-
-/** « Feu 150 (absorbe) », « Glace -50 (faiblesse) »… */
-export function decrireResistance(element, valeur) {
-  const nom = ELEMENTS[element] ?? element;
-  const effet = valeur > 100 ? 'le soigne' : valeur >= 100 ? 'immunisé' : valeur < 0 ? 'faiblesse' : 'résiste';
-  return `${nom} ${valeur} (${effet})`;
-}

@@ -12,14 +12,14 @@ const decaler = ([x, z], [dx, dz]) => [x + dx, z + dz];
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ ville, guilde, joueurs, arrivee: 'porte'|'guilde'|'auberge', entrerGuilde(), quitterVille() }} options
+ * @param {{ ville, guilde, joueurs, arrivee: 'porte'|'guilde'|'auberge'|'equipement', entrerGuilde(), entrerEquipement(), quitterVille() }} options
  */
 export async function creerSceneVille(jeu, options) {
   const { ville, guilde, arrivee, entrerGuilde, quitterVille } = options;
   const T = ville.textes;
   const scene = new THREE.Scene();
   const textures = await chargerTextures(adressesTextures);
-  const decor = construireVille(scene, { banniere: guilde.banniere, textures });
+  const decor = construireVille(scene, { banniere: guilde.banniere, textures, textes: T });
 
   // Qui on dirige, qui nous suit, et (à 2) le personnage de l'autre joueur.
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = options.joueurs;
@@ -30,8 +30,12 @@ export async function creerSceneVille(jeu, options) {
     ...ville.pnj.map((def) => feuilleExploration(def)),
   ]);
 
-  const depuisGuilde = arrivee === 'guilde';
   const P = POINTS_VILLE;
+  const [depart, directionDepart] = {
+    guilde: [P.devantGuilde, 'bas'],
+    auberge: [P.devantAuberge, 'gauche'],
+    equipement: [[P.equipement.x, P.equipement.z + 0.7], 'bas'],
+  }[arrivee] ?? [P.arriveePorte, 'haut'];
   return creerSceneExploration(jeu, {
     scene,
     menu: options.menu,
@@ -46,8 +50,8 @@ export async function creerSceneVille(jeu, options) {
     joueur: {
       feuille: feuilleJoueur,
       nom: meneur.nom,
-      position: decaler(depuisGuilde ? P.devantGuilde : arrivee === 'auberge' ? P.devantAuberge : P.arriveePorte, decalage),
-      direction: depuisGuilde ? 'bas' : arrivee === 'auberge' ? 'gauche' : 'haut',
+      position: decaler(depart, decalage),
+      direction: directionDepart,
     },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesCompagnons[i] })),
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
@@ -72,6 +76,14 @@ export async function creerSceneVille(jeu, options) {
         objet: decor.chapelle,
         regard: 'haut',
         action: (api) => api.ouvrirDialogue([{ qui: ville.lieux.chapelle, texte: T.chapelleTexte }]),
+      },
+      {
+        x: P.equipement.x,
+        z: P.equipement.z,
+        portee: 1.5,
+        invite: T.entrerEquipement,
+        regard: 'haut',
+        action: (api) => api.partir(options.entrerEquipement),
       },
       {
         x: P.gare.x + 2.5,

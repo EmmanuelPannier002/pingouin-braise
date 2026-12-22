@@ -152,6 +152,71 @@
     "description": "PV max +60."
   },
   {
+    "id": "pin_givre",
+    "nom": "Pin de givre",
+    "type": "pin",
+    "resistances": {
+      "glace": 10
+    },
+    "prix": 0,
+    "description": "Résistance à la glace +10 %."
+  },
+  {
+    "id": "bracelet_feu",
+    "nom": "Bracelet de feu",
+    "type": "bracelet",
+    "pour": [
+      "natsu"
+    ],
+    "degatsMagiques": {
+      "feu": 30
+    },
+    "prix": 0,
+    "description": "Dégâts magiques de feu +30 % (Souffle de feu)."
+  },
+  {
+    "id": "fouet_use",
+    "nom": "Fouet usé",
+    "type": "fouet",
+    "pour": [
+      "lucy"
+    ],
+    "bonus": {
+      "force": 1
+    },
+    "prix": 0,
+    "description": "Force +1. Il a connu des jours meilleurs."
+  },
+  {
+    "id": "fouet_tresse",
+    "nom": "Fouet tressé",
+    "type": "fouet",
+    "pour": [
+      "lucy"
+    ],
+    "bonus": {
+      "force": 4,
+      "magie": 3
+    },
+    "prix": 0,
+    "description": "Force +4, Magie +3."
+  },
+  {
+    "id": "cigarette_macao",
+    "nom": "Cigarette de Macao",
+    "type": "cigarette",
+    "pour": [
+      "mauvefeu"
+    ],
+    "bonus": {
+      "force": 2,
+      "magie": 2,
+      "esprit": 2
+    },
+    "prix": 0,
+    "description": "Force +2, Magie +2, Esprit +2."
+  },
+  {
     "id": "cle_aquarius",
     "nom": "Clé d'Aquarius",
     "type": "cle",
