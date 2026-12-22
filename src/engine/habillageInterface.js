@@ -9,6 +9,7 @@
  *   --ui-barre-pv, --ui-barre-pm, --ui-barre-xp  barres (120 × 10), à étirer entre leurs bouts (border-image, 7 px)
  *   --ui-cadre, --ui-cadre-joyau                 cadres à étirer dans les deux sens (border-image, coins de 18 px)
  *   --ui-portrait                                cadre carré du portrait, vide au milieu (45 × 45)
+ *   --ui-bouton                                  plaque dorée à deux gemmes, à étirer en largeur (border-image, bouts de 17 px)
  *   --ui-gemme                                   gemme bleue, sur le bord droit d'un cadre (12 × 12)
  * Sans l'image, le style garde des cadres simples (voir « Écran de victoire » dans style.css).
  */
@@ -18,6 +19,8 @@ import { reperesVictoire, zonesVisibles } from './planche.js';
 const BLOC = 4;
 /** Coins des cadres à étirer (px, à 1 px par bloc). */
 const COIN = 18;
+/** Bouts d'un bouton, qui ne s'étirent pas. */
+const BOUT = 17;
 /** Où prélever le bord entre deux coins : loin des gemmes, posées au milieu des côtés. */
 const BORD = 24;
 
@@ -56,6 +59,33 @@ function cadre(panneau, avecJoyau) {
   return toile;
 }
 
+/** Bouton : la plaque dorée du ruban, sans ses pans ni ses étoiles, avec une gemme du panneau à chaque bout. */
+function bouton(ruban, panneau) {
+  const HAUT = 25;
+  const { toile, ctx } = toileVide(BOUT * 2 + 1, HAUT);
+  const plaque = 15; // où commence la plaque dans le ruban, après le pan de gauche
+  const COIN_PLAQUE = 4;
+  ctx.drawImage(ruban, 50, 0, 1, HAUT, COIN_PLAQUE, 0, BOUT + 1 - COIN_PLAQUE, HAUT);
+  // Le côté : le coin du haut, son miroir en bas (le pan le cache), et entre eux une seule rangée (l'étoile mord sur les autres).
+  ctx.drawImage(ruban, plaque, 0, COIN_PLAQUE, 5, 0, 0, COIN_PLAQUE, 5);
+  ctx.drawImage(ruban, plaque, 5, COIN_PLAQUE, 1, 0, 5, COIN_PLAQUE, HAUT - 10);
+  ctx.save();
+  ctx.translate(0, HAUT);
+  ctx.scale(1, -1);
+  ctx.drawImage(ruban, plaque, 0, COIN_PLAQUE, 5, 0, 0, COIN_PLAQUE, 5);
+  ctx.restore();
+  // La gemme : un losange de 11 × 10 px, centré à (134 ; 32,5) dans le panneau.
+  for (let y = 0; y < 10; y++) {
+    const demi = Math.floor(5.5 - Math.abs(y - 4.5));
+    ctx.drawImage(panneau, 134 - demi, 28 + y, demi * 2 + 1, 1, 10 - demi, 7 + y, demi * 2 + 1, 1);
+  }
+  ctx.save();
+  ctx.scale(-1, 1);
+  ctx.drawImage(toile, 0, 0, BOUT, HAUT, -(BOUT * 2 + 1), 0, BOUT, HAUT);
+  ctx.restore();
+  return toile;
+}
+
 /** Un rectangle d'un élément déjà ramené à 1 px par bloc. */
 function extrait(source, x, y, l, h) {
   const { toile, ctx } = toileVide(l, h);
@@ -91,6 +121,7 @@ export function habillerInterface() {
         'barre-xp': morceaux.barreXp,
         cadre: cadre(morceaux.recompense, false),
         portrait: extrait(morceaux.carte, 10, 10, 45, 45),
+        bouton: bouton(morceaux.ruban, morceaux.recompense),
         gemme: extrait(morceaux.recompense, morceaux.recompense.width - 12, 27, 12, 12),
         'cadre-joyau': cadre(morceaux.recompense, true),
       };

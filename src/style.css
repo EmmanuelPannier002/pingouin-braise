@@ -402,7 +402,7 @@ html, body {
   background: #fff3b0; box-shadow: 0 0 26px 8px #ffd34a; animation: eclatNiveau 0.7s ease-out both;
 }
 /* Les esprits : une petite carte, avec seulement le niveau et l'expérience. */
-.victoire-carte.esprit { flex: 0 0 290px; min-height: 82px; gap: 10px; padding: 6px 10px; background: linear-gradient(#f7e9c6, #ead4a0); }
+.victoire-carte.esprit { flex: none; width: 290px; min-height: 82px; gap: 10px; padding: 6px 10px; background: linear-gradient(#f7e9c6, #ead4a0); }
 .victoire-carte.esprit .carte-tete { width: 58px; margin: 0; }
 .victoire-carte.esprit .carte-corps { position: static; flex: 1; min-width: 0; }
 .victoire-carte.esprit .carte-nom { font-size: 15px; }
@@ -419,10 +419,13 @@ html, body {
 .recompense-total { font-size: 24px; color: #ffe08a; }
 .recompense-total.monte { animation: compteur 0.18s linear infinite alternate; }
 .recompense-gain { font-weight: bold; color: #a6f0a0; }
-.victoire-bouton.commande { width: auto; min-width: 170px; min-height: 48px; justify-content: center; color: #fbf0d0; background: #5b371c; border: 2px solid #e2b64c; }
-.victoire-bouton.commande:hover:not(:disabled), .victoire-bouton.commande:focus-visible { background: #7d4d28; }
-
-.victoire-place { width: 170px; }
+.victoire-bouton.commande {
+  width: auto; min-width: 220px; min-height: 50px; justify-content: center; padding: 0 40px; font-size: 18px; font-weight: bold; letter-spacing: 1px;
+  color: #5a2408; text-shadow: 0 1px 0 #fff0b8; background: linear-gradient(#ffcf62 70%, #eca53c 70%); border: 3px solid #aa5925; outline: 2px solid #201321; border-radius: 6px;
+}
+.victoire-bouton.commande:hover:not(:disabled), .victoire-bouton.commande:focus-visible { filter: brightness(1.1) drop-shadow(0 0 5px #4fd8fa); }
+.victoire-bouton.commande:active:not(:disabled) { transform: translateY(2px); filter: brightness(0.92); }
+.victoire-place { width: 220px; }
 .annonce-niveau { position: fixed; inset: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); overflow: auto; padding: 12px; background: rgba(8, 6, 16, 0.72); animation: apparition 0.2s ease-out; }
 .annonce-boite {
   margin: auto; width: min(540px, 100%); padding: 20px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px;
@@ -458,6 +461,9 @@ html, body {
 .interface-images .annonce-boite { padding: 38px 40px 30px; }
 .interface-images .victoire-recompense { min-height: 78px; padding: 16px 30px 16px 44px; color: #3a2412; background: none; border: 0 solid; border-image: var(--ui-cadre-joyau) 18 fill / 36px; outline: 0; }
 .interface-images .recompense-joyau { display: none; }
+.interface-images .victoire-bouton.commande {
+  height: 50px; padding: 0 8px 4px; background: none; border: 0 solid; border-width: 0 34px; border-image: var(--ui-bouton) 0 17 fill / 0 34px; outline: 0; border-radius: 0; box-sizing: border-box; image-rendering: pixelated;
+}
 .interface-images .recompense-total { color: #8a4a00; }
 .interface-images .recompense-gain { color: #1f7a32; }
 .interface-images .annonce-ruban { width: 350px; max-width: 100%; height: 60px; padding-bottom: 6px; background: var(--ui-ruban) center / 100% 100% no-repeat; border: 0; box-shadow: none; }
