@@ -105,7 +105,7 @@ function jouer(etat, u, objets) {
     const soin = dispo.find((a) => (a.effet.puis ?? a.effet).type === 'soin');
     const potion = objet('pv', blesse.pvMax - blesse.pv);
     if (potion) return { objet: OBJETS[potion], cibleId: blesse.id };
-    if (soin) return { actionId: soin.id, cibleId: blesse.id };
+    if (soin && C.ciblesPossibles(etat, u.id, soin.id).includes(blesse.id)) return { actionId: soin.id, cibleId: blesse.id };
   }
   const couteux = Math.max(0, ...u.actions.map((a) => C.coutAction(actions[a], etat.renforts)));
   if (u.pmMax && u.pm < couteux && u.pm < u.pmMax * 0.35) {
@@ -114,6 +114,10 @@ function jouer(etat, u, objets) {
   }
   const renfort = dispo.find((a) => a.effet.type === 'renfort');
   if (renfort) return { actionId: renfort.id, cibleId: u.id };
+
+  // Une musique au hasard pour l'équipe (Lyra), quand la précédente est finie.
+  const musique = dispo.find((a) => a.effet.type === 'hasard');
+  if (musique && !Object.entries(u.statuts).some(([s, n]) => s.startsWith('chant_') && n > 0)) return { actionId: musique.id, cibleId: u.id };
 
   let meilleur = null;
   const garder = (choix) => {

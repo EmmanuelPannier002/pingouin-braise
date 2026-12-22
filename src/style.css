@@ -188,12 +188,29 @@ html, body {
   position: absolute; top: 0; left: 0; text-align: center; font-size: 12px; white-space: nowrap;
   text-shadow: 1px 1px 0 #000;
 }
+.etiquette-ennemi { pointer-events: auto; cursor: pointer; }
 .etiquette-ennemi.ko { display: none; }
 .etiquette-ennemi > div:first-child { display: flex; flex-direction: column-reverse; gap: 2px; align-items: center; }
 .etiquette-ennemi .membre-statuts { justify-content: center; max-width: 118px; margin-bottom: 3px; }
 .mini-jauge { width: 70px; height: 5px; margin: 2px auto 0; background: #2a2438; border: 1px solid #000; }
 .mini-jauge .jauge-rempli { background: var(--ennemis); }
 .etiquette-pv { margin-top: 1px; font-size: 11px; font-weight: bold; font-variant-numeric: tabular-nums; }
+.etiquette-pv:empty { display: none; }
+/* Panneau d'un ennemi (engine/panneauEnnemi.js) : parchemin, comme le menu et l'écran de victoire. */
+.panneau-ennemi {
+  position: absolute; top: 12px; right: 12px; z-index: 3; width: min(290px, 60vw); box-sizing: border-box; padding: 16px 20px; pointer-events: auto;
+  display: flex; flex-direction: column; gap: 5px; font-size: 14px; text-shadow: none;
+  --texte: #3a2412; --bois: #5b371c; color: var(--texte); background: linear-gradient(#f7e9c6, #ead4a0); border: 5px solid var(--bois); outline: 2px solid #e2b64c; outline-offset: -4px; border-radius: 6px;
+}
+.panneau-ennemi[hidden] { display: none; }
+.interface-images .panneau-ennemi { padding: 26px 30px; background: none; border: 0 solid; border-image: var(--ui-cadre) 18 fill / 36px; outline: 0; border-radius: 0; image-rendering: pixelated; }
+.panneau-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.panneau-nom { font-size: 18px; color: #8a4a00; }
+.panneau-ennemi .menu-fermer { min-height: 28px; padding: 2px 8px; }
+.panneau-section { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.panneau-affinite { display: flex; align-items: center; gap: 8px; }
+.panneau-effet { margin-left: auto; font-size: 13px; }
+.panneau-rien, .panneau-inconnu { margin: 0; font-size: 13px; color: #7a5a34; }
 .combat-fleche {
   position: absolute; top: 0; left: 0; font-size: 26px; color: var(--or);
   text-shadow: 2px 2px 0 #000;
@@ -349,7 +366,7 @@ html, body {
 .combat-fin.victoire { background: rgba(8, 6, 16, 0.62); overflow: auto; padding: 8px; grid-template-columns: minmax(0, 1fr); }
 .victoire-ecran { width: min(1120px, 100%); margin: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #3a2412; }
 /* Le combat est fini : l'ordre des tours et la liste de l'équipe laissent la place. */
-.combat.finie > :is(.combat-frise, .combat-equipe, .combat-etiquettes) { display: none; }
+.combat.finie > :is(.combat-frise, .combat-equipe, .combat-etiquettes, .panneau-ennemi) { display: none; }
 .victoire-banniere {
   width: min(560px, 100%); min-height: 76px; padding: 10px 40px; text-align: center; display: grid; place-content: center;
   background: linear-gradient(#6b4124, #43260f); border: 4px solid #e2b64c; outline: 3px solid #241206; border-radius: 6px;
@@ -475,12 +492,12 @@ html, body {
 .interface-images .victoire-carte:not(.esprit) .carte-ruban { left: 30px; bottom: 21px; width: 135px; }
 .interface-images .carte-tete, .interface-images .annonce-tete { border-color: #241428; outline-color: #e79a34; }
 /* Barres : les bouts gardent leur forme, le milieu s'étire. */
-.interface-images :is(.victoire-carte, .menu) :is(.jauge-barre, .xp-barre) {
+.interface-images :is(.victoire-carte, .menu, .panneau-ennemi) :is(.jauge-barre, .xp-barre) {
   height: 20px; padding: 6px 0; overflow: visible; background: none; border: 0 solid; border-width: 0 14px; border-radius: 0; box-sizing: border-box;
   border-image: var(--ui-barre-xp) 0 7 fill / 0 14px;
 }
-.interface-images :is(.victoire-carte, .menu) .jauge.pv .jauge-barre { border-image-source: var(--ui-barre-pv); }
-.interface-images :is(.victoire-carte, .menu) .jauge.pm .jauge-barre { border-image-source: var(--ui-barre-pm); }
+.interface-images :is(.victoire-carte, .menu, .panneau-ennemi) .jauge.pv .jauge-barre { border-image-source: var(--ui-barre-pv); }
+.interface-images :is(.victoire-carte, .menu, .panneau-ennemi) .jauge.pm .jauge-barre { border-image-source: var(--ui-barre-pm); }
 .interface-images .xp-lignes { margin-top: 0; line-height: 14px; }
 
 @keyframes monteeNiveau {

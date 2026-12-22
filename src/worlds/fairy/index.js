@@ -689,7 +689,7 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
 function surPnjVille(def, api) {
   const S = ville.services;
   if (def.service === 'boutique') {
-    ouvrirBoutique(api, { titre: def.titre ?? def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles });
+    ouvrirBoutique(api, { titre: def.titre ?? def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles, arrivage: def.arrivage });
     return true;
   }
   if (def.service === 'auberge') {
@@ -1376,7 +1376,7 @@ async function sceneMagie(jeu) {
     menu: menuPartie,
     surPnj: (def, api) => {
       if (def.service !== 'boutique') return false;
-      ouvrirBoutique(api, { titre: def.titre, accueil: def.accueil, articles: def.articles });
+      ouvrirBoutique(api, { titre: def.titre, accueil: def.accueil, articles: def.articles, arrivage: def.arrivage });
       return true;
     },
     sortir: () => aller('hargeon', { arrivee: 'magie' }),

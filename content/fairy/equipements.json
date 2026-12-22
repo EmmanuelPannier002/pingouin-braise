@@ -264,5 +264,41 @@
     "horlogeAuto": true,
     "prix": 6000,
     "description": "Clé d'argent. Horlogium : met un allié à l'abri 1 tour et lui rend 20 % de ses PV. Équipée, elle sauve une fois par combat un allié d'un coup fatal (2 tours à l'abri, 20 % des PV à chaque tour) ; ensuite, Horlogium ne vient plus de tout le combat."
+  },
+  {
+    "id": "cle_kross",
+    "nom": "Clé de Kross",
+    "type": "cle",
+    "rang": "argent",
+    "action": "kross",
+    "pour": [
+      "lucy"
+    ],
+    "prix": 2200,
+    "description": "Clé d'argent. Kross : analyse un ennemi pour voir ses PV, ses PM, ses faiblesses et ses résistances."
+  },
+  {
+    "id": "cle_lyra",
+    "nom": "Clé de Lyra",
+    "type": "cle",
+    "rang": "argent",
+    "action": "lyra",
+    "pour": [
+      "lucy"
+    ],
+    "prix": 4000,
+    "description": "Clé d'argent. Lyra : une musique au hasard qui renforce ou soigne un peu toute l'équipe."
+  },
+  {
+    "id": "cle_cancer",
+    "nom": "Clé de Cancer",
+    "type": "cle",
+    "rang": "or",
+    "action": "cancer",
+    "pour": [
+      "lucy"
+    ],
+    "prix": 10000,
+    "description": "Clé d'or. Cancer : se bat 3 tours aux côtés de l'équipe avec ses ciseaux, et peut rendre 80 % des PV et 50 % des PM d'un allié."
   }
 ]

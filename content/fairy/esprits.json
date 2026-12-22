@@ -40,5 +40,25 @@
     "ecartParNiveau": {
       "magie": 1
     }
+  },
+  {
+    "id": "cancer",
+    "nom": "Cancer",
+    "couleur": "#d9534a",
+    "cheveux": "#2a2230",
+    "maitre": "lucy",
+    "partXp": 0.75,
+    "ecart": {
+      "force": 5,
+      "vitesse": 4
+    },
+    "ecartParNiveau": {
+      "force": 1
+    },
+    "actions": [
+      "ciseaux_cancer",
+      "renaissance_capillaire",
+      "defense"
+    ]
   }
 ]
