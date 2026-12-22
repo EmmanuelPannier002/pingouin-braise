@@ -130,8 +130,6 @@
     "couleur": "#5b4a86",
     "cheveux": "#2a1a10",
     "taille": "normal",
-    "sprite": "faux_mage",
-    "teinte": { "rotation": 265, "saturation": 0.7, "luminosite": 0.95 },
     "stats": { "pv": 65, "pm": 0, "force": 11, "defense": 4, "magie": 17, "esprit": 8, "resistance": 6, "precision": 8, "chance": 5, "vitesse": 11 },
     "actions": ["attaque", "sort_feu_bandit", "sort_glace_bandit", "sort_foudre_bandit"],
     "ia": { "attaque": 0, "sort_feu_bandit": 1, "sort_glace_bandit": 1, "sort_foudre_bandit": 1 },
@@ -169,12 +167,6 @@
     },
     "xp": 330,
     "joyaux": 0,
-    "sprite": "bandit",
-    "teinte": {
-      "rotation": 235,
-      "saturation": 1.1,
-      "luminosite": 0.9
-    },
     "iaAffaibli": {
       "attaque": 1,
       "coup_de_gourdin": 3,
