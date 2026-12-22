@@ -210,8 +210,8 @@
     {
       "id": "elfman",
       "nom": "Elfman",
-      "couleur": "#2e3440",
-      "cheveux": "#f4f1ea",
+      "couleur": "#2f5a3c",
+      "cheveux": "#c9c3d0",
       "position": [
         9.4,
         8.5
@@ -240,23 +240,13 @@
             "Des bandits dans le bois ? Un vrai homme leur ferait face !"
           ]
         }
-      ],
-      "apparence": {
-        "peau": "#d9a276",
-        "cheveux": "#f4f1ea",
-        "coiffure": "herisse",
-        "haut": "#2e3440",
-        "tenue": "manteau",
-        "bas": "#26324a",
-        "chaussures": "#2a1a14",
-        "carrure": "large"
-      }
+      ]
     },
     {
       "id": "loki",
       "nom": "Loki",
-      "couleur": "#3f6b4a",
-      "cheveux": "#d9772b",
+      "couleur": "#2f4a34",
+      "cheveux": "#e07a22",
       "position": [
         6.6,
         2.5
@@ -285,17 +275,77 @@
             "U-une constellationniste ?! Désolé, je viens de me rappeler un truc urgent. Très loin d'ici !"
           ]
         }
+      ]
+    },
+    {
+      "id": "jet",
+      "nom": "Jet",
+      "couleur": "#a8713f",
+      "cheveux": "#e07a22",
+      "position": [
+        -4.2,
+        2.5
       ],
-      "apparence": {
-        "peau": "#f1c79a",
-        "cheveux": "#d9772b",
-        "coiffure": "herisse",
-        "haut": "#3f6b4a",
-        "tenue": "manteau",
-        "bas": "#2a2a34",
-        "chaussures": "#2a1a14",
-        "accessoire": "#c9a53a"
-      }
+      "dialogue": [
+        "Moi, c'est Jet. Avec ma magie, personne ne court plus vite que moi dans cette guilde !",
+        "Droy et moi, on fait équipe avec Levy. La meilleure équipe de Fairy Tail !"
+      ],
+      "dialogueSi": [
+        {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Macao est rentré ? J'aurais fait l'aller-retour avant le dîner… mais bien joué !"
+          ]
+        },
+        {
+          "si": "disparition_macao",
+          "dialogue": [
+            "Le mont Hakobe ? Même moi, je n'y cours pas : on ne voit pas ses pieds dans ce blizzard."
+          ]
+        },
+        {
+          "si": "lucy_membre",
+          "dialogue": [
+            "Lucy, c'est ça ? Tu devrais t'entendre avec Levy, elle a toujours le nez dans un livre.",
+            "Des bandits dans le bois ? Le temps que tu lises l'affiche, j'y suis déjà !"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "droy",
+      "nom": "Droy",
+      "couleur": "#34324e",
+      "cheveux": "#15131f",
+      "position": [
+        -5.7,
+        2.5
+      ],
+      "dialogue": [
+        "Salut, je suis Droy. Une graine, un peu de magie, et mes plantes attrapent n'importe qui.",
+        "Jet dit qu'il est le préféré de Levy. N'écoute pas Jet."
+      ],
+      "dialogueSi": [
+        {
+          "si": "mage_rentre",
+          "dialogue": [
+            "Roméo a retrouvé le sourire. Ça vaut toutes les récompenses du tableau."
+          ]
+        },
+        {
+          "si": "disparition_macao",
+          "dialogue": [
+            "Rien ne pousse là-haut, avec ce froid. Mes graines ne serviraient à rien… Ramenez Macao, d'accord ?"
+          ]
+        },
+        {
+          "si": "lucy_membre",
+          "dialogue": [
+            "Bienvenue à Fairy Tail, Lucy ! Attention où tu marches, j'ai semé des graines près de la table.",
+            "Le bois de Magnolia ? Plein de belles plantes… et de bandits, en ce moment."
+          ]
+        }
+      ]
     },
     {
       "id": "romeo",

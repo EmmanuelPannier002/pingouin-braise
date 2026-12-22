@@ -133,7 +133,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   guilde (`ramenerMage`, drapeau `mage_rentre`) : récompense, puis il rejoint l'équipe au niveau 2. Coup de poing et Flammes violettes,
   Filet violet au niveau 3 (lenteur sur tous les ennemis), Pluie violette au niveau 5 : 5 petits coups au hasard (`coups` et `part` d'un
   effet de dégâts), environ 1,7 fois les Flammes en tout. Ses images : `mauvefeu_combat.png` ou `macao_combat.png`, et `_exploration`.
-- **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki est arrivé.
+- **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki, Jet et Droy sont arrivés.
+  Elfman, Loki, Jet et Droy ont leurs feuilles d'exploration et de combat, mais ne sont pas encore jouables (statistiques à décider).
   Les répliques changent avec l'histoire (`dialogueSi`).
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
   forêts et montagnes (`content/fairy/monde.json`, coordonnées de la carte de référence). Pour l'instant :
@@ -260,7 +261,7 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
      chapelle, canal et ponts, gare (départ des futures missions lointaines), parc, porte vers le hub.
      Habitants originaux dessinés en code à partir d'une « apparence » (voir `content/fairy/ville.json`
      et `src/engine/habitants.js`), pour ne pas réutiliser les mages de l'univers comme passants.
-   - ✅ Premiers vrais sprites de ChatGPT (Natsu, Grey, Lucy, Mirajane, Makarov, Cana), en exploration et en combat.
+   - ✅ Premiers vrais sprites de ChatGPT (Natsu, Grey, Lucy, Mirajane, Makarov, Cana, Elfman, Loki, Jet, Droy), en exploration et en combat.
    - ✅ **Magnolia en images** (ChatGPT, dans `assets/textures/fairy/`) : sols pavés et herbe, eau du canal,
      toits (ardoises, tuiles), façades (maisons, guilde, gare, cathédrale), muret des quais, étals du marché,
      fontaine, arbres (cerisier, saule, grand arbre) et buissons. Les objets en image sont des panneaux face
