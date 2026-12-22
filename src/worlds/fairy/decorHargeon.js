@@ -11,6 +11,7 @@ import { calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { arbre } from '../../engine/decor.js';
 import { creerLisiere } from './lisiere.js';
 import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
+import { enRelief } from './relief.js';
 
 const { maison, creerEffaceur, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, herbeHaute, avancerTemps } =
   briques;
@@ -162,6 +163,39 @@ function ombreAuSol(rayon) {
   m.rotation.x = -Math.PI / 2;
   m.position.y = 0.03;
   return m;
+}
+
+/**
+ * L'ancre couchée à plat sur les pavés (une ancre ne tient jamais debout toute seule) : l'image, épaisse et arrondie,
+ * est posée sur le dos, avec une ombre à sa forme. Centrée sur l'origine, anneau vers le nord.
+ */
+function ancreCouchee(largeur) {
+  const o = enRelief(TX.ancre, { largeur, profondeur: 0.18, bombe: 0.2, eclat: 0.12 });
+  if (!o) return null;
+  const { image } = TX.ancre;
+  const hauteur = (largeur * image.height) / image.width;
+  o.rotation.x = -Math.PI / 2;
+  o.position.z = hauteur / 2;
+  // Ombre floue : seule l'ombre portée du dessin est gardée, le dessin lui-même reste hors de la toile.
+  const marge = 24;
+  const t = document.createElement('canvas');
+  t.width = image.width + marge * 2;
+  t.height = image.height + marge * 2;
+  const ctx = t.getContext('2d');
+  ctx.shadowColor = 'rgba(0,0,0,0.75)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetX = t.width;
+  ctx.drawImage(image, marge - t.width, marge);
+  const u = largeur / image.width;
+  const ombre = new THREE.Mesh(
+    new THREE.PlaneGeometry(t.width * u, t.height * u),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(t), transparent: true, depthWrite: false }),
+  );
+  ombre.rotation.x = -Math.PI / 2;
+  ombre.position.y = 0.03;
+  const g = new THREE.Group();
+  g.add(ombre, o);
+  return g;
 }
 
 /**
@@ -991,7 +1025,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     }
   }
 
-  // Le long du quai : bittes d'amarrage, cordages, filets, casiers, ancre, bouée, caisse de poissons.
+  // Le long du quai : bittes d'amarrage, cordages, filets, casiers, bouée, caisse de poissons.
   for (const [x, z] of [
     [-6, -40.2],
     [6, -40.2],
@@ -1010,7 +1044,6 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     ['casier', 1.5, -10.2, -39.1, 0.6],
     ['casier', 1.4, 19.5, -35.5, 0.6],
     ['filet', 2.6, 10.8, -38.9, 0.7],
-    ['ancre', 2, -23.2, -30, 0.7],
     ['bouee', 1.1, 23.3, -24, 0.4],
     ['cordage', 1.3, -23.2, 24, 0.5],
     ['casier', 1.5, 23.2, 22, 0.6],
@@ -1019,6 +1052,13 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     if (!o) continue;
     poser(o, x, z);
     carte.obstacles.push({ x, z, r });
+  }
+
+  // L'ancre, couchée en travers du quai : un cercle pour les bras, un pour le jas et l'anneau.
+  const ancre = ancreCouchee(2.2);
+  if (ancre) {
+    poser(ancre, -22.7, -30).rotation.y = -1.05;
+    carte.obstacles.push({ x: -23.2, z: -29.7, r: 0.85 }, { x: -22, z: -30.4, r: 0.65 });
   }
 
   // Coffres.
