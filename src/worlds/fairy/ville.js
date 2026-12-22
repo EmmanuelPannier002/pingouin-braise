@@ -16,7 +16,8 @@ const decaler = ([x, z], [dx, dz]) => [x + dx, z + dz];
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * `pnj` : personnages en plus selon l'histoire (Roméo devant la guilde) ; `etreinte: [père, enfant]` : l'image des deux enlacés.
  * @param {{ ville, guilde, pnj?: object[], joueurs, arrivee: 'porte'|'guilde'|'auberge'|'equipement'|'appartement', entrerGuilde(), entrerEquipement(),
- *   entrerAppartement?(), quitterVille(), surDemarrer?(api) }} options  `entrerAppartement` : absent tant que Lucy n'a pas emménagé
+ *   entrerAppartement?(), quitterVille(), surDemarrer?(api) }} options  `entrerAppartement` : absent tant que Lucy n'a pas emménagé ;
+ *   `chezLucyFerme` : texte de la porte fermée, si Lucy n'est pas avec nous
  */
 export async function creerSceneVille(jeu, options) {
   const { ville, guilde, arrivee, entrerGuilde, quitterVille } = options;
@@ -43,6 +44,8 @@ export async function creerSceneVille(jeu, options) {
     ...pnj.map((def) => (def.etreinte ? feuilleEtreinte(...def.etreinte) : feuilleExploration(def))),
   ]);
 
+  // Avec une autre équipe, Lucy n'est pas là pour ouvrir.
+  const visiterLucy = (api) => (options.chezLucyFerme ? api.ouvrirDialogue([{ qui: '', texte: options.chezLucyFerme }]) : api.partir(options.entrerAppartement));
   const P = POINTS_VILLE;
   const [depart, directionDepart] = {
     guilde: [P.devantGuilde, 'bas'],
@@ -101,7 +104,7 @@ export async function creerSceneVille(jeu, options) {
         action: (api) => api.partir(options.entrerEquipement),
       },
       ...(options.entrerAppartement
-        ? [{ x: P.appartement.x, z: P.appartement.z, portee: 1.5, invite: T.entrerAppartement, regard: 'haut', action: (api) => api.partir(options.entrerAppartement) }]
+        ? [{ x: P.appartement.x, z: P.appartement.z, portee: 1.5, invite: T.entrerAppartement, regard: 'haut', action: visiterLucy }]
         : []),
       {
         x: P.gare.x + 2.5,

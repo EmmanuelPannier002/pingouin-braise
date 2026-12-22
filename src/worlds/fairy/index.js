@@ -785,6 +785,7 @@ function sceneVille(jeu, { arrivee }) {
     entrerGuilde: () => aller('guilde', { arrivee: 'porte' }),
     entrerEquipement: () => aller('equipement', {}),
     entrerAppartement: partie.histoire.mage_rentre ? () => aller('appartement') : undefined,
+    chezLucyFerme: amisPresents() ? null : ville.appartement.textes.ferme,
     surDemarrer: annoncerAppartement,
     quitterVille: () => aller('carte', { arrivee: 'magnolia' }),
   });
@@ -1359,10 +1360,13 @@ async function sceneEquipement(jeu) {
   });
 }
 
+/** Natsu, Lucy et Happy sont là : ni une autre équipe (`equipe_active`, quêtes secondaires), ni l'un d'eux absent. */
+const amisPresents = () => !partie.histoire.equipe_active && ville.appartement.habitants.every((id) => partie.equipe.includes(id));
+
 /** Parties où la quête du mont Hakobe était déjà finie : Lucy dit une fois où elle habite, et on y va quand on veut. */
 async function annoncerAppartement(api) {
   const h = partie.histoire;
-  if (!h.mage_rentre || h.appartement_lucy || h.appartement_annonce || !partie.equipe.includes('lucy') || session.role === 'invite') return;
+  if (!h.mage_rentre || h.appartement_lucy || h.appartement_annonce || !amisPresents() || session.role === 'invite') return;
   await attendreAmi();
   await attendre(0.8);
   // On a déjà ouvert le menu, parlé à quelqu'un ou quitté la ville : ce sera pour la prochaine fois.
@@ -1380,7 +1384,7 @@ async function sceneAppartement(jeu) {
   const A = ville.appartement;
   const T = { ...ville.textes, ...A.textes };
   const P = PLAN_APPARTEMENT;
-  const premiere = !partie.histoire.appartement_lucy;
+  const premiere = !partie.histoire.appartement_lucy && amisPresents();
   const scene = new THREE.Scene();
   const decor = construireAppartement(scene, { textures: await chargerTextures(adressesTextures), etiquettes: A.etiquettes, festin: premiere });
   const histoire = optionsHistoire();

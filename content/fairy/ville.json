@@ -652,6 +652,7 @@
     "textes": {
       "transition": "Un peu plus tard, dans le nouvel appartement de Lucy…",
       "sortie": "Sortir de l'appartement",
+      "ferme": "Personne ne répond. Lucy n'est pas chez elle : il faudra revenir avec elle.",
       "apres": "Quelques cartons plus tard…",
       "carton": "Regarder le carton (Entrée)",
       "cartonQui": "Carton",
