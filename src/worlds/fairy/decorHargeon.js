@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { arbre } from '../../engine/decor.js';
+import { creerLisiere } from './lisiere.js';
 import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
 import { enRelief } from './relief.js';
 
@@ -838,6 +839,17 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   }
   const pigeonsPlace = pigeons(7, [2.5, 1], 2);
   scene.add(pigeonsPlace.objet);
+
+  // L'herbe déborde sur les pavés, au lieu de s'arrêter en ligne droite.
+  if (image('sol_herbe') && image('sol_paves')) {
+    const { voile, touffes } = creerLisiere({
+      zone: { x1: -30, z1: -34, x2: 30, z2: 34 },
+      sols: [[-5, -32, 5, 30], [-18, -10, 18, 7], [5, -13, 18, -7], [-26, -34, 26, -24.5]].map(([x1, z1, x2, z2]) => ({ x1, z1, x2, z2 })),
+      herbe: image('sol_herbe'),
+      paves: image('sol_paves'),
+    });
+    scene.add(voile, herbeHaute({ points: touffes, exclure: carte.obstacles, taille: 0.3, graine: 23 }));
+  }
 
   // Herbe haute en volume sur les pelouses (pas sur les pavés, ni sous les maisons et les objets).
   const marge = (r) => ({ x1: r[0] - 0.3, z1: r[1] - 0.3, x2: r[2] + 0.3, z2: r[3] + 0.3 });
