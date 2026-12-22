@@ -1,0 +1,191 @@
+/**
+ * Simule un combat des centaines de fois avec les vraies données du jeu, et donne les taux de victoire par niveau.
+ *
+ *   node .claude/skills/graphismes/scripts/equilibrage.mjs --combat colosse_3 --objets super_potion:3,ether:2
+ *   node .claude/skills/graphismes/scripts/equilibrage.mjs --ennemis bandit,bandit_costaud --niveaux 1,2 --equipe natsu,happy
+ *   node .claude/skills/graphismes/scripts/equilibrage.mjs --groupe hakobe:betes
+ *
+ *   --combat <id>     combat de l'histoire (foret, hakobe, hargeon.json) : ennemis et météo repris de là
+ *   --ennemis a,b     ou une liste d'ennemis ; --groupe <lieu>:<nom> : un groupe tiré au hasard à chaque combat
+ *   --meteo <lieu>    météo de ce lieu (avec --ennemis)
+ *   --equipe a,b      natsu,happy,lucy par défaut, sauf combats de l'histoire à équipe imposée
+ *   --equipement lucy:cle_tonnecorne+cle_plue,natsu:…    remplace l'équipement de départ
+ *   --objets id:n,…   objets utilisables pendant le combat
+ *   --niveaux 1,2,3   --essais 400
+ *
+ * Les héros sont joués par un joueur automatique simple : il vaut un joueur moyen, pas un expert. S'en servir pour
+ * comparer deux réglages, pas comme une vérité au pour cent près. Mêmes graines à chaque lancement : deux réglages
+ * sont comparés sur les mêmes combats.
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const { values: o } = parseArgs({
+  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'essais'].map((n) => [n, { type: 'string' }])),
+});
+if (!o.combat && !o.ennemis && !o.groupe) {
+  console.error('Usage : equilibrage.mjs --combat <id> | --ennemis a,b | --groupe <lieu>:<nom>   (détails en haut du script)');
+  process.exit(1);
+}
+
+const importer = (chemin) => import(pathToFileURL(resolve(chemin)));
+const CONTENU = 'content/fairy';
+const lire = (nom) => JSON.parse(readFileSync(join(CONTENU, `${nom}.json`), 'utf8'));
+const parId = (liste) => Object.fromEntries(liste.map((d) => [d.id, d]));
+const C = await importer('src/combat/index.js');
+const P = await importer('src/progression/progression.js');
+const { tirerGroupe } = await importer('src/progression/rodeurs.js');
+// Niveaux des esprits (clés d'or) : seulement si cette version du jeu les a.
+const ESPRITS = existsSync('src/progression/esprits.js') ? await importer('src/progression/esprits.js') : null;
+
+const H = parId(lire('heros'));
+const E = parId(lire('ennemis'));
+const EQ = parId(lire('equipements'));
+const OBJETS = parId(lire('objets'));
+const actions = lire('actions');
+const esprits = lire('esprits');
+
+function trouver(table, id, quoi) {
+  if (!table[id]) throw new Error(`${quoi} inconnu : ${id}. Connus : ${Object.keys(table).join(', ')}`);
+  return table[id];
+}
+const paires = (texte) => (texte ? texte.split(',').map((p) => p.split(':')) : []);
+
+// ---------- Le combat demandé ----------
+
+/** Équipes imposées par l'histoire (HEROS_COMBAT_HISTOIRE dans src/worlds/fairy/index.js). */
+const EQUIPES = { colosse_2: ['lucy'], bateau: ['happy', 'lucy'] };
+let meteo = o.meteo ? lire(o.meteo).meteo : null;
+let groupe;
+if (o.combat) {
+  const combats = {};
+  for (const f of readdirSync(CONTENU)) {
+    const lieu = lire(f.replace('.json', ''));
+    for (const [id, c] of Object.entries(lieu.combats ?? {})) combats[id] = { ...c, meteo: c.sansMeteo ? null : (lieu.meteo ?? null) };
+  }
+  const c = trouver(combats, o.combat, 'Combat');
+  meteo = c.meteo;
+  groupe = { ennemis: c.ennemis };
+} else if (o.groupe) {
+  const [lieu, nom] = o.groupe.split(':');
+  meteo ??= lire(lieu).meteo ?? null;
+  groupe = { groupe: trouver(lire(lieu).groupes ?? {}, nom, 'Groupe') };
+} else groupe = { ennemis: o.ennemis.split(',') };
+
+const equipe = o.equipe?.split(',') ?? EQUIPES[o.combat] ?? ['natsu', 'happy', 'lucy'];
+const equipement = Object.fromEntries(paires(o.equipement).map(([id, liste]) => [id, liste ? liste.split('+') : []]));
+// Le jeu donne toujours cette clé avant ce combat (garantirCle).
+if (o.combat === 'colosse_2' && !equipement.lucy) equipement.lucy = ['cle_tonnecorne', 'cle_plue'];
+for (const id of Object.values(equipement).flat()) trouver(EQ, id, 'Équipement');
+const objetsDepart = Object.fromEntries(paires(o.objets).map(([id, n]) => [trouver(OBJETS, id, 'Objet').id, Number(n ?? 1)]));
+
+// ---------- Le joueur automatique ----------
+
+const milieu = () => 0.5; // dégâts moyens, sans critique ni esquive
+const valeurEffet = (effet, u, cibles, etat) =>
+  cibles.reduce((s, c) => {
+    if (c.statuts.horloge > 0 || C.resistance(c, effet.element) >= 100) return s;
+    const r = C.calculerDegats(u, c, effet, milieu, etat.meteo);
+    const d = Math.min(c.pv, r.montant) * (effet.coups ? effet.coups / cibles.length : 1);
+    // Achever quelqu'un vaut plus que le blesser ; toucher un allié (Aquarius) coûte cher.
+    return s + (c.camp === u.camp ? -1.5 * d : d + (d >= c.pv ? 15 : 0));
+  }, 0);
+
+function jouer(etat, u, objets) {
+  const allies = C.camp(etat, u.camp).filter((a) => a.pv > 0 && C.estCiblable(a) && !(a.statuts.horloge > 0));
+  const blesse = [...allies].sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0];
+  const danger = blesse && blesse.pv / blesse.pvMax < 0.4;
+  const dispo = C.actionsDisponibles(etat, u.id).filter((a) => a.utilisable && C.ciblesPossibles(etat, u.id, a.id).length);
+  const objet = (stat, manque) =>
+    Object.keys(objets).filter((id) => objets[id] > 0 && OBJETS[id].effet[stat]).sort((a, b) => Math.abs(OBJETS[a].effet[stat] - manque) - Math.abs(OBJETS[b].effet[stat] - manque))[0];
+
+  if (danger) {
+    const soin = dispo.find((a) => (a.effet.puis ?? a.effet).type === 'soin');
+    const potion = objet('pv', blesse.pvMax - blesse.pv);
+    if (potion) return { objet: OBJETS[potion], cibleId: blesse.id };
+    if (soin) return { actionId: soin.id, cibleId: blesse.id };
+  }
+  const couteux = Math.max(0, ...u.actions.map((a) => actions[a].cout ?? 0));
+  if (u.pmMax && u.pm < couteux && u.pm < u.pmMax * 0.35) {
+    const ether = objet('pm', u.pmMax - u.pm);
+    if (ether) return { objet: OBJETS[ether], cibleId: u.id };
+  }
+  const renfort = dispo.find((a) => a.effet.type === 'renfort');
+  if (renfort) return { actionId: renfort.id, cibleId: u.id };
+
+  let meilleur = null;
+  for (const a of dispo) {
+    const effet = a.effet.puis ?? a.effet;
+    if (effet.type !== 'degats') continue;
+    const cibles = C.ciblesPossibles(etat, u.id, a.id);
+    const visees = a.cible.startsWith('tous') ? [cibles] : cibles.map((id) => [id]);
+    for (const ids of visees) {
+      // Un envol ou une charge prend deux tours. À dégâts presque égaux, garder ses PM.
+      const valeur = valeurEffet(effet, u, ids.map((id) => C.unite(etat, id)), etat) / (a.effet.puis ? 1.6 : 1) - (a.cout ?? 0) * 0.15;
+      if (!meilleur || valeur > meilleur.valeur) meilleur = { actionId: a.id, cibleId: ids[0], valeur };
+    }
+  }
+  if (meilleur && meilleur.valeur > 0) return meilleur;
+  const defense = dispo.find((a) => a.effet.statut === 'defense');
+  return defense ? { actionId: defense.id, cibleId: u.id } : meilleur;
+}
+
+function simuler(niveau, graine) {
+  const hasard = C.creerHasard(graine);
+  const heros = equipe.map((id) => {
+    const etat = { ...P.creerEtatHeros(trouver(H, id, 'Héros')), niveau, pv: 9999, pm: 9999 };
+    if (equipement[id]) etat.equipement = equipement[id];
+    return P.definitionCombat(H[id], etat, EQ);
+  });
+  const etat = C.creerCombat({
+    heros,
+    ennemis: tirerGroupe(groupe, hasard).map((id) => trouver(E, id, 'Ennemi')),
+    actions,
+    hasard,
+    meteo,
+    // Un esprit dont on trouve la clé arrive au niveau de Lucy.
+    renforts: ESPRITS ? ESPRITS.espritsAuCombat(esprits, Object.fromEntries(esprits.map((e) => [e.id, { niveau, xp: 0 }])), H) : parId(esprits),
+  });
+  const objets = { ...objetsDepart };
+  while (!etat.issue && etat.tour < 600) {
+    const u = C.debuterTour(etat);
+    if (C.tourImpose(etat, u.id)) continue;
+    if (C.aUneActionEnAttente(u)) {
+      C.atterrir(etat, u.id);
+      continue;
+    }
+    const choix = u.camp === 'heros' ? jouer(etat, u, objets) : C.choisirActionIA(etat, u.id);
+    if (choix?.objet) {
+      C.utiliserObjet(etat, { acteurId: u.id, ...choix });
+      objets[choix.objet.id] -= 1;
+    } else if (!choix?.actionId) C.passerTour(etat, u.id);
+    else C.executerAction(etat, { acteurId: u.id, actionId: choix.actionId, cibleId: choix.cibleId });
+  }
+  const equipiers = C.camp(etat, 'heros').filter((u) => !u.invocateur);
+  return {
+    issue: etat.issue ?? 'sans fin',
+    tours: etat.tour,
+    pv: equipiers.reduce((s, u) => s + Math.max(0, u.pv), 0) / equipiers.reduce((s, u) => s + u.pvMax, 0),
+    ko: equipiers.filter((u) => u.pv <= 0).length,
+  };
+}
+
+// ---------- Résultats ----------
+
+const essais = Number(o.essais ?? 400);
+const niveaux = (o.niveaux ?? Array.from({ length: P.NIVEAU_MAX }, (_, i) => i + 1).join()).split(',').map(Number);
+console.log(`${o.combat ?? o.groupe ?? o.ennemis} contre ${equipe.join(', ')} · objets : ${o.objets ?? 'aucun'} · météo : ${meteo?.nom ?? 'aucune'} · ${essais} combats par niveau\n`);
+console.log('| Niveau | Victoires | PV restants si victoire | K.O. si victoire | Tours |');
+console.log('| --- | --- | --- | --- | --- |');
+let sansFin = 0;
+for (const niveau of niveaux) {
+  const r = Array.from({ length: essais }, (_, i) => simuler(niveau, 1000 + i));
+  const gagnes = r.filter((x) => x.issue === 'victoire');
+  sansFin += r.filter((x) => x.issue === 'sans fin').length;
+  const moyenne = (liste, f) => (liste.length ? liste.reduce((s, x) => s + f(x), 0) / liste.length : null);
+  const pc = (x) => (x === null ? '–' : `${Math.round(x * 100)} %`);
+  console.log(`| ${niveau} | ${pc(gagnes.length / essais)} | ${pc(moyenne(gagnes, (x) => x.pv))} | ${moyenne(gagnes, (x) => x.ko)?.toFixed(1) ?? '–'} | ${Math.round(moyenne(r, (x) => x.tours))} |`);
+}
+if (sansFin) console.log(`\n⚠ ${sansFin} combats jamais finis (600 tours) : personne ne peut gagner, ou le joueur automatique tourne en rond.`);
