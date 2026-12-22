@@ -82,12 +82,54 @@ function contour({ l, h, donnees }, u, profondeur) {
   return g;
 }
 
-/** Face avant ; avec `bosses`, ses parties claires avancent et ses plis sombres reculent (rideaux, coussins). */
-function face({ l, h, donnees }, u, profondeur, bosses) {
+/** Face avant arrondie : elle monte de `bombe` entre le contour et le milieu de chaque barre (ancre, tuyau…). */
+function arrondir(g, { l, h, donnees }, profondeur, bombe) {
+  const plein = (x, y) => x >= 0 && y >= 0 && x < l && y < h && donnees[(y * l + x) * 4 + 3] > 127;
+  const bords = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < l; x++) {
+      if (plein(x, y) && !(plein(x - 1, y) && plein(x + 1, y) && plein(x, y - 1) && plein(x, y + 1))) bords.push([x, y]);
+    }
+  }
+  const rayon = l * 0.085; // en pixels : au-delà, le dessus est à sa pleine hauteur
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = g.attributes.uv.getX(i) * (l - 1);
+    const y = (1 - g.attributes.uv.getY(i)) * (h - 1);
+    let d = 0;
+    if (plein(Math.round(x), Math.round(y))) {
+      d = rayon;
+      for (const [bx, by] of bords) d = Math.min(d, Math.hypot(bx - x, by - y));
+    }
+    // Plat sur les premiers pixels (une maille de la grille), sinon une fente s'ouvre entre le dessus et les tranches.
+    const t = Math.max(0, d - 4) / (rayon - 4);
+    p.setZ(i, profondeur + bombe * Math.sqrt(1 - (1 - t) ** 2));
+  }
+  g.computeVertexNormals();
+  // Le dessin a déjà ses ombres : le côté opposé au soleil ne doit pas devenir tout noir.
+  const n = g.attributes.normal;
+  const v = new THREE.Vector3();
+  const face = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i < n.count; i++) {
+    v.fromBufferAttribute(n, i).lerp(face, 0.4).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+}
+
+/**
+ * Face avant ; avec `bosses`, ses parties claires avancent et ses plis sombres reculent (rideaux, coussins) ;
+ * avec `bombe`, elle est arrondie comme une barre de métal.
+ */
+function face(lu, u, profondeur, bosses, bombe) {
+  const { l, h, donnees } = lu;
   const pas = 3;
-  const [nx, ny] = bosses ? [Math.ceil(l / pas), Math.ceil(h / pas)] : [1, 1];
+  const [nx, ny] = bosses || bombe ? [Math.ceil(l / pas), Math.ceil(h / pas)] : [1, 1];
   const g = new THREE.PlaneGeometry(l * u, h * u, nx, ny);
   g.translate(0, (h * u) / 2, profondeur);
+  if (bombe) {
+    arrondir(g, lu, profondeur, bombe);
+    return g;
+  }
   if (!bosses) return g;
   const clarte = (cx, cy) => {
     let somme = 0;
@@ -113,15 +155,15 @@ function face({ l, h, donnees }, u, profondeur, bosses) {
 
 /**
  * @param {THREE.Texture} texture image découpée (ou morceau d'image)
- * @param {{ largeur: number, profondeur: number, bosses?: number, eclat?: number }} o
+ * @param {{ largeur: number, profondeur: number, bosses?: number, bombe?: number, eclat?: number }} o
  *   L'objet est posé sur y = 0, centré en x ; son dos est en z = 0 et sa face avant en z = profondeur.
  */
-export function enRelief(texture, { largeur, profondeur, bosses = 0, eclat = 0 }) {
+export function enRelief(texture, { largeur, profondeur, bosses = 0, bombe = 0, eclat = 0 }) {
   if (!texture?.image) return null;
   const lu = lire(texture);
   const u = largeur / lu.l;
-  const cle = `${texture.uuid}|${largeur}|${profondeur}|${bosses}`;
-  if (!geometries.has(cle)) geometries.set(cle, [face(lu, u, profondeur, bosses), contour(lu, u, profondeur)]);
+  const cle = `${texture.uuid}|${largeur}|${profondeur}|${bosses}|${bombe}`;
+  if (!geometries.has(cle)) geometries.set(cle, [face(lu, u, profondeur, bosses, bombe), contour(lu, u, profondeur)]);
   const [avant, tranches] = geometries.get(cle);
   const lumiere = eclat ? { emissive: new THREE.Color(0xffffff), emissiveMap: texture, emissiveIntensity: eclat } : {};
   const g = new THREE.Group();
