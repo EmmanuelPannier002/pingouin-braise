@@ -114,16 +114,6 @@ export class SpriteAnime {
     this.texture.offset.set(this.image / this.colonnes, 1 - (ligne + 1) / this.lignes.length);
   }
 
-  /** Penche le personnage : le haut de l'image se décale de `dx`, les pieds ne bougent pas (bercement). */
-  pencher(dx) {
-    const { position } = this.maillage.geometry.attributes;
-    for (let i = 0; i < position.count; i++) {
-      const cote = i % 2 ? 1 : -1; // PlaneGeometry : gauche, droite, gauche, droite
-      position.setX(i, (cote * this.hauteur) / 2 + (position.getY(i) > 0.01 ? dx : 0));
-    }
-    position.needsUpdate = true;
-  }
-
   /** Couche l'ombre dans la pente du sol (pente vers le sud : 0 = sol plat). */
   pencherOmbre(pente) {
     this.ombre.rotation.x = -Math.PI / 2 - Math.atan(pente);

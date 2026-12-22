@@ -22,10 +22,8 @@ Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'
 2. `python3 .claude/skills/graphismes/scripts/planche.py … --sortie /tmp/planches` (`--case 128` pour un grand), puis **ouvrir l'image de
    contrôle** : sens du regard (gauche pour tout le monde, le jeu retourne les ennemis), poses, taille constante.
 3. `python3 outils/recaler_sprites.py … --sortie assets/sprites/fairy` avec les options conseillées. Repasser `planche.py` sur le résultat.
-   Enfant ou petit personnage aux pixels fins : `--fin`, et `"echelle": 0.5` dans sa fiche (Roméo).
-   Animation reçue qui saute d'une image à l'autre : garder la meilleure pose et animer dans le jeu (`etreinte.js` : `pencher`, cœurs à part).
-   Image très détaillée (visage fin, pixels de 1 ou 2 px sur 1024) : la réduire à des cases de 64 lui abîme le visage. Utiliser `--case 128` et
-   `"finesse": 2` dans `heros.json` et `guilde.json` (exemple : `levy`). Comparer les deux côte à côte avant de choisir.
+   Image trop fine (pixels de 1 ou 2 px sur 1024) : l'accorder au style du jeu, voir « Même style » plus bas (`"finesse": 2` n'existe que pour `levy`).
+   Animation reçue qui saute d'une image à l'autre : garder la meilleure pose et animer dans le jeu.
 4. Rien à brancher : le jeu trouve `assets/sprites/fairy/<id>_*.png` d'après l'`id`, sinon d'après `sprite`. Une vraie
    feuille remplace le dessin fait en code (`bete`, `apparence`). `"taille": "grand"` si et seulement si la feuille de combat est en cases de 128.
 5. `combat.mjs` : regarder les six images. **Affaibli = à genoux, K.O. = couché.** Si la pose fabriquée est laide,
@@ -34,9 +32,31 @@ Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'
 **Noms affichés : ceux qu'Emmanuel donne**, écrits comme lui. Un nom se change dans tous les textes de `content/fairy/`
 (`grep -rn "Ancien nom" content docs/VISION.md`), jamais dans les `id` : les sauvegardes s'en servent.
 
-**Demander une image à Emmanuel** : un message par prompt, dans un bloc prêt à copier, avec le nom du fichier attendu.
-Pas de long document. Partir du message type de `docs/SPRITES.md` (demander 1024 × 1280, soit ×4). Une image manquante
-ne bloque pas : garder le dessin provisoire et le dire.
+**Même style que Natsu et Lucy, toujours** : cases de 64, 24 couleurs au plus par planche, contour presque noir de 1 pixel, tête d'au moins
+un tiers de la hauteur (Natsu : 49 px de haut). `planche.py` mesure les pixels et les couleurs ; le reste se juge en posant la planche
+**à côté de Natsu et Lucy, avant de la montrer**. Kross, Lyra, Cancer et le câlin de Roméo, livrés trop fins, ont été refusés.
+Trop fine : la retoucher, sans redemander d'image. Réduire tête et corps séparément (tête 1,2 à 1,7 fois plus grande), limiter les couleurs,
+ajouter le contour, puis **redessiner à la main yeux et bouches**, que la réduction efface toujours. Scripts des retouches déjà faites :
+`/mnt/project-files/nouvelles-cles/methode-retouche/` et `/mnt/project-files/hakobe/methode-retouche/`.
+
+**Demander une image à Emmanuel** : chaque image lui coûte des crédits ChatGPT, qui sont limités. Donc :
+
+1. D'abord chercher à s'en passer : retoucher une image reçue, recolorer, dessiner en code. Ne demander que ce qui manque vraiment, et une seule fois.
+2. Partir **mot pour mot** des modèles du document des prompts (https://claude.ai/artifact/DMt1Bt7vkwehynaW6WCztX) et y ajouter le nouveau : pas de
+   prompt ailleurs, pas de style réinventé. Un bloc par image, avec le nom du fichier et l'image à joindre (`macao_combat.png`).
+3. Avant d'envoyer, relire le prompt en face du tableau ci-dessous. Lui dire franchement si une formule n'a jamais été essayée.
+4. Pour un nouveau style de demande, un seul personnage d'abord ; les suivants quand il a plu.
+
+| Demandé | Reçu | Verdict |
+|---|---|---|
+| « blocs de 4 × 4 pixels, contour sombre, 24 couleurs maximum », 200 px de haut, tête de 72 px | Macao, Jet, Droy, Elfman, Loki | gardés tels quels |
+| La même chose, sans image jointe, personnage de 180 px, avec un livre et des mots à dessiner | 1re Reby : bonne grille, mais dessin raide et visage grossier | refusée, « trop rétro » |
+| « HD fin, blocs de 2 × 2 maximum, palette riche, surtout pas rétro » | Roméo, câlin, Kross, Lyra, Cancer : 5 000 à 33 000 couleurs, petites têtes | refusés, retouchés à la main |
+| La même chose | 2e Reby | gardée, mais plus fine que les autres (`finesse: 2`) |
+| Quatre poses presque identiques (câlin) | Les cœurs et les têtes sautent d'une image à l'autre | demander **une** pose, animer dans le jeu |
+
+Leçon : une image refusée se corrige sur son défaut précis (ici le visage et la pose). Ne jamais renverser les règles de style de tous les prompts
+à cause d'une seule image. Une image manquante ne bloque pas : garder le dessin provisoire et le dire.
 
 ## Un ennemi
 
@@ -55,9 +75,10 @@ ne bloque pas : garder le dessin provisoire et le dire.
 
 Trois entrées : l'action (`actions.json`), la clé (`equipements.json` : `type: "cle"`, `rang`, `action`, `pour`) et, s'il a ses
 propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de `src/progression/esprits.js` ou, à défaut, `creerCombat`).
-- Il passe et repart : `invocation: { id, nom… }` dans l'action ; feuille `<id>_combat.png`.
+- Il passe et repart : `invocation: { id, nom… }` dans l'action ; feuille `<id>_combat.png` (en cases de 64 ou de 128, rien à déclarer).
 - Il reste se battre : effet `renfort` avec `unite` et `duree`.
-- Le menu « Invocation » de Lucy se remplit tout seul d'après les clés portées. Prévoir où l'on trouve la clé (coffre, boutique).
+- Un seul esprit de `esprits.json` (clés d'or) sur le terrain à la fois ; le moteur grise les autres.
+- Le menu « Invocation » de Lucy se remplit tout seul d'après les clés portées. Prévoir où l'on trouve la clé (coffre, boutique ; `arrivage` d'un marchand pour ne la vendre qu'après une mission).
 - À 2, l'esprit est joué par le joueur de Lucy, sauf dans `colosse_2` : essayer ce combat avec `deux-joueurs.mjs --commandes "Invocation>Clé d'or>…"`.
 
 ## Un fond de combat

@@ -24,7 +24,6 @@ import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
-import { ECHELLE_ETREINTE } from './etreinte.js';
 import { creerSceneSentier } from './foret.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { construireMagasinEquipement } from './interieursVille.js';
@@ -695,7 +694,7 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
 function surPnjVille(def, api) {
   const S = ville.services;
   if (def.service === 'boutique') {
-    ouvrirBoutique(api, { titre: def.titre ?? def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles });
+    ouvrirBoutique(api, { titre: def.titre ?? def.nom, accueil: def.accueil ?? S.boutiqueAccueil, articles: def.articles, arrivage: def.arrivage });
     return true;
   }
   if (def.service === 'auberge') {
@@ -945,7 +944,7 @@ function retrouvailles() {
     for (const id of D.passantsCaches) api.cacherPnj(id); // ils passeraient juste devant la caméra
     await attendre(0.7); // le voile se lève
     const [x, z] = D.etreinte;
-    await Promise.all([api.marcherPnj('mauvefeu', x + 0.5, z), api.marcherPnj('romeo', x - 0.5, z)]);
+    await Promise.all([api.marcherPnj('mauvefeu', x + 0.4, z), api.marcherPnj('romeo', x - 0.4, z)]);
     api.cacherPnj('mauvefeu');
     api.cacherPnj('romeo');
     api.cacherPnj('etreinte', false);
@@ -984,7 +983,7 @@ function retrouvailles() {
       { ...fiche('romeo'), ...D.romeo, action: parler },
       { ...fiche('mirajane'), ...D.mirajane, cache: true },
       { ...H.mauvefeu, position: D.departMacao, direction: 'gauche', cache: true, fixe: true, portee: 0 },
-      { id: 'etreinte', echelle: ECHELLE_ETREINTE, nom: D.nomEtreinte, position: D.etreinte, etreinte: true, cache: true, fixe: true, portee: 0 },
+      { id: 'etreinte', nom: D.nomEtreinte, position: D.etreinte, etreinte: true, cache: true, fixe: true, portee: 0 },
     ],
   };
 }
@@ -1538,7 +1537,7 @@ async function sceneMagie(jeu) {
     menu: menuPartie,
     surPnj: (def, api) => {
       if (def.service !== 'boutique') return false;
-      ouvrirBoutique(api, { titre: def.titre, accueil: def.accueil, articles: def.articles });
+      ouvrirBoutique(api, { titre: def.titre, accueil: def.accueil, articles: def.articles, arrivage: def.arrivage });
       return true;
     },
     sortir: () => aller('hargeon', { arrivee: 'magie' }),

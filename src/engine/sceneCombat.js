@@ -22,6 +22,9 @@ import {
   frise,
   gardienDe,
   BONUS_ATTAQUE,
+  BONUS_CHANT_ATTAQUE,
+  BONUS_CHANT_DEFENSE,
+  BONUS_CHANT_ESQUIVE,
   BONUS_ESQUIVE_CELERITE,
   SOIN_HORLOGE,
   passerTour,
@@ -37,11 +40,13 @@ import { creerPousse, eclair, faireTomberMot, lancerGraine, liberer, planterBoxe
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
 import { creerIcone, installerBulle, preparerIcones } from './icones.js';
 import { habillerJauges } from './jauges.js';
+import { creerPanneauEnnemi } from './panneauEnnemi.js';
 import { portrait } from './portraits.js';
 import { SpriteAnime } from './spriteAnime.js';
 import { feuilleCombatProvisoire } from './spritesProvisoires.js';
 
 const COULEURS_ELEMENTS = { feu: 0xff6a2a, glace: 0x9fe3ff, ombre: 0xa45bff, eau: 0x3fa7ff, foudre: 0xffe14a, terre: 0xb08850 };
+const pourcent = (v) => `${Math.round(v * 100)}\u00a0%`;
 // texte : annonce au moment où l'effet arrive ; icone, genre, nom, aide(valeur) : son icône et la bulle qui l'explique ;
 // finDeTour : l'effet s'arrête à la fin d'un tour de l'unité (sinon au début).
 const STATUTS = {
@@ -50,6 +55,9 @@ const STATUTS = {
   defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', icone: 'garde_haute', genre: 'bonus', nom: 'En défense', aide: (v) => `Dégâts reçus −${v * 100}\u00a0%.` },
   plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', icone: 'bouclier_elements', genre: 'bonus', nom: 'Protection des éléments', aide: (v) => `Résistance à tous les éléments +${v}\u00a0%.` },
   attaque: { texte: `Attaque +${Math.round(BONUS_ATTAQUE * 100)}\u00a0% !`, couleur: 0xff5a3a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque renforcée', aide: (v) => `Attaques physiques +${Math.round(v * 100)}\u00a0%.`, finDeTour: true },
+  chant_attaque: { texte: `For. et Mag. +${pourcent(BONUS_CHANT_ATTAQUE)}`, couleur: 0xff8a4a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque et magie renforcées', aide: (v) => `Force et magie +${pourcent(v)}.`, finDeTour: true },
+  chant_defense: { texte: `Déf. et Esp. +${pourcent(BONUS_CHANT_DEFENSE)}`, couleur: 0x7db7ff, classe: 'defense', icone: 'defense_plus', genre: 'bonus', nom: 'Défense et esprit renforcés', aide: (v) => `Défense et esprit +${pourcent(v)}.`, finDeTour: true },
+  chant_esquive: { texte: `Esquive +${pourcent(BONUS_CHANT_ESQUIVE)} !`, couleur: 0x9dffd8, classe: 'hate', icone: 'envol', genre: 'bonus', nom: 'Esquive renforcée', aide: (v) => `${pourcent(v)} de chances en plus d'esquiver les attaques physiques.`, finDeTour: true },
   horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', icone: 'horloge', genre: 'neutre', nom: 'Dans l\'horloge', aide: () => `Ni blessé ni soigné, ne joue pas. Récupère ${SOIN_HORLOGE * 100}\u00a0% de ses PV à chaque tour passé.` },
   levitation: { texte: 'Lévitation !', couleur: 0xd8b0ff, classe: 'levitation', icone: 'resiste_terre', genre: 'bonus', nom: 'Lévitation', aide: (v) => `Flotte au-dessus du sol : résistance à la terre +${v}\u00a0%.` },
   celerite: { texte: 'Vitesse et esquive !', couleur: 0xffc04a, classe: 'hate', icone: 'hate', genre: 'bonus', nom: 'Célérité', aide: (v) => `Vitesse ×${String(v).replace('.', ',')}, et esquive +${Math.round(BONUS_ESQUIVE_CELERITE * 100)}\u00a0% contre les coups physiques.` },
@@ -220,6 +228,8 @@ export function creerSceneCombat(jeu, options) {
     ui.racine.append(ui.etiquettes, ui.popups, ui.fleche, ui.frise, ui.message, ui.commandes, ui.equipe);
     jeu.ui.append(ui.racine);
     ui.bulle = installerBulle(ui.racine);
+    ui.panneau = creerPanneauEnnemi();
+    ui.racine.append(ui.panneau.el);
 
     ui.lignesEquipe = {};
     ui.barresEnnemis = {};
@@ -249,6 +259,8 @@ export function creerSceneCombat(jeu, options) {
       const { rempli, trace } = interieurJauge(barre);
       const valeur = el('div', 'etiquette-pv');
       bloc.append(nom, barre, valeur);
+      // Toucher son nom ouvre son panneau, même pendant le choix d'une cible (toucher l'ennemi lui-même le vise).
+      bloc.addEventListener('click', (e) => !e.target.closest('.icone-etat') && ui.panneau.ouvrir(u));
       ui.etiquettes.append(bloc);
       ui.barresEnnemis[u.id] = { bloc, rempli, trace, valeur, statuts };
     }
@@ -322,7 +334,9 @@ export function creerSceneCombat(jeu, options) {
     if (u.camp !== 'heros') {
       const b = ui.barresEnnemis[u.id];
       reglerJauge(b, u.pv / u.pvMax);
-      b.valeur.textContent = `${u.pv}/${u.pvMax} PV`;
+      // Les PV en chiffres ne se voient qu'une fois l'ennemi analysé.
+      b.valeur.textContent = u.analyse ? `${u.pv}/${u.pvMax} PV` : '';
+      ui.panneau.rafraichir(u);
       return;
     }
     const { pv } = ui.lignesEquipe[u.id];
@@ -481,9 +495,10 @@ export function creerSceneCombat(jeu, options) {
   function commandeAction(acteur, a, retour) {
     // Personne à viser (l'ennemi s'est envolé…) : la commande est grisée.
     const personne = ciblesPossibles(etat, acteur.id, a.id).length === 0;
+    const toutAnalyse = a.effet.type === 'analyse' && etat.unites.every((u) => u.camp === acteur.camp || u.pv <= 0 || u.analyse);
     return {
       nom: a.nom,
-      detail: a.epuisee ? 'déjà servi' : a.bloquee ? 'bloqué ce tour' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
+      detail: a.epuisee ? 'déjà servi' : a.espritEnPlace ? `${a.espritEnPlace} est là` : a.bloquee ? 'bloqué ce tour' : toutAnalyse ? 'déjà analysé' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
       aide: a.description,
       desactive: !a.utilisable || personne,
       choisir: () => menuCibles(acteur, a, retour),
@@ -611,7 +626,7 @@ export function creerSceneCombat(jeu, options) {
       const u = unite(etat, id);
       return {
         nom: u.nom,
-        detail: `${u.pv}/${u.pvMax} PV`,
+        detail: u.camp === acteur.camp || u.analyse ? `${u.pv}/${u.pvMax} PV` : '',
         survol: () => viser(id),
         choisir: () => choixEnAttente({ acteurId: acteur.id, actionId: action.id, cibleId: id }),
       };
@@ -621,12 +636,20 @@ export function creerSceneCombat(jeu, options) {
   }
 
   function surPointeur(e) {
-    if (!choixEnAttente || ciblesCliquables.length === 0) return;
     const rayon = jeu.rendu.rayon(e);
+    if (!choixEnAttente || ciblesCliquables.length === 0) return montrerEnnemi(rayon);
     const touches = rayon.intersectObjects(ciblesCliquables.map((c) => c.maillage), false);
     // alphaTest ne s'applique pas au lancer de rayon : on prend la cible la plus proche.
     const t = touches[0];
     if (t) ciblesCliquables.find((c) => c.maillage === t.object)?.choisir();
+  }
+
+  /** Hors du choix d'une cible, toucher un ennemi ouvre son panneau, et toucher ailleurs le ferme. */
+  function montrerEnnemi(rayon) {
+    const ennemis = etat.unites.filter((u) => u.camp === 'ennemis' && u.pv > 0 && visuels[u.id].sprite.objet.visible);
+    const touche = rayon.intersectObjects(ennemis.map((u) => visuels[u.id].sprite.maillage), false)[0];
+    if (touche) ui.panneau.ouvrir(unite(etat, touche.object.userData.idUnite));
+    else ui.panneau.fermer();
   }
 
   function surDeplacement(e) {
@@ -636,6 +659,7 @@ export function creerSceneCombat(jeu, options) {
   }
 
   function surTouche(e) {
+    if (e.key === 'Escape' && ui?.panneau.id) return ui.panneau.fermer();
     if (!ui?.options || ui.commandes.hidden) return;
     const n = Number.parseInt(e.key, 10);
     if (n >= 1 && n <= ui.options.length) {
@@ -709,7 +733,8 @@ export function creerSceneCombat(jeu, options) {
     if (effet.type === 'soin') return 0x8dffb0;
     if (effet.type === 'graine') return 0x7ed957;
     if (effet.type === 'charge') return couleurEffet(effet.puis);
-    if (effet.type === 'renfort') return 0xffe48a;
+    if (['renfort', 'hasard'].includes(effet.type)) return 0xffe48a;
+    if (effet.type === 'analyse') return 0x9fe3ff;
     return STATUTS[effet.statut]?.couleur ?? 0xffffff;
   }
 
@@ -1011,6 +1036,11 @@ export function creerSceneCombat(jeu, options) {
         if (apresCoup) coups.push(animateur.attendre(0.7).then(() => popup(evt.cible, info.texte, `statut ${info.classe}`)));
         else popup(evt.cible, info.texte, `statut ${info.classe}`);
         coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.3, 0.1)), { couleur: info.couleur, nombre: 35, vitesse: 2, gravite: 2.5 }));
+      } else if (evt.type === 'analyse') {
+        popup(evt.cible, 'Analysé !', 'info');
+        majPv(unite(etat, evt.cible));
+        ui.panneau.ouvrir(unite(etat, evt.cible));
+        coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.5, 0.2)), { couleur: 0x9fe3ff, nombre: 60, vitesse: 2.2, gravite: 0 }));
       } else if (evt.type === 'graine') {
         popup(evt.cible, 'Graine plantée !', 'statut graine');
         coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0.4, 0.1, 0.35)), { couleur: 0x7ed957, nombre: 25, vitesse: 1.4, gravite: 2 }));
@@ -1261,6 +1291,8 @@ export function creerSceneCombat(jeu, options) {
       }
       suite.splice(0, suite.length, ...suite.filter((e) => e.coup === undefined));
     }
+    const tirage = suite.find((e) => e.type === 'tirage');
+    if (tirage) message(`${action.nom} joue « ${tirage.nom} »`);
     if (action.visuel === 'filet') await Promise.all(act.cibles.map((id) => lancerFilet(id, couleur)));
     if (action.visuel === 'mot') {
       const main = va.base.clone().add(new THREE.Vector3(va.base.x > 0 ? -0.8 : 0.8, va.sprite.hauteur * 0.62, 0.4));

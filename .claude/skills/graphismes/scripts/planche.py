@@ -15,6 +15,20 @@ from PIL import Image, ImageDraw
 LIGNES = {5: ['attente', 'attaque', 'magie', 'degats', 'ko'], 4: ['bas', 'gauche', 'droite', 'haut'], 1: ['affaibli']}
 
 
+def verifier_style(image, case, case_voulue):
+    """Compare au style de Natsu, Lucy et Macao : taille des pixels et nombre de couleurs (mêmes mesures sur toutes les planches gardées)."""
+    facteur = max(1, case // case_voulue)
+    opaques = [p[:3] for p in image.getdata() if p[3] > 200]
+    couleurs = len(set(opaques))
+    # Sur une vraie grille, réduire puis agrandir ne change rien.
+    grille = image.resize((image.width // facteur, image.height // facteur), Image.NEAREST).resize(image.size, Image.NEAREST)
+    pareils = sum(a[3] > 200 and sum(abs(x - y) for x, y in zip(a[:3], b[:3])) < 24 for a, b in zip(image.getdata(), grille.getdata()))
+    part = pareils / max(1, len(opaques))
+    print(f'  style : {couleurs} couleurs, {part:.0%} des pixels sur la grille de {facteur} × {facteur}')
+    if couleurs > 64 or part < 0.6:
+        print('  ✗ PAS LE STYLE DU JEU (pixels trop fins ou dégradés) : ne pas la livrer telle quelle, voir « Même style » dans contenu.md.')
+
+
 def examiner(chemin, case_voulue, sortie):
     image = Image.open(chemin).convert('RGBA')
     l, h = image.size
@@ -35,6 +49,7 @@ def examiner(chemin, case_voulue, sortie):
         print('  ✗ fond opaque (damier ou couleur dessinés) : redemander un vrai fond transparent.')
         return
     boites = [[alpha.crop((i * case, j * case, (i + 1) * case, (j + 1) * case)).getbbox() for i in range(4)] for j in range(lignes)]
+    verifier_style(image, case, case_voulue)
     options = []
     for nom, ligne in zip(noms, boites):
         soucis = []
