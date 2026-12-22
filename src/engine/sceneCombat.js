@@ -49,6 +49,8 @@ const STATUTS = {
   plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', icone: 'bouclier_elements', genre: 'bonus', nom: 'Protection des éléments', aide: (v) => `Résistance à tous les éléments +${v}\u00a0%.` },
   attaque: { texte: `Attaque +${Math.round(BONUS_ATTAQUE * 100)}\u00a0% !`, couleur: 0xff5a3a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque renforcée', aide: (v) => `Attaques physiques +${Math.round(v * 100)}\u00a0%.`, finDeTour: true },
   horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', icone: 'horloge', genre: 'neutre', nom: 'Dans l\'horloge', aide: () => `Ni blessé ni soigné, ne joue pas. Récupère ${SOIN_HORLOGE * 100}\u00a0% de ses PV à chaque tour passé.` },
+  levitation: { texte: 'Lévitation !', couleur: 0xd8b0ff, classe: 'levitation', icone: 'resiste_terre', genre: 'bonus', nom: 'Lévitation', aide: (v) => `Flotte au-dessus du sol : résistance à la terre +${v}\u00a0%.` },
+  sonne: { texte: 'Sonné !', couleur: 0xffe14a, classe: 'sonne', icone: 'etourdi', genre: 'malus', nom: 'Sonné', aide: () => 'Passe son prochain tour.' },
   malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', icone: 'malade', genre: 'malus', nom: 'Mal des transports', aide: () => 'Ne peut pas jouer de tout le combat, mais personne ne peut le viser.' },
 };
 const NB_FRISE = 10;
@@ -152,6 +154,7 @@ export function creerSceneCombat(jeu, options) {
   let visuels; // id → { sprite, def, base: Vector3, barre }
   let ui = null;
   let enCours = false;
+  let temps = 0; // pour le flottement de la lévitation
   let quitte = false;
   let choixEnAttente = null; // résolveur de la promesse de choix du joueur
   const esprits = new Set(); // esprits invoqués visibles
@@ -283,6 +286,7 @@ export function creerSceneCombat(jeu, options) {
     if (u.garde) liste.push({ icone: 'protecteur', genre: 'bonus', nom: `Protège ${unite(etat, u.garde).nom}`, aide: `Prend tous les dégâts à la place de ${unite(etat, u.garde).nom}.`, duree: `S'arrête au prochain tour de ${u.nom}.` });
     const gardien = gardienDe(etat, u);
     if (gardien) liste.push({ icone: 'protege', genre: 'bonus', nom: `Derrière ${gardien.nom}`, aide: `${gardien.nom} prend tous les dégâts à sa place.`, duree: `S'arrête au prochain tour de ${gardien.nom}.` });
+    if (u.protection > 0) liste.push({ icone: 'protege', genre: 'bonus', nom: 'Protection', aide: `Dégâts reçus −${Math.round(u.protection * 100)}\u00a0%, tant qu'on ne la brise pas.` });
     if (u.envol) liste.push({ icone: 'envol', genre: 'bonus', nom: 'En vol', aide: 'La plupart des attaques ne peuvent pas l\'atteindre.', duree: 'Redescend à son prochain tour.' });
     // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
     if (u.charge) liste.push({ icone: 'charge', genre: 'bonus', nom: 'Charge une attaque', aide: `Prépare ${actions[u.charge.actionId].nom}.`, duree: 'L\'attaque part à son prochain tour.' });
@@ -501,7 +505,7 @@ export function creerSceneCombat(jeu, options) {
     return {
       nom: menu.nom,
       detail: contenu.length ? '›' : '—',
-      aide: contenu.length ? menu.aide ?? '' : menu.aide ?? 'Rien à utiliser pour l\'instant.',
+      aide: contenu.length ? menu.aide ?? '' : menu.aideVide ?? menu.aide ?? 'Rien à utiliser pour l\'instant.',
       desactive: contenu.length === 0,
       choisir: ouvrir,
     };
@@ -983,7 +987,10 @@ export function creerSceneCombat(jeu, options) {
         );
       } else if (evt.type === 'statut') {
         const info = STATUTS[evt.statut] ?? { texte: evt.statut, classe: '', couleur: 0xffffff };
-        popup(evt.cible, info.texte, `statut ${info.classe}`);
+        // Après un coup, on laisse d'abord lire les dégâts.
+        const apresCoup = suite.some((e) => e.type === 'degats' && e.cible === evt.cible);
+        if (apresCoup) coups.push(animateur.attendre(0.7).then(() => popup(evt.cible, info.texte, `statut ${info.classe}`)));
+        else popup(evt.cible, info.texte, `statut ${info.classe}`);
         coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.3, 0.1)), { couleur: info.couleur, nombre: 35, vitesse: 2, gravite: 2.5 }));
       } else if (evt.type === 'garde') {
         coups.push(prendreLaGarde(evt.cible, evt.protege));
@@ -991,6 +998,11 @@ export function creerSceneCombat(jeu, options) {
         popup(evt.protege, 'Protégé', 'info');
       } else if (evt.type === 'rate') {
         popup(evt.cible, 'Raté', 'info');
+      } else if (evt.type === 'immunise') {
+        popup(evt.cible, 'Immunisé', 'info');
+      } else if (evt.type === 'brise') {
+        popup(evt.cible, 'Protection brisée !', 'info');
+        coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.5, 0.3)), { couleur: 0xbfe8ff, nombre: 70, vitesse: 4, gravite: 4 }));
       } else if (evt.type === 'protege') {
         popup(evt.cible, 'Protégé', 'info');
       } else if (evt.type === 'chute') {
@@ -1083,6 +1095,15 @@ export function creerSceneCombat(jeu, options) {
       return finDAction();
     }
 
+    if (act.type === 'tour_sonne') {
+      message(`${acteur.nom} est sonné et passe son tour…`);
+      va.sprite.jouer('degats', { redemarrer: true });
+      gerbe(scene, animateur, va.base.clone().add(new THREE.Vector3(0, va.sprite.hauteur * 0.8, 0.2)), { couleur: 0xffe14a, nombre: 25, vitesse: 1.2, gravite: 0 });
+      await animateur.attendre(1.2);
+      await animerEffets(suite, { couleur: 0xffffff, physique: false });
+      return finDAction();
+    }
+
     if (act.type === 'tour_horloge') {
       message(`${acteur.nom} est à l'abri dans l'horloge…`);
       await animerEffets(suite, { couleur: 0xffd34a, physique: false });
@@ -1159,17 +1180,18 @@ export function creerSceneCombat(jeu, options) {
     } else if (physique) {
       await avancerVers(act.acteur, act.cibles[0], true);
       const element = action.effet.element;
+      const force = Math.max(1, action.effet.puissance / 1.25); // un coup plus puissant, de plus grandes flammes
       if (element) {
         // Le poing s'embrase avant de frapper (Poing de feu…).
         const sens = va.base.x > 0 ? -1 : 1;
         const poing = va.sprite.objet.position.clone().add(new THREE.Vector3(0.45 * sens, va.sprite.hauteur * 0.5, 0.15));
-        flammes(poing, element, 1);
+        flammes(poing, element, force);
         await animateur.attendre(0.25);
       }
       va.sprite.jouer('attaque', { redemarrer: true });
       if (element) {
         const vc = visuels[act.cibles[0]];
-        flammes(vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.45, 0.2)), element, 1.8);
+        flammes(vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.45, 0.2)), element, 1.8 * force);
       }
       await animateur.attendre(0.35);
     } else if (action.cible !== 'soi') {
@@ -1347,7 +1369,13 @@ export function creerSceneCombat(jeu, options) {
     },
     mettreAJour(dt) {
       animateur.mettreAJour(dt);
-      for (const v of Object.values(visuels)) v.sprite.mettreAJour(dt);
+      temps += dt;
+      for (const [id, v] of Object.entries(visuels)) {
+        v.sprite.mettreAJour(dt);
+        // En lévitation, il flotte doucement au-dessus de son ombre.
+        const haut = unite(etat, id).statuts.levitation > 0 ? 0.35 + Math.sin(temps * 2.5) * 0.08 : 0;
+        v.sprite.maillage.position.y += (haut - v.sprite.maillage.position.y) * Math.min(1, dt * 6);
+      }
       for (const e of esprits) e.mettreAJour(dt);
       decor.mettreAJour?.(dt);
       placerHTML(dt);
