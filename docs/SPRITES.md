@@ -221,5 +221,8 @@ Hargeon et le port (décembre 2026) :
 Déjà passés en volumes habillés d'images : caisses (et piles), tonneaux, lampadaires (fonte + halo),
 bittes d'amarrage, panneau de bois, pontons, toits (tuiles, ardoises), murs en relief.
 
+Vaisselle (planche « assiettes », en place dans la taverne) : `plat_poulet`, `plat_omelette`, `plat_salade`,
+`plat_spaghettis`, `assiette_vide`, `assiette_os`, `assiette_arete`, `chope_biere`, `pile_assiettes_5` / `_8` / `_11` / `_14`.
+
 Les planches d'objets arrivent en **1024 × 1024, fond transparent, grille 4 × 4 de cases de 256 px**,
 un objet par case, vu de face, posé sur le bas de sa case : le jeu les découpe par la grille.

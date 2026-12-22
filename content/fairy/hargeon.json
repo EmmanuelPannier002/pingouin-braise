@@ -878,6 +878,7 @@
         },
         "table": 0,
         "cote": "nord",
+        "plat": "plat_poulet",
         "nuit": true,
         "dialogue": [
           "Douze heures à porter des caisses. Cette chope, je l'ai méritée !",
@@ -895,6 +896,7 @@
         },
         "table": 0,
         "cote": "est",
+        "plat": "assiette_arete",
         "nuit": true,
         "dialogue": [
           "J'ai vu un poisson grand comme cette taverne ! Bon… comme cette table. Enfin, il était gros.",
@@ -912,6 +914,7 @@
         },
         "table": 1,
         "cote": "ouest",
+        "plat": "assiette_os",
         "dialogue": [
           "Les poissons mordent mieux après une bonne chope. C'est prouvé.",
           "Et là, elle me dit : « C'est moi ou les filets ? » Tu devines où je dors, maintenant."
@@ -923,6 +926,7 @@
         "sprite": "passante_3",
         "table": 1,
         "cote": "est",
+        "plat": "plat_salade",
         "dialogue": [
           "Il me raconte la même histoire tous les jours. Tous. Les. Jours.",
           "Prends le poisson grillé, c'est moi qui les fournis !"
@@ -939,6 +943,7 @@
         },
         "table": 1,
         "cote": "nord",
+        "plat": "plat_spaghettis",
         "dialogue": [
           "De Magnolia à Hargeon à pied, avec tout ce barda… Mes pauvres genoux.",
           "La prochaine fois, je prends le train."
@@ -950,6 +955,7 @@
         "sprite": "apprenti_mage",
         "table": 2,
         "cote": "ouest",
+        "plat": "plat_omelette",
         "dialogue": [
           "Un jour, j'entrerai dans une vraie guilde ! Pour l'instant, j'arrive à refroidir ma soupe.",
           "Tu es mage ? Un vrai ? Tu peux signer ma serviette ?"
@@ -966,6 +972,7 @@
         },
         "table": 2,
         "cote": "nord",
+        "plat": "assiette_vide",
         "dialogue": [
           "Je suis venue pour la mer, je reste pour la tarte aux pommes.",
           "Mon ami s'entraîne à la magie. Ne t'assois pas trop près."
@@ -982,6 +989,7 @@
         },
         "table": 3,
         "cote": "est",
+        "plat": "plat_poulet",
         "nuit": true,
         "dialogue": [
           "À la santé du Goéland Doré ! Et à la tienne, tiens !",
@@ -999,6 +1007,7 @@
         },
         "table": 3,
         "cote": "nord",
+        "plat": "plat_salade",
         "dialogue": [
           "Je chante ici le soir. Si on me lance des poissons, c'est que ça a plu.",
           "Tu as une demande ? Je connais trois chansons, dont deux sur les sardines."
@@ -1015,6 +1024,7 @@
         },
         "table": 4,
         "cote": "est",
+        "plat": "plat_spaghettis",
         "dialogue": [
           "Affaire conclue ! Il ne le sait pas encore, c'est tout.",
           "Ici, on vend plus de tissu autour d'une table que sur le marché."
@@ -1031,6 +1041,7 @@
         },
         "table": 4,
         "cote": "nord",
+        "plat": "plat_omelette",
         "dialogue": [
           "Trois bateaux, vingt marins, et pas un seul qui rame droit.",
           "Elle négocie dur, celle-là. J'ai déjà perdu ma chemise."

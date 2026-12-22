@@ -14,6 +14,7 @@ import { ASSISE_PIXELS, feuilleAssise } from '../../engine/assis.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
 import { objetsDecor } from './decorHargeon.js';
+import { tablee } from './vaisselle.js';
 
 const SALLE = { x1: -7, x2: 7, z1: -6, z2: 6 };
 /** La taverne est plus grande que les autres pièces. */
@@ -50,6 +51,14 @@ const COTES_TABLE = {
   sud: { dx: 0, dz: 1.05, direction: 'haut' },
   ouest: { dx: -1.15, dz: 0, direction: 'droite' },
   est: { dx: 1.15, dz: 0, direction: 'gauche' },
+};
+
+/** Le couvert de chaque côté d'une table ronde : où vont l'assiette et la chope (sans cacher les clients). */
+const COUVERTS = {
+  nord: { plat: [0, -0.42], chope: [0.36, -0.34] },
+  sud: { plat: [0, 0.4], chope: [-0.36, 0.3] },
+  ouest: { plat: [-0.42, 0.08], chope: [-0.15, 0.38] },
+  est: { plat: [0.42, 0.08], chope: [0.15, 0.38] },
 };
 
 /** Un client de la taverne ({ table, cote }) → un PNJ assis à sa place. */
@@ -136,37 +145,11 @@ function poser(scene, objet, x, z, y = 0) {
   return objet;
 }
 
-function assiette(remplie, couleurPlat = '#c8642c') {
-  const g = new THREE.Group();
-  const a = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.04, 12), plat('#cfc8b8'));
-  g.add(a);
-  if (remplie) {
-    const mets = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), plat(couleurPlat));
-    mets.position.y = 0.02;
-    mets.scale.set(1.2, 0.8, 0.9);
-    g.add(mets);
-  }
-  return g;
-}
-
-/** Une pile d'assiettes vides. */
-function pile(n) {
-  const g = new THREE.Group();
-  for (let k = 0; k < n; k++) {
-    const a = assiette(false);
-    a.position.set((Math.random() - 0.5) * 0.04, k * 0.045, (Math.random() - 0.5) * 0.04);
-    g.add(a);
-  }
-  return g;
-}
-
 /** Morceaux de l'image « table_ronde » (x, y, largeur, hauteur) qui habillent la table et les tabourets en volume. */
 const BOIS_TABLE_RONDE = {
   dessus: [60, 63, 100, 13],
   tranche: [95, 88, 70, 8],
   pied: [104, 104, 26, 28],
-  chope: [66, 30, 32, 26],
-  mousse: [68, 8, 28, 12],
 };
 
 /** Matière d'un morceau de la table (couleur unie si l'image manque). */
@@ -201,8 +184,8 @@ function tabouret(o) {
   return g;
 }
 
-/** Table ronde en volume (on voit les clients derrière), avec une chope devant chaque côté occupé. */
-function tableRonde(o, cotes) {
+/** Table ronde en volume (on voit les clients derrière), avec le plat et la chope de chaque client. */
+function tableRonde(o, textures, clients) {
   const g = new THREE.Group();
   const dessus = matiereTable(o, 'dessus', BOIS_CLAIR, 1, 3);
   const tranche = matiereTable(o, 'tranche', BOIS, 5);
@@ -212,19 +195,15 @@ function tableRonde(o, cotes) {
   const ombre = o.ombreAuSol(1);
   ombre.position.y = 0.02;
   g.add(ombre);
-  const corps = matiereTable(o, 'chope', '#c9803a', 2);
-  const mousse = matiereTable(o, 'mousse', '#fbf3e0');
-  const metal = plat('#a8a098');
-  for (const cote of cotes) {
-    const { dx, dz } = COTES_TABLE[cote];
-    const chope = new THREE.Group();
-    const anse = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 10), metal);
-    anse.position.set(0.12, 0.12, 0);
-    chope.add(rondin(0.1, 0.1, 0.22, corps, mousse, 0.11), rondin(0.11, 0.1, 0.05, mousse, mousse, 0.24), anse);
-    // Un peu de côté, pour ne pas cacher celui qui est assis derrière.
-    chope.position.set(dx * 0.42 + (dx ? 0 : 0.3), 0.76, dz * 0.42 + (dx ? 0.12 : 0));
-    g.add(chope);
-  }
+  const couverts = tablee(
+    textures,
+    clients.flatMap(({ cote, plat }) => [
+      [plat, ...COUVERTS[cote].plat],
+      ['chope_biere', ...COUVERTS[cote].chope],
+    ]),
+  );
+  couverts.position.y = 0.765;
+  g.add(couverts);
   return g;
 }
 
@@ -506,7 +485,7 @@ export function construireRestaurant(scene, { nuit = false, textures = {}, clien
   }
   const occupes = new Set(clients.map((c) => `${c.table} ${c.cote}`));
   TABLES_TAVERNE.forEach(({ x, z }, i) => {
-    poser(scene, tableRonde(o, Object.keys(COTES_TABLE).filter((cote) => occupes.has(`${i} ${cote}`))), x, z);
+    poser(scene, tableRonde(o, textures, clients.filter((c) => c.table === i)), x, z);
     carte.obstacles.push({ x, z, r: 0.85 });
     // Un tabouret à chaque côté : les places libres montrent qu'on peut encore s'asseoir.
     for (const [cote, { dx, dz }] of Object.entries(COTES_TABLE)) {
@@ -518,32 +497,27 @@ export function construireRestaurant(scene, { nuit = false, textures = {}, clien
     }
   });
   // Le repas : quelques plats pleins… puis des piles d'assiettes vides.
-  const repas = new THREE.Group();
-  [
-    [-0.45, -0.3, '#c8642c'],
-    [0.1, 0.25, '#e0b850'],
-    [0.5, -0.35, '#7aa84a'],
-    [-0.2, 0.3, '#c8342c'],
-  ].forEach(([x, z, c]) => {
-    const a = assiette(true, c);
-    a.position.set(x, 0, z);
-    repas.add(a);
-  });
-  poser(scene, repas, T.x, T.z, 0.87);
-  const piles = new THREE.Group();
-  [
-    [-0.6, -0.35, 9],
-    [-0.25, 0.3, 12],
-    [0.15, -0.3, 7],
-    [0.55, 0.25, 10],
-    [-0.65, 0.35, 5],
-  ].forEach(([x, z, n]) => {
-    const p = pile(n);
-    p.position.set(x, 0, z);
-    piles.add(p);
-  });
+  const repas = tablee(textures, [
+    ['plat_poulet', -0.55, -0.38],
+    ['plat_omelette', 0.02, -0.42],
+    ['plat_spaghettis', 0.58, -0.36],
+    ['plat_salade', -0.28, 0.22],
+    ['plat_poulet', 0.32, 0.24],
+    ['chope_biere', -0.7, 0.2],
+    ['chope_biere', 0.74, 0.2],
+  ]);
+  poser(scene, repas, T.x, T.z, 0.855);
+  const piles = tablee(textures, [
+    ['pile_assiettes_11', -0.58, -0.4],
+    ['pile_assiettes_14', 0.02, -0.42],
+    ['pile_assiettes_8', 0.6, -0.4],
+    ['pile_assiettes_5', -0.3, 0.2],
+    ['assiette_os', 0.28, 0.02],
+    ['assiette_arete', 0.55, 0.34],
+    ['chope_biere', -0.74, 0.3],
+  ]);
   piles.visible = false;
-  poser(scene, piles, T.x, T.z, 0.87);
+  poser(scene, piles, T.x, T.z, 0.855);
   const poussieres = particulesFlottantes({ nombre: 40, boite: [16, 3, 11], centre: [0, 2, 0], couleur: 0xffe0a0, taille: 0.05 });
   scene.add(poussieres.objet ?? poussieres);
   let temps = 0;

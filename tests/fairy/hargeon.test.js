@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import hargeon from '../../content/fairy/hargeon.json';
 import ennemis from '../../content/fairy/ennemis.json';
@@ -7,6 +8,7 @@ import missions from '../../content/fairy/missions.json';
 import monde from '../../content/fairy/monde.json';
 import { COFFRES_PORT } from '../../src/worlds/fairy/decorHargeon.js';
 import { asseoirClient, TABLES_TAVERNE } from '../../src/worlds/fairy/interieursHargeon.js';
+import { VAISSELLE } from '../../src/worlds/fairy/vaisselle.js';
 
 const idsEnnemis = new Set(ennemis.map((e) => e.id));
 const articles = new Set([...objets, ...equipements].map((o) => o.id));
@@ -55,6 +57,11 @@ describe('Hargeon (contenu)', () => {
       expect(direction).toBeTruthy();
       expect(c.dialogue.length).toBeGreaterThan(0);
     }
+  });
+
+  it('chaque client a un plat, et toute la vaisselle a son image', () => {
+    for (const c of hargeon.taverne.clients) expect(VAISSELLE).toContain(c.plat);
+    for (const nom of VAISSELLE) expect(existsSync(`assets/textures/fairy/${nom}.png`)).toBe(true);
   });
 
   it('toutes les scènes de dialogue existent', () => {
