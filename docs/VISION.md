@@ -183,6 +183,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Magnolia, Hargeon au sud et le bois de Magnolia à l'est (ouverts une fois leur mission acceptée), et un portail vers le hub.
   Les dessins (`carte_*.png`) sont ceux d'Emmanuel. Le terrain a un vrai relief : collines, plages, rivières que l'on
   traverse à gué (`reliefCarte.js`), arbres, montagnes et villes en volume avec leur ombre, mer animée (`decorCarte.js`).
+  Magnolia y est posée bâtiment par bâtiment (`content/fairy/villesCarte.json`) ; on y entre en touchant sa place pavée.
   **Mini-carte** en bas à droite (clic ou touche C pour l'agrandir) : villes en rouge, bois en vert, montagnes en gris-bleu,
   étoile sur l'objectif. Tout lieu de `monde.json` (`lieux`) y apparaît ; l'étoile suit la liste `objectifs`
   du même fichier (le premier dont les conditions `si` sont remplies, voir `src/worlds/fairy/objectifs.js`).

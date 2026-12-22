@@ -55,7 +55,7 @@ export function distanceLigne(x, z, points, fermee = false) {
  * Renvoie la grille ({ nx, nz, pas, hauteurs, cotes, bois, roche }) et hauteur(x, z).
  *   cotes : distance à la mer (négative dans l'eau) ; bois et roche : de 0 à 1.
  */
-export function creerRelief({ terres, rivieres, plats, montagnes, forets, emprise, pas = 0.8 }) {
+export function creerRelief({ terres, rivieres, etangs = [], plats, montagnes, forets, emprise, pas = 0.8 }) {
   const nx = Math.ceil((emprise.x2 - emprise.x1) / pas) + 1;
   const nz = Math.ceil((emprise.z2 - emprise.z1) / pas) + 1;
   const hauteurs = new Float32Array(nx * nz);
@@ -107,6 +107,8 @@ export function creerRelief({ terres, rivieres, plats, montagnes, forets, empris
         // À l'embouchure, le lit rejoint le fond de la mer.
         h = Math.min(h, LIT + (h - LIT) * adoucir(0.6, 3.2, riviere));
       }
+      // Étangs : une cuvette dans la plaine.
+      for (const m of etangs) h = Math.min(h, -0.5 + (h + 0.5) * adoucir(m.r * 0.55, m.r * 1.25, Math.hypot((x - m.x) * 0.75, z - m.z) + (bruit(x / 1.6, z / 1.6, 7) - 0.5) * 0.7));
       hauteurs[k] = h;
       cotes[k] = d;
     }
