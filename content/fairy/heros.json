@@ -19,7 +19,7 @@
     },
     "croissance": {
       "pv": 22,
-      "pm": 6,
+      "pm": 5,
       "force": 4,
       "defense": 2,
       "magie": 3,
@@ -38,6 +38,10 @@
       {
         "action": "souffle_de_feu",
         "niveau": 3
+      },
+      {
+        "action": "poing_acier_dragon",
+        "niveau": 5
       }
     ],
     "resistances": {
@@ -55,8 +59,11 @@
       },
       {
         "nom": "Magie de chasseur de dragon",
-        "actions": [],
-        "aide": "Les techniques secrètes du chasseur de dragon. Pas encore apprises…"
+        "actions": [
+          "poing_acier_dragon"
+        ],
+        "aide": "Les techniques secrètes du chasseur de dragon.",
+        "aideVide": "Les techniques secrètes du chasseur de dragon. Pas encore apprises…"
       }
     ]
   },
@@ -80,7 +87,7 @@
     },
     "croissance": {
       "pv": 18,
-      "pm": 7,
+      "pm": 6,
       "force": 2,
       "defense": 2,
       "magie": 4,
@@ -117,7 +124,7 @@
     },
     "croissance": {
       "pv": 18,
-      "pm": 7,
+      "pm": 6,
       "force": 2,
       "defense": 2,
       "magie": 4,
@@ -155,7 +162,7 @@
     },
     "croissance": {
       "pv": 10,
-      "pm": 5,
+      "pm": 4,
       "force": [
         1,
         2,
@@ -182,6 +189,10 @@
       {
         "action": "poisson",
         "niveau": 2
+      },
+      {
+        "action": "levitation",
+        "niveau": 4
       }
     ],
     "attaque": "coup_de_patte",
@@ -190,7 +201,8 @@
         "nom": "Compétences",
         "actions": [
           "vol",
-          "poisson"
+          "poisson",
+          "levitation"
         ]
       }
     ],
@@ -222,7 +234,7 @@
     },
     "croissance": {
       "pv": 12,
-      "pm": 14,
+      "pm": 13,
       "force": 1,
       "defense": 1,
       "magie": 5,
@@ -290,7 +302,7 @@
     },
     "croissance": {
       "pv": 17,
-      "pm": 9,
+      "pm": 8,
       "force": 2,
       "defense": 2,
       "magie": 4,
