@@ -73,13 +73,13 @@ export const COFFRES_PORT = {
   coffre_jetee: { x: 2, z: -66 },
 };
 
-function lumieres(scene, { soir = false, nuit = false, taille = 30 } = {}) {
+function lumieres(scene, { nuit = false, taille = 30 } = {}) {
   // La nuit reste lisible : un bleu profond éclairé par la lune et les réverbères.
-  const ciel = nuit ? 0x1c2448 : soir ? 0xf3c4a0 : 0xa8d8f0;
+  const ciel = nuit ? 0x1c2448 : 0xa8d8f0;
   scene.background = new THREE.Color(ciel);
   scene.fog = new THREE.Fog(ciel, 40, 100);
-  scene.add(new THREE.HemisphereLight(nuit ? 0x9aa8e0 : soir ? 0xffe6d0 : 0xd8ecff, nuit ? 0x2a2a40 : 0x5a5048, nuit ? 1.35 : soir ? 1.6 : 1.2));
-  const soleil = new THREE.DirectionalLight(nuit ? 0xb8c8ff : soir ? 0xffc890 : 0xfff0d0, nuit ? 1.2 : soir ? 2.2 : 2.1);
+  scene.add(new THREE.HemisphereLight(nuit ? 0x9aa8e0 : 0xd8ecff, nuit ? 0x2a2a40 : 0x5a5048, nuit ? 1.35 : 1.2));
+  const soleil = new THREE.DirectionalLight(nuit ? 0xb8c8ff : 0xfff0d0, nuit ? 1.2 : 2.1);
   soleil.castShadow = true;
   soleil.shadow.mapSize.set(2048, 2048);
   Object.assign(soleil.shadow.camera, { left: -taille, right: taille, top: taille, bottom: -taille, near: 1, far: 90 });
@@ -611,10 +611,10 @@ function ornementsPort(placer, { tonneaux, porte, face }) {
  * La ville de Hargeon.
  * @returns {{ carte, restaurant, foule, mettreAJour(dt, joueur) }}
  */
-export function construireHargeon(scene, { textes, textures = {}, soir = false, nuit = false }) {
+export function construireHargeon(scene, { textes, textures = {}, nuit = false }) {
   reglerTexturesDecor(textures);
   TX = textures;
-  const soleil = lumieres(scene, { soir, nuit, taille: 28 });
+  const soleil = lumieres(scene, { nuit, taille: 28 });
   const carte = { zones: ZONES_HARGEON, obstacles: [] };
   const P = POINTS_HARGEON;
   const cheminees = [];
@@ -858,7 +858,7 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
 export function construirePortHargeon(scene, { textes, textures = {}, ruines = false, nuit = false }) {
   reglerTexturesDecor(textures);
   TX = textures;
-  const soleil = lumieres(scene, { soir: !nuit, nuit, taille: 32 });
+  const soleil = lumieres(scene, { nuit, taille: 32 });
   const carte = { zones: ZONES_PORT, obstacles: [] };
   const P = POINTS_PORT;
   const hasard = hasardGraine(21);
