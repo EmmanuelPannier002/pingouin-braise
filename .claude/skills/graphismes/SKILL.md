@@ -98,6 +98,12 @@ Autres pièges déjà rencontrés :
 
 ## 6. Relief
 
+**Façades** (`src/worlds/fairy/facadesVille.js`) : une image de façade ne se colle plus sur un mur. Décrire ses éléments dans `PLANS`
+(poutre, fenêtre, volets, porte, enduit… en pixels de l'image) et `construireFacade()` les sort ou les creuse : vitres et porte en retrait,
+volets entrouverts, store tendu, vitrine creusée et garnie. Une boutique : `etalage` (`vitrine_potions`, `vitrine_armes`, planches de quatre
+colonnes) dans `poserMaison`, `rayures` pour la couleur du store, `nomEnseigne` pour l'enseigne. Les morceaux pris dans l'image ne doivent
+contenir ni tache, ni ombre, ni feuille : ils se répètent. Pas d'ombres portées en ville : elles sont peintes sur le mur (`ombre`).
+
 **Principe d'Emmanuel, pour tout le jeu : mieux vaut trop de relief que pas assez. Rien de plat dès qu'on peut faire autrement.**
 
 - Extérieur : un sol vallonné avec un chemin creusé et des talus (`reliefForet.js`, `epouserRelief()`), à déclarer dans `carte.hauteurSol`.
@@ -182,7 +188,24 @@ modifié. Corriger, reprendre les captures, recommencer.
 Ensuite, marcher dans le jeu jusqu'aux PNJ et aux portes voisines si les collisions ont changé, puis `npm test` et
 `npm run build`.
 
-## 10. Livrer
+## 10. Liste de contrôle d'une ville (demande d'Emmanuel : « fais bien attention à tous les détails »)
+
+Chaque ligne vient d'une de ses remarques. À passer en revue pour **chaque nouvelle ville**, et pour toute zone modifiée :
+
+- [ ] **Portes à la taille des personnages** : ouverture de 2,2 à 2,4 unités (personnage : 1,6), quels que soient la largeur et le nombre
+      d'étages de la maison. Ne jamais étirer une façade : une maison plus grande a plus de mur, pas une plus grande porte.
+- [ ] **Rien en double** : pas d'étal devant une boutique qui a déjà sa vitrine ; la vitrine montre ce que la boutique vend.
+- [ ] **Relief des boutiques et des maisons** : store qui avance, vitrine creusée, porte et fenêtres en retrait, poutres et appuis en saillie.
+- [ ] **Relief des arbres, des étals et des lampadaires** : pas d'image plate « collée » dans le décor.
+- [ ] **Racines** : elles ne dépassent pas sur les pavés.
+- [ ] **Bord entre l'herbe et les pavés** : fondu et irrégulier, jamais une ligne nette.
+- [ ] **Sol stable** : marcher et regarder les pavés bouger ; ils ne doivent ni trembler ni grésiller (aliasing). Une photo ne le montre pas.
+- [ ] **Objets posés comme dans la réalité** : une ancre est couchée, pas debout ; se demander comment l'objet tient.
+- [ ] **Objets tenus ou posés** (chopes, plats) : aussi détaillés que le reste, et ils ne traversent pas la table.
+- [ ] **Tapis et tissus** : une vraie matière, dans le style du lieu, pas un aplat de couleur.
+- [ ] **Pas d'herbe à travers une marche, un seuil ou un quai.**
+
+## 11. Livrer
 
 Relire la demande d'Emmanuel phrase par phrase et ses captures, zone par zone : chaque remarque est corrigée, ou
 signalée comme non faite. Joindre une capture après correction prise du même point de vue que la sienne.

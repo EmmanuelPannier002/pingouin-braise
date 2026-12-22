@@ -11,7 +11,7 @@ import { filtrerDecor } from '../../engine/textures.js';
 import { arbre } from '../../engine/decor.js';
 import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
 
-const { maison, creerEffaceur, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, herbeHaute, avancerTemps } =
+const { maison, enseigneEnVolume, creerEffaceur, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, herbeHaute, avancerTemps } =
   briques;
 
 /**
@@ -660,9 +660,9 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: graine++, toit: toits[graine % 4] }, -21, -14);
   graine++;
   // Le magasin de magie (Magie & Esprits) : toit violet et enseigne.
-  const panneauMagie = enseigne(textes.enseigneMagie, '#e8dcff');
-  const magie = poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: 91, couleur: '#e4dcf0', toit: '#5a3a9a' }, P.magie.x, P.magie.z, [panneauMagie]);
-  panneauMagie.position.set(P.magie.x, 3.4, P.magie.z + 2.56);
+  const panneauMagie = enseigneEnVolume(textes.enseigneMagie, '#e8dcff');
+  const magie = poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: 91, couleur: '#e4dcf0', toit: '#5a3a9a', etalage: 'vitrine_potions', rayures: ['#6b46b4', '#efe6f4'] }, P.magie.x, P.magie.z, [panneauMagie]);
+  panneauMagie.position.set(P.magie.x, 3.55, P.magie.z + 2.6);
   scene.add(panneauMagie);
   poserMaison({ l: 6, p: 5, etages: 3, face: 'est', graine: graine++, toit: '#4f6a8f' }, -8, -20);
   poserMaison({ l: 6, p: 5, etages: 2, face: 'ouest', graine: graine++, toit: '#b4523a' }, 8, -21);
@@ -671,9 +671,9 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   poserMaison({ l: 7, p: 5, etages: 2, face: 'nord', graine: graine++, toit: '#4f6a8f' }, -13, 12);
 
   // Le restaurant : grande maison à enseigne, terrasse.
-  const panneau = enseigne(textes.enseigneRestaurant);
-  const resto = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 77, couleur: '#f3d9b1', toit: '#a8452f' }, P.restaurant.x, P.restaurant.z, [panneau]);
-  panneau.position.set(P.restaurant.x, 3.6, P.restaurant.z + 3.06);
+  const panneau = enseigneEnVolume(textes.enseigneRestaurant);
+  const resto = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 77, couleur: '#f3d9b1', toit: '#a8452f', rayures: ['#2f5fb8', '#f1ead8'] }, P.restaurant.x, P.restaurant.z, [panneau]);
+  panneau.position.set(P.restaurant.x, 3.6, P.restaurant.z + 3.1);
   scene.add(panneau);
   for (const dx of [-3, 3]) {
     // En image (table_parasol_rouge / _bleu) si elle existe, sinon en volumes.
@@ -813,6 +813,7 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
         marge([-5, -32, 5, 30]),
         marge([-18, -10, 18, 7]),
         marge([5, -13, 18, -7]),
+        { x: P.magie.x, z: P.magie.z + 3, r: 1.2 },
         ...carte.obstacles.map((o) => ('r' in o ? { x: o.x, z: o.z, r: o.r + 0.4 } : o)),
       ],
       densite: 3,

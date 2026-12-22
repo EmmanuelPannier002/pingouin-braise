@@ -42,7 +42,7 @@ async function visiter(lieu, points) {
   // Un navigateur par lieu : chacun dessine sur son propre cœur.
   const navigateur = await lancerNavigateur();
   try {
-    const page = await navigateur.newPage({ viewport: { width: 1280, height: 720 } });
+    const page = await navigateur.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: Number(process.env.ZOOM ?? 1) });
     page.on('pageerror', (e) => console.error('Erreur dans le jeu :', e.message));
     await page.goto(`${process.env.JEU ?? 'http://localhost:5173/'}?monde=fairy&lieu=${lieu}`);
     await page.waitForFunction(() => window.__exploration, null, { timeout: 90000 });
