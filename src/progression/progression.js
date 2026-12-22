@@ -21,14 +21,14 @@
  */
 import { bonusEquipement } from './equipement.js';
 
-export const NIVEAU_MAX = 5;
+export const NIVEAU_MAX = 8;
 
 /**
  * Expérience totale nécessaire pour atteindre chaque niveau (index 0 = niveau 1).
  * Courbe volontairement lente : environ 4 combats de 3 bandits pour le niveau 2,
- * une cinquantaine pour le niveau 5.
+ * une cinquantaine pour le niveau 5. Ensuite, chaque niveau coûte 4 400, 6 400 puis 8 800.
  */
-export const XP_NIVEAUX = [0, 400, 1200, 2800, 5600];
+export const XP_NIVEAUX = [0, 400, 1200, 2800, 5600, 10000, 16400, 25200];
 
 /** Niveau correspondant à une quantité d'expérience. */
 export function niveauPourXp(xp) {

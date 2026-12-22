@@ -4,7 +4,7 @@
  * Tout se fait à la souris ou au doigt (pensé aussi pour le téléphone) ; Échap ferme.
  */
 import { el } from './exploration.js';
-import { icone } from './icones.js';
+import { pictogramme } from './pictogrammes.js';
 import { ELEMENTS, LIBELLES_STATS, ORDRE_STATS } from './libelles.js';
 
 function formater(n) {
@@ -55,7 +55,7 @@ function ligneResistances(resistances = {}) {
     const nom = ELEMENTS[element] ?? element;
     const r = el('span', valeur < 0 ? 'resistance faible' : 'resistance');
     r.title = `${nom} : ${valeur < 0 ? 'faiblesse' : 'résistance'}`;
-    r.append(icone(element, nom) ?? nom, `${valeur} %`);
+    r.append(pictogramme(element, nom) ?? nom, `${valeur} %`);
     ligne.append(r);
   }
   return ligne;
@@ -76,7 +76,7 @@ function ligneProchaines(prochaines = []) {
 function carteTechnique(t) {
   const carte = el('div', `technique${t.acquise ? '' : ' bientot'}`);
   const tete = el('div', 'technique-tete');
-  const element = t.element && icone(t.element, ELEMENTS[t.element]);
+  const element = t.element && pictogramme(t.element, ELEMENTS[t.element]);
   tete.append(...(element ? [element] : []), el('b', '', t.nom), el('span', '', t.acquise ? (t.cout ? `${t.cout} PM` : 'Gratuit') : `Niveau ${t.niveau}`));
   carte.append(tete, el('p', '', t.description ?? ''));
   return carte;
@@ -340,7 +340,7 @@ export function creerMenu(o, fermer) {
     bilan.append(stats, ...(resistances ? [resistances] : []));
     for (const [element, n] of Object.entries(h.degats ?? {})) {
       const ligne = el('div', 'resistances');
-      ligne.append(icone(element, ELEMENTS[element]) ?? '', `Dégâts +${n} %`);
+      ligne.append(pictogramme(element, ELEMENTS[element]) ?? '', `Dégâts +${n} %`);
       bilan.append(ligne);
     }
 
@@ -357,7 +357,7 @@ export function creerMenu(o, fermer) {
     const b = el('button', `equip-carre${objet ? ' plein' : ''}${ouvert ? ' ouvert' : ''}`);
     b.title = objet ? `${objet.nom} : ${objet.description}` : `${place.nom} : emplacement libre`;
     const cadre = el('span', 'equip-cadre');
-    const image = icone(place.type);
+    const image = pictogramme(place.type);
     if (image) cadre.append(image);
     b.append(cadre, el('span', 'equip-nom', objet?.nom ?? place.nom));
     b.addEventListener('click', () => {
@@ -378,7 +378,7 @@ export function creerMenu(o, fermer) {
       dessiner();
     };
     const tete = el('div', 'equip-fenetre-tete');
-    const image = icone(place.type);
+    const image = pictogramme(place.type);
     const croix = el('button', 'menu-action', '✕');
     croix.title = 'Fermer';
     croix.addEventListener('click', fermerChoix);

@@ -135,7 +135,7 @@ html, body {
 .membre.actif { border-color: var(--or); background: rgba(240, 199, 94, 0.12); }
 .membre.ko { opacity: 0.45; }
 .membre-nom { font-weight: bold; font-size: 14px; display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
-.membre-statuts { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.membre-statuts { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 /* À quatre et plus (ou avec un esprit) : PV et PM côte à côte, pour ne pas cacher les combattants. */
 .combat-equipe:has(.membre:nth-child(4)) { gap: 2px; padding: 5px 8px; }
 .combat-equipe:has(.membre:nth-child(4)) .membre { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; padding: 2px 5px; }
@@ -160,15 +160,27 @@ html, body {
 @keyframes clignote { 50% { opacity: 0.55; } }
 .jauge.pm .jauge-rempli { background: linear-gradient(#8cc8ff, #3f7fd8); }
 .jauge-val { width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
-.badge { font-size: 11px; line-height: 15px; padding: 0 4px; border-radius: 3px; font-weight: bold; color: #111; white-space: nowrap; text-shadow: none; }
-/* Tours restants avant la fin de l'effet. */
-.badge-tours { margin-left: 4px; padding-left: 4px; border-left: 1px solid rgba(0, 0, 0, 0.4); }
-.badge.hate { background: #7dff9a; }
-.badge.lenteur { background: #c08cff; }
-.badge.defense { background: #7db7ff; }
-.badge.plue { background: #fff3c0; }
-.badge.horloge { background: #ffd34a; }
-.badge.malade { background: #9be37d; }
+/* États en cours : une icône chacun (voir engine/icones.js), expliquée par une bulle au survol. */
+.icone-etat {
+  position: relative; width: 24px; height: 24px; flex: none; box-sizing: border-box; pointer-events: auto; cursor: help;
+  background: rgba(16, 12, 28, 0.85); border: 1px solid #ffd34a; border-radius: 4px;
+}
+.icone-etat.bonus { border-color: #7dff9a; }
+.icone-etat.malus { border-color: #ff7a6a; }
+.icone-image { position: absolute; inset: 1px; background: var(--provisoire) center / 18px no-repeat; image-rendering: pixelated; }
+.icones-images .icone-image { background: var(--icones-etats) var(--place) / 800% 800%; image-rendering: auto; }
+.icone-tours {
+  position: absolute; right: -4px; bottom: -5px; min-width: 9px; padding: 0 2px; font-size: 10px; line-height: 12px; text-align: center;
+  color: #fff; background: #181226; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 6px; text-shadow: none;
+}
+.bulle-etat {
+  position: absolute; left: 0; top: 0; z-index: 5; width: max-content; max-width: 250px; padding: 7px 10px; pointer-events: none;
+  font-size: 13px; line-height: 1.35; text-align: left; background: #181226; border: 1px solid var(--bord); border-radius: 6px;
+}
+.bulle-nom { font-weight: bold; color: #ffd34a; }
+.bulle-nom.bonus { color: #7dff9a; }
+.bulle-nom.malus { color: #ff9a8a; }
+.bulle-duree { font-size: 12px; opacity: 0.75; }
 
 /* ---------- Combat : au-dessus des sprites ---------- */
 .combat-etiquettes, .combat-popups { position: absolute; inset: 0; }
@@ -178,7 +190,7 @@ html, body {
 }
 .etiquette-ennemi.ko { display: none; }
 .etiquette-ennemi > div:first-child { display: flex; flex-direction: column-reverse; gap: 2px; align-items: center; }
-.etiquette-ennemi .membre-statuts { flex-direction: column; align-items: center; gap: 2px; }
+.etiquette-ennemi .membre-statuts { justify-content: center; max-width: 118px; margin-bottom: 3px; }
 .mini-jauge { width: 70px; height: 5px; margin: 2px auto 0; background: #2a2438; border: 1px solid #000; }
 .mini-jauge .jauge-rempli { background: var(--ennemis); }
 .etiquette-pv { margin-top: 1px; font-size: 11px; font-weight: bold; font-variant-numeric: tabular-nums; }
@@ -220,8 +232,6 @@ html, body {
   .jeton.actif { width: 34px; height: 34px; }
   .frise-liste { gap: 3px; }
   .combat-message { top: 84px; font-size: 14px; }
-  .membre .badge { font-size: 10px; line-height: 13px; white-space: normal; }
-  .badge-tours { white-space: nowrap; }
   .commande { font-size: 13px; padding: 6px 8px; }
   .hub-aide { font-size: 11px; white-space: normal; width: 90vw; text-align: center; }
 }
@@ -329,10 +339,6 @@ html, body {
 .popup.gain { font-size: 22px; }
 .popup.gain.pv { color: #8dffb0; }
 .popup.gain.pm { color: #7db7ff; margin-top: -24px; }
-.badge.envol { background: #ffe58a; }
-.badge.charge { background: #c05bff; color: #fff; }
-.badge.vise { background: #ff6b5e; }
-
 /* ---------- Écran de victoire (src/engine/finCombat.js) ----------
    Cadres provisoires en CSS ; .interface-images les remplace par interface_victoire.png (habillageInterface.js). */
 .combat-fin.victoire { background: rgba(8, 6, 16, 0.62); overflow: auto; padding: 8px; grid-template-columns: minmax(0, 1fr); }
@@ -431,7 +437,7 @@ html, body {
 .annonce-avant { color: #7a5a34; }
 .annonce-debloque { width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; font-size: 14px; background: #fff6da; border: 2px solid #c8962e; }
 .annonce-debloque b { display: block; color: #8a3a00; }
-.annonce-debloque .icone { margin-right: 5px; vertical-align: middle; }
+.annonce-debloque .pictogramme { margin-right: 5px; vertical-align: middle; }
 
 /* Avec l'image : 1 px dessiné vaut 2 ou 3 px à l'écran, jamais une taille intermédiaire. */
 .interface-images .victoire-ecran, .interface-images .annonce-boite { image-rendering: pixelated; }
@@ -564,7 +570,7 @@ html, body {
 .fiche-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px 14px; margin-top: 8px; font-size: 13px; }
 .fiche-stats div { display: flex; justify-content: space-between; border-bottom: 1px dotted rgba(90, 55, 28, 0.4); }
 .fiche-stats b { color: var(--or); }
-.icone { width: 24px; height: 24px; image-rendering: pixelated; }
+.pictogramme { width: 24px; height: 24px; image-rendering: pixelated; }
 .resistances { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 14px; font-weight: bold; font-variant-numeric: tabular-nums; }
 .resistance { display: inline-flex; align-items: center; gap: 4px; color: #1f7a32; }
 .resistance.faible { color: #b3261e; }
@@ -588,7 +594,7 @@ html, body {
 .technique p { margin: 4px 0 0; font-size: 13px; line-height: 1.35; }
 .technique.bientot { background: none; border-style: dashed; color: #7a5a34; }
 .technique.bientot span { color: var(--or); }
-.technique.bientot .icone { opacity: 0.55; }
+.technique.bientot .pictogramme { opacity: 0.55; }
 .fiche-esprit { margin-top: 12px; padding-left: 10px; border-left: 2px solid var(--or); }
 .fiche-esprit .fiche-nom { font-size: 15px; }
 .liste-objets { display: flex; flex-direction: column; gap: 6px; }
@@ -663,8 +669,8 @@ html, body {
   display: grid; place-items: center; width: 60px; height: 60px; background: #ecd09a; border: 3px solid var(--bois); outline: 2px solid #e2b64c; outline-offset: -5px;
   box-shadow: inset 0 0 0 5px rgba(90, 55, 28, 0.18);
 }
-.equip-cadre .icone { width: 36px; height: 36px; }
-.equip-carre:not(.plein) .icone { filter: grayscale(1); opacity: 0.22; }
+.equip-cadre .pictogramme { width: 36px; height: 36px; }
+.equip-carre:not(.plein) .pictogramme { filter: grayscale(1); opacity: 0.22; }
 .equip-carre.plein .equip-cadre { background: radial-gradient(#fffbe8, #ffd88a); }
 .equip-carre:is(:hover, :focus-visible) { outline: none; }
 .equip-carre:is(:hover, :focus-visible, .ouvert) .equip-cadre { outline-color: #2fa8e8; box-shadow: 0 0 0 3px #2fa8e8; }
@@ -704,7 +710,7 @@ html, body {
   .equip-corps img { width: auto; height: 130px; object-fit: contain; }
   .equip-carre { width: 64px; }
   .equip-cadre { width: 48px; height: 48px; }
-  .equip-cadre .icone { width: 24px; height: 24px; }
+  .equip-cadre .pictogramme { width: 24px; height: 24px; }
   .equip-stats { columns: 2; column-gap: 14px; }
   .equip-stats div { break-inside: avoid; }
   .choix-tete { padding-right: 8px; font-size: 13px; }

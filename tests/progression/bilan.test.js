@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { etapesXp, etatXp, gainsApres } from '../../src/progression/bilan.js';
+import heros from '../../content/fairy/heros.json';
+import { avancementXp, creerEtatHeros, gagnerXp, NIVEAU_MAX } from '../../src/progression/progression.js';
 
 describe("barre d'expérience de l'écran de victoire", () => {
   it('avance dans le même niveau', () => {
@@ -28,5 +30,17 @@ describe("barre d'expérience de l'écran de victoire", () => {
     expect(gainsApres(montees, 1)).toEqual({ force: 3, pv: 10 });
     expect(gainsApres(montees, 2)).toEqual({ force: 2 });
     expect(gainsApres(montees, 3)).toEqual({});
+  });
+});
+
+describe('Niveaux sans compétence (6 à 8)', () => {
+  it('la barre traverse les niveaux et reste pleine au niveau maximum', () => {
+    const natsu = heros.find((h) => h.id === 'natsu');
+    const { etat, montees } = gagnerXp(natsu, { ...creerEtatHeros(natsu), niveau: 5, xp: 9900 }, 99999);
+    expect(etat.niveau).toBe(NIVEAU_MAX);
+    expect(montees.map((m) => m.niveau)).toEqual([6, 7, 8]);
+    expect(montees.every((m) => m.nouvellesActions.length === 0 && m.gains.pv > 0)).toBe(true);
+    const etapes = etapesXp({ niveau: 5, part: 0.9 }, { niveau: 8, part: avancementXp(etat).part });
+    expect(etatXp(etapes, 1)).toEqual({ niveau: 8, part: 1 });
   });
 });

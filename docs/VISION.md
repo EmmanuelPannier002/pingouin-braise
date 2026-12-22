@@ -33,8 +33,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   - à plusieurs, chacun joue son personnage à son tour, avec un temps limite (~30 s) ;
     l'ordinateur joue à la place d'un joueur absent ou parti ;
   - plus tard : **duels** entre joueurs avec le même système.
-- **Progression** (décembre 2026) : niveaux 1 à 5 pour l'instant, courbe d'expérience lente
-  (400 / 1 200 / 2 800 / 5 600 XP au total). Seuls les héros partis au combat et encore debout gagnent
+- **Progression** (décembre 2026) : niveaux 1 à 8 pour l'instant, courbe d'expérience lente
+  (400 / 1 200 / 2 800 / 5 600 / 10 000 / 16 400 / 25 200 XP au total). Seuls les héros partis au combat et encore debout gagnent
   l'expérience (pas de partage). Chaque héros a ses gains par niveau (`croissance`) et apprend des techniques
   à certains niveaux (`competences`). Logique pure dans `src/progression/`.
 - **Statistiques** : PV, PM, Force (attaque physique), Défense, Magie (attaque magique et soins),

@@ -19,13 +19,13 @@ const H = Object.fromEntries(heros.map((d) => [d.id, d]));
 const O = Object.fromEntries(objets.map((d) => [d.id, d]));
 
 describe('niveaux et expérience', () => {
-  it('on commence au niveau 1, le niveau maximum est 5', () => {
+  it('on commence au niveau 1, le niveau maximum est 8', () => {
     expect(creerEtatHeros(H.natsu)).toMatchObject({ niveau: 1, xp: 0, pv: H.natsu.stats.pv, pm: H.natsu.stats.pm });
-    expect(NIVEAU_MAX).toBe(5);
+    expect(NIVEAU_MAX).toBe(8);
     expect(niveauPourXp(0)).toBe(1);
     expect(niveauPourXp(XP_NIVEAUX[1] - 1)).toBe(1);
     expect(niveauPourXp(XP_NIVEAUX[1])).toBe(2);
-    expect(niveauPourXp(999999)).toBe(5);
+    expect(niveauPourXp(999999)).toBe(8);
   });
 
   it('la courbe est lente : chaque niveau coûte plus que le précédent', () => {
@@ -44,10 +44,10 @@ describe('niveaux et expérience', () => {
     expect(depart.niveau).toBe(1); // l'ancien état n'est pas modifié
   });
 
-  it("on peut gagner plusieurs niveaux d'un coup, sans dépasser le niveau 5", () => {
+  it("on peut gagner plusieurs niveaux d'un coup, sans dépasser le niveau 8", () => {
     const { etat, montees } = gagnerXp(H.natsu, creerEtatHeros(H.natsu), 1e9);
-    expect(etat.niveau).toBe(5);
-    expect(montees.map((m) => m.niveau)).toEqual([2, 3, 4, 5]);
+    expect(etat.niveau).toBe(8);
+    expect(montees.map((m) => m.niveau)).toEqual([2, 3, 4, 5, 6, 7, 8]);
     expect(avancementXp(etat).prochain).toBeNull();
   });
 
@@ -146,6 +146,6 @@ describe('Profil de Lucy', () => {
 
 describe('gains différents selon le niveau', () => {
   it('la force de Happy suit la liste de ses gains', () => {
-    expect([1, 2, 3, 4, 5].map((n) => statsAuNiveau(H.happy, n).force)).toEqual([6, 7, 9, 11, 12]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((n) => statsAuNiveau(H.happy, n).force)).toEqual([6, 7, 9, 11, 12, 14, 15, 17]);
   });
 });

@@ -5,7 +5,7 @@
  */
 import { etapesXp, etatXp, gainsApres } from '../progression/bilan.js';
 import { lineaire } from './animateur.js';
-import { icone } from './icones.js';
+import { pictogramme } from './pictogrammes.js';
 import { ELEMENTS, LIBELLES_STATS, ORDRE_STATS } from './libelles.js';
 
 const SEUILS_PV = { moyen: 0.5, critique: 0.25 };
@@ -150,7 +150,7 @@ function creerAnnonce(b) {
     for (const d of b.debloque) {
       const ligne = el('div');
       ligne.append(el('b', '', d.titre));
-      const element = d.element && icone(d.element, ELEMENTS[d.element]);
+      const element = d.element && pictogramme(d.element, ELEMENTS[d.element]);
       if (element) ligne.append(element);
       if (d.detail) ligne.append(el('span', '', d.detail));
       bloc.append(ligne);
