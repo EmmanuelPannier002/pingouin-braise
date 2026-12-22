@@ -212,6 +212,8 @@ html, body {
 .popup.defense { color: #7db7ff; }
 .popup.levitation { color: #d8b0ff; }
 .popup.sonne { color: #ffe14a; }
+.popup.silence { color: #c9d4f2; }
+.popup.graine { color: #9ade74; }
 
 /* ---------- Combat : fin ---------- */
 .combat-fin {

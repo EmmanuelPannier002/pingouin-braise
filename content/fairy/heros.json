@@ -347,11 +347,12 @@
     "niveau": 1,
     "couleur": "#a8713f",
     "cheveux": "#e07a22",
-    "stats": { "pv": 100, "pm": 28, "force": 18, "defense": 8, "magie": 9, "esprit": 8, "resistance": 8, "precision": 10, "chance": 10, "vitesse": 18 },
-    "croissance": { "pv": 17, "pm": 5, "force": 3, "defense": 2, "magie": 1, "esprit": 2, "resistance": 1, "precision": 1, "chance": 1, "vitesse": 2 },
-    "actions": ["attaque", "jet_provisoire", "defense"],
-    "competences": [],
-    "menus": [{ "nom": "Magie", "actions": ["jet_provisoire"] }]
+    "stats": { "pv": 88, "pm": 28, "force": 19, "defense": 7, "magie": 9, "esprit": 8, "resistance": 8, "precision": 10, "chance": 10, "vitesse": 18 },
+    "croissance": { "pv": 13, "pm": 6, "force": 3, "defense": 1, "magie": 1, "esprit": 2, "resistance": 1, "precision": 1, "chance": 1, "vitesse": 2 },
+    "attaque": "attaque",
+    "actions": ["attaque", "defense"],
+    "competences": [{ "action": "dash_jet", "niveau": 2 }, { "action": "hermes", "niveau": 5 }],
+    "menus": [{ "nom": "Magie", "actions": ["dash_jet", "hermes"], "aide": "La magie de vitesse.", "aideVide": "La magie de vitesse. Première technique au niveau 2." }]
   },
   {
     "id": "droy",
@@ -359,26 +360,26 @@
     "niveau": 1,
     "couleur": "#34324e",
     "cheveux": "#15131f",
-    "stats": { "pv": 115, "pm": 34, "force": 15, "defense": 10, "magie": 17, "esprit": 10, "resistance": 10, "precision": 11, "chance": 7, "vitesse": 9 },
+    "stats": { "pv": 125, "pm": 34, "force": 15, "defense": 10, "magie": 17, "esprit": 10, "resistance": 10, "precision": 11, "chance": 7, "vitesse": 9 },
     "croissance": { "pv": 20, "pm": 6, "force": 2, "defense": 2, "magie": 3, "esprit": 2, "resistance": 1, "precision": 1, "chance": 1, "vitesse": 1 },
-    "actions": ["attaque", "droy_provisoire", "defense"],
-    "competences": [],
-    "menus": [{ "nom": "Magie", "actions": ["droy_provisoire"] }]
+    "resistances": { "feu": -25 },
+    "attaque": "attaque",
+    "actions": ["attaque", "petite_graine", "defense"],
+    "competences": [{ "action": "boxing_plant", "niveau": 4 }],
+    "menus": [{ "nom": "Magie", "actions": ["petite_graine", "boxing_plant"], "aide": "La magie des plantes." }]
   },
   {
     "id": "levy",
-    "nom": "Levy",
+    "nom": "Reby",
     "niveau": 1,
     "couleur": "#e8842c",
     "cheveux": "#4f9bd8",
-    "apparence": {
-      "peau": "#f6d2b0", "cheveux": "#4f9bd8", "coiffure": "long", "haut": "#e8842c", "bas": "#e8842c", "chaussures": "#7a4a24",
-      "tenue": "robe", "accessoire": "#7a4a24", "chapeau": "foulard", "couleurChapeau": "#f09a3a", "carrure": "fine"
-    },
-    "stats": { "pv": 82, "pm": 46, "force": 9, "defense": 7, "magie": 21, "esprit": 15, "resistance": 10, "precision": 12, "chance": 10, "vitesse": 12 },
-    "croissance": { "pv": 13, "pm": 9, "force": 1, "defense": 1, "magie": 4, "esprit": 3, "resistance": 1, "precision": 1, "chance": 1, "vitesse": 1 },
-    "actions": ["attaque", "levy_provisoire", "defense"],
-    "competences": [],
-    "menus": [{ "nom": "Magie", "actions": ["levy_provisoire"] }]
+    "finesse": 2,
+    "stats": { "pv": 82, "pm": 48, "force": 8, "defense": 6, "magie": 24, "esprit": 15, "resistance": 10, "precision": 12, "chance": 10, "vitesse": 12 },
+    "croissance": { "pv": 13, "pm": 9, "force": 1, "defense": 1, "magie": 5, "esprit": 3, "resistance": 1, "precision": 1, "chance": 1, "vitesse": 1 },
+    "attaque": "attaque",
+    "actions": ["attaque", "script_silence", "defense"],
+    "competences": [{ "action": "script_feu", "niveau": 3 }, { "action": "script_foudre", "niveau": 4 }, { "action": "script_pierre", "niveau": 5 }],
+    "menus": [{ "nom": "Solid Script", "actions": ["script_silence", "script_feu", "script_foudre", "script_pierre"], "aide": "La magie des mots." }]
   }
 ]

@@ -117,7 +117,7 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'bateau', 'guilde', 'foret', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.has('jour')) partie.histoire.hargeon_jour = true; // …&etape=terminee&jour : Hargeon de jour, une fois Bora vaincu
@@ -262,6 +262,7 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'hargeon') return sceneHargeon(jeu, params);
   if (nom === 'port') return scenePort(jeu, params);
   if (nom === 'foret') return sceneForet(jeu, params);
+  if (nom === 'foret_fond') return sceneFondForet(jeu, params);
   if (nom === 'hakobe') return sceneHakobe(jeu, params);
   if (nom === 'hauteurs') return sceneHauteurs(jeu, params);
   if (nom === 'grotte') return sceneGrotte(jeu, params);
@@ -714,6 +715,8 @@ function allerAuberge({ debut = false } = {}) {
   if (partie.histoire.point_controle === 'bateau' && etapeHargeon() === 'enlevement') return aller('bateau', {});
   // Lacrymas du mont Hakobe (au pied, et au fond de la grotte).
   if (['hakobe', 'grotte'].includes(partie.histoire.point_controle)) return aller(partie.histoire.point_controle, {});
+  // Lacryma du bois, devant le camp des bandits (tant que cette équipe peut y aller).
+  if (partie.histoire.point_controle === 'foret_fond' && foretPermise()) return aller('foret_fond', { arrivee: { x: 7.4, z: -26 } });
   const lieu = derniereAuberge();
   if (lieu === 'hargeon') return aller('restaurant', {});
   if (lieu === 'magnolia' || !debut) return aller('ville', { arrivee: 'auberge' });
@@ -1402,22 +1405,43 @@ function scenePort(jeu, { arrivee, recit }) {
 /** Le bois, avec les répliques de l'équipe en route. */
 const boisActuel = () => ({ ...foret, scenes: { ...foret.scenes, ...foret.scenesEquipe[equipeActive()] } });
 
-/** Le bois de Magnolia : les bandits rôdent, leur chef attend au camp, tout au fond. */
-function sceneForet(jeu, { arrivee, recit }) {
-  retenir('foret', { arrivee, recit });
+/** Une zone du bois : `zone` 'foret' (la lisière) ou 'foret_fond' ; `lieu` : ce qui lui est propre dans foret.json. */
+function sceneBois(jeu, zone, lieu, { arrivee, recit }, o) {
+  retenir(zone, { arrivee, recit });
   return creerSceneSentier(jeu, {
     ...optionsHistoire(),
-    decor: 'foret',
-    lieu: boisActuel(),
+    decor: zone,
+    lieu: { ...lieu, rodeurs: avecGroupes(lieu.rodeurs, foret.groupes) },
     joueurs: joueurs(),
     arrivee,
     recit,
-    rodeurs: (defs) => optionsRodeurs('foret', defs),
+    rodeurs: (defs) => optionsRodeurs(zone, defs),
     coffreOuvert,
-    ouvrirCoffre: (id) => foret.textes.coffreTrouve.replace('{objets}', ouvrirCoffre(id, foret.coffres[id])),
-    sortir: () => aller('carte', { arrivee: 'foret' }),
+    ouvrirCoffre: (id) => foret.textes.coffreTrouve.replace('{objets}', ouvrirCoffre(id, lieu.coffres[id])),
+    ...o,
   });
 }
+
+/** La lisière du bois de Magnolia : les bandits rôdent par trois. */
+function sceneForet(jeu, params) {
+  return sceneBois(jeu, 'foret', boisActuel(), params, {
+    sortir: () => aller('carte', { arrivee: 'foret' }),
+    passage: { invite: foret.textes.versFond, action: () => aller('foret_fond', {}) },
+  });
+}
+
+/** Le fond du bois : des groupes plus nombreux, une lacryma, puis le camp de leur chef. */
+function sceneFondForet(jeu, params) {
+  const bois = boisActuel();
+  return sceneBois(jeu, 'foret_fond', { ...bois, ...foret.fond, scenes: { ...bois.scenes, arrivee: bois.scenes.arriveeFond } }, params, {
+    inviteSortie: foret.textes.versLisiere,
+    interactifs: (decor, P) => [lacrymaDuLieu('foret_fond', decor, P, foret.textes)],
+    sortir: () => aller('foret', { arrivee: { x: 0, z: -42 } }),
+  });
+}
+
+/** « groupe » : le nom d'un groupe tiré au hasard, décrit une seule fois dans les données du lieu. */
+const avecGroupes = (rodeurs, groupes) => rodeurs.map((r) => (r.groupe ? { ...r, groupe: groupes[r.groupe] } : r));
 
 /** Un lieu du mont Hakobe : `lieu` 'hakobe' (le bas), 'hauteurs' ou 'grotte' ; `o` : ce qui lui est propre. */
 function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
@@ -1426,8 +1450,7 @@ function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
   return creerSceneSentier(jeu, {
     ...optionsHistoire(),
     decor: lieu,
-    // « groupe » : le nom d'un groupe tiré au hasard, décrit une seule fois dans hakobe.json.
-    lieu: { ...donnees, rodeurs: (o.rodeurs ?? donnees.rodeurs).map((r) => (r.groupe ? { ...r, groupe: hakobe.groupes[r.groupe] } : r)) },
+    lieu: { ...donnees, rodeurs: avecGroupes(o.rodeurs ?? donnees.rodeurs, hakobe.groupes) },
     joueurs: joueurs(),
     arrivee,
     recit,
@@ -1439,18 +1462,19 @@ function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
 }
 
 /** Une lacryma : soigne l'équipe, et on reviendra dans ce lieu après une défaite. */
-const lacrymaMontagne = (lieu, decor, P) => ({
-  x: P.lacryma.x + 1.1,
+const lacrymaDuLieu = (lieu, decor, P, textes = hakobe.textes) => ({
+  // On la touche par la droite, ou par la gauche si le sentier arrive de ce côté (`cote: -1`).
+  x: P.lacryma.x + 1.1 * (P.lacryma.cote ?? 1),
   z: P.lacryma.z + 0.2,
   portee: 1.7,
-  invite: hakobe.textes.lacryma,
+  invite: textes.lacryma,
   objet: decor.lacryma,
-  regard: 'gauche',
+  regard: P.lacryma.cote === -1 ? 'droite' : 'gauche',
   action: async (api) => {
     soignerTous(partie.equipe);
     avancerHistoire('point_controle', lieu);
     await fonduPartage(api, '', 0.6);
-    api.ouvrirDialogue([{ qui: hakobe.textes.lacrymaQui, texte: hakobe.textes.lacrymaTexte }]);
+    api.ouvrirDialogue([{ qui: textes.lacrymaQui, texte: textes.lacrymaTexte }]);
   },
 });
 
@@ -1459,7 +1483,7 @@ function sceneHakobe(jeu, params) {
   const T = hakobe.textes;
   return sceneMontagne(jeu, 'hakobe', params, {
     interactifs: (decor, P) => [
-      lacrymaMontagne('hakobe', decor, P),
+      lacrymaDuLieu('hakobe', decor, P),
       {
         x: P.grotte.x,
         z: P.grotte.z + 1.6,
@@ -1552,7 +1576,7 @@ function sceneGrotte(jeu, params) {
         : []),
     ],
     interactifs: (decor, P) => [
-      lacrymaMontagne('grotte', decor, P),
+      lacrymaDuLieu('grotte', decor, P),
       ...(libre ? [] : [{ x: 0, z: P.mur + 1.2, portee: 2.6, invite: T.mur, regard: 'haut', action: approcher }]),
     ],
     effetsRecit: { metamorphose: (api) => metamorphose(api, 'colosse_furieux', 'mauvefeu') },
@@ -1618,6 +1642,8 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
         const mission = missions.find((m) => m.id === foret.mission);
         partie.guilde = terminerMission(partie.guilde, mission);
         avancerHistoire(foret.drapeauChef, true);
+        // La quête est finie : après une défaite, on se réveille de nouveau à l'auberge.
+        avancerHistoire('point_controle', null);
         sauvegarder();
         return { texte: texteFinHistoire(issue, combat), bilan };
       }
@@ -1663,7 +1689,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     retourHub: () => {
       // Game over : on se réveille à la dernière auberge (Bora attend toujours au port).
       if (issueFinale !== 'victoire') return allerAuberge();
-      if (combat === 'chef_bandits') return aller('foret', { arrivee: { x: 0, z: -38 }, recit: 'finBandits' });
+      if (combat === 'chef_bandits') return aller('foret_fond', { arrivee: { x: 0, z: -38 }, recit: 'finBandits' });
       if (combat === 'colosse_1') return aller('hakobe', { arrivee: { x: 0, z: -43 }, recit: 'enlevement' });
       if (combat === 'colosse_2') return aller('grotte', { arrivee: { x: 0, z: -19 }, recit: 'arriveeNatsu' });
       if (combat === 'colosse_3') return aller('grotte', { arrivee: { x: 0, z: -28 }, recit: 'malediction' });

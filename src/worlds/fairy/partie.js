@@ -298,7 +298,9 @@ export function appliquerAction(action) {
     const id = action.equipe ?? null;
     if (id === active || (id && !guilde.equipes[id]?.membres)) return { ok: false, texte: '' };
     const principale = active ? attente : { equipe: [...partie.equipe], point_controle: partie.histoire.point_controle ?? null };
-    partie.equipe = id ? [...guilde.equipes[id].membres] : [...principale.equipe];
+    // Macao a pu quitter l'équipe pendant qu'elle attendait (`mage_parti`) : il ne revient pas avec elle.
+    const restes = (ids) => ids.filter((h) => h !== 'mauvefeu' || !partie.histoire.mage_parti);
+    partie.equipe = id ? [...guilde.equipes[id].membres] : restes(principale.equipe);
     partie.histoire = {
       ...partie.histoire,
       equipe_active: id,
@@ -511,26 +513,28 @@ export async function preparerPortraits() {
       .map(async (id) => {
         const feuille = await feuilleExploration(H[id]);
         // Case « bas », image 0 : on cadre le haut du personnage (partie non transparente).
+        const finesse = feuille.finesse ?? 1;
+        const cote = 64 * finesse;
         const caseImg = document.createElement('canvas');
-        caseImg.width = caseImg.height = 64;
+        caseImg.width = caseImg.height = cote;
         const c0 = caseImg.getContext('2d');
-        c0.drawImage(feuille, 0, 0, 64, 64, 0, 0, 64, 64);
-        const alpha = c0.getImageData(0, 0, 64, 64).data;
-        let x1 = 64, y1 = 64, x2 = 0, y2 = 0;
+        c0.drawImage(feuille, 0, 0, cote, cote, 0, 0, cote, cote);
+        const alpha = c0.getImageData(0, 0, cote, cote).data;
+        let x1 = cote, y1 = cote, x2 = 0, y2 = 0;
         for (let i = 3; i < alpha.length; i += 4) {
           if (alpha[i] < 128) continue;
           const p = (i - 3) / 4;
-          x1 = Math.min(x1, p % 64);
-          x2 = Math.max(x2, p % 64);
-          y1 = Math.min(y1, Math.floor(p / 64));
-          y2 = Math.max(y2, Math.floor(p / 64));
+          x1 = Math.min(x1, p % cote);
+          x2 = Math.max(x2, p % cote);
+          y1 = Math.min(y1, Math.floor(p / cote));
+          y2 = Math.max(y2, Math.floor(p / cote));
         }
         const pied = document.createElement('canvas');
         pied.width = Math.max(1, x2 - x1 + 1);
         pied.height = Math.max(1, y2 - y1 + 1);
         pied.getContext('2d').drawImage(caseImg, -x1, -y1);
-        silhouettes[id] = { url: pied.toDataURL(), largeur: pied.width, hauteur: pied.height };
-        const taille = Math.max(16, Math.min(40, x2 - x1 + 4));
+        silhouettes[id] = { url: pied.toDataURL(), largeur: pied.width / finesse, hauteur: pied.height / finesse };
+        const taille = Math.max(16 * finesse, Math.min(40 * finesse, x2 - x1 + 4 * finesse));
         const cx = (x1 + x2) / 2;
         const toile = document.createElement('canvas');
         toile.width = toile.height = taille;

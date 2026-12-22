@@ -7,6 +7,11 @@
     "parler": "Parler à {nom} (Entrée)",
     "suivant": "Suivant",
     "sortie": "Sortir du bois (vers la carte)",
+    "versFond": "S'enfoncer dans le bois",
+    "versLisiere": "Revenir vers la lisière",
+    "lacryma": "Toucher la lacryma (Entrée)",
+    "lacrymaQui": "Lacryma",
+    "lacrymaTexte": "Une douce chaleur vous enveloppe. Toute l'équipe est soignée, et vous reviendrez ici en cas de défaite. On entend rire, tout près : le camp des bandits.",
     "coffre": "Ouvrir le coffre (Entrée)",
     "coffreQui": "Coffre",
     "coffreVide": "Il est vide.",
@@ -19,6 +24,10 @@
       { "qui": "Lucy", "texte": "Ma première quête en tant que mage de Fairy Tail ! …Pourquoi il fait si sombre, ici ?" },
       { "qui": "Happy", "texte": "Aye ! Les bandits ont leur camp tout au fond du bois. Il suffit de suivre le sentier." },
       { "qui": "Natsu", "texte": "Ça sent le feu de camp… et la viande grillée. On fonce !" }
+    ],
+    "arriveeFond": [
+      { "qui": "Lucy", "texte": "Les arbres sont tellement serrés qu'on ne voit presque plus le ciel…" },
+      { "qui": "Happy", "texte": "Aye. Et les bandits sont plus nombreux, par ici. Restons groupés !" }
     ],
     "chef_bandits": [
       { "qui": "Barbak", "texte": "Halte ! Ici, c'est le bois du grand Barbak. Pour passer, c'est mille joyaux par tête. Le chat paie double." },
@@ -41,40 +50,62 @@
       "arrivee": [
         { "qui": "Jet", "texte": "Premier arrivé ! J'ai déjà fait deux fois le tour du bois en vous attendant." },
         { "qui": "Droy", "texte": "Et tu as marché sur mes graines. Deux fois." },
-        { "qui": "Levy", "texte": "Chut, tous les deux ! Les bandits ont leur camp au bout du sentier. On avance ensemble." }
+        { "qui": "Reby", "texte": "Chut, tous les deux ! Les bandits ont leur camp au bout du sentier. On avance ensemble." }
+      ],
+      "arriveeFond": [
+        { "qui": "Droy", "texte": "Les plantes n'aiment pas cet endroit. Il y a trop de bottes de bandits." },
+        { "qui": "Reby", "texte": "Ils sont plus nombreux, par ici. Et certains connaissent la magie : je peux les réduire au silence." },
+        { "qui": "Jet", "texte": "Je passe devant !" }
       ],
       "chef_bandits": [
         { "qui": "Barbak", "texte": "Halte ! Ici, c'est le bois du grand Barbak. Pour passer, c'est mille joyaux par tête. Le grand chapeau paie double." },
         { "qui": "Jet", "texte": "Pourquoi double ?!" },
         { "qui": "Barbak", "texte": "Il prend la place de deux." },
-        { "qui": "Levy", "texte": "Rendez ce que vous avez volé aux marchands, et on en reste là." },
+        { "qui": "Reby", "texte": "Rendez ce que vous avez volé aux marchands, et on en reste là." },
         { "qui": "Barbak", "texte": "Ha ! Une gamine avec un livre, et… attendez. Cette marque… Fairy Tail ?!" },
         { "qui": "Droy", "texte": "Équipe Shadow Gear. Retenez bien le nom." }
       ],
       "finBandits": [
         { "qui": "Barbak", "texte": "On… on se rend ! Prenez tout ! Même le ragoût !" },
         { "qui": "Droy", "texte": "Quel genre de ragoût ?" },
-        { "qui": "Levy", "texte": "Droy ! …La marchandise des marchands est là. On a réussi !" },
+        { "qui": "Reby", "texte": "Droy ! …La marchandise des marchands est là. On a réussi !" },
         { "qui": "Jet", "texte": "Shadow Gear, la meilleure équipe de Fairy Tail ! Le dernier à la guilde paie sa tournée !" },
-        { "qui": "Levy", "texte": "Rentrons. Maître Makarov pourra faire repartir Natsu, Happy et Lucy." }
+        { "qui": "Reby", "texte": "Rentrons. Maître Makarov pourra faire repartir Natsu, Happy et Lucy." }
       ]
     }
   },
   "combats": {
     "chef_bandits": {
-      "ennemis": ["bandit", "chef_bandits", "bandit", "bandit"],
+      "ennemis": ["bandit", "chef_bandits", "bandit_costaud", "mage_bandit"],
       "decor": "clairiere",
       "intro": "introChef"
     }
+  },
+  "groupes": {
+    "lisiere": { "parmi": ["bandit", "bandit", "bandit", "bandit_costaud", "mage_bandit"], "tailles": { "3": 1 } },
+    "fond": { "parmi": ["bandit", "bandit", "bandit_costaud", "mage_bandit"], "tailles": { "4": 85, "3": 15 } }
   },
   "coffres": {
     "foret_ouest": { "potion": 2 },
     "foret_est": { "ether": 1, "super_potion": 1 }
   },
   "rodeurs": [
-    { "id": "foret_1", "x": -6, "z": 14, "rayon": 2.5, "ennemis": ["bandit", "bandit"], "nom": "Bandits" },
-    { "id": "foret_2", "x": 9, "z": -4, "rayon": 3, "ennemis": ["bandit", "bandit_costaud"], "nom": "Bandits" },
-    { "id": "foret_3", "x": -7, "z": -26, "rayon": 2.5, "ennemis": ["bandit", "bandit_costaud", "bandit"], "nom": "Bandits" },
-    { "id": "chef_bandits", "x": 0, "z": -40, "rayon": 1.5, "ennemis": ["bandit", "chef_bandits", "bandit", "bandit"], "chefAffiche": "chef_bandits", "boss": "chef_bandits", "unique": true, "drapeau": "chef_bandits_vaincu", "nom": "Barbak, le chef des bandits" }
-  ]
+    { "id": "foret_1", "x": -6, "z": 14, "rayon": 2.5, "groupe": "lisiere", "nom": "Bandits" },
+    { "id": "foret_2", "x": 9, "z": -4, "rayon": 3, "groupe": "lisiere", "nom": "Bandits" },
+    { "id": "foret_3", "x": -7, "z": -26, "rayon": 2.5, "groupe": "lisiere", "nom": "Bandits" },
+    { "id": "foret_4", "x": 0, "z": -39, "rayon": 2, "groupe": "lisiere", "nom": "Bandits" }
+  ],
+  "fond": {
+    "nom": "Fond du bois de Magnolia",
+    "coffres": {
+      "foret_souche": { "potion": 2 },
+      "foret_creux": { "ether": 1, "super_potion": 1 }
+    },
+    "rodeurs": [
+      { "id": "fond_1", "x": 8, "z": 15, "rayon": 2.5, "groupe": "fond", "nom": "Bandits" },
+      { "id": "fond_2", "x": -8, "z": 0, "rayon": 3, "groupe": "fond", "nom": "Bandits" },
+      { "id": "fond_3", "x": -3, "z": -19, "rayon": 2.5, "groupe": "fond", "nom": "Bandits" },
+      { "id": "chef_bandits", "x": 0, "z": -40, "rayon": 1.5, "ennemis": ["bandit", "chef_bandits", "bandit_costaud", "mage_bandit"], "chefAffiche": "chef_bandits", "boss": "chef_bandits", "unique": true, "drapeau": "chef_bandits_vaincu", "nom": "Barbak, le chef des bandits" }
+    ]
+  }
 }

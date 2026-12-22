@@ -685,28 +685,103 @@
       "couleur": "#a44bff"
     }
   },
-  "jet_provisoire": {
-    "nom": "Coup rapide",
-    "description": "Un coup lancé à toute vitesse (×1,3). Attaque provisoire.",
+  "dash_jet": {
+    "nom": "Dash Jet",
+    "description": "Jet frappe un ennemi à toute vitesse, puis rejoue aussitôt. Dash Jet ne peut pas resservir pendant ce tour en plus.",
     "cible": "ennemi",
-    "cout": 5,
+    "cout": 8,
     "rang": 1,
-    "effet": { "type": "degats", "base": "force", "puissance": 1.3 }
+    "rejoue": true,
+    "visuel": "dash",
+    "effet": { "type": "degats", "base": "force", "puissance": 1 }
   },
-  "droy_provisoire": {
-    "nom": "Magie des plantes",
-    "description": "Des lianes frappent un ennemi (×1,3). Magique, de terre. Attaque provisoire.",
+  "hermes": {
+    "nom": "Hermès",
+    "description": "La magie de vitesse au maximum : vitesse ×1,4 et +15 % d'esquive pendant 3 tours.",
+    "cible": "soi",
+    "cout": 26,
+    "rang": 1,
+    "effet": { "type": "statut", "statut": "celerite", "duree": 3 }
+  },
+  "petite_graine": {
+    "nom": "Petite graine",
+    "description": "Plante une graine sur un ennemi, jusqu'à la fin du combat. Chaque fois qu'il joue, il perd quelques PV (30 % de la magie de Droy) et Droy les récupère. Une seule graine par ennemi.",
     "cible": "ennemi",
     "cout": 6,
     "rang": 1,
-    "effet": { "type": "degats", "base": "magie", "puissance": 1.3, "element": "terre" }
+    "effet": { "type": "graine", "multiplicateur": 0.3 }
   },
-  "levy_provisoire": {
-    "nom": "Magie des mots",
-    "description": "Un mot de feu frappe un ennemi (×1,3). Magique, de feu. Attaque provisoire.",
-    "cible": "ennemi",
-    "cout": 6,
+  "boxing_plant": {
+    "nom": "Boxing Plant",
+    "description": "Une plante surgit devant chaque ennemi et lui donne un coup de poing : 80 % d'une attaque normale, sur tous les ennemis. Physique.",
+    "cible": "tous_ennemis",
+    "cout": 14,
     "rang": 1,
-    "effet": { "type": "degats", "base": "magie", "puissance": 1.3, "element": "feu" }
+    "visuel": "plante",
+    "effet": { "type": "degats", "base": "force", "puissance": 1, "part": 0.8 }
+  },
+  "script_silence": {
+    "nom": "Solid Script Silence",
+    "description": "Le mot SILENCE tombe sur un ennemi : pendant 3 tours, il ne peut plus faire que son attaque de base. Peut rater.",
+    "cible": "ennemi",
+    "cout": 8,
+    "rang": 1,
+    "visuel": "mot",
+    "mot": "SILENCE",
+    "effet": { "type": "statut", "statut": "silence", "duree": 3 }
+  },
+  "script_feu": {
+    "nom": "Solid Script Feu",
+    "description": "Le mot FEU s'enflamme et s'abat sur un ennemi (×1,5). Magique, de feu.",
+    "cible": "ennemi",
+    "cout": 10,
+    "rang": 1,
+    "visuel": "mot",
+    "mot": "FEU",
+    "effet": { "type": "degats", "base": "magie", "puissance": 1.5, "element": "feu" }
+  },
+  "script_foudre": {
+    "nom": "Solid Script Foudre",
+    "description": "Le mot FOUDRE frappe un ennemi (×1,7). Magique, de foudre.",
+    "cible": "ennemi",
+    "cout": 13,
+    "rang": 1,
+    "visuel": "mot",
+    "mot": "FOUDRE",
+    "effet": { "type": "degats", "base": "magie", "puissance": 1.7, "element": "foudre" }
+  },
+  "script_pierre": {
+    "nom": "Solid Script Pierre",
+    "description": "Le mot PIERRE, lourd comme un rocher, écrase un ennemi (×2). Magique, de terre.",
+    "cible": "ennemi",
+    "cout": 17,
+    "rang": 1,
+    "visuel": "mot",
+    "mot": "PIERRE",
+    "effet": { "type": "degats", "base": "magie", "puissance": 2, "element": "terre" }
+  },
+  "sort_feu_bandit": {
+    "nom": "Boule de feu",
+    "description": "Une boule de feu.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "magie", "puissance": 1, "element": "feu" }
+  },
+  "sort_glace_bandit": {
+    "nom": "Pique de glace",
+    "description": "Une pique de glace.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "magie", "puissance": 1, "element": "glace" }
+  },
+  "sort_foudre_bandit": {
+    "nom": "Éclair",
+    "description": "Un éclair.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "magie", "puissance": 1, "element": "foudre" }
   }
 }

@@ -1,0 +1,213 @@
+/**
+ * Effets de combat dessinés en code, en pixel art : la plante qui boxe, les mots magiques qui tombent sur une cible,
+ * la pousse d'une graine. Aucun texte ni univers ici : les mots viennent des données de l'action.
+ */
+import * as THREE from 'three';
+import { filtrerDecor } from './textures.js';
+
+const PIXEL = 1 / 32; // 32 pixels = 1 unité, comme les sprites
+
+function toilePixel(l, h, dessiner) {
+  const c = document.createElement('canvas');
+  c.width = l;
+  c.height = h;
+  dessiner(c.getContext('2d'));
+  return c;
+}
+
+/** Une image plate, debout, posée sur son bord bas (ou centrée). */
+function plaque(toile, { centre = false } = {}) {
+  const tex = new THREE.CanvasTexture(toile);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  filtrerDecor(tex);
+  const [l, h] = [toile.width * PIXEL, toile.height * PIXEL];
+  const geo = new THREE.PlaneGeometry(l, h);
+  if (!centre) geo.translate(0, h / 2, 0);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, depthWrite: false }));
+  mesh.renderOrder = 25; // devant les personnages (20), sauf ceux qui sont plus près de la caméra
+  return mesh;
+}
+
+export function liberer(mesh) {
+  mesh.removeFromParent();
+  mesh.geometry.dispose();
+  mesh.material.map?.dispose();
+  mesh.material.dispose();
+}
+
+/** Un disque de pixels, éclairé d'en haut à gauche, cerné de sombre. `tons` : [contour, ombre, milieu, clair, reflet]. */
+function boule(ctx, cx, cy, rx, ry, tons) {
+  for (let y = -Math.ceil(ry); y <= ry; y++) {
+    for (let x = -Math.ceil(rx); x <= rx; x++) {
+      const d = Math.hypot(x / rx, y / ry);
+      if (d > 1) continue;
+      const lumiere = -(x / rx) * 0.5 - (y / ry) * 0.7;
+      ctx.fillStyle = d > 1 - 1.4 / Math.min(rx, ry) ? tons[0] : lumiere > 0.5 ? tons[4] : lumiere > 0.12 ? tons[3] : lumiere > -0.35 ? tons[2] : tons[1];
+      ctx.fillRect(cx + x, cy + y, 1, 1);
+    }
+  }
+}
+
+const VERTS = ['#16361f', '#256335', '#3a8a43', '#5fb452', '#9ade74'];
+const ROUGES = ['#4a0f16', '#96202a', '#cf3438', '#ee5c4e', '#ffb09a'];
+
+/** La plante boxeuse, tournée vers la gauche : une tige courbe, des feuilles, un gros gant rouge. */
+function dessinPlante() {
+  return toilePixel(56, 56, (ctx) => {
+    // La tige : elle monte du sol à droite, et se courbe vers la gauche.
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const x = 40 + Math.sin(t * 2.6) * 7 - t * t * 22;
+      const y = 54 - t * 34;
+      ctx.fillStyle = VERTS[0];
+      ctx.fillRect(Math.round(x) - 3, Math.round(y) - 1, 7, 4);
+    }
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const x = 40 + Math.sin(t * 2.6) * 7 - t * t * 22;
+      const y = 54 - t * 34;
+      ctx.fillStyle = VERTS[2];
+      ctx.fillRect(Math.round(x) - 2, Math.round(y), 5, 2);
+      ctx.fillStyle = VERTS[4];
+      ctx.fillRect(Math.round(x) - 1, Math.round(y), 1, 2);
+    }
+    boule(ctx, 33, 50, 9, 4, VERTS);
+    boule(ctx, 49, 49, 7, 4, VERTS);
+    boule(ctx, 50, 36, 5, 3, VERTS);
+    // Le poignet, puis le gant et son pouce.
+    boule(ctx, 25, 20, 6, 7, ['#6a5a3a', '#c8b078', '#e8d8a4', '#f6ecc8', '#ffffff']);
+    boule(ctx, 13, 17, 12, 11, ROUGES);
+    boule(ctx, 17, 9, 6, 5, ROUGES);
+  });
+}
+
+/**
+ * Une plante surgit devant la cible et la frappe. La promesse finit quand le coup porte ; `ranger()` la fait rentrer sous terre.
+ * @param {THREE.Vector3} pied  la cible ; sens : 1 si l'attaquant est à sa droite, -1 sinon
+ */
+export async function planterBoxeuse(scene, animateur, pied, sens) {
+  const toile = dessinPlante();
+  // Tournée vers la gauche au départ : on retourne l'image (et non le volume) pour frapper vers la droite.
+  const image = sens > 0 ? toile : toilePixel(toile.width, toile.height, (ctx) => {
+    ctx.translate(toile.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(toile, 0, 0);
+  });
+  const plante = plaque(image);
+  const place = pied.clone().add(new THREE.Vector3(1.35 * sens, 0, 0.25));
+  plante.position.copy(place);
+  scene.add(plante);
+  await animateur.interpoler(0.32, (t) => plante.scale.set(0.6 + 0.4 * t, Math.max(0.02, t * (1.25 - 0.25 * t)), 1));
+  // L'élan, puis le direct.
+  await animateur.interpoler(0.2, (t) => (plante.position.x = place.x + 0.3 * sens * t));
+  await animateur.interpoler(0.1, (t) => {
+    plante.position.x = place.x + (0.3 - 0.85 * t) * sens;
+    plante.scale.x = 1 + 0.2 * t;
+  });
+  return async () => {
+    await animateur.interpoler(0.35, (t) => {
+      plante.position.x = place.x - 0.55 * sens * (1 - t);
+      plante.scale.set(1.2 - 0.4 * t, Math.max(0.02, 1 - t), 1);
+    });
+    liberer(plante);
+  };
+}
+
+/** Le mot en grosses lettres, en pixels : un dégradé, un contour sombre et une tranche. */
+function dessinMot(mot, couleur) {
+  const taille = 22;
+  const police = `900 ${taille}px "Arial Black", Impact, sans-serif`;
+  const mesure = document.createElement('canvas').getContext('2d');
+  mesure.font = police;
+  const l = Math.ceil(mesure.measureText(mot).width) + 10;
+  const h = taille + 14;
+  const lettres = toilePixel(l, h, (ctx) => {
+    ctx.font = police;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(mot, 4, h / 2 - 1);
+  }).getContext('2d').getImageData(0, 0, l, h).data;
+  // Des bords francs : une lettre lissée jurerait avec les sprites.
+  const plein = (x, y) => x >= 0 && y >= 0 && x < l && y < h && lettres[(y * l + x) * 4 + 3] > 110;
+  const base = new THREE.Color(couleur);
+  const ton = (f) => `#${(f > 1 ? base.clone().lerp(new THREE.Color('#ffffff'), f - 1) : base.clone().multiplyScalar(f)).getHexString()}`;
+  return toilePixel(l, h, (ctx) => {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < l; x++) {
+        const dedans = plein(x, y);
+        const tranche = !dedans && (plein(x - 1, y - 1) || plein(x - 2, y - 2) || plein(x - 2, y - 3));
+        const bord = !dedans && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => plein(x + a, y + b));
+        if (!dedans && !tranche && !bord) continue;
+        const haut = 1.65 - ((y - 6) / (h - 12)) * 0.75;
+        ctx.fillStyle = dedans ? (plein(x, y - 1) ? ton(haut) : ton(1.85)) : tranche ? ton(0.32) : ton(0.16);
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  });
+}
+
+/** Un mot magique apparaît devant la main du lanceur (`main`), vole au-dessus de la cible, puis s'abat sur elle. La promesse finit à l'impact. */
+export async function faireTomberMot(scene, animateur, main, pied, hauteur, mot, couleur) {
+  const plaqueMot = plaque(dessinMot(mot, couleur), { centre: true });
+  const dessus = pied.clone().add(new THREE.Vector3(0, hauteur + 1.1, 0.5));
+  // Le mot entier tient devant la main, sans couvrir le lanceur.
+  main = main.clone();
+  main.x += (Math.sign(pied.x - main.x) * plaqueMot.geometry.parameters.width) / 2;
+  plaqueMot.position.copy(main);
+  scene.add(plaqueMot);
+  const haut = dessus.y;
+  const bas = pied.y + hauteur * 0.5;
+  await animateur.interpoler(0.35, (t) => plaqueMot.scale.setScalar(Math.max(0.01, t * (1.4 - 0.4 * t))));
+  await animateur.attendre(0.4); // le temps de le lire
+  await animateur.interpoler(0.35, (t) => {
+    plaqueMot.position.lerpVectors(main, dessus, t);
+    plaqueMot.position.y += Math.sin(t * Math.PI) * 0.5;
+  });
+  await animateur.interpoler(0.16, (t) => {
+    plaqueMot.position.y = haut + (bas - haut) * t * t;
+  });
+  animateur.interpoler(0.4, (t) => {
+    plaqueMot.scale.set(1 + 0.35 * t, 1 - 0.55 * t, 1);
+    plaqueMot.material.opacity = 1 - t;
+  }).then(() => liberer(plaqueMot));
+}
+
+/** Un éclair en zigzag tombe du ciel sur la cible. */
+export async function eclair(scene, animateur, pied, couleur) {
+  const plaqueEclair = plaque(toilePixel(40, 150, (ctx) => {
+    const points = [[22, 0], [12, 30], [26, 44], [10, 82], [24, 94], [16, 150]];
+    for (const [largeur, ton] of [[9, `#${new THREE.Color(couleur).getHexString()}`], [4, '#ffffff']]) {
+      ctx.fillStyle = ton;
+      for (let k = 1; k < points.length; k++) {
+        const [[xa, ya], [xb, yb]] = [points[k - 1], points[k]];
+        for (let y = ya; y <= yb; y++) ctx.fillRect(Math.round(xa + ((xb - xa) * (y - ya)) / (yb - ya) - largeur / 2), y, largeur, 1);
+      }
+    }
+  }));
+  plaqueEclair.position.copy(pied).add(new THREE.Vector3(0, 0, 0.3));
+  scene.add(plaqueEclair);
+  await animateur.interpoler(0.4, (t) => (plaqueEclair.material.opacity = t < 0.25 || (t > 0.4 && t < 0.65) ? 1 : 0.25 * (1 - t)));
+  liberer(plaqueEclair);
+}
+
+/** La petite pousse d'une graine, au pied de celui qui la porte. */
+export function creerPousse() {
+  return plaque(toilePixel(18, 18, (ctx) => {
+    boule(ctx, 9, 15, 6, 3, ['#2a1a10', '#4a3020', '#6b4526', '#8a5c34', '#a87a4a']);
+    ctx.fillStyle = VERTS[1];
+    ctx.fillRect(8, 6, 2, 8);
+    boule(ctx, 5, 6, 4, 3, VERTS);
+    boule(ctx, 13, 4, 4, 3, VERTS);
+  }));
+}
+
+/** Une graine vole en cloche d'un point à l'autre. */
+export async function lancerGraine(scene, animateur, de, vers) {
+  const graine = plaque(toilePixel(9, 9, (ctx) => boule(ctx, 4, 4, 4, 4, ['#2a1a10', '#6b4526', '#a8743c', '#d8a860', '#fff0c0'])), { centre: true });
+  scene.add(graine);
+  await animateur.interpoler(0.5, (t) => {
+    graine.position.lerpVectors(de, vers, t);
+    graine.position.y += Math.sin(t * Math.PI) * 1.5;
+    graine.rotation.z = -t * 9;
+  });
+  liberer(graine);
+}

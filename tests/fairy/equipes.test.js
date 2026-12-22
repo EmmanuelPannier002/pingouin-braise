@@ -114,3 +114,14 @@ describe('Chasse aux bandits et anciennes parties', () => {
     expect(objectif().texte).toMatch(/Makarov/);
   });
 });
+
+describe('Macao parti pendant que son équipe attendait', () => {
+  it("il ne revient pas avec elle", () => {
+    chargerDonnees(ancienne({ lucy_membre: true }));
+    partie.equipe = ['natsu', 'happy', 'lucy', 'mauvefeu'];
+    changerEquipe('shadow_gear');
+    partie.histoire = { ...partie.histoire, mage_parti: true };
+    changerEquipe(null);
+    expect(partie.equipe).toEqual(['natsu', 'happy', 'lucy']);
+  });
+});

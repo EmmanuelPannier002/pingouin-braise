@@ -9,6 +9,7 @@
  * Statuts de vitesse :
  *  - hâte    : vitesse × 2
  *  - lenteur : vitesse × 0,5
+ *  - célérité : vitesse × 1,4 (se cumule avec les deux autres)
  * Quand la vitesse change, l'attente restante est recalculée tout de suite :
  * l'unité avance ou recule immédiatement sur la frise.
  */
@@ -18,6 +19,7 @@ export const DELAI_BASE = 1000;
 export const MULTIPLICATEURS_VITESSE = {
   hate: 2,
   lenteur: 0.5,
+  celerite: 1.4,
 };
 
 export function estVivant(unite) {
@@ -91,8 +93,8 @@ export function replacerApresAction(unite, rang = 1) {
  */
 export function appliquerStatutVitesse(unite, statut, duree) {
   const avant = delai(unite);
-  const oppose = statut === 'hate' ? 'lenteur' : 'hate';
-  unite.statuts[oppose] = 0;
+  const oppose = { hate: 'lenteur', lenteur: 'hate' }[statut];
+  if (oppose) unite.statuts[oppose] = 0;
   unite.statuts[statut] = duree;
   const apres = delai(unite);
   unite.attente = unite.attente * (apres / avant);

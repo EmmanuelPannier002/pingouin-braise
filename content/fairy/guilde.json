@@ -333,7 +333,7 @@
       ],
       "dialogue": [
         "Moi, c'est Jet. Avec ma magie, personne ne court plus vite que moi dans cette guilde !",
-        "Droy et moi, on fait équipe avec Levy. La meilleure équipe de Fairy Tail !"
+        "Droy et moi, on fait équipe avec Reby. La meilleure équipe de Fairy Tail !"
       ],
       "dialogueSi": [
         {
@@ -351,7 +351,7 @@
         {
           "si": "lucy_membre",
           "dialogue": [
-            "Lucy, c'est ça ? Tu devrais t'entendre avec Levy, elle a toujours le nez dans un livre.",
+            "Lucy, c'est ça ? Tu devrais t'entendre avec Reby, elle a toujours le nez dans un livre.",
             "Des bandits dans le bois ? Le temps que tu lises l'affiche, j'y suis déjà !"
           ]
         }
@@ -369,7 +369,7 @@
       ],
       "dialogue": [
         "Salut, je suis Droy. Une graine, un peu de magie, et mes plantes attrapent n'importe qui.",
-        "Jet dit qu'il est le préféré de Levy. N'écoute pas Jet."
+        "Jet dit qu'il est le préféré de Reby. N'écoute pas Jet."
       ],
       "dialogueSi": [
         {
@@ -398,28 +398,16 @@
     },
     {
       "id": "levy",
-      "nom": "Levy",
+      "nom": "Reby",
       "couleur": "#e8842c",
       "cheveux": "#4f9bd8",
-      "apparence": {
-        "peau": "#f6d2b0",
-        "cheveux": "#4f9bd8",
-        "coiffure": "long",
-        "haut": "#e8842c",
-        "bas": "#e8842c",
-        "chaussures": "#7a4a24",
-        "tenue": "robe",
-        "accessoire": "#7a4a24",
-        "chapeau": "foulard",
-        "couleurChapeau": "#f09a3a",
-        "carrure": "fine"
-      },
+      "finesse": 2,
       "position": [
         -1.4,
         2.7
       ],
       "dialogue": [
-        "Bonjour ! Je suis Levy. Jet, Droy et moi, on forme l'équipe Shadow Gear.",
+        "Bonjour ! Je suis Reby. Jet, Droy et moi, on forme l'équipe Shadow Gear.",
         "Je cherche un livre rare… Tu n'aurais pas vu Droy s'asseoir dessus ?"
       ],
       "dialogueSi": [
