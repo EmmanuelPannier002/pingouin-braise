@@ -25,7 +25,7 @@ describe("L'appartement de Lucy", () => {
   });
 
   it('on peut aller aux cartons, au roman et à la cheminée', () => {
-    for (const [bx, bz] of [[4.1, 2.4], [-4, 3.9], [P.tableBasse.x, P.tableBasse.z + 1.1], [P.cheminee.x, P.cheminee.z + 1.2]]) {
+    for (const [bx, bz] of [[4.1, 2.4], [-4, 3.9], [P.bureau.x, P.bureau.z + 0.8], [P.cheminee.x, P.cheminee.z + 1.2]]) {
       expect(chemin({ x, z }, { x: bx, z: bz }, carte), `${bx},${bz}`).toBeTruthy();
       expect(bloque(bx, bz, carte, 0.3), `${bx},${bz}`).toBe(false);
     }

@@ -1422,7 +1422,7 @@ async function sceneAppartement(jeu) {
     interactifs: [
       { x: 4.1, z: 2.4, portee: 1.3, invite: T.carton, objet: decor.cartons[0], regard: 'droite', action: dire(A.details.cartons[0]) },
       { x: -4, z: 3.9, portee: 1.3, invite: T.carton, objet: decor.cartons[3], regard: 'gauche', action: dire(A.details.cartons[1]) },
-      { x: P.tableBasse.x, z: P.tableBasse.z + 1.1, portee: 1.2, invite: T.roman, objet: decor.roman, regard: 'haut', action: dire(A.details.roman) },
+      { x: P.bureau.x, z: P.bureau.z + 0.8, portee: 1.2, invite: T.roman, objet: decor.roman, regard: 'haut', action: dire(A.details.roman) },
       { x: P.cheminee.x, z: P.cheminee.z + 1.2, portee: 1.2, invite: T.cheminee, regard: 'haut', action: dire(A.details.cheminee) },
     ],
     sortir: () => aller('ville', { arrivee: 'appartement' }),
