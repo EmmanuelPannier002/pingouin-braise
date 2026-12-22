@@ -2,7 +2,7 @@
  * Un père à genoux qui serre son enfant dans ses bras : image provisoire, composée avec la pose à genoux
  * du combat du père et la feuille d'exploration de l'enfant. Même format qu'une feuille d'exploration
  * (4 × 4 cases de 64) ; les 4 images de chaque ligne forment une petite boucle (ils se bercent, des cœurs montent).
- * Une vraie image, assets/sprites/fairy/etreinte_exploration.png (une seule ligne de 4 images, 256 × 64), la remplace
+ * Une vraie image, assets/sprites/fairy/romeo_calin.png (une seule ligne de 4 images), la remplace
  * dès qu'elle existe : message pour ChatGPT dans docs/SPRITES.md.
  */
 import { FEUILLE_COMBAT, FEUILLE_EXPLORATION, TAILLES_CASE } from '../../engine/formatSprites.js';
@@ -19,6 +19,8 @@ const A_GENOUX = { colonne: 1, ligne: FEUILLE_COMBAT.lignes.indexOf('ko') };
 const DECALAGE_PERE = 6;
 const CENTRE_ENFANT = 14;
 const PIEDS = 60;
+/** Points de la toile par pixel dessiné : la feuille de l'enfant est plus fine que celle du père. */
+const FINESSE = 2;
 
 function coeur(ctx, x, y, couleur) {
   const r = (dx, dy, l, h, c) => {
@@ -55,25 +57,30 @@ function bras(ctx, y) {
   for (const x of [13, 18, 23]) colonne(x, pente(x) + 1, 4, MANCHE_OMBRE); // revers et plis
 }
 
+/** À afficher avec cette échelle, pour retrouver la taille normale. */
+export const ECHELLE_ETREINTE = 1 / FINESSE;
+
 /**
  * @param {object} pere    fiche du père (il a une feuille de combat)
  * @param {object} enfant  fiche de l'enfant (`echelle` : sa taille)
  */
 export async function feuilleEtreinte(pere, enfant) {
-  const taille = TAILLES_CASE.normal;
+  const taille = TAILLES_CASE.normal; // tout est mesuré en pixels du père ; la toile est FINESSE fois plus grande
   const { colonnes, lignes } = FEUILLE_EXPLORATION;
   const toile = document.createElement('canvas');
-  toile.width = taille * colonnes;
-  toile.height = taille * lignes.length;
+  toile.width = taille * colonnes * FINESSE;
+  toile.height = taille * lignes.length * FINESSE;
   const ctx = toile.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-  const vraie = await feuilleReelle('etreinte_exploration');
+  ctx.scale(FINESSE, FINESSE);
+  const vraie = await feuilleReelle('romeo_calin');
   if (vraie) {
-    lignes.forEach((_, j) => ctx.drawImage(vraie, 0, 0, vraie.width, vraie.width / colonnes, 0, j * taille, toile.width, taille));
+    lignes.forEach((_, j) => ctx.drawImage(vraie, 0, 0, vraie.width, vraie.width / colonnes, 0, j * taille, taille * colonnes, taille));
     return toile;
   }
   const [combat, marche] = await Promise.all([feuilleCombat(pere, 'heros'), feuilleExploration(enfant)]);
-  const petit = Math.round(taille * (enfant.echelle ?? 1));
+  const caseEnfant = marche.width / colonnes;
+  const petit = Math.round(caseEnfant * (enfant.echelle ?? 1));
   lignes.forEach((_, j) => {
     for (let i = 0; i < colonnes; i++) {
       const berce = i === 1 || i === 2 ? 1 : 0;
@@ -84,7 +91,7 @@ export async function feuilleEtreinte(pere, enfant) {
       ctx.clip();
       ctx.drawImage(combat, A_GENOUX.colonne * taille, A_GENOUX.ligne * taille, taille, taille, DECALAGE_PERE, 0, taille, taille);
       const pieds = Math.round((PIEDS * petit) / taille);
-      ctx.drawImage(marche, 0, lignes.indexOf('droite') * taille, taille, taille, CENTRE_ENFANT - Math.round(petit / 2) + berce, PIEDS - pieds, petit, petit);
+      ctx.drawImage(marche, 0, lignes.indexOf('droite') * caseEnfant, caseEnfant, caseEnfant, CENTRE_ENFANT - Math.round(petit / 2) + berce, PIEDS - pieds, petit, petit);
       bras(ctx, 41 + berce);
       coeur(ctx, 15, 15 - i * 3, '#ff6f8f');
       coeur(ctx, 27, 12 - ((i + 2) % 4) * 3, '#ff9bb0');
