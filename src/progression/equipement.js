@@ -3,7 +3,7 @@
  *
  * Format d'un équipement (content/<monde>/equipements.json) :
  * { id, nom, description, prix,
- *   type: 'pin' | 'bracelet' | 'cle',
+ *   type: 'pin' | 'bracelet' | 'fouet' | 'cigarette' | 'cle',
  *   bonus?: { stat: +n },              ajouté aux statistiques (pv et pm : maximum)
  *   resistances?: { element: +n },     ajouté aux résistances élémentaires
  *   rang?: 'or' | 'argent',            pour une clé
@@ -14,21 +14,22 @@
  * État d'un héros : `equipement: [ids]` (un même équipement peut être porté en plusieurs exemplaires).
  * Les équipements non portés sont dans l'inventaire de la partie ({ id: quantité }).
  *
- * Emplacements : 3 pins, 2 bracelets ; les clés selon le héros :
+ * Emplacements, selon le héros (heros.json) :
+ *   emplacements: { pin: 5 }  nombre de places de chaque sorte (par défaut : 3 pins et 2 bracelets)
  *   cles: { or: n, argent: n, bonus?: [{ niveau, rang }] }  (un emplacement de plus à chacun de ces niveaux)
  */
 import { ajouterObjet, quantite, retirerObjet } from './inventaire.js';
 
 export const EMPLACEMENTS = { pin: 3, bracelet: 2 };
 
-/** Nom de l'emplacement d'un équipement : 'pin', 'bracelet', 'cle_or', 'cle_argent'. */
+/** Nom de l'emplacement d'un équipement : son type, ou 'cle_or' et 'cle_argent' pour une clé. */
 export function typeEmplacement(objet) {
   return objet.type === 'cle' ? `cle_${objet.rang}` : objet.type;
 }
 
 /** Nombre d'emplacements de chaque sorte pour un héros à un niveau. */
 export function emplacements(def, niveau) {
-  const e = { ...EMPLACEMENTS };
+  const e = { ...(def.emplacements ?? EMPLACEMENTS) };
   if (def.cles) {
     e.cle_or = def.cles.or ?? 0;
     e.cle_argent = def.cles.argent ?? 0;
@@ -90,4 +91,22 @@ export function desequiper(etat, inventaire, id) {
   if (i < 0) return { ok: false, etat, inventaire };
   liste.splice(i, 1);
   return { ok: true, etat: { ...etat, equipement: liste }, inventaire: ajouterObjet(inventaire, id) };
+}
+
+/**
+ * Remet dans l'inventaire ce qu'un héros porte en trop (ses emplacements ont changé depuis sa sauvegarde).
+ * Les premiers équipés restent ; les identifiants inconnus ne sont pas touchés.
+ */
+export function rangerEnTrop(def, etat, inventaire, catalogue) {
+  const places = emplacements(def, etat.niveau);
+  const gardes = [];
+  for (const id of etat.equipement ?? []) {
+    const type = catalogue[id] && typeEmplacement(catalogue[id]);
+    if (type && !(places[type] > 0)) inventaire = ajouterObjet(inventaire, id);
+    else {
+      if (type) places[type] -= 1;
+      gardes.push(id);
+    }
+  }
+  return { etat: { ...etat, equipement: gardes }, inventaire };
 }

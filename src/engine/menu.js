@@ -4,7 +4,8 @@
  * Tout se fait à la souris ou au doigt (pensé aussi pour le téléphone) ; Échap ferme.
  */
 import { el } from './exploration.js';
-import { decrireResistance, LIBELLES_STATS, ORDRE_STATS } from './libelles.js';
+import { icone } from './icones.js';
+import { ELEMENTS, LIBELLES_STATS, ORDRE_STATS } from './libelles.js';
 
 function formater(n) {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
@@ -45,6 +46,42 @@ function portraitHeros(h) {
   return portrait;
 }
 
+/** Résistances : l'icône de chaque élément et son pourcentage (en rouge : une faiblesse). Null s'il n'y en a pas. */
+function ligneResistances(resistances = {}) {
+  const liste = Object.entries(resistances);
+  if (!liste.length) return null;
+  const ligne = el('div', 'resistances');
+  for (const [element, valeur] of liste) {
+    const nom = ELEMENTS[element] ?? element;
+    const r = el('span', valeur < 0 ? 'resistance faible' : 'resistance');
+    r.title = `${nom} : ${valeur < 0 ? 'faiblesse' : 'résistance'}`;
+    r.append(icone(element, nom) ?? nom, `${valeur} %`);
+    ligne.append(r);
+  }
+  return ligne;
+}
+
+/** « Niveau 3 : Souffle de feu » : ce qui sera appris au prochain palier. */
+function ligneProchaines(prochaines = []) {
+  const ligne = el('div', 'prochaine');
+  if (!prochaines.length) ligne.append('Toutes les compétences sont apprises');
+  else {
+    ligne.append(el('span', '', 'Prochaine compétence'));
+    for (const p of prochaines) ligne.append(el('b', '', `Niveau ${p.niveau} : ${p.nom}`));
+  }
+  return ligne;
+}
+
+/** Une compétence : nom, élément, coût, description ; grisée tant qu'elle n'est pas apprise. */
+function carteTechnique(t) {
+  const carte = el('div', `technique${t.acquise ? '' : ' bientot'}`);
+  const tete = el('div', 'technique-tete');
+  const element = t.element && icone(t.element, ELEMENTS[t.element]);
+  tete.append(...(element ? [element] : []), el('b', '', t.nom), el('span', '', t.acquise ? (t.cout ? `${t.cout} PM` : 'Gratuit') : `Niveau ${t.niveau}`));
+  carte.append(tete, el('p', '', t.description ?? ''));
+  return carte;
+}
+
 /**
  * Fenêtre habillée : le titre sur la bannière et une rangée (onglets, bourse, fermer) qui restent en place,
  * le contenu qui défile, et une note en bas.
@@ -76,11 +113,12 @@ function creerFenetre(fermer, classe = '') {
  * Menu du joueur.
  * @param {object} o
  * @param {() => object[]} o.equipe  [{ id, nom, couleur, portrait?, niveau, niveauMax, xp, xpRestant, part,
- *                                      pv, pvMax, pm, pmMax, stats, techniques: [{ nom, description, niveau, acquise }] }]
+ *                                      resistances: { feu: 150 }, prochaines: [{ niveau, nom }], esprits?,
+ *                                      pv, pvMax, pm, pmMax, stats, techniques: [{ nom, description, cout, element?, niveau, acquise }] }]
  * @param {() => object[]} o.objets  [{ id, nom, description, quantite, effet }]
  * @param {() => number} o.joyaux
  * @param {(idObjet, idHeros) => { ok, texte }} o.utiliserObjet
- * @param {() => object[]} [o.equipement]  onglet « Équipement » : [{ id, nom, emplacements: [{ type, nom, max, libre,
+ * @param {() => object[]} [o.equipement]  onglet « Équipement » : [{ id, nom, couleur, portrait?, silhouette?: { url, largeur, hauteur }, niveau, stats, bonus, resistances, emplacements: [{ type, nom, max,
  *                                      portes: [{ id, nom, description }], disponibles: [{ id, nom, description, quantite }] }] }]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.equiper]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.desequiper]
@@ -94,11 +132,13 @@ export function creerMenu(o, fermer) {
   let onglet = 'equipe';
   let affiche = null; // dernier onglet dessiné
   let note = '';
-  let choix = null; // emplacement ouvert dans l'onglet Équipement : { heros, type }
+  let choix = null; // emplacement ouvert dans l'onglet Équipement : { heros, type, i }
+  let heros = null; // personnage montré dans les onglets Compétences et Équipement
 
   function dessiner() {
     const onglets = [
       ['equipe', 'Équipe'],
+      ['competences', 'Compétences'],
       ['objets', 'Objets'],
     ];
     if (o.equipement) onglets.push(['equipement', 'Équipement']);
@@ -113,7 +153,7 @@ export function creerMenu(o, fermer) {
       });
       return b;
     });
-    const pages = { equipe: pageEquipe, objets: pageObjets, equipement: pageEquipement, attribution: pageAttribution };
+    const pages = { equipe: pageEquipe, competences: pageCompetences, objets: pageObjets, equipement: pageEquipement, attribution: pageAttribution };
     remplir({ titre: 'Menu', onglets: boutons, joyaux: `${formater(o.joyaux())} ${o.monnaie ?? 'J'}`, page: pages[onglet](), note, garder: affiche === onglet });
     affiche = onglet;
   }
@@ -137,20 +177,8 @@ export function creerMenu(o, fermer) {
         ligne.append(el('span', '', LIBELLES_STATS[cle].nom), el('b', '', String(h.stats[cle] ?? 0)));
         stats.append(ligne);
       }
-      const resistances = Object.entries(h.resistances ?? {});
-      if (resistances.length) {
-        const r = el('div', 'fiche-xp', `Résistances : ${resistances.map(([e, v]) => decrireResistance(e, v)).join(' · ')}`);
-        r.title = 'Négative : faiblesse. 100 : immunisé. Au-delà de 100 : l\'élément le soigne.';
-        stats.append(r);
-        r.style.gridColumn = '1 / -1';
-      }
-      const techniques = el('ul', 'fiche-techniques');
-      for (const t of h.techniques) {
-        const li = el('li', t.acquise ? '' : 'bientot', t.acquise ? t.nom : `${t.nom} (niveau ${t.niveau})`);
-        li.title = t.description ?? '';
-        techniques.append(li);
-      }
-      infos.append(nom, xp, barreXp(h.part), jauge('PV', 'pv', h.pv, h.pvMax), jauge('PM', 'pm', h.pm, h.pmMax), stats, techniques);
+      const resistances = ligneResistances(h.resistances);
+      infos.append(nom, xp, barreXp(h.part), jauge('PV', 'pv', h.pv, h.pvMax), jauge('PM', 'pm', h.pm, h.pmMax), stats, ...(resistances ? [resistances] : []), ligneProchaines(h.prochaines));
       for (const s of h.esprits ?? []) infos.append(ficheEsprit(s));
       fiche.append(portraitHeros(h), infos);
       page.append(fiche);
@@ -166,16 +194,44 @@ export function creerMenu(o, fermer) {
     const suite = s.bloque ? `Attend le niveau ${s.niveau + 1} de ${s.attend}` : `Encore ${formater(s.restant)} XP pour le niveau ${s.niveau + 1}`;
     const stats = ['pv', 'pm', ...ORDRE_STATS].map((cle) => `${LIBELLES_STATS[cle].court} ${s.stats[cle]}`).join(' · ');
     bloc.append(nom, ...(s.niveau >= s.niveauMax ? [] : [el('div', 'fiche-xp', suite)]), barreXp(s.part), el('div', 'fiche-xp', stats));
-    if (s.techniques.length) {
-      const liste = el('ul', 'fiche-techniques');
-      for (const t of s.techniques) {
-        const li = el('li', t.acquise ? '' : 'bientot', t.acquise ? t.nom : `${t.nom} (niveau ${t.niveau})`);
-        li.title = t.description ?? '';
-        liste.append(li);
-      }
-      bloc.append(liste);
-    }
+    if (s.prochaines.length) bloc.append(ligneProchaines(s.prochaines));
     return bloc;
+  }
+
+  /** Les têtes de l'équipe, pour choisir le personnage montré. Renvoie { barre, choisi }. */
+  function choisirHeros(liste) {
+    const choisi = liste.find((h) => h.id === heros) ?? liste[0];
+    const barre = el('div', 'choix-heros');
+    for (const h of liste) {
+      const b = el('button', `choix-tete${h === choisi ? ' actif' : ''}`);
+      b.setAttribute('aria-pressed', String(h === choisi));
+      b.append(portraitHeros(h), el('span', '', h.nom));
+      b.addEventListener('click', () => {
+        heros = h.id;
+        choix = null;
+        note = '';
+        dessiner();
+      });
+      barre.append(b);
+    }
+    return { barre, choisi };
+  }
+
+  /** Les compétences du personnage choisi (et de ses esprits), apprises et à venir. */
+  function pageCompetences() {
+    const page = el('div');
+    const { barre, choisi: h } = choisirHeros(o.equipe());
+    page.append(barre);
+    const groupe = (titre, niveau, techniques) => {
+      const t = el('h3', 'groupe-titre', titre);
+      t.append(el('span', '', `Niveau ${niveau}`));
+      const grille = el('div', 'techniques');
+      grille.append(...techniques.map(carteTechnique));
+      page.append(t, grille);
+    };
+    groupe(h.nom, h.niveau, h.techniques);
+    for (const s of h.esprits ?? []) if (s.techniques.length) groupe(s.nom, s.niveau, s.techniques);
+    return page;
   }
 
   function pageObjets() {
@@ -244,54 +300,94 @@ export function creerMenu(o, fermer) {
     return page;
   }
 
+  /**
+   * La page d'équipement du personnage choisi : lui au centre, un carré par emplacement autour (vide, ou avec
+   * ce qu'il porte), ses statistiques à côté. Toucher un carré montre en dessous ce qu'on peut y mettre.
+   */
   function pageEquipement() {
-    const page = el('div', 'liste-objets');
-    for (const h of o.equipement()) {
-      page.append(el('h3', 'equip-heros', h.nom));
-      for (const place of h.emplacements) {
-        const ligne = el('div', 'ligne-objet equip-ligne');
-        ligne.append(el('div', 'equip-type', `${place.nom} (${place.portes.length}/${place.max})`));
-        const portes = el('div', 'menu-cibles');
-        for (const objet of place.portes) {
-          const b = el('button', 'menu-action equip-porte', `${objet.nom} ✕`);
-          b.title = `${objet.description}\nCliquer pour retirer.`;
-          b.addEventListener('click', () => {
-            note = o.desequiper(objet.id, h.id).texte;
-            dessiner();
-          });
-          portes.append(b);
-        }
-        const ouvert = choix?.heros === h.id && choix?.type === place.type;
-        if (place.libre) {
-          const plus = el('button', 'menu-action', ouvert ? 'Annuler' : '+ Équiper');
-          plus.disabled = place.disponibles.length === 0;
-          plus.title = plus.disabled ? 'Rien à équiper dans le sac' : 'Choisir dans le sac';
-          plus.addEventListener('click', () => {
-            choix = ouvert ? null : { heros: h.id, type: place.type };
-            dessiner();
-          });
-          portes.append(plus);
-        }
-        ligne.append(portes);
-        page.append(ligne);
-        if (ouvert) {
-          for (const objet of place.disponibles) {
-            const l = el('div', 'ligne-objet equip-choix');
-            const nom = el('div', '', objet.nom);
-            nom.append(el('small', '', objet.description));
-            const b = el('button', 'menu-action', 'Équiper');
-            b.addEventListener('click', () => {
-              note = o.equiper(objet.id, h.id).texte;
-              choix = null;
-              dessiner();
-            });
-            l.append(nom, el('span', 'qte', `× ${objet.quantite}`), b);
-            page.append(l);
-          }
-        }
-      }
+    const page = el('div');
+    const { barre, choisi: h } = choisirHeros(o.equipement());
+    const cases = h.emplacements.flatMap((place) => Array.from({ length: place.max }, (_, i) => ({ place, i, objet: place.portes[i] })));
+    // Trois pins à gauche ; tout le reste à droite.
+    const gauche = cases.filter((c) => c.place.type === 'pin').slice(0, 3);
+    const colonne = (liste) => {
+      const c = el('div', `equip-colonne${liste.length > 3 ? ' double' : ''}`);
+      c.append(...liste.map((x) => carre(h, x)));
+      return c;
+    };
+    const scene = el('div', 'equip-scene');
+    const corps = el('div', 'equip-corps');
+    if (h.silhouette) {
+      const img = el('img');
+      Object.assign(img, { src: h.silhouette.url, alt: h.nom, width: h.silhouette.largeur * 4, height: h.silhouette.hauteur * 4 });
+      corps.append(img);
     }
+    const nom = el('div', 'fiche-nom', h.nom);
+    nom.append(el('span', '', `Niveau ${h.niveau}`));
+    corps.append(nom);
+    scene.append(colonne(gauche), corps, colonne(cases.filter((c) => !gauche.includes(c))));
+
+    const bilan = el('div', 'equip-bilan');
+    const stats = el('div', 'equip-stats');
+    for (const cle of ['pv', 'pm', ...ORDRE_STATS]) {
+      const n = h.bonus[cle] ?? 0;
+      const ligne = el('div');
+      ligne.title = LIBELLES_STATS[cle].aide;
+      ligne.append(el('span', '', LIBELLES_STATS[cle].nom), el('i', n < 0 ? 'moins' : '', n ? `${n > 0 ? '+' : ''}${n}` : ''), el('b', '', String(h.stats[cle] ?? 0)));
+      stats.append(ligne);
+    }
+    const resistances = ligneResistances(h.resistances);
+    bilan.append(stats, ...(resistances ? [resistances] : []));
+
+    const colonnes = el('div', 'equip-page');
+    colonnes.append(scene, bilan);
+    const ouverte = cases.find((c) => choix?.heros === h.id && choix.type === c.place.type && choix.i === c.i);
+    page.append(barre, colonnes, ouverte ? detailCarre(h, ouverte) : el('p', 'equip-aide', 'Touche un carré pour changer son équipement.'));
     return page;
+  }
+
+  /** Un carré d'emplacement, avec le nom de ce qu'il contient en dessous. */
+  function carre(h, { place, i, objet }) {
+    const ouvert = choix?.heros === h.id && choix.type === place.type && choix.i === i;
+    const b = el('button', `equip-carre${objet ? ' plein' : ''}${ouvert ? ' ouvert' : ''}`);
+    b.title = objet ? `${objet.nom} : ${objet.description}` : `${place.nom} : emplacement libre`;
+    const cadre = el('span', 'equip-cadre');
+    const image = icone(place.type);
+    if (image) cadre.append(image);
+    b.append(cadre, el('span', 'equip-nom', objet?.nom ?? place.nom));
+    b.addEventListener('click', () => {
+      choix = ouvert ? null : { heros: h.id, type: place.type, i };
+      note = '';
+      dessiner();
+    });
+    return b;
+  }
+
+  /** Sous le personnage : l'objet du carré touché (à retirer), et ceux du sac qui peuvent y aller. */
+  function detailCarre(h, { place, objet }) {
+    const liste = el('div', 'liste-objets equip-choix');
+    const ligne = (x, quantite, bouton, faire) => {
+      const l = el('div', 'ligne-objet');
+      const nom = el('div', '', x.nom);
+      nom.append(el('small', '', x.description));
+      const b = el('button', 'menu-action', bouton);
+      b.addEventListener('click', () => {
+        note = faire().texte;
+        choix = null;
+        dessiner();
+      });
+      l.append(nom, el('span', 'qte', quantite), b);
+      liste.append(l);
+    };
+    if (objet) ligne(objet, 'Porté', 'Retirer', () => o.desequiper(objet.id, h.id));
+    for (const x of place.disponibles) {
+      ligne(x, `× ${x.quantite}`, objet ? 'Échanger' : 'Équiper', () => {
+        if (objet) o.desequiper(objet.id, h.id);
+        return o.equiper(x.id, h.id);
+      });
+    }
+    if (!place.disponibles.length) liste.append(el('p', 'equip-aide', objet ? 'Rien d\'autre dans le sac pour ce carré.' : 'Rien dans le sac pour ce carré.'));
+    return liste;
   }
 
   dessiner();

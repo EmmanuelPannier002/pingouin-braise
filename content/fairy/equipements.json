@@ -152,6 +152,32 @@
     "description": "PV max +60."
   },
   {
+    "id": "fouet_tresse",
+    "nom": "Fouet tressé",
+    "type": "fouet",
+    "pour": [
+      "lucy"
+    ],
+    "bonus": {
+      "force": 4
+    },
+    "prix": 1500,
+    "description": "Force +4."
+  },
+  {
+    "id": "cigarette_braise",
+    "nom": "Cigarette de braise",
+    "type": "cigarette",
+    "pour": [
+      "mauvefeu"
+    ],
+    "bonus": {
+      "magie": 4
+    },
+    "prix": 1500,
+    "description": "Magie +4."
+  },
+  {
     "id": "cle_aquarius",
     "nom": "Clé d'Aquarius",
     "type": "cle",

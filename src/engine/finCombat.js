@@ -5,7 +5,8 @@
  */
 import { etapesXp, etatXp, gainsApres } from '../progression/bilan.js';
 import { lineaire } from './animateur.js';
-import { LIBELLES_STATS, ORDRE_STATS } from './libelles.js';
+import { icone } from './icones.js';
+import { ELEMENTS, LIBELLES_STATS, ORDRE_STATS } from './libelles.js';
 
 const SEUILS_PV = { moyen: 0.5, critique: 0.25 };
 
@@ -148,7 +149,10 @@ function creerAnnonce(b) {
     const bloc = el('div', 'annonce-debloque');
     for (const d of b.debloque) {
       const ligne = el('div');
-      ligne.append(el('b', '', d.titre), ...(d.detail ? [el('span', '', d.detail)] : []));
+      ligne.append(el('b', '', d.titre));
+      const element = d.element && icone(d.element, ELEMENTS[d.element]);
+      if (element) ligne.append(element);
+      if (d.detail) ligne.append(el('span', '', d.detail));
       bloc.append(ligne);
     }
     boite.append(bloc);
@@ -160,7 +164,7 @@ function creerAnnonce(b) {
 /**
  * @param {{ titre, texte?, bilan, monnaie?: { nom, avant, gain, formater }, retour, continuer(), animateur }} o
  *   bilan : [{ id, nom, couleur, portrait, esprit?, xp, niveau, part, restant, note?, stats, pv, pm,
- *     avant: { niveau, part, pv, pm }, montees: [{ niveau, gains }], debloque: [{ titre, detail? }] }]
+ *     avant: { niveau, part, pv, pm }, montees: [{ niveau, gains }], debloque: [{ titre, element?, detail? }] }]
  *   Un seul bouton : « Passer » pendant l'animation, « Suite » tant qu'il reste une annonce, puis `retour`.
  * @returns {{ el: HTMLElement, demarrer() }} demarrer : une fois l'écran affiché
  */

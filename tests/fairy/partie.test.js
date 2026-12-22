@@ -165,6 +165,14 @@ describe("Partie : niveaux des esprits", () => {
     expect(finDeCombat(combat([]), [{ xp: 200 }])[0]).toMatchObject({ montees: [], debloque: [] });
   });
 
+  it("anciennes sauvegardes : les bracelets de Happy retournent dans le sac", () => {
+    const d = nouvellesDonnees();
+    d.heros.happy = { ...d.heros.happy, pv: 130, equipement: ['bracelet_vitalite', 'pin_force'] };
+    chargerDonnees(d);
+    expect(partie.heros.happy).toMatchObject({ pv: 70, equipement: ['pin_force'] });
+    expect(partie.objets.bracelet_vitalite).toBe(1);
+  });
+
   it("à deux, l'invité ne compte pas deux fois un combat que l'hôte a déjà enregistré", async () => {
     const { exporterDonnees, finDeCombat, revenirAvantCombat } = await charger();
     chargerDonnees(nouvellesDonnees());

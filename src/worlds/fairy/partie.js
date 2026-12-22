@@ -11,7 +11,6 @@ import objets from '../../../content/fairy/objets.json';
 import esprits from '../../../content/fairy/esprits.json';
 import equipements from '../../../content/fairy/equipements.json';
 import guilde from '../../../content/fairy/guilde.json';
-import { ELEMENTS } from '../../engine/libelles.js';
 import { creerBoutique, creerMenu } from '../../engine/menu.js';
 import {
   actionsAuNiveau,
@@ -29,7 +28,7 @@ import {
 } from '../../progression/progression.js';
 import { avancementEsprit, creerEtatEsprit, espritsAuCombat, gagnerXpEsprit, statsEsprit, xpPourNiveau } from '../../progression/esprits.js';
 import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
-import { desequiper, emplacements, equiper, equipementsPortes, occupes, typeEmplacement } from '../../progression/equipement.js';
+import { bonusEquipement, desequiper, emplacements, equiper, equipementsPortes, occupes, rangerEnTrop, typeEmplacement } from '../../progression/equipement.js';
 import missions from '../../../content/fairy/missions.json';
 import { creerEtatGuilde, estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
 import { feuilleExploration } from './sprites.js';
@@ -40,7 +39,7 @@ const O = Object.fromEntries(objets.map((d) => [d.id, d]));
 export const E = Object.fromEntries(equipements.map((d) => [d.id, d]));
 /** Tout ce qui peut s'acheter. */
 const ARTICLES = { ...O, ...E };
-const NOMS_EMPLACEMENTS = { pin: 'Pins', bracelet: 'Bracelets', cle_or: "Clés d'or", cle_argent: "Clés d'argent" };
+const NOMS_EMPLACEMENTS = { pin: 'Pin', bracelet: 'Bracelet', fouet: 'Fouet', cigarette: 'Cigarette', cle_or: "Clé d'or", cle_argent: "Clé d'argent" };
 const REFUS = {
   pour: "{heros} ne peut pas porter ça.",
   plein: "{heros} n'a plus d'emplacement libre pour ça.",
@@ -94,6 +93,14 @@ export function chargerDonnees(d) {
   // Sauvegardes d'avant ce drapeau : Hargeon rendue, Lucy est déjà dans la guilde.
   if (partie.guilde.accomplies.includes('imposteur_hargeon')) partie.histoire.lucy_membre = true;
   migrerHistoire();
+  // Les emplacements ont pu changer depuis la sauvegarde (Happy et Lucy n'ont plus de bracelets) : le surplus va dans le sac.
+  for (const id of Object.keys(partie.heros).filter((x) => H[x])) {
+    const avant = partie.heros[id];
+    const { etat, inventaire } = rangerEnTrop(H[id], avant, partie.objets, E);
+    if (etat.equipement.length === avant.equipement.length) continue;
+    partie.heros[id] = bornerPvPm(id, etat);
+    partie.objets = inventaire;
+  }
   accueillirEsprits();
 }
 
@@ -396,7 +403,7 @@ function nouveautesHeros(id, de, a) {
     });
   }
   for (const [element, gain] of Object.entries(def.croissanceResistances ?? {})) {
-    if (a > de) nouveautes.push({ titre: `${T.resistance} : ${ELEMENTS[element] ?? element} +${gain * (a - de)}` });
+    if (a > de) nouveautes.push({ titre: T.resistance, element, detail: `+${gain * (a - de)} %` });
   }
   return nouveautes;
 }
@@ -451,12 +458,14 @@ export const objetsDeCombat = {
 
 // ---------- Portraits ----------
 const portraitsProvisoires = {};
-/** Prépare un portrait pour chaque héros sans image : la tête de son sprite d'exploration. */
+/** Chaque héros en pied, de face (page d'équipement) : { url, largeur, hauteur } en pixels de sprite. */
+const silhouettes = {};
+/** Prépare l'image en pied de chaque héros, et sa tête (utilisée s'il n'a pas de portrait), depuis son sprite d'exploration. */
 export async function preparerPortraits() {
   await Promise.all(
     heros
       .map((d) => d.id)
-      .filter((id) => !PORTRAITS[id] && !portraitsProvisoires[id])
+      .filter((id) => !silhouettes[id])
       .map(async (id) => {
         const feuille = await feuilleExploration(H[id]);
         // Case « bas », image 0 : on cadre le haut du personnage (partie non transparente).
@@ -465,14 +474,20 @@ export async function preparerPortraits() {
         const c0 = caseImg.getContext('2d');
         c0.drawImage(feuille, 0, 0, 64, 64, 0, 0, 64, 64);
         const alpha = c0.getImageData(0, 0, 64, 64).data;
-        let x1 = 64, y1 = 64, x2 = 0;
+        let x1 = 64, y1 = 64, x2 = 0, y2 = 0;
         for (let i = 3; i < alpha.length; i += 4) {
           if (alpha[i] < 128) continue;
           const p = (i - 3) / 4;
           x1 = Math.min(x1, p % 64);
           x2 = Math.max(x2, p % 64);
           y1 = Math.min(y1, Math.floor(p / 64));
+          y2 = Math.max(y2, Math.floor(p / 64));
         }
+        const pied = document.createElement('canvas');
+        pied.width = Math.max(1, x2 - x1 + 1);
+        pied.height = Math.max(1, y2 - y1 + 1);
+        pied.getContext('2d').drawImage(caseImg, -x1, -y1);
+        silhouettes[id] = { url: pied.toDataURL(), largeur: pied.width, hauteur: pied.height };
         const taille = Math.max(16, Math.min(40, x2 - x1 + 4));
         const cx = (x1 + x2) / 2;
         const toile = document.createElement('canvas');
@@ -515,11 +530,29 @@ function ficheHeros(id) {
     stats,
     resistances: resistancesDuHeros(def, e, E),
     esprits: fichesEsprits(id),
-    techniques: [
-      ...connues.map((a) => ({ nom: actions[a].nom, description: actions[a].description, acquise: true })),
-      ...futures.map((c) => ({ nom: actions[c.action].nom, description: actions[c.action].description, niveau: c.niveau, acquise: false })),
-    ],
+    techniques: [...connues.map((a) => ficheTechnique(a)), ...futures.map((c) => ficheTechnique(c.action, c.niveau))],
+    prochaines: [...prochaines(def.competences, e.niveau), ...prochainesCles(def, e.niveau)],
   };
+}
+
+/** Une technique pour l'onglet « Compétences » ; `niveau` : celui où elle sera apprise (absent si elle l'est déjà). */
+function ficheTechnique(id, niveau) {
+  const { nom, description, cout, effet } = actions[id];
+  return { nom, description, cout, element: effet.element ?? effet.puis?.element, niveau, acquise: niveau === undefined };
+}
+
+/** Les compétences apprises au prochain palier : [{ niveau, nom }]. */
+function prochaines(competences = [], niveau) {
+  const futures = competences.filter((c) => c.niveau > niveau);
+  const palier = Math.min(...futures.map((c) => c.niveau));
+  return futures.filter((c) => c.niveau === palier).map((c) => ({ niveau: c.niveau, nom: actions[c.action].nom }));
+}
+
+/** La prochaine place pour une clé (Lucy n'apprend pas de technique : ses clés en tiennent lieu). */
+function prochainesCles(def, niveau) {
+  const T = guilde.textes.niveaux;
+  const b = (def.cles?.bonus ?? []).filter((x) => x.niveau > niveau).sort((x, y) => x.niveau - y.niveau)[0];
+  return b ? [{ niveau: b.niveau, nom: T.placeCle.replace('{cle}', (b.rang === 'or' ? T.cleOr : T.cleArgent)[0]) }] : [];
 }
 
 /** Les esprits d'un héros dont on possède la clé (portée ou dans le sac), pour sa fiche. */
@@ -536,7 +569,11 @@ function fichesEsprits(idHeros) {
         ...avancementEsprit(s, e, maitre.niveau),
         attend: H[idHeros].nom,
         stats: statsEsprit(s, H[idHeros], e.niveau),
-        techniques: (s.competences ?? []).map((c) => ({ nom: actions[c.action].nom, description: actions[c.action].description, niveau: c.niveau, acquise: c.niveau <= e.niveau })),
+        techniques: [
+          ...(s.actions ?? []).filter((a) => a !== 'defense').map((a) => ficheTechnique(a)),
+          ...(s.competences ?? []).map((c) => ficheTechnique(c.action, c.niveau > e.niveau ? c.niveau : undefined)),
+        ],
+        prochaines: prochaines(s.competences, e.niveau),
       };
     });
 }
@@ -549,6 +586,13 @@ function ficheEquipement(id) {
   return {
     id,
     nom: def.nom,
+    couleur: def.couleur,
+    portrait: portrait(id),
+    silhouette: silhouettes[id],
+    niveau: e.niveau,
+    stats: statsDuHeros(def, e, E),
+    bonus: bonusEquipement(e, E).stats,
+    resistances: resistancesDuHeros(def, e, E),
     emplacements: Object.entries(places)
       .filter(([, max]) => max > 0)
       .map(([type, max]) => ({
@@ -556,7 +600,6 @@ function ficheEquipement(id) {
         nom: NOMS_EMPLACEMENTS[type] ?? type,
         max,
         portes: equipementsPortes(e, E).filter((o) => typeEmplacement(o) === type),
-        libre: occupes(e, E, type) < max,
         // Ce qu'on peut mettre dans cet emplacement (dans le sac, et que ce héros peut porter).
         disponibles: equipements
           .filter((o) => typeEmplacement(o) === type && quantite(partie.objets, o.id) > 0 && (!o.pour || o.pour.includes(id)))
