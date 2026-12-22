@@ -155,11 +155,12 @@ D'autres mondes pourront s'ajouter comme des modules.
   Dans ce 3e combat seulement (demande d'Emmanuel), Balkan a deux attaques de plus : **Cri de guerre** (+15 % d'attaque physique
   pour lui et ses ours pendant 3 tours, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
-  propres PV, puis repart ; un seul à la fois ; il a l'attribut `invocateur`. À deux, il est joué par le joueur
+  propres PV, puis repart ; il a l'attribut `invocateur`. À deux, il est joué par le joueur
   de Lucy, sauf dans `colosse_2` où l'autre joueur le prend.
 - **Niveaux des esprits** (clés d'or, `src/progression/esprits.js`, demande d'Emmanuel) : chaque esprit a son niveau, jamais au-dessus de
   celui de Lucy. Il gagne la même XP que les héros à chaque combat gagné où il apparaît (même s'il est tombé), et il ne lui en faut que 75 %
   par niveau. Au plafond, sa barre se remplit et attend Lucy. Une clé trouvée en route donne un esprit au niveau de Lucy.
+  **Un seul esprit de clé d'or à la fois** (demande d'Emmanuel) : tant que Tauros ou Cancer est là, Lucy ne peut appeler ni l'autre ni Aquarius.
   Les invoquer coûte 2 PM de plus à chaque niveau de l'esprit (`coutParNiveau`) : Aquarius de 40 à 54 PM, l'esprit taureau de 45 à 59.
   À garder : au niveau 3, Lucy doit pouvoir appeler l'esprit taureau deux fois, sinon `colosse_2` devient impossible sans objets.
   Mêmes statistiques de base que Lucy (sans son équipement), sauf Aquarius (magie +4, puis +1 par niveau) et l'esprit taureau
@@ -175,7 +176,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   - **Cancer** (or, 50 PM, +6 par niveau, effet `renfort`, 3 tours) : statistiques de Lucy, avec force +5 (puis +1 par niveau) et vitesse +4.
     Soin de renaissance capillaire : 80 % des PV et 50 % des PM d'un allié, pour tous ses PM (jauge pleine exigée). À garder : l'invoquer coûte plus que la moitié des
     PM de Lucy, sinon il lui rendrait plus de magie qu'il n'en coûte.
-  Images encore provisoires (dessinées en code). Avec deux clés d'or, deux esprits peuvent être sur le terrain (`POSITIONS_RENFORT`).
+  Images encore provisoires (dessinées en code).
 - **PV des ennemis cachés** : on ne voit que leur barre de vie. Toucher un ennemi (ou son nom) ouvre son panneau (`panneauEnnemi.js`) ; PV, PM,
   faiblesses et résistances n'y sont écrits que s'il a été analysé par Kross.
 - **Macao, le mage retrouvé** (`heros.json`, identifiant `mauvefeu` gardé pour les sauvegardes) : c'est lui, sous un mauvais sort,

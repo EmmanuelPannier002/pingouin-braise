@@ -62,8 +62,8 @@ const STATUTS = {
   malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', icone: 'malade', genre: 'malus', nom: 'Mal des transports', aide: () => 'Ne peut pas jouer de tout le combat, mais personne ne peut le viser.' },
 };
 const NB_FRISE = 10;
-/** Où se placent les esprits venus en renfort : devant l'équipe, puis derrière elle (deux au plus : deux clés d'or). */
-const POSITIONS_RENFORT = [[0.9, 0.5], [4.3, -3.4]];
+/** Où se place un esprit venu en renfort : devant l'équipe. */
+const POSITION_RENFORT = [0.9, 0.5];
 /** Où il se met pour protéger quelqu'un : juste devant lui, côté ennemis (décalage). */
 const DEVANT_PROTEGE = [-2.1, 0, 0.35];
 
@@ -492,7 +492,7 @@ export function creerSceneCombat(jeu, options) {
     const toutAnalyse = a.effet.type === 'analyse' && etat.unites.every((u) => u.camp === acteur.camp || u.pv <= 0 || u.analyse);
     return {
       nom: a.nom,
-      detail: a.epuisee ? 'déjà servi' : toutAnalyse ? 'déjà analysé' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
+      detail: a.epuisee ? 'déjà servi' : a.espritEnPlace ? `${a.espritEnPlace} est là` : toutAnalyse ? 'déjà analysé' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
       aide: a.description,
       desactive: !a.utilisable || personne,
       choisir: () => menuCibles(acteur, a, retour),
@@ -928,11 +928,7 @@ export function creerSceneCombat(jeu, options) {
   /** Un esprit vient se battre : il apparaît dans une gerbe d'étoiles, avec sa ligne dans l'équipe. */
   async function entrerEnRenfort(id) {
     const u = unite(etat, id);
-    // La première place que n'occupe pas un autre esprit.
-    const prises = etat.unites.filter((x) => x !== u && x.invocateur && x.pv > 0).map((x) => visuels[x.id].place);
-    const place = POSITIONS_RENFORT.find((p) => !prises.includes(p)) ?? POSITIONS_RENFORT[0];
-    creerVisuel(u, options.renforts[u.modele], place);
-    visuels[id].place = place;
+    creerVisuel(u, options.renforts[u.modele], POSITION_RENFORT);
     ajouterFiche(u);
     majEquipe();
     const { sprite, base } = visuels[id];
@@ -963,9 +959,8 @@ export function creerSceneCombat(jeu, options) {
   /** Un esprit qui ne protège plus personne reprend sa place. */
   async function finirLaGarde(u) {
     const v = visuels[u.id];
-    if (!u.invocateur || u.garde) return;
-    const place = new THREE.Vector3(v.place[0], 0, v.place[1]);
-    if (!v.base.equals(place)) await deplacer(v, place);
+    const place = new THREE.Vector3(POSITION_RENFORT[0], 0, POSITION_RENFORT[1]);
+    if (u.invocateur && !u.garde && !v.base.equals(place)) await deplacer(v, place);
   }
 
   /** Il s'en va (dernier tour joué, ou K.O.) : il s'efface, et sa ligne aussi. */

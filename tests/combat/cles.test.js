@@ -134,6 +134,25 @@ describe('Cancer', () => {
     for (let n = 1; n <= 8; n++) expect(coutAction(actions.cancer, renforts(n))).toBeGreaterThan(statsAuNiveau(H.lucy, n).pm * 0.5);
   });
 
+  it("un seul esprit de clé d'or à la fois : Cancer, Tauros et Aquarius s'excluent, les clés d'argent viennent toujours", () => {
+    const or = ['cancer', 'tonnecorne', 'aquarius'];
+    const pretes = (c) => actionsDisponibles(c, 'lucy').filter((a) => a.utilisable).map((a) => a.id);
+    for (const premier of ['cancer', 'tonnecorne']) {
+      const c = combat({ lucy: { actions: [...or, 'kross', 'lyra', 'plue'] } });
+      const lucy = unite(c, 'lucy');
+      const id = lancer(c, premier).find((e) => e.type === 'renfort').cible;
+      lucy.pm = lucy.pmMax;
+      expect(pretes(c)).toEqual(['kross', 'lyra', 'plue']);
+      expect(actionsDisponibles(c, 'lucy').find((a) => a.id === 'aquarius').espritEnPlace).toBe(unite(c, id).nom);
+      tourDe(c, 'lucy');
+      const pm = lucy.pm;
+      for (const autre of or) expect(() => executerAction(c, { acteurId: 'lucy', actionId: autre, cibleId: 'lucy' })).toThrow('déjà sur le terrain');
+      expect(lucy.pm).toBe(pm);
+      unite(c, id).pv = 0;
+      expect(pretes(c)).toEqual(expect.arrayContaining(or));
+    }
+  });
+
   it('reste 3 tours, et un de plus tous les 10 niveaux de Lucy, comme Tauros', () => {
     for (const id of ['cancer', 'tonnecorne']) expect([1, 9, 10, 19, 20].map((n) => dureeRenfort(actions[id].effet, n))).toEqual([3, 3, 4, 4, 5]);
     const c = combat({ lucy: { niveau: 10 } });

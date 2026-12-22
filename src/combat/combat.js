@@ -31,7 +31,7 @@
  *   | { type: 'analyse' }                           révèle les PV, PM, faiblesses et résistances de la cible jusqu'à la fin du combat
  *   | { type: 'hasard', tirages: [{ nom, poids, effet }] }  un seul effet, tiré au sort, pour toutes les cibles (Lyra)
  *   | { type: 'renfort', unite: id, duree }              un esprit vient se battre `duree` de ses propres tours (voir dureeRenfort), avec ses PV
- *        et ses attaques (définitions : `renforts` de creerCombat) ; un seul exemplaire à la fois
+ *        et ses attaques (définitions : `renforts` de creerCombat) ; un seul esprit des `renforts` (clés d'or) à la fois
  *   | { type: 'garde' }                              un esprit se place devant son invocateur et prend tous les dégâts à sa
  *        place, jusqu'à son propre prochain tour (impossible à son dernier tour, ou si l'invocateur est tombé)
  *   Options d'un effet de dégâts : bonusContre: { idModele: multiplicateur } (Fouet contre Happy).
@@ -313,6 +313,11 @@ export function uniteActive(etat) {
   return etat.actifId ? unite(etat, etat.actifId) : null;
 }
 
+/** Identifiant de l'esprit que cette action invoque (ou undefined). */
+function espritDe(action) {
+  return action.effet.type === 'renfort' ? action.effet.unite : action.invocation?.id;
+}
+
 /**
  * PM que coûte une action. Invoquer un esprit coûte un peu plus cher à chaque niveau qu'il gagne (`coutParNiveau`).
  * `esprits` : { id: { niveau } }, les `renforts` du combat ou les esprits de la partie.
@@ -320,8 +325,7 @@ export function uniteActive(etat) {
  */
 export function coutAction(action, esprits = {}, pmMax = 0) {
   if (action.coutTotal) return pmMax;
-  const idEsprit = action.effet.type === 'renfort' ? action.effet.unite : action.invocation?.id;
-  const niveau = esprits[idEsprit]?.niveau ?? 1;
+  const niveau = esprits[espritDe(action)]?.niveau ?? 1;
   return (action.cout ?? 0) + (action.coutParNiveau ?? 0) * (niveau - 1);
 }
 
@@ -332,7 +336,9 @@ export function actionsDisponibles(etat, id) {
     const def = etat.actions[idAction];
     const epuisee = horlogeEpuisee(etat, u, def.effet);
     const cout = coutAction(def, etat.renforts, u.pmMax);
-    return { id: idAction, ...def, cout, epuisee, utilisable: !epuisee && u.pm >= cout && !renfortPresent(etat, def.effet) && !gardeImpossible(etat, u, def.effet) };
+    const present = espritEnPlace(etat, u, def);
+    const utilisable = !epuisee && u.pm >= cout && !present && !gardeImpossible(etat, u, def.effet);
+    return { id: idAction, ...def, cout, epuisee, espritEnPlace: present?.nom ?? null, utilisable };
   });
 }
 
@@ -341,9 +347,13 @@ function horlogeEpuisee(etat, u, effet) {
   return effet.type === 'statut' && effet.statut === 'horloge' && etat.gardien?.proprietaire === u.id && !etat.gardien.disponible;
 }
 
-/** L'esprit que cet effet appelle est déjà sur le terrain. */
-function renfortPresent(etat, effet) {
-  return effet.type === 'renfort' && etat.unites.some((u) => u.modele === effet.unite && estVivant(u));
+/**
+ * L'esprit de clé d'or déjà sur le terrain, qui empêche d'en invoquer un autre (ou null). Un seul à la fois, même pour ceux qui
+ * ne font que passer (Aquarius). Les esprits des clés d'argent ne sont pas dans les `renforts` : ils viennent toujours.
+ */
+function espritEnPlace(etat, acteur, action) {
+  if (!etat.renforts[espritDe(action)]) return null;
+  return etat.unites.find((u) => u.invocateur && u.camp === acteur.camp && estVivant(u)) ?? null;
 }
 
 /** L'unité que cet esprit protégerait : son invocateur, s'il est debout. */
@@ -774,7 +784,8 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   }
   const cout = coutAction(action, etat.renforts, acteur.pmMax);
   if (acteur.pm < cout) throw new Error(`${acteur.nom} n'a pas assez de PM`);
-  if (renfortPresent(etat, action.effet)) throw new Error(`${action.nom} est déjà sur le terrain`);
+  const present = espritEnPlace(etat, acteur, action);
+  if (present) throw new Error(`${present.nom} est déjà sur le terrain`);
   if (horlogeEpuisee(etat, acteur, action.effet)) throw new Error(`${action.nom} a déjà servi pendant ce combat`);
   if (gardeImpossible(etat, acteur, action.effet)) throw new Error(`${acteur.nom} ne peut protéger personne`);
 
