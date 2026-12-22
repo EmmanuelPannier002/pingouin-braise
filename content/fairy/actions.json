@@ -124,14 +124,14 @@
   },
   "souffle_de_feu": {
     "nom": "Souffle de feu",
-    "description": "Un souffle de flammes sur tous les ennemis. Magique, de feu, assez faible.",
+    "description": "Un grand souffle de flammes sur tous les ennemis (×1,5). Magique, de feu.",
     "cible": "tous_ennemis",
-    "cout": 10,
+    "cout": 15,
     "rang": 1.2,
     "effet": {
       "type": "degats",
       "base": "magie",
-      "puissance": 0.8,
+      "puissance": 1.5,
       "element": "feu"
     }
   },
@@ -579,16 +579,21 @@
   },
   "filet_violet": {
     "nom": "Filet violet",
-    "description": "Des cordes de feu violet s'enroulent autour de tous les ennemis : lenteur pendant 2 tours (peut rater).",
-    "cible": "tous_ennemis",
+    "description": "Des cordes de feu violet s'enroulent autour d'un ennemi : dégâts magiques de feu (×0,8), et lenteur pendant 2 tours (elle peut rater).",
+    "cible": "ennemi",
     "cout": 14,
     "rang": 1,
     "visuel": "filet",
     "effet": {
-      "type": "statut",
-      "statut": "lenteur",
-      "duree": 2,
-      "couleur": "#a44bff"
+      "type": "degats",
+      "base": "magie",
+      "puissance": 0.8,
+      "element": "feu",
+      "couleur": "#a44bff",
+      "statut": {
+        "statut": "lenteur",
+        "duree": 2
+      }
     }
   },
   "pluie_violette": {

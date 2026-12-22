@@ -155,7 +155,12 @@
     "croissance": {
       "pv": 10,
       "pm": 5,
-      "force": 1,
+      "force": [
+        1,
+        2,
+        2,
+        1
+      ],
       "defense": 1,
       "magie": 2,
       "esprit": 1,

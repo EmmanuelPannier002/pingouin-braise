@@ -143,3 +143,9 @@ describe('Profil de Lucy', () => {
     expect(L.vitesse).toBeLessThan(parId.natsu.stats.vitesse);
   });
 });
+
+describe('gains différents selon le niveau', () => {
+  it('la force de Happy suit la liste de ses gains', () => {
+    expect([1, 2, 3, 4, 5].map((n) => statsAuNiveau(H.happy, n).force)).toEqual([6, 7, 9, 11, 12]);
+  });
+});

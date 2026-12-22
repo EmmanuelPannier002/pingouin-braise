@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import actions from '../../content/fairy/actions.json';
+import heros from '../../content/fairy/heros.json';
 import esprits from '../../content/fairy/esprits.json';
 import { actionsDisponibles, ciblesPossibles, creerCombat, creerHasard, debuterTour, executerAction, frise, unite } from '../../src/combat/index.js';
+import { statsAuNiveau } from '../../src/progression/progression.js';
 
 const lucy = { id: 'lucy', nom: 'Lucy', stats: { pv: 500, pm: 200, magie: 30, vitesse: 11 }, actions: ['tonnecorne', 'defense'] };
 const mur = { id: 'mur', nom: 'Mur', stats: { pv: 9999, force: 1, vitesse: 5 }, actions: ['attaque'] };
@@ -35,6 +37,13 @@ describe("esprit en renfort", () => {
     expect(tours.at(-1).evts.some((e) => e.type === 'depart')).toBe(true);
     expect(c.issue).toBe(null);
     expect(invoquer(c).find((e) => e.type === 'renfort').cible).not.toBe(id);
+  });
+
+  it('grandit avec Lucy : défense de Happy, et 2 de vitesse de moins qu\'elle', () => {
+    const c = creerCombat({ heros: [{ ...lucy, niveau: 4 }], ennemis: [mur], actions, hasard: creerHasard(3), renforts: Object.fromEntries(esprits.map((e) => [e.id, e])) });
+    const { stats } = unite(c, invoquer(c).find((e) => e.type === 'renfort').cible);
+    expect(stats.defense).toBe(statsAuNiveau(heros.find((h) => h.id === 'happy'), 4).defense);
+    expect(stats.vitesse).toBe(lucy.stats.vitesse - 2);
   });
 
   it("l'ordre des tours annonce ses tours, et seulement eux", () => {
