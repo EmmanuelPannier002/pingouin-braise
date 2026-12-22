@@ -1,0 +1,92 @@
+/**
+ * Habillage de l'interface avec assets/interface/interface_victoire.png (1536 × 1024, fait avec ChatGPT) :
+ * parchemin, bordures dorées et gemmes bleues. Sert à l'écran de victoire.
+ *
+ * L'image est dessinée en blocs de 4 × 4 px : on la ramène à 1 px par bloc, et le style l'agrandit d'un
+ * nombre entier de fois (× 2, × 3), pour garder des pixels nets. Les éléments sont retrouvés d'après leurs
+ * pixels visibles (voir planche.js) et deviennent des variables CSS :
+ *   --ui-banniere, --ui-carte, --ui-ruban        images entières (250 × 40, 160 × 65, 175 × 30)
+ *   --ui-barre-pv, --ui-barre-pm, --ui-barre-xp  barres (120 × 10), à étirer entre leurs bouts (border-image, 7 px)
+ *   --ui-cadre, --ui-cadre-joyau                 cadres à étirer dans les deux sens (border-image, coins de 18 px)
+ * Sans l'image, le style garde des cadres simples (voir « Écran de victoire » dans style.css).
+ */
+import { chargerImage } from './feuilles.js';
+import { reperesVictoire, zonesVisibles } from './planche.js';
+
+const BLOC = 4;
+/** Coins des cadres à étirer (px, à 1 px par bloc). */
+const COIN = 18;
+/** Où prélever le bord entre deux coins : loin des gemmes, posées au milieu des côtés. */
+const BORD = 24;
+
+const fichier = Object.values(import.meta.glob('../../assets/interface/interface_victoire.png', { eager: true, query: '?url', import: 'default' }))[0];
+let prete = null;
+
+function toileVide(l, h) {
+  const toile = document.createElement('canvas');
+  toile.width = l;
+  toile.height = h;
+  const ctx = toile.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  return { toile, ctx };
+}
+
+/**
+ * Cadre à étirer, tiré du panneau de récompenses : ses quatre coins, et 1 px de bord et de parchemin entre eux.
+ * Sans le joyau, le côté gauche est le côté droit en miroir.
+ */
+function cadre(panneau, avecJoyau) {
+  const cote = COIN * 2 + 1;
+  const { toile, ctx } = toileVide(cote, cote);
+  const { width: l, height: h } = panneau;
+  const rangees = [[0, COIN, 0], [BORD, 1, COIN], [h - COIN, COIN, COIN + 1]]; // [y source, hauteur, y du cadre]
+  for (const [sy, sh, dy] of rangees) {
+    ctx.drawImage(panneau, BORD, sy, 1, sh, COIN, dy, 1, sh);
+    ctx.drawImage(panneau, l - COIN, sy, COIN, sh, COIN + 1, dy, COIN, sh);
+    if (avecJoyau) ctx.drawImage(panneau, 0, sy, COIN, sh, 0, dy, COIN, sh);
+    else {
+      ctx.save();
+      ctx.scale(-1, 1);
+      ctx.drawImage(panneau, l - COIN, sy, COIN, sh, -COIN, dy, COIN, sh);
+      ctx.restore();
+    }
+  }
+  return toile;
+}
+
+/** À appeler avant d'afficher un écran habillé : applique l'habillage une seule fois, si l'image existe. */
+export function habillerInterface() {
+  if (!fichier || prete) return prete;
+  prete = chargerImage(fichier)
+    .then((image) => {
+      const { toile, ctx } = toileVide(image.width, image.height);
+      ctx.drawImage(image, 0, 0);
+      const reperes = reperesVictoire(zonesVisibles(ctx.getImageData(0, 0, toile.width, toile.height).data, toile.width, toile.height));
+      if (!reperes) {
+        console.warn('interface_victoire.png : les 7 éléments attendus ne sont pas bien séparés, cadres simples gardés.');
+        return;
+      }
+      const morceaux = Object.fromEntries(
+        Object.entries(reperes).map(([nom, { x, y, l, h }]) => {
+          const m = toileVide(Math.round(l / BLOC), Math.round(h / BLOC));
+          m.ctx.drawImage(toile, x, y, l, h, 0, 0, m.toile.width, m.toile.height);
+          return [nom, m.toile];
+        }),
+      );
+      const variables = {
+        banniere: morceaux.banniere,
+        carte: morceaux.carte,
+        ruban: morceaux.ruban,
+        'barre-pv': morceaux.barrePv,
+        'barre-pm': morceaux.barrePm,
+        'barre-xp': morceaux.barreXp,
+        cadre: cadre(morceaux.recompense, false),
+        'cadre-joyau': cadre(morceaux.recompense, true),
+      };
+      const racine = document.documentElement;
+      for (const [nom, t] of Object.entries(variables)) racine.style.setProperty(`--ui-${nom}`, `url("${t.toDataURL()}")`);
+      racine.classList.add('interface-images');
+    })
+    .catch((erreur) => console.warn(erreur));
+  return prete;
+}

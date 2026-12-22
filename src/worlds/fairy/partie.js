@@ -11,6 +11,7 @@ import objets from '../../../content/fairy/objets.json';
 import esprits from '../../../content/fairy/esprits.json';
 import equipements from '../../../content/fairy/equipements.json';
 import guilde from '../../../content/fairy/guilde.json';
+import { ELEMENTS } from '../../engine/libelles.js';
 import { creerBoutique, creerMenu } from '../../engine/menu.js';
 import {
   actionsAuNiveau,
@@ -320,6 +321,7 @@ export function equipeDeCombat(ids = partie.equipe, statuts = {}) {
  */
 export function finDeCombat(etatCombat, ennemis) {
   const victoire = etatCombat.issue === 'victoire';
+  const avantCombat = partie.heros;
   const { etats, bilan } = terminerCombat({
     defs: H,
     etats: partie.heros,
@@ -335,18 +337,69 @@ export function finDeCombat(etatCombat, ennemis) {
   const bilanEsprits = progresserEsprits(etatCombat, victoire ? xpDesEnnemis(ennemis) : 0);
   const bilanHeros = bilan.map((b) => {
     const e = partie.heros[b.id];
+    const avant = avantCombat[b.id];
+    const u = etatCombat.unites.find((x) => x.modele === b.id && x.camp === 'heros');
     return {
       ...b,
       nom: H[b.id].nom,
+      couleur: H[b.id].couleur,
+      note: b.xp ? undefined : "K.O. : pas d'XP",
       niveau: e.niveau,
-      part: avancementXp(e).part,
+      ...pick(avancementXp(e), ['part', 'restant']),
+      ...etatAffiche(b.id),
+      avant: { niveau: avant.niveau, part: avancementXp(avant).part, pv: Math.max(0, u.pv), pm: u.pm },
       montees: nommerActions(b.montees),
+      debloque: [...techniquesApprises(b.montees), ...nouveautesHeros(b.id, avant.niveau, e.niveau)],
     };
   });
   return [...bilanHeros, ...bilanEsprits];
 }
 
+const pick = (o, cles) => Object.fromEntries(cles.map((c) => [c, o[c]]));
+
+/** Statistiques (équipement compris), PV et PM d'un héros en ce moment, pour l'écran de fin. */
+function etatAffiche(id) {
+  const e = partie.heros[id];
+  return { stats: statsDuHeros(H[id], e, E), pv: e.pv, pm: e.pm };
+}
+
+/**
+ * Le bilan avec les PV et PM du moment : l'histoire a pu soigner l'équipe juste après le combat.
+ * `soignes` : à deux, l'invité ne soigne personne lui-même, il montre seulement les jauges pleines.
+ */
+export function relireBilan(bilan, soignes = false) {
+  return bilan.map((b) => {
+    if (b.esprit) return b;
+    const a = etatAffiche(b.id);
+    return { ...b, ...a, ...(soignes && { pv: a.stats.pv, pm: a.stats.pm ?? 0 }) };
+  });
+}
+
 const nommerActions = (montees) => montees.map((m) => ({ ...m, nouvellesActions: m.nouvellesActions.map((a) => actions[a].nom) }));
+
+/** Techniques apprises pendant ces niveaux, à annoncer. */
+const techniquesApprises = (montees) =>
+  montees.flatMap((m) => m.nouvellesActions).map((a) => ({ titre: `${guilde.textes.niveaux.technique} : ${actions[a].nom}`, detail: actions[a].description }));
+
+/** Ce qu'un héros gagne d'autre entre deux niveaux : places pour ses clés, résistances. */
+function nouveautesHeros(id, de, a) {
+  const T = guilde.textes.niveaux;
+  const def = H[id];
+  const nouveautes = [];
+  const avant = emplacements(def, de);
+  const apres = emplacements(def, a);
+  if (['cle_or', 'cle_argent'].some((t) => (apres[t] ?? 0) > (avant[t] ?? 0))) {
+    const nombre = (n, [un, plusieurs]) => `${n} ${n > 1 ? plusieurs : un}`;
+    nouveautes.push({
+      titre: T.cles,
+      detail: T.clesDetail.replace('{heros}', def.nom).replace('{or}', nombre(apres.cle_or, T.cleOr)).replace('{argent}', nombre(apres.cle_argent, T.cleArgent)),
+    });
+  }
+  for (const [element, gain] of Object.entries(def.croissanceResistances ?? {})) {
+    if (a > de) nouveautes.push({ titre: `${T.resistance} : ${ELEMENTS[element] ?? element} +${gain * (a - de)}` });
+  }
+  return nouveautes;
+}
 
 /**
  * Les esprits apparus pendant le combat (même repartis ou tombés) gagnent la même expérience que les héros,
@@ -361,18 +414,33 @@ function progresserEsprits(etatCombat, xp) {
     const { etat, montees } = gagnerXpEsprit(s, H[s.maitre], avant, gagne, niveauMaitre);
     partie.esprits = { ...partie.esprits, [s.id]: etat };
     if (!gagne && !montees.length) continue;
-    const { part, bloque } = avancementEsprit(s, etat, niveauMaitre);
+    const { part, restant, bloque } = avancementEsprit(s, etat, niveauMaitre);
     lignes.push({
       id: s.id,
       nom: s.nom,
+      couleur: s.couleur,
+      esprit: true,
       xp: etat.xp - avant.xp,
-      note: bloque ? `Attend le niveau ${etat.niveau + 1} de ${H[s.maitre].nom}` : `+${etat.xp - avant.xp} XP`,
+      note: bloque ? `Attend le niveau ${etat.niveau + 1} de ${H[s.maitre].nom}` : undefined,
       niveau: etat.niveau,
       part,
+      restant,
+      stats: statsEsprit(s, H[s.maitre], etat.niveau),
+      avant: { niveau: avant.niveau, part: avancementEsprit(s, avant, niveauMaitre).part },
       montees: nommerActions(montees),
+      debloque: techniquesApprises(montees),
     });
   }
   return lignes;
+}
+
+/**
+ * Jeu à 2 : remet les héros, les esprits et la bourse comme avant le combat. L'hôte peut finir le combat le premier
+ * et envoyer la partie déjà à jour : sans cela, l'invité compterait l'expérience et les joyaux deux fois.
+ */
+export function revenirAvantCombat(donnees) {
+  const { heros: h, esprits: s, guilde: g } = structuredClone(donnees);
+  Object.assign(partie, { heros: h, esprits: s, guilde: g });
 }
 
 /** Commande « Objets » en combat : le sac, et retirer un objet utilisé. */

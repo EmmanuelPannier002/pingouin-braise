@@ -424,6 +424,15 @@
     "accomplie": "Accomplie",
     "joyaux": "joyaux",
     "bourse": "Bourse : {joyaux} joyaux",
+    "bourseVictoire": "Joyaux",
+    "niveaux": {
+      "technique": "Nouvelle technique",
+      "cles": "Nouvelle place pour une clé",
+      "clesDetail": "{heros} peut maintenant porter {or} et {argent} (menu, onglet Équipement).",
+      "cleOr": ["clé d'or", "clés d'or"],
+      "cleArgent": ["clé d'argent", "clés d'argent"],
+      "resistance": "Résistance"
+    },
     "victoireMission": "Mission accomplie ! +{joyaux} joyaux",
     "retourGuilde": "Retour à la guilde",
     "suivant": "Suivant",

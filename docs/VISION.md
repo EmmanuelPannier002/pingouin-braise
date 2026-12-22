@@ -309,6 +309,9 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
      fermés/ouverts, lampadaires, bittes, cordages, filets, casiers, ancre, bouée…), barques en images.
    - ✅ Barres de vie et de mana en images (`assets/interface/jauges.png`) : cadre doré, cœur et goutte,
      trace claire qui montre les dégâts reçus, reflet qui passe sur les jauges.
+   - ✅ Écran de victoire (`src/engine/finCombat.js`) : une carte par héros (tête, niveau, PV, PM, statistiques, barre
+     d'XP qui se remplit), la bourse qui augmente, puis une annonce par niveau gagné avec tout ce qu'il débloque.
+     Cadres tirés de `assets/interface/interface_victoire.png` (`src/engine/habillageInterface.js`).
    - ✅ Niveaux, stats, objets, boutique, auberge, menu ; kits de Natsu et Happy ; carte du royaume et entrée de Hargeon.
    - ✅ **Jouer à 2** par lien (choix des personnages, une sauvegarde par partie).
    - ✅ Esquive, résistances par élément, combats aléatoires sur la carte, flammes du Poing de feu.
