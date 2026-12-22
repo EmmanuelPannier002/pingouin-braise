@@ -30,6 +30,7 @@ export const POINTS = {
   sortie: 15.2, // au-delà de ce z, on sort
   tableau: { x: 6.25, z: -10.45, largeur: 3.6 },
   devantTableau: [6.2, -9.0],
+  devantMakarov: [6.4, -7.2],
   escalier: { x1: -11.8, x2: -9.4, bas: -0.8, haut: BORD_ETAGE },
   pieEscalier: [-10.6, 0.2],
 };

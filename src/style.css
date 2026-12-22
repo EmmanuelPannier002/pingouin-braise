@@ -212,6 +212,8 @@ html, body {
 .popup.defense { color: #7db7ff; }
 .popup.levitation { color: #d8b0ff; }
 .popup.sonne { color: #ffe14a; }
+.popup.silence { color: #c9d4f2; }
+.popup.graine { color: #9ade74; }
 
 /* ---------- Combat : fin ---------- */
 .combat-fin {
@@ -786,3 +788,10 @@ html, body {
   .minicarte { width: 130px; right: 10px; bottom: 136px; }
   .minicarte-objectif { font-size: 10px; padding: 3px 5px; }
 }
+
+/* Choix de l'équipe qui part en mission */
+.choix-equipe { display: flex; flex-direction: column; gap: 8px; }
+.choix-equipe-accueil { margin: 0; font-style: italic; }
+.choix-equipe-membres { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; font-weight: normal; }
+.choix-equipe-membre { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.choix-equipe-membre .fiche-portrait, .interface-images .choix-equipe-membre .fiche-portrait { width: 48px; height: 48px; font-size: 18px; }

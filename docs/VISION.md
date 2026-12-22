@@ -126,10 +126,21 @@ D'autres mondes pourront s'ajouter comme des modules.
   Récompenses volontairement modestes : de quoi s'équiper un peu, pas devenir riche (demande d'Emmanuel).
   Les anciennes missions restent dans `missions.json` (`"affichee": false`) pour les tests.
 - **Chasse aux bandits** (quête secondaire, `content/fairy/foret.json`, `foret.js`, `decorForet.js`) : le bois de Magnolia,
-  à l'est de la ville sur la carte du royaume. Un sentier, trois groupes de bandits visibles, deux coffres, et au fond
-  le camp de Barbak (Coup de gourdin, Moulinet sur toute l'équipe). La récompense est versée à la victoire ; le bois
-  reste ouvert, les bandits y reviennent, pas Barbak. À remplacer par des images plus tard : sapin, tente, rocher,
-  souche, feu de camp (dessinés en code), et Barbak (bandit recoloré).
+  à l'est de la ville sur la carte du royaume. Deux zones (demande d'Emmanuel) : la lisière (`foret`, groupes de 3), puis le fond du
+  bois (`foret_fond`, groupes de 4, rarement 3), avec une lacryma juste avant le camp de Barbak. Les groupes sont tirés au sort
+  parmi Bandit, Bandit costaud et Mage bandit (`groupes` de `foret.json`) ; celui qu'on voit est toujours dans le combat. Deux coffres
+  par zone. La récompense est versée à la victoire ; le bois reste ouvert, les bandits y reviennent, pas Barbak. À remplacer par des
+  images plus tard : sapin, tente, rocher, souche, feu de camp (dessinés en code), Barbak et le Mage bandit (feuilles recolorées).
+- **Équipe Shadow Gear** (demande d'Emmanuel) : accepter la chasse aux bandits impose de partir avec Jet, Droy et Reby (`"equipe"` de la
+  mission, équipes dans `guilde.json`), niveau 1 au départ. À tout moment, Maître Makarov échange les deux équipes ; chacune garde ses niveaux
+  (`histoire.equipe_active`, `histoire.equipe_attente`). Les scènes de l'histoire de Natsu demandent `equipeActive()` nul. Une
+  quête déjà commencée avant ce changement se finit avec n'importe quelle équipe. « Reby » est le nom voulu ; son identifiant reste `levy`.
+  - Jet : fragile et rapide. Dash Jet (niv. 2, rejoue aussitôt, bloqué pendant ce tour en plus), Hermès (niv. 5, vitesse ×1,4, esquive +15 %).
+  - Droy : beaucoup de PV, craint le feu (-25). Petite graine (30 % de sa magie prise et rendue à chaque tour de l'ennemi ; à renforcer plus
+    tard), Boxing Plant (niv. 4, 80 % d'une attaque normale sur tous).
+  - Reby, menu « Solid Script » : Silence (3 tours, attaque de base seulement), Feu (niv. 3), Foudre (niv. 4), Pierre (niv. 5, terre).
+  - Repères d'équilibrage : un groupe de la lisière se gagne au niveau 1 (99 %), un groupe du fond à 74 % au niveau 1 et 100 % au niveau 2 ;
+    Barbak sans objet : 0 % au niveau 1, environ 90 % au niveau 2, 100 % au niveau 3.
 - **Disparition de Macao** : accepter l'avis joue la scène de Roméo et de Maître Makarov à la guilde, puis la quête reste
   « En cours » et ouvre le mont Hakobe.
 - **Mont Hakobe** (`content/fairy/hakobe.json`, `decorHakobe.js`, `neige.js`, scène commune avec le bois dans `foret.js`) :
@@ -173,7 +184,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Filet violet au niveau 3 (lenteur sur tous les ennemis), Pluie violette au niveau 5 : 5 petits coups au hasard (`coups` et `part` d'un
   effet de dégâts), environ 1,7 fois les Flammes en tout. Ses images (Emmanuel) : `macao_combat.png` et `macao_exploration.png`.
 - **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki, Jet et Droy sont arrivés.
-  Elfman, Loki, Jet et Droy ont leurs feuilles d'exploration et de combat, mais ne sont pas encore jouables (statistiques à décider).
+  Elfman et Loki ont leurs feuilles d'exploration et de combat, mais ne sont pas encore jouables (statistiques à décider).
   Les répliques changent avec l'histoire (`dialogueSi`).
   Ils se promènent dans la salle selon leur caractère (`flane` dans `guilde.json`, règles dans `src/engine/flanerie.js`) : Loki reste
   près d'une femme (`genre: "f"`), Grey cherche les coins vides, Droy ne quitte pas Jet, Elfman va partout, Cana tourne autour de son

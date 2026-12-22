@@ -89,7 +89,7 @@ function construirePortail() {
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|'foret'|{ x, z }, menu?, entrerVille(), retourHub(),
  *           rencontre?(ennemis, position), rodeurs?(defs) => Promise<{ rodeurs, surDemarrer, chaqueImage, surQuitter }>,
- *           hargeonOuvert?: boolean, entrerHargeon?(), foretOuverte?: boolean, entrerForet?(),
+ *           hargeonOuvert?: boolean, entrerHargeon?(), foretOuverte?: boolean, foretFermee?: [textes], hakobeFerme?: [textes], entrerForet?(),
  *           objectif?() => { lieu, texte } | null }} options
  *   objectif : le lieu où aller (étoile de la mini-carte), relu en continu.
  *   rencontre : si elle est donnée, on tombe parfois sur des bandits en marchant (combat aléatoire).
@@ -463,7 +463,7 @@ export async function creerSceneCarte(jeu, options) {
         regard: 'droite',
         // Le bois s'ouvre quand on a accepté la chasse aux bandits.
         action: (api) =>
-          options.foretOuverte ? api.partir(options.entrerForet) : api.ouvrirDialogue(T.foretTexte.map((texte) => ({ qui: T.foretQui, texte }))),
+          options.foretOuverte ? api.partir(options.entrerForet) : api.ouvrirDialogue((options.foretFermee ?? T.foretTexte).map((texte) => ({ qui: T.foretQui, texte }))),
       },
       {
         x: hakobe.arr[0],
@@ -474,7 +474,7 @@ export async function creerSceneCarte(jeu, options) {
         regard: 'haut',
         // La montagne s'ouvre quand on a accepté l'avis de recherche.
         action: (api) =>
-          options.hakobeOuvert ? api.partir(options.entrerHakobe) : api.ouvrirDialogue(T.hakobeTexte.map((texte) => ({ qui: T.hakobeQui, texte }))),
+          options.hakobeOuvert ? api.partir(options.entrerHakobe) : api.ouvrirDialogue((options.hakobeFerme ?? T.hakobeTexte).map((texte) => ({ qui: T.hakobeQui, texte }))),
       },
       {
         x: portail[0],
