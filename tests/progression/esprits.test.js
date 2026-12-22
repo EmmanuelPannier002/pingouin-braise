@@ -9,7 +9,7 @@ const [taureau, aquarius] = ['tonnecorne', 'aquarius'].map((id) => esprits.find(
 
 describe('Niveaux des esprits', () => {
   it("il leur faut 75 % de l'expérience de Lucy", () => {
-    for (const s of esprits) for (const n of [2, 3, 4, 5]) expect(xpPourNiveau(s, n)).toBe(XP_NIVEAUX[n - 1] * 0.75);
+    for (const s of esprits) for (const n of [2, 3, 4, 5, 6, 7, 8]) expect(xpPourNiveau(s, n)).toBe(XP_NIVEAUX[n - 1] * 0.75);
   });
 
   it('au même niveau que Lucy : mêmes statistiques, sauf la magie d\'Aquarius et la force du taureau', () => {
@@ -33,9 +33,9 @@ describe('Niveaux des esprits', () => {
     expect(suite.montees[0].gains.pv).toBe(12);
   });
 
-  it('le taureau apprend Meuh love au niveau 4, et tout s\'arrête au niveau 5', () => {
-    const { etat, montees } = gagnerXpEsprit(taureau, LUCY, creerEtatEsprit(), 99999, 5);
-    expect(etat).toEqual({ niveau: 5, xp: xpPourNiveau(taureau, 5) });
-    expect(montees.map((m) => m.nouvellesActions)).toEqual([[], [], ['meuh_love'], []]);
+  it('le taureau apprend Meuh love au niveau 4, et tout s\'arrête au niveau 8', () => {
+    const { etat, montees } = gagnerXpEsprit(taureau, LUCY, creerEtatEsprit(), 99999, 8);
+    expect(etat).toEqual({ niveau: 8, xp: xpPourNiveau(taureau, 8) });
+    expect(montees.map((m) => m.nouvellesActions)).toEqual([[], [], ['meuh_love'], [], [], [], []]);
   });
 });
