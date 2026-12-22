@@ -489,12 +489,12 @@
     },
     {
       "lieu": "hakobe",
-      "texte": "Retrouver le mage disparu au mont Hakobe",
+      "texte": "Retrouver Macao au mont Hakobe",
       "si": { "disparition_macao": true, "colosse_vaincu": false }
     },
     {
       "lieu": "magnolia",
-      "texte": "Ramener le mage disparu à la guilde",
+      "texte": "Ramener Macao à la guilde",
       "si": { "colosse_vaincu": true, "mage_rentre": false }
     },
     {

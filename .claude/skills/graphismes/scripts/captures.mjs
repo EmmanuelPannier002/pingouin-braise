@@ -7,12 +7,10 @@
  *   node .claude/skills/graphismes/scripts/captures.mjs tour <dossier>     tous les lieux, aux points de TOUR
  *
  * lieu : ville, guilde, hargeon, port, restaurant, magie, bateau, foret, hakobe, carte. On peut y ajouter des paramètres : "port&etape=fin".
- * Playwright n'est pas une dépendance du jeu : il est cherché dans le projet, puis dans les paquets globaux.
  */
-import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { lancerNavigateur } from './commun.mjs';
 
 /** Points de la visite complète : à compléter quand un lieu change ou quand un bug a échappé à la visite. */
 const TOUR = {
@@ -35,22 +33,9 @@ if (!lieu || !dossier || !visites[0][1].length) {
   process.exit(1);
 }
 
-function chargerPlaywright() {
-  const racines = [join(process.cwd(), 'x.js'), join(execSync('npm root -g').toString().trim(), 'x.js')];
-  for (const racine of racines) {
-    try {
-      return createRequire(racine)('playwright');
-    } catch {
-      // On essaie la racine suivante.
-    }
-  }
-  throw new Error('Playwright introuvable : npm install -g playwright');
-}
-
-const { chromium } = chargerPlaywright();
 async function visiter(lieu, points) {
   // Un navigateur par lieu : chacun dessine sur son propre cœur.
-  const navigateur = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const navigateur = await lancerNavigateur();
   try {
     const page = await navigateur.newPage({ viewport: { width: 1280, height: 720 } });
     page.on('pageerror', (e) => console.error('Erreur dans le jeu :', e.message));

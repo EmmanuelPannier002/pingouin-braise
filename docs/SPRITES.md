@@ -36,7 +36,7 @@ exactement ce format : on peut les remplacer un par un.
 
 Utilisée pendant les combats au tour par tour (caméra fixe, vue de côté légèrement plongeante).
 
-- **Héros : regardent vers la GAUCHE.** **Ennemis : regardent vers la DROITE.**
+- **Tout le monde regarde vers la GAUCHE**, ennemis compris : le jeu retourne lui-même les feuilles des ennemis.
 - 5 lignes (une par animation) × 4 colonnes (4 images par animation), lues de gauche à droite.
 
 | Ligne | Animation | Contenu des 4 images | Lecture |
@@ -118,7 +118,7 @@ Utilisée dans le hub et les mondes (le personnage se déplace dans le décor).
 > - pixels nets sans anticrénelage, contour sombre de 1 pixel, lumière venant d'en haut à gauche, 24 couleurs maximum ;
 > - pas d'ombre au sol, pas de texte, pas de décor.
 
-Pour un **ennemi**, remplacer « regarde vers la gauche » par « regarde vers la droite ».
+Pour un **ennemi**, garder aussi « regarde vers la gauche » : le jeu le retourne.
 Pour un **grand ennemi**, demander **512 × 640 pixels** et des cases de **128 × 128**.
 Pour la **feuille d'exploration**, demander **256 × 256 pixels**, 4 lignes (face, profil gauche,
 profil droit, dos) × 4 images de marche, l'image 1 de chaque ligne étant une pose debout neutre.
@@ -226,3 +226,51 @@ Vaisselle (planche « assiettes », en place dans la taverne) : `plat_poulet`, `
 
 Les planches d'objets arrivent en **1024 × 1024, fond transparent, grille 4 × 4 de cases de 256 px**,
 un objet par case, vu de face, posé sur le bas de sa case : le jeu les découpe par la grille.
+
+## 10. Icônes des états en combat — `icones_etats.png`
+
+À ranger dans `assets/interface/icones_etats.png` : 1024 × 1024 pixels, 8 × 8 cases, fond transparent. L'ordre des cases est
+celui de `ORDRE_ICONES` dans `src/engine/icones.js`. Tant que l'image n'existe pas, le jeu dessine des icônes provisoires.
+Beaucoup de cases sont prévues pour des états qui n'existent pas encore. Message à envoyer à ChatGPT :
+
+```
+Crée une seule image : une planche de 64 icônes d'états pour un jeu de rôle au tour par tour, en pixel art.
+
+FORMAT (très important)
+- Image carrée de 1024 × 1024 pixels, fond 100 % transparent (PNG).
+- Grille de 8 colonnes × 8 lignes : 64 cases de 128 × 128 pixels, sans aucune ligne ni séparation visible.
+- Une icône par case, bien centrée, qui occupe environ 100 × 100 pixels. Laisse au moins 12 pixels vides sur chaque bord de la case : rien ne dépasse chez la voisine.
+- Aucun texte, aucune lettre, aucun chiffre, aucun cadre, aucun rond ni carré de fond derrière les icônes.
+
+STYLE
+- Pixel art de RPG japonais 16 bits, gros pixels nets (chaque icône est dessinée en 32 × 32 puis agrandie × 4), pas de flou ni de dégradé lisse.
+- Contour sombre épais (bleu nuit), 3 ou 4 couleurs vives par icône, lumière en haut à gauche.
+- Les icônes seront affichées en tout petit (24 pixels) : un seul symbole simple par icône, une silhouette reconnaissable, très peu de détails.
+- Même style, même épaisseur de contour et même taille pour les 64.
+
+CONTENU, de gauche à droite, ligne par ligne
+
+Ligne 1, bonus, chacun avec une petite flèche verte vers le HAUT en bas à droite :
+1 épée (force) · 2 bouclier (défense) · 3 bâton magique à boule violette (magie) · 4 livre ouvert bleu (esprit) · 5 cible avec une flèche plantée (précision) · 6 trèfle à quatre feuilles (chance) · 7 botte ailée (vitesse) · 8 plastron d'armure (résistance)
+
+Ligne 2, malus : les 8 mêmes symboles dans le même ordre, plus ternes et fissurés, avec une petite flèche rouge vers le BAS en bas à droite. Pour le 7, remplace la botte ailée par un escargot.
+
+Ligne 3, altérations :
+1 goutte de poison verte avec un crâne · 2 flamme sur une peau brûlée · 3 bloc de glace · 4 éclair jaune entouré d'étincelles (paralysie) · 5 lune avec des bulles de sommeil · 6 spirale violette (confusion) · 7 bouche barrée d'une croix (silence) · 8 œil fermé avec un bandeau (aveuglement)
+
+Ligne 4, altérations :
+1 visage vert nauséeux · 2 gouttes de sang · 3 étoiles qui tournent en cercle (étourdi) · 4 crâne violet avec une aura sombre (malédiction) · 5 visage bleu effrayé · 6 cœur rose transpercé d'une flèche (charme) · 7 filet de cordes (immobilisé) · 8 visage de pierre grise (pétrifié)
+
+Ligne 5, protections :
+1 grand bouclier bleu levé, brillant (en défense) · 2 petite silhouette à l'abri derrière un bouclier (protégé par un allié) · 3 bouclier avec un cœur rose (protège un allié) · 4 bulle de protection arc-en-ciel (tous les éléments) · 5 horloge à balancier en bois (dans l'horloge) · 6 miroir avec une flèche qui rebondit (renvoi) · 7 étoile dorée rayonnante (invincible) · 8 cœur rouge avec un signe plus vert (regagne de la vie)
+
+Ligne 6, combat :
+1 goutte bleue avec un signe plus blanc (regagne de la magie) · 2 boule d'énergie violette qui se concentre (attaque en préparation) · 3 viseur rouge (visé par une attaque) · 4 paire d'ailes blanches (en vol) · 5 clé dorée avec une étoile (esprit invoqué) · 6 poing rouge avec un signe de colère (provocation) · 7 deux épées croisées avec une flèche de retour (contre-attaque) · 8 visage rouge furieux en flammes (rage)
+
+Ligne 7, résistances : un petit bouclier argenté qui porte le symbole de l'élément :
+1 feu · 2 glace · 3 foudre · 4 terre (rocher) · 5 eau · 6 vent · 7 lumière (soleil) · 8 ombre (croissant noir)
+
+Ligne 8, faiblesses : les 8 mêmes éléments dans le même ordre, mais sur un bouclier brisé en deux, rouge sombre.
+
+Vérifie avant de terminer : exactement 8 lignes de 8 icônes, dans cet ordre, aucune case vide, fond transparent.
+```

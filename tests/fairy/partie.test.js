@@ -157,7 +157,7 @@ describe("Partie : niveaux des esprits", () => {
     d.heros.lucy = { ...d.heros.lucy, niveau: 4, xp: 5500 };
     chargerDonnees(d);
     const [lucy] = finDeCombat(combat([]), [{ xp: 200 }]);
-    expect(lucy).toMatchObject({ niveau: 5, restant: 0, avant: { niveau: 4, pv: 50 } });
+    expect(lucy).toMatchObject({ niveau: 5, restant: 4300, avant: { niveau: 4, pv: 50 } });
     expect(lucy.avant.part).toBeCloseTo(2700 / 2800);
     expect(lucy.debloque).toHaveLength(1);
     expect(lucy.debloque[0].detail).toContain("Lucy peut maintenant porter 2 clés d'or et 2 clés d'argent");

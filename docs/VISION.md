@@ -33,8 +33,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   - à plusieurs, chacun joue son personnage à son tour, avec un temps limite (~30 s) ;
     l'ordinateur joue à la place d'un joueur absent ou parti ;
   - plus tard : **duels** entre joueurs avec le même système.
-- **Progression** (décembre 2026) : niveaux 1 à 5 pour l'instant, courbe d'expérience lente
-  (400 / 1 200 / 2 800 / 5 600 XP au total). Seuls les héros partis au combat et encore debout gagnent
+- **Progression** (décembre 2026) : niveaux 1 à 8 pour l'instant, courbe d'expérience lente
+  (400 / 1 200 / 2 800 / 5 600 / 10 000 / 16 400 / 25 200 XP au total). Seuls les héros partis au combat et encore debout gagnent
   l'expérience (pas de partage). Chaque héros a ses gains par niveau (`croissance`) et apprend des techniques
   à certains niveaux (`competences`). Logique pure dans `src/progression/`.
 - **Statistiques** : PV, PM, Force (attaque physique), Défense, Magie (attaque magique et soins),
@@ -127,8 +127,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   Partie 1 (faite) : du pied à la grotte, premier combat contre le colosse des neiges (niveau 3 conseillé), qui enlève Lucy :
   elle quitte l'équipe. Partie 2 (faite) : la suite de la montagne et la grotte, l'esprit taureau qui reste 3 tours sur le terrain,
   les deux derniers combats. Partie 3 (faite) : le mage aux flammes violettes, jouable au niveau 2, et le retour à la guilde.
-  Le colosse, l'esprit et le mage dessinés ici sont des créations originales : leur nom est dans `content/`, et une image
-  nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`, `balkan_exploration.png`) remplace le dessin.
+  Le boss est **Balkan** (`balkan_combat.png` et `balkan_exploration.png` d'Emmanuel, cases de 128 : il est deux fois plus grand
+  sur la carte aussi) ; ses identifiants restent `colosse_*`.
+  Une image nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`…) remplace toujours le dessin en code.
 - **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
   `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (`decorGrotte.js`, sans blizzard, lacryma au fond).
   La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
@@ -144,10 +145,12 @@ D'autres mondes pourront s'ajouter comme des modules.
   (force +18, puis +3 par niveau). Les clés d'argent n'ont pas de niveau : leurs effets sont fixes.
   **Meuh love** (taureau, niveau 4, 30 PM, effet `garde`) : il prend tous les dégâts de Lucy jusqu'à son prochain tour ; impossible à
   son dernier tour. Plus tard, Aquarius pourra rester en combat : lui donner des `actions` et un effet `renfort`.
-- **Mauvefeu, le mage retrouvé** (`heros.json`, dessin `mage_violet` dans `betes.js`) : après le 3e combat, on rentre tout droit à la
-  guilde (`ramenerMage`, drapeau `mage_rentre`) : récompense, puis il rejoint l'équipe au niveau 2. Coup de poing et Flammes violettes,
+- **Macao, le mage retrouvé** (`heros.json`, identifiant `mauvefeu` gardé pour les sauvegardes) : c'est lui, sous un mauvais sort,
+  qui était Balkan. Après le 3e combat, Balkan devient blanc et disparaît, Macao apparaît à genoux (`metamorphose` dans `index.js`) et
+  rejoint tout de suite l'équipe au niveau 2. On rentre tout droit à la guilde (`ramenerMage`, drapeau `mage_rentre`) : retrouvailles
+  avec Roméo et récompense. Coup de poing et Flammes violettes,
   Filet violet au niveau 3 (lenteur sur tous les ennemis), Pluie violette au niveau 5 : 5 petits coups au hasard (`coups` et `part` d'un
-  effet de dégâts), environ 1,7 fois les Flammes en tout. Ses images : `mauvefeu_combat.png` ou `macao_combat.png`, et `_exploration`.
+  effet de dégâts), environ 1,7 fois les Flammes en tout. Ses images (Emmanuel) : `macao_combat.png` et `macao_exploration.png`.
 - **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki, Jet et Droy sont arrivés.
   Elfman, Loki, Jet et Droy ont leurs feuilles d'exploration et de combat, mais ne sont pas encore jouables (statistiques à décider).
   Les répliques changent avec l'histoire (`dialogueSi`).

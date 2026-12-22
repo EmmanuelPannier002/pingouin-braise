@@ -345,17 +345,21 @@ async function recomposerPromenade() {
   api.recomposer({ joueur, compagnons, distants });
 }
 
+/** Macao est libéré du mauvais sort, mais il n'a pas encore retrouvé Roméo : les scènes le montrent à part. */
+const macaoEnRetour = () => Boolean(partie.histoire.colosse_vaincu) && !partie.histoire.mage_rentre;
+
 /** Qui je dirige, qui me suit, et le personnage de mon ami (à 2). */
 function personnagesPromenade() {
+  const equipe = partie.equipe.filter((id) => id !== 'mauvefeu' || !macaoEnRetour());
   if (session?.mode !== 'duo') {
     // Toute l'équipe suit le meneur (Lucy aussi, une fois qu'elle l'a rejointe).
     const { hote } = accorderChoix(session.choix);
-    return { meneur: H[hote], suite: partie.equipe.filter((id) => id !== hote).map((id) => H[id]) };
+    return { meneur: H[hote], suite: equipe.filter((id) => id !== hote).map((id) => H[id]) };
   }
   const moi = session.choix[session.role];
   const ami = session.choix[autreRole(session.role)];
   // Les héros avec lesquels personne ne se promène (Lucy) suivent l'hôte ; l'invité les voit aussi.
-  const autres = partie.equipe.filter((id) => id !== moi && id !== ami).map((id) => H[id]);
+  const autres = equipe.filter((id) => id !== moi && id !== ami).map((id) => H[id]);
   const hote = session.role === 'hote';
   return { meneur: H[moi], suite: hote ? autres : [], distants: [H[ami], ...(hote ? [] : autres)] };
 }
@@ -785,7 +789,7 @@ function sceneCarte(jeu, { arrivee }) {
 
 function sceneGuilde(jeu, { arrivee }) {
   retenir('guilde', { arrivee });
-  const retourDuMage = Boolean(partie.histoire.colosse_vaincu) && !partie.histoire.mage_rentre;
+  const retourDuMage = macaoEnRetour();
   const histoire = optionsHistoire();
   const accueil = !dejaAccueilli && !retourDuMage;
   dejaAccueilli = true;
@@ -816,20 +820,19 @@ function sceneGuilde(jeu, { arrivee }) {
   });
 }
 
-/** Le mage du mont Hakobe rentre à la guilde : la mission est payée et il rejoint l'équipe. */
+/** Macao rentre à la guilde (il est déjà dans l'équipe) : retrouvailles avec Roméo, et la mission est payée. */
 async function ramenerMage(api) {
   const T = hakobe.textes;
   const mission = missions.find((m) => m.id === hakobe.mission);
   await raconterPartage(api, [
     ...hakobe.scenes.retourGuilde,
     { qui: T.missionRendueQui, texte: T.missionRendue.replace('{joyaux}', formaterJoyaux(mission.recompense)) },
-    { qui: T.missionRendueQui, texte: T.mageRejoint.replace('{nom}', H.mauvefeu.nom) },
   ]);
   rendreMission(mission.id);
   avancerHistoire('mage_rentre', true);
   // On ne se réveille plus au fond de la grotte après une défaite.
   avancerHistoire('point_controle', null);
-  rejoindreEquipe('mauvefeu');
+  rejoindreEquipe('mauvefeu'); // parties enregistrées avant qu'il rejoigne l'équipe dans la grotte
   soignerTous(partie.equipe);
   sauvegarder();
   await fonduPartage(api, guilde.textes.plusTard, 1.4);
@@ -1387,6 +1390,27 @@ function sceneHauteurs(jeu, params) {
   });
 }
 
+/** Un PNJ devient blanc, disparaît, et un autre apparaît à sa place dans la même lumière. */
+async function metamorphose(api, avant, apres) {
+  const [a, b] = [avant, apres].map((id) => api.pnjParId(id)?.sprite);
+  if (!a || !b) return;
+  const eclairer = (sprite, de, vers, duree) =>
+    new Promise((fini) => {
+      const debut = performance.now();
+      const pas = () => {
+        const t = Math.min(1, (performance.now() - debut) / (duree * 1000));
+        sprite.eclat = de + (vers - de) * t;
+        if (t < 1) requestAnimationFrame(pas);
+        else fini();
+      };
+      pas();
+    });
+  await eclairer(a, 0, 2.5, 1.3);
+  api.cacherPnj(avant);
+  api.cacherPnj(apres, false);
+  await eclairer(b, 2.5, 0, 1.3);
+}
+
 /**
  * La grotte. Au fond, Lucy est enfermée derrière un mur de glace :
  *  1. on lui passe la clé d'or (drapeau « lucy_retrouvee ») : elle apparaît dans l'onglet Équipement ;
@@ -1397,6 +1421,7 @@ function sceneGrotte(jeu, params) {
   const T = hakobe.textes;
   const h = partie.histoire;
   const libre = Boolean(h.colosse_2_vaincu);
+  const finDuSort = params.recit === 'malediction';
   const histoire = optionsHistoire();
   let enCours = false;
   const approcher = async (api) => {
@@ -1423,15 +1448,23 @@ function sceneGrotte(jeu, params) {
     rodeurs: [...hakobe.grotte.rodeurs, ...(libre && !h.colosse_vaincu ? [hakobe.grotte.boss] : [])],
     pnj: [
       ...(libre ? [] : [{ ...H.lucy, position: [0, -28.2], direction: 'bas', fixe: true, portee: 0, dialogue: ['…'] }]),
-      // Libéré de la malédiction, encore à genoux.
-      ...(h.colosse_vaincu && !h.mage_rentre ? [{ ...H.mauvefeu, nom: 'Le mage disparu', position: [1.3, -30.2], pose: 'affaibli', fixe: true, portee: 0, dialogue: ['…'] }] : []),
+      // Balkan, vaincu, à genoux ; puis Macao à sa place, sonné (« metamorphose »).
+      ...(macaoEnRetour()
+        ? [...(finDuSort ? [E.colosse_furieux] : []), { ...H.mauvefeu, cache: finDuSort }].map((d) => ({ ...d, position: [1.3, -30.2], pose: 'affaibli', fixe: true, portee: 0, dialogue: ['…'] }))
+        : []),
     ],
     interactifs: (decor, P) => [
       lacrymaMontagne('grotte', decor, P),
       ...(libre ? [] : [{ x: 0, z: P.mur + 1.2, portee: 2.6, invite: T.mur, regard: 'haut', action: approcher }]),
     ],
-    // Le mage est retrouvé : on rentre tout droit à la guilde.
-    apresRecit: (api, recit) => recit === 'malediction' && histoire.meneurDeScene && api.partir(() => aller('guilde', { arrivee: 'porte' })),
+    effetsRecit: { metamorphose: (api) => metamorphose(api, 'colosse_furieux', 'mauvefeu') },
+    // Macao est dans l'équipe : on rentre tout droit à la guilde, où Roméo l'attend.
+    apresRecit: (api, recit) => {
+      if (recit !== 'malediction' || !histoire.meneurDeScene) return;
+      rejoindreEquipe('mauvefeu');
+      sauvegarder();
+      api.partir(() => aller('guilde', { arrivee: 'porte' }));
+    },
     sortir: () => aller('hauteurs', { arrivee: { x: 0, z: -32 } }),
   });
 }

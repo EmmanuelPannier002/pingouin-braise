@@ -21,6 +21,7 @@ import {
   executerAction,
   frise,
   gardienDe,
+  SOIN_HORLOGE,
   passerTour,
   tourImpose,
   unite,
@@ -32,20 +33,21 @@ import { habillerInterface } from './habillageInterface.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
+import { creerIcone, installerBulle, preparerIcones } from './icones.js';
 import { habillerJauges } from './jauges.js';
 import { portrait } from './portraits.js';
 import { SpriteAnime } from './spriteAnime.js';
 import { feuilleCombatProvisoire } from './spritesProvisoires.js';
 
 const COULEURS_ELEMENTS = { feu: 0xff6a2a, glace: 0x9fe3ff, ombre: 0xa45bff, eau: 0x3fa7ff, foudre: 0xffe14a, terre: 0xb08850 };
-// texte : annonce au moment où l'effet arrive ; resume(valeur) : ce qu'il fait, affiché tant qu'il dure.
+// texte : annonce au moment où l'effet arrive ; icone, genre, nom, aide(valeur) : son icône et la bulle qui l'explique.
 const STATUTS = {
-  hate: { texte: 'Hâte !', couleur: 0x7dff9a, classe: 'hate', resume: (v) => `Vitesse ×${v}` },
-  lenteur: { texte: 'Lenteur…', couleur: 0xc08cff, classe: 'lenteur', resume: (v) => `Vitesse ÷${1 / v}` },
-  defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', resume: (v) => `Dégâts reçus −${v * 100}\u00a0%` },
-  plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', resume: (v) => `Résist. éléments +${v}\u00a0%` },
-  horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', resume: () => 'Dans l\'horloge' },
-  malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', resume: () => 'Malade' },
+  hate: { texte: 'Hâte !', couleur: 0x7dff9a, classe: 'hate', icone: 'hate', genre: 'bonus', nom: 'Hâte', aide: (v) => `Vitesse ×${v} : joue plus souvent.` },
+  lenteur: { texte: 'Lenteur…', couleur: 0xc08cff, classe: 'lenteur', icone: 'lenteur', genre: 'malus', nom: 'Lenteur', aide: (v) => `Vitesse ÷${1 / v} : joue moins souvent.` },
+  defense: { texte: 'Défense', couleur: 0x7db7ff, classe: 'defense', icone: 'garde_haute', genre: 'bonus', nom: 'En défense', aide: (v) => `Dégâts reçus −${v * 100}\u00a0%.` },
+  plue: { texte: 'Protégé des éléments !', couleur: 0xfff3c0, classe: 'plue', icone: 'bouclier_elements', genre: 'bonus', nom: 'Protection des éléments', aide: (v) => `Résistance à tous les éléments +${v}\u00a0%.` },
+  horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', icone: 'horloge', genre: 'neutre', nom: 'Dans l\'horloge', aide: () => `Ni blessé ni soigné, ne joue pas. Récupère ${SOIN_HORLOGE * 100}\u00a0% de ses PV à chaque tour passé.` },
+  malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', icone: 'malade', genre: 'malus', nom: 'Mal des transports', aide: () => 'Ne peut pas jouer de tout le combat, mais personne ne peut le viser.' },
 };
 const NB_FRISE = 10;
 /** Où se place un esprit venu en renfort : devant l'équipe. */
@@ -207,6 +209,7 @@ export function creerSceneCombat(jeu, options) {
     ui.fleche.hidden = true;
     ui.racine.append(ui.etiquettes, ui.popups, ui.fleche, ui.frise, ui.message, ui.commandes, ui.equipe);
     jeu.ui.append(ui.racine);
+    ui.bulle = installerBulle(ui.racine);
 
     ui.lignesEquipe = {};
     ui.barresEnnemis = {};
@@ -267,26 +270,39 @@ export function creerSceneCombat(jeu, options) {
     j.trace.style.width = largeur;
   }
 
-  function badgesStatuts(conteneur, u) {
-    conteneur.replaceChildren();
-    if (u.toursRestants >= 0 && u.pv > 0) conteneur.append(el('span', 'badge plue', u.toursRestants ? `Encore ${u.toursRestants} tour${u.toursRestants > 1 ? 's' : ''}` : 'Dernier tour'));
-    if (u.garde) conteneur.append(el('span', 'badge defense', `Protège ${unite(etat, u.garde).nom}`));
-    const gardien = u.pv > 0 && gardienDe(etat, u);
-    if (gardien) conteneur.append(el('span', 'badge defense', `Derrière ${gardien.nom}`));
-    if (u.envol) conteneur.append(el('span', 'badge envol', 'En vol'));
+  /** Tout ce qui est en cours sur une unité, pour ses icônes (voir creerIcone). */
+  function etatsAffiches(u) {
+    if (u.pv <= 0) return [];
+    const liste = [];
+    const pluriel = (n) => `${n} tour${n > 1 ? 's' : ''}`;
+    if (u.toursRestants >= 0) {
+      liste.push({ icone: 'esprit_invoque', genre: 'neutre', nom: 'Esprit invoqué', aide: 'Se bat avec l\'équipe, puis repart.', tours: u.toursRestants, duree: u.toursRestants ? `Encore ${pluriel(u.toursRestants)}.` : 'C\'est son dernier tour.' });
+    }
+    if (u.garde) liste.push({ icone: 'protecteur', genre: 'bonus', nom: `Protège ${unite(etat, u.garde).nom}`, aide: `Prend tous les dégâts à la place de ${unite(etat, u.garde).nom}.`, duree: `S'arrête au prochain tour de ${u.nom}.` });
+    const gardien = gardienDe(etat, u);
+    if (gardien) liste.push({ icone: 'protege', genre: 'bonus', nom: `Derrière ${gardien.nom}`, aide: `${gardien.nom} prend tous les dégâts à sa place.`, duree: `S'arrête au prochain tour de ${gardien.nom}.` });
+    if (u.envol) liste.push({ icone: 'envol', genre: 'bonus', nom: 'En vol', aide: 'La plupart des attaques ne peuvent pas l\'atteindre.', duree: 'Redescend à son prochain tour.' });
     // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
-    if (u.charge) conteneur.append(el('span', 'badge charge', 'Charge !'));
-    if (u.pv > 0 && etat.unites.some((x) => x.charge?.cibleId === u.id)) conteneur.append(el('span', 'badge vise', 'Visé !'));
+    if (u.charge) liste.push({ icone: 'charge', genre: 'bonus', nom: 'Charge une attaque', aide: `Prépare ${actions[u.charge.actionId].nom}.`, duree: 'L\'attaque part à son prochain tour.' });
+    const tireur = etat.unites.find((x) => x.charge?.cibleId === u.id);
+    if (tireur) liste.push({ icone: 'vise', genre: 'malus', nom: 'Visé !', aide: `${tireur.nom} prépare ${actions[tireur.charge.actionId].nom} et le prend pour cible.`, duree: `L'attaque part au prochain tour de ${tireur.nom}.` });
     for (const { statut, valeur, tours } of effetsActifs(u)) {
       const info = STATUTS[statut];
       if (!info) continue;
-      const b = el('span', `badge ${info.classe}`, info.resume(valeur));
-      if (tours) {
-        b.append(el('span', 'badge-tours', `${tours} tour${tours > 1 ? 's' : ''}`));
-        b.title = tours > 1 ? `S'arrête dans ${tours} tours de ${u.nom}` : `S'arrête au prochain tour de ${u.nom}`;
-      }
-      conteneur.append(b);
+      const duree = !tours ? undefined : tours > 1 ? `S'arrête dans ${tours} tours de ${u.nom}.` : `S'arrête au prochain tour de ${u.nom}.`;
+      liste.push({ icone: info.icone, genre: info.genre, nom: info.nom, aide: info.aide(valeur), tours, duree });
     }
+    return liste;
+  }
+
+  /** Les icônes d'une unité, redessinées seulement si quelque chose a changé (sinon la bulle ouverte se fermerait). */
+  function iconesEtats(conteneur, u) {
+    const liste = etatsAffiches(u);
+    const cle = JSON.stringify(liste);
+    if (conteneur.dataset.cle === cle) return;
+    conteneur.dataset.cle = cle;
+    conteneur.replaceChildren(...liste.map(creerIcone));
+    ui.bulle?.verifier();
   }
 
   /** Jauge et nombre de PV d'une unité (mis à jour dès que le coup porte). */
@@ -314,11 +330,11 @@ export function creerSceneCombat(jeu, options) {
         l.pm.valeur.textContent = `${u.pm}/${u.pmMax}`;
         l.ligne.classList.toggle('ko', u.pv <= 0);
         l.ligne.classList.toggle('actif', etat.actifId === u.id);
-        badgesStatuts(l.statuts, u);
+        iconesEtats(l.statuts, u);
       } else {
         const b = ui.barresEnnemis[u.id];
         b.bloc.classList.toggle('ko', u.pv <= 0);
-        badgesStatuts(b.statuts, u);
+        iconesEtats(b.statuts, u);
       }
     }
   }
@@ -1295,6 +1311,7 @@ export function creerSceneCombat(jeu, options) {
     demarrer() {
       habillerJauges();
       habillerInterface();
+      preparerIcones();
       jeu.rendu.reglerFlou(0.4, 3);
       construireUI();
       majEquipe();
