@@ -531,7 +531,7 @@ function decouper(textures, nom, { contour, rez }) {
   for (let k = 0; k < d.data.length; k += 4) {
     const [r, v, b] = [d.data[k], d.data[k + 1], d.data[k + 2]];
     const y = Math.floor(k / 4 / toile.width);
-    const eau = v > 85 && b > 140 && b > r + 70 && y < 156;
+    const eau = v > 85 && b > 140 && b > r + 70 && y < 156 && (k / 4) % toile.width < 84; // l'étang est à gauche du dessin
     const feuille = v > r + 6 && v > b + 4 && !(y > 228 && y < 238) && y > 98;
     if (eau || feuille) d.data[k + 3] = 0;
   }
