@@ -26,6 +26,52 @@ function jauge(libelle, classe, valeur, max) {
   return j;
 }
 
+/** Barre d'expérience, remplie de 0 à 1. */
+function barreXp(part) {
+  const barre = el('div', 'xp-barre');
+  const interieur = el('div', 'xp-interieur');
+  const rempli = el('div', 'xp-rempli');
+  rempli.style.width = `${Math.round(part * 100)}%`;
+  interieur.append(rempli);
+  barre.append(interieur);
+  return barre;
+}
+
+function portraitHeros(h) {
+  const portrait = el('div', 'fiche-portrait');
+  if (h.couleur) portrait.style.setProperty('--couleur', h.couleur);
+  if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
+  else portrait.textContent = h.nom.slice(0, 1);
+  return portrait;
+}
+
+/**
+ * Fenêtre habillée : le titre sur la bannière et une rangée (onglets, bourse, fermer) qui restent en place,
+ * le contenu qui défile, et une note en bas.
+ */
+function creerFenetre(fermer, classe = '') {
+  const fond = el('div', 'menu-fond');
+  const boite = el('div', `menu fenetre ${classe}`);
+  const corps = el('div', 'fenetre-corps');
+  fond.append(boite);
+  fond.addEventListener('pointerdown', (e) => e.target === fond && fermer());
+  return {
+    fond,
+    /** Remplace tout le contenu ; `garder` : rester à la même hauteur de défilement. */
+    remplir({ titre, onglets = [], joyaux, page, note, garder = true }) {
+      const hauteur = garder ? corps.scrollTop : 0;
+      const haut = el('div', 'menu-haut');
+      const croix = el('button', 'menu-fermer', '✕');
+      croix.title = 'Fermer (Échap)';
+      croix.addEventListener('click', fermer);
+      haut.append(...onglets, el('span', 'menu-joyaux', joyaux), croix);
+      corps.replaceChildren(page);
+      boite.replaceChildren(el('h2', 'fenetre-titre', titre), haut, corps, el('div', 'menu-note', note));
+      corps.scrollTop = hauteur;
+    },
+  };
+}
+
 /**
  * Menu du joueur.
  * @param {object} o
@@ -44,25 +90,20 @@ function jauge(libelle, classe, valeur, max) {
  * @param {() => void} fermer
  */
 export function creerMenu(o, fermer) {
-  const fond = el('div', 'menu-fond');
-  const boite = el('div', 'menu');
-  fond.append(boite);
-  fond.addEventListener('pointerdown', (e) => e.target === fond && fermer());
+  const { fond, remplir } = creerFenetre(fermer, 'principal');
   let onglet = 'equipe';
+  let affiche = null; // dernier onglet dessiné
   let note = '';
   let choix = null; // emplacement ouvert dans l'onglet Équipement : { heros, type }
 
   function dessiner() {
-    boite.replaceChildren();
-    const haut = el('div', 'menu-haut');
-    haut.append(el('h2', '', 'Menu'));
     const onglets = [
       ['equipe', 'Équipe'],
       ['objets', 'Objets'],
     ];
     if (o.equipement) onglets.push(['equipement', 'Équipement']);
     if (o.attribution) onglets.push(['attribution', 'Attribuer personnages']);
-    for (const [cle, nom] of onglets) {
+    const boutons = onglets.map(([cle, nom]) => {
       const b = el('button', `menu-onglet${onglet === cle ? ' actif' : ''}`, nom);
       b.addEventListener('click', () => {
         onglet = cle;
@@ -70,29 +111,17 @@ export function creerMenu(o, fermer) {
         choix = null;
         dessiner();
       });
-      haut.append(b);
-    }
-    haut.append(el('span', 'menu-joyaux', `${formater(o.joyaux())} ${o.monnaie ?? 'J'}`));
-    const croix = el('button', 'menu-fermer', '✕');
-    croix.title = 'Fermer (Échap)';
-    croix.addEventListener('click', fermer);
-    haut.append(croix);
-    boite.append(haut);
+      return b;
+    });
     const pages = { equipe: pageEquipe, objets: pageObjets, equipement: pageEquipement, attribution: pageAttribution };
-    boite.append(pages[onglet]());
-    boite.append(el('div', 'menu-note', note));
+    remplir({ titre: 'Menu', onglets: boutons, joyaux: `${formater(o.joyaux())} ${o.monnaie ?? 'J'}`, page: pages[onglet](), note, garder: affiche === onglet });
+    affiche = onglet;
   }
 
   function pageEquipe() {
     const page = el('div');
     for (const h of o.equipe()) {
       const fiche = el('div', 'fiche');
-      const portrait = el('div', 'fiche-portrait');
-      if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
-      else {
-        portrait.textContent = h.nom.slice(0, 1);
-        portrait.style.color = h.couleur ?? '#fff';
-      }
       const infos = el('div');
       const nom = el('div', 'fiche-nom', h.nom);
       nom.append(el('span', '', `Niveau ${h.niveau}${h.niveau >= h.niveauMax ? ' (max)' : ''}`));
@@ -101,10 +130,6 @@ export function creerMenu(o, fermer) {
         'fiche-xp',
         h.niveau >= h.niveauMax ? `${formater(h.xp)} XP` : `${formater(h.xp)} XP · encore ${formater(h.xpRestant)} XP pour le niveau ${h.niveau + 1}`,
       );
-      const barreXp = el('div', 'bilan-barre');
-      const rempliXp = el('div', 'bilan-rempli');
-      rempliXp.style.width = `${Math.round(h.part * 100)}%`;
-      barreXp.append(rempliXp);
       const stats = el('div', 'fiche-stats');
       for (const cle of ORDRE_STATS) {
         const ligne = el('div');
@@ -125,9 +150,9 @@ export function creerMenu(o, fermer) {
         li.title = t.description ?? '';
         techniques.append(li);
       }
-      infos.append(nom, xp, barreXp, jauge('PV', 'pv', h.pv, h.pvMax), jauge('PM', 'pm', h.pm, h.pmMax), stats, techniques);
+      infos.append(nom, xp, barreXp(h.part), jauge('PV', 'pv', h.pv, h.pvMax), jauge('PM', 'pm', h.pm, h.pmMax), stats, techniques);
       for (const s of h.esprits ?? []) infos.append(ficheEsprit(s));
-      fiche.append(portrait, infos);
+      fiche.append(portraitHeros(h), infos);
       page.append(fiche);
     }
     return page;
@@ -139,12 +164,8 @@ export function creerMenu(o, fermer) {
     const nom = el('div', 'fiche-nom', s.nom);
     nom.append(el('span', '', `Niveau ${s.niveau}${s.niveau >= s.niveauMax ? ' (max)' : ''}`));
     const suite = s.bloque ? `Attend le niveau ${s.niveau + 1} de ${s.attend}` : `Encore ${formater(s.restant)} XP pour le niveau ${s.niveau + 1}`;
-    const barre = el('div', 'bilan-barre');
-    const rempli = el('div', 'bilan-rempli');
-    rempli.style.width = `${Math.round(s.part * 100)}%`;
-    barre.append(rempli);
     const stats = ['pv', 'pm', ...ORDRE_STATS].map((cle) => `${LIBELLES_STATS[cle].court} ${s.stats[cle]}`).join(' · ');
-    bloc.append(nom, ...(s.niveau >= s.niveauMax ? [] : [el('div', 'fiche-xp', suite)]), barre, el('div', 'fiche-xp', stats));
+    bloc.append(nom, ...(s.niveau >= s.niveauMax ? [] : [el('div', 'fiche-xp', suite)]), barreXp(s.part), el('div', 'fiche-xp', stats));
     if (s.techniques.length) {
       const liste = el('ul', 'fiche-techniques');
       for (const t of s.techniques) {
@@ -199,9 +220,6 @@ export function creerMenu(o, fermer) {
     );
     for (const h of a.heros()) {
       const ligne = el('div', 'ligne-objet attribution-ligne');
-      const portrait = el('div', 'fiche-portrait');
-      if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
-      else portrait.textContent = h.nom.slice(0, 1);
       const nom = el('div', 'fiche-nom', h.nom);
       if (h.dirige === 'ami') nom.append(el('small', '', 'Ton ami se promène avec'));
       const boutons = el('div', 'menu-cibles');
@@ -218,7 +236,7 @@ export function creerMenu(o, fermer) {
       marcher.title = `Se promener avec ${h.nom}`;
       marcher.addEventListener('click', () => h.dirige !== 'moi' && a.diriger(h.id));
       boutons.append(marcher);
-      ligne.append(portrait, nom, boutons);
+      ligne.append(portraitHeros(h), nom, boutons);
       page.append(ligne);
     }
     const info = a.info?.();
@@ -294,20 +312,10 @@ export function creerMenu(o, fermer) {
  * @param {() => void} fermer
  */
 export function creerBoutique(o, fermer) {
-  const fond = el('div', 'menu-fond');
-  const boite = el('div', 'menu');
-  fond.append(boite);
-  fond.addEventListener('pointerdown', (e) => e.target === fond && fermer());
+  const { fond, remplir } = creerFenetre(fermer);
   let note = o.accueil ?? '';
 
   function dessiner() {
-    boite.replaceChildren();
-    const haut = el('div', 'menu-haut');
-    haut.append(el('h2', '', o.titre), el('span', 'menu-joyaux', `${formater(o.joyaux())} ${o.monnaie ?? 'J'}`));
-    const croix = el('button', 'menu-fermer', '✕');
-    croix.title = 'Fermer (Échap)';
-    croix.addEventListener('click', fermer);
-    haut.append(croix);
     const liste = el('div', 'liste-objets');
     for (const a of o.articles()) {
       const ligne = el('div', 'ligne-objet');
@@ -323,7 +331,7 @@ export function creerBoutique(o, fermer) {
       ligne.append(nom, el('span', 'qte', `${formater(a.prix)} ${o.monnaie ?? 'J'}`), b);
       liste.append(ligne);
     }
-    boite.append(haut, liste, el('div', 'menu-note', note));
+    remplir({ titre: o.titre, joyaux: `${formater(o.joyaux())} ${o.monnaie ?? 'J'}`, page: liste, note });
   }
 
   dessiner();

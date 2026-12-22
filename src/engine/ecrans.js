@@ -123,6 +123,7 @@ export function cartesHeros(heros, proprietaire, { actif = true, choisir }) {
     const qui = proprietaire(h.id);
     const carte = el('button', `salon-carte${qui === 'moi' ? ' choisi' : ''}${qui === 'ami' ? ' pris' : ''}`);
     const portrait = el('div', 'fiche-portrait');
+    if (h.couleur) portrait.style.setProperty('--couleur', h.couleur);
     if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
     carte.append(portrait, el('div', 'fiche-nom', h.nom));
     carte.append(el('small', '', qui === 'moi' ? 'Toi (reclique pour la laisser)' : qui === 'ami' ? 'Ton ami' : 'Libre'));

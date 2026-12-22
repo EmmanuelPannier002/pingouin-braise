@@ -28,7 +28,6 @@ import {
 } from '../combat/index.js';
 import { feuilleAvecAbrite, REDUCTION_ABRI } from './abri.js';
 import { creerEcranVictoire } from './finCombat.js';
-import { habillerInterface } from './habillageInterface.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
@@ -1294,7 +1293,6 @@ export function creerSceneCombat(jeu, options) {
     camera,
     demarrer() {
       habillerJauges();
-      habillerInterface();
       jeu.rendu.reglerFlou(0.4, 3);
       construireUI();
       majEquipe();

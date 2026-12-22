@@ -1,6 +1,6 @@
 /**
  * Habillage de l'interface avec assets/interface/interface_victoire.png (1536 × 1024, fait avec ChatGPT) :
- * parchemin, bordures dorées et gemmes bleues. Sert à l'écran de victoire.
+ * parchemin, bordures dorées et gemmes bleues. Sert à l'écran de victoire, au menu et aux fenêtres (boutique, parties, carte).
  *
  * L'image est dessinée en blocs de 4 × 4 px : on la ramène à 1 px par bloc, et le style l'agrandit d'un
  * nombre entier de fois (× 2, × 3), pour garder des pixels nets. Les éléments sont retrouvés d'après leurs
@@ -8,6 +8,8 @@
  *   --ui-banniere, --ui-carte, --ui-ruban        images entières (250 × 40, 160 × 65, 175 × 30)
  *   --ui-barre-pv, --ui-barre-pm, --ui-barre-xp  barres (120 × 10), à étirer entre leurs bouts (border-image, 7 px)
  *   --ui-cadre, --ui-cadre-joyau                 cadres à étirer dans les deux sens (border-image, coins de 18 px)
+ *   --ui-portrait                                cadre carré du portrait, vide au milieu (45 × 45)
+ *   --ui-gemme                                   gemme bleue, sur le bord droit d'un cadre (12 × 12)
  * Sans l'image, le style garde des cadres simples (voir « Écran de victoire » dans style.css).
  */
 import { chargerImage } from './feuilles.js';
@@ -54,7 +56,14 @@ function cadre(panneau, avecJoyau) {
   return toile;
 }
 
-/** À appeler avant d'afficher un écran habillé : applique l'habillage une seule fois, si l'image existe. */
+/** Un rectangle d'un élément déjà ramené à 1 px par bloc. */
+function extrait(source, x, y, l, h) {
+  const { toile, ctx } = toileVide(l, h);
+  ctx.drawImage(source, x, y, l, h, 0, 0, l, h);
+  return toile;
+}
+
+/** À appeler au démarrage du jeu : applique l'habillage une seule fois, si l'image existe. */
 export function habillerInterface() {
   if (!fichier || prete) return prete;
   prete = chargerImage(fichier)
@@ -81,6 +90,8 @@ export function habillerInterface() {
         'barre-pm': morceaux.barrePm,
         'barre-xp': morceaux.barreXp,
         cadre: cadre(morceaux.recompense, false),
+        portrait: extrait(morceaux.carte, 10, 10, 45, 45),
+        gemme: extrait(morceaux.recompense, morceaux.recompense.width - 12, 27, 12, 12),
         'cadre-joyau': cadre(morceaux.recompense, true),
       };
       const racine = document.documentElement;

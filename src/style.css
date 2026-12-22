@@ -332,8 +332,6 @@ html, body {
 .badge.envol { background: #ffe58a; }
 .badge.charge { background: #c05bff; color: #fff; }
 .badge.vise { background: #ff6b5e; }
-.bilan-barre { height: 7px; margin-top: 3px; background: #2a2438; border: 1px solid #000; }
-.bilan-rempli { height: 100%; background: linear-gradient(90deg, #6fd0ff, #b8f0ff); transition: width 1.2s ease-out; }
 
 /* ---------- Écran de victoire (src/engine/finCombat.js) ----------
    Cadres provisoires en CSS ; .interface-images les remplace par interface_victoire.png (habillageInterface.js). */
@@ -459,12 +457,12 @@ html, body {
 .interface-images .victoire-carte:not(.esprit) .carte-ruban { left: 30px; bottom: 21px; width: 135px; }
 .interface-images .carte-tete, .interface-images .annonce-tete { border-color: #241428; outline-color: #e79a34; }
 /* Barres : les bouts gardent leur forme, le milieu s'étire. */
-.interface-images .victoire-carte :is(.jauge-barre, .xp-barre) {
+.interface-images :is(.victoire-carte, .menu) :is(.jauge-barre, .xp-barre) {
   height: 20px; padding: 6px 0; overflow: visible; background: none; border: 0 solid; border-width: 0 14px; border-radius: 0; box-sizing: border-box;
   border-image: var(--ui-barre-xp) 0 7 fill / 0 14px;
 }
-.interface-images .victoire-carte .jauge.pv .jauge-barre { border-image-source: var(--ui-barre-pv); }
-.interface-images .victoire-carte .jauge.pm .jauge-barre { border-image-source: var(--ui-barre-pm); }
+.interface-images :is(.victoire-carte, .menu) .jauge.pv .jauge-barre { border-image-source: var(--ui-barre-pv); }
+.interface-images :is(.victoire-carte, .menu) .jauge.pm .jauge-barre { border-image-source: var(--ui-barre-pm); }
 .interface-images .xp-lignes { margin-top: 0; line-height: 14px; }
 
 @keyframes monteeNiveau {
@@ -511,44 +509,81 @@ html, body {
   position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45);
   pointer-events: auto; animation: apparition 0.2s ease-out;
 }
+/* Parchemin à bordure dorée ; avec interface_victoire.png, le vrai cadre (habillageInterface.js). */
 .menu {
-  width: min(760px, 94vw); max-height: 88vh; overflow: auto; padding: 14px 18px;
-  background: var(--fond); border: 2px solid var(--bord); border-radius: 8px;
+  --texte: #3a2412; --or: #8a4a00; --bord: #b07a2a; --bois: #5b371c;
+  width: min(860px, 96vw); max-height: 92vh; overflow: auto; padding: 14px 18px; color: var(--texte);
+  background: linear-gradient(#f7e9c6, #ead4a0); border: 5px solid var(--bois); outline: 2px solid #e2b64c; outline-offset: -4px; border-radius: 6px;
 }
+.interface-images .menu { padding: 8px; background: none; border: 30px solid transparent; border-image: var(--ui-cadre) 18 fill / 36px; outline: 0; border-radius: 0; image-rendering: pixelated; }
+/* Fenêtre à bannière (menu, boutique) : seul le contenu défile. */
+.menu.fenetre { position: relative; margin-top: 34px; max-height: calc(92vh - 34px); overflow: visible; display: flex; flex-direction: column; }
+/* Le menu garde sa taille d'un onglet à l'autre. */
+.menu.principal { height: min(680px, calc(92vh - 34px)); }
+.menu-note:empty { min-height: 0; margin: 0; }
+.fenetre-corps { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; scrollbar-color: #b07a2a transparent; }
+.fenetre-titre {
+  flex: none; align-self: center; display: grid; place-content: center; width: 500px; max-width: 100%; height: 64px; margin: -56px 0 10px; padding: 0 64px;
+  font-size: 26px; line-height: 1; text-align: center; color: #ffe08a; background: linear-gradient(#6b4124, #43260f); border: 3px solid #e2b64c; position: relative;
+}
+.interface-images .fenetre-titre { height: 80px; margin-top: -76px; color: #7a3b0c; background: var(--ui-banniere) center / 100% 100% no-repeat; border: 0; }
+.interface-images .fenetre::before, .interface-images .fenetre::after {
+  content: ''; position: absolute; top: calc(50% - 12px); right: -30px; width: 24px; height: 24px; background: var(--ui-gemme) center / 100% 100% no-repeat;
+}
+.interface-images .fenetre::before { right: auto; left: -30px; transform: scaleX(-1); }
 .menu-haut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-.menu-haut h2 { margin: 0 auto 0 0; font-size: 20px; color: var(--or); }
+.menu-haut { flex: none; }
+.menu-haut h2 { margin: 0 auto 0 0; font-size: 22px; color: var(--or); }
 .menu-onglet, .menu-fermer, .menu-action {
   font: inherit; font-size: 14px; padding: 5px 10px; cursor: pointer; color: var(--texte);
-  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--bord); border-radius: 5px;
+  background: #fff6da; border: 2px solid var(--bord); border-radius: 3px;
 }
-.menu-onglet.actif { background: var(--or); color: #1b1526; font-weight: bold; }
-.menu-action:disabled { opacity: 0.4; cursor: default; }
-.menu-joyaux { color: var(--or); font-size: 14px; }
-.fiche { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 10px; margin-bottom: 10px; border: 1px solid rgba(233, 216, 166, 0.35); border-radius: 6px; }
+:is(.menu-onglet, .menu-fermer) { min-height: 36px; color: #fbf0d0; background: var(--bois); border-color: #e2b64c; }
+:is(.menu-onglet, .menu-fermer, .menu-action):is(:hover, :focus-visible):not(:disabled, .actif, .choisi) { outline: 2px solid #e79a34; }
+.menu-onglet.actif { background: linear-gradient(#ffdf82, #f0ac3a); color: #3a1f06; border-color: var(--bois); font-weight: bold; }
+.menu-action:disabled { opacity: 0.45; cursor: default; }
+.menu-joyaux { color: var(--or); font-size: 17px; font-weight: bold; font-variant-numeric: tabular-nums; }
+.fenetre .menu-joyaux { margin-left: auto; }
+.menu-joyaux::before {
+  content: ''; display: inline-block; width: 9px; height: 9px; margin: 0 9px 1px 4px; transform: rotate(45deg);
+  background: linear-gradient(135deg, #bff4ff, #2fa8e8 55%, #1a5fb0); border: 2px solid #241428; outline: 1px solid #e79a34;
+}
+.fiche { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 10px; margin-bottom: 10px; background: #fff3d2; border: 2px solid #d9ab58; border-radius: 3px; }
 .fiche-portrait {
-  width: 96px; height: 96px; border-radius: 6px; border: 2px solid var(--bord); image-rendering: pixelated;
-  background: #241d33 center / cover no-repeat; display: grid; place-items: center; font-size: 34px; font-weight: bold;
+  position: relative; width: 96px; height: 96px; border: 3px solid #5b371c; image-rendering: pixelated; color: #fff;
+  background: color-mix(in srgb, var(--couleur, #8a7a5a) 65%, #fff) center / cover no-repeat; display: grid; place-items: center; font-size: 34px; font-weight: bold;
 }
+/* Le cadre doré passe par-dessus les bords de la tête (45 px dessinés, dont 5 de bord). */
+.interface-images .fiche-portrait { width: 90px; height: 90px; border: 0; background-size: 78%; }
+.interface-images .fiche-portrait::after { content: ''; position: absolute; inset: 0; background: var(--ui-portrait) center / 100% 100% no-repeat; }
 .fiche-nom { font-size: 18px; font-weight: bold; }
 .fiche-nom span { font-size: 13px; color: var(--or); margin-left: 8px; }
-.fiche-xp { font-size: 12px; color: #b8f0ff; margin: 3px 0 6px; }
+.fiche-xp { font-size: 12px; color: #6b4a26; margin: 3px 0 6px; }
 .fiche .jauge { margin: 3px 0; }
 .fiche-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px 14px; margin-top: 8px; font-size: 13px; }
-.fiche-stats div { display: flex; justify-content: space-between; border-bottom: 1px dotted rgba(255, 255, 255, 0.15); }
+.fiche-stats div { display: flex; justify-content: space-between; border-bottom: 1px dotted rgba(90, 55, 28, 0.4); }
 .fiche-stats b { color: var(--or); }
-.fiche-techniques { margin-top: 8px; font-size: 13px; }
-.fiche-techniques li.bientot { opacity: 0.5; }
+.fiche-techniques { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 5px; font-size: 13px; }
+.fiche-techniques li { padding: 2px 8px; background: #ffe2a0; border: 1px solid #c8962e; border-radius: 3px; }
+.fiche-techniques li.bientot { background: none; border-style: dashed; color: #7a5a34; }
 .fiche-esprit { margin-top: 12px; padding-left: 10px; border-left: 2px solid var(--or); }
 .fiche-esprit .fiche-nom { font-size: 15px; }
 .liste-objets { display: flex; flex-direction: column; gap: 6px; }
-.ligne-objet { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); }
+.ligne-objet { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 3px; background: #fff3d2; border: 1px solid #dfb768; }
 .ligne-objet small { display: block; opacity: 0.75; }
 .ligne-objet .qte { color: var(--or); }
 .menu-cibles { display: flex; gap: 6px; flex-wrap: wrap; }
-.menu-note { min-height: 20px; margin-top: 10px; font-size: 13px; color: #8dffb0; }
+.menu-note { flex: none; min-height: 20px; margin-top: 6px; font-size: 14px; font-weight: bold; color: #1f7a32; }
+/* Hors du parchemin (choix des rôles, sur fond sombre). */
+.vote-lucy .menu-note { color: #8dffb0; }
 @media (max-width: 700px) {
   .fiche { grid-template-columns: 64px 1fr; }
   .fiche-portrait { width: 64px; height: 64px; font-size: 24px; }
+  .interface-images .fiche-portrait { width: 64px; height: 64px; }
+  .interface-images .menu { border-width: 18px; border-image-width: 18px; padding: 4px; }
+  .interface-images .fenetre::before, .interface-images .fenetre::after { display: none; }
+  .interface-images .fenetre-titre { height: 56px; margin-top: -52px; font-size: 20px; }
+  .menu-onglet, .menu-fermer { font-size: 13px; padding: 5px 8px; }
   .fiche-stats { grid-template-columns: repeat(2, 1fr); }
 }
 .etiquette-joueur.distant { color: #8fd8ff; }
@@ -559,14 +594,14 @@ html, body {
 .parties-nouvelles { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .parties-nom {
   font: inherit; font-size: 14px; padding: 7px 10px; color: var(--texte);
-  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--bord); border-radius: 5px;
+  background: #fff6da; border: 2px solid var(--bord); border-radius: 3px;
 }
 .menu-action.gros { font-size: 16px; padding: 10px 14px; }
 .parties-titre { font-size: 15px; color: var(--or); margin: 10px 0 6px; }
 .ecran-parties .ligne-objet { grid-template-columns: 1fr auto auto; }
 .salon-lien { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 14px; }
-.salon-etat { margin: 6px 0; color: #ffb36b; }
-.salon-etat.ok { color: #8dffb0; }
+.salon-etat { margin: 6px 0; font-weight: bold; color: #a04a00; }
+.salon-etat.ok { color: #1f7a32; }
 .salon-heros { display: flex; gap: 12px; justify-content: center; margin: 8px 0 14px; }
 .salon-carte {
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 16px; cursor: pointer;
@@ -593,8 +628,8 @@ html, body {
 .equip-heros { margin: 12px 0 2px; color: var(--or); font-size: 15px; }
 .equip-ligne { grid-template-columns: 150px 1fr; }
 .equip-type { opacity: 0.85; }
-.equip-porte { background: rgba(255, 211, 74, 0.15); }
-.equip-choix { margin-left: 24px; background: rgba(255, 211, 74, 0.06); }
+.equip-porte { background: #ffe2a0; }
+.equip-choix { margin-left: 24px; background: #fffaea; }
 .etiquette-joueur.rodeur { color: #ff9a8a; }
 .etiquette-joueur.rodeur.etourdi::after { content: " 💫"; }
 
@@ -610,9 +645,9 @@ html, body {
 /* Onglet « Attribuer personnages » du menu */
 .attribution-aide { margin: 4px 0 8px; font-size: 14px; opacity: 0.85; }
 .attribution-ligne { grid-template-columns: 56px 1fr auto; }
-.attribution-ligne .fiche-portrait { width: 56px; height: 56px; font-size: 22px; }
+.attribution-ligne .fiche-portrait, .interface-images .attribution-ligne .fiche-portrait { width: 56px; height: 56px; font-size: 22px; }
 .attribution-ligne .fiche-nom small { font-size: 12px; font-weight: normal; }
-.attribution-choix.choisi { background: var(--or); color: #1b1526; font-weight: bold; cursor: default; }
+.attribution-choix.choisi { background: linear-gradient(#ffdf82, #f0ac3a); color: #3a1f06; font-weight: bold; cursor: default; }
 @media (max-width: 700px) {
   .attribution-ligne { grid-template-columns: 56px 1fr; }
   .attribution-ligne .menu-cibles { grid-column: 1 / -1; }
