@@ -60,6 +60,8 @@ import {
   perteGameOver,
   partie,
   portrait,
+  relireBilan,
+  revenirAvantCombat,
   preparerPortraits,
   reglerAttribution,
   reglerSurAction,
@@ -704,8 +706,25 @@ function allerAuberge({ debut = false } = {}) {
 /** Game over : -10 % des joyaux (une seule fois, chez l'hôte), l'équipe se réveille soignée. Renvoie le texte. */
 function gameOver() {
   // L'invité affiche la même perte, calculée sur la bourse d'avant le combat ; seul l'hôte l'applique.
-  const perte = session.role === 'invite' ? perteGameOver(session.joyauxAvantCombat) : subirGameOver();
+  const perte = session.role === 'invite' ? perteGameOver(session.avantCombat.guilde.joyaux) : subirGameOver();
   return guilde.textes.gameOver.replace('{joyaux}', formaterJoyaux(perte));
+}
+
+/**
+ * Complète la fin d'un combat pour l'écran de victoire : la bourse qui augmente, et les PV et PM du moment.
+ * `soignes` : l'histoire soigne toute l'équipe après cette victoire ; `recompense` : joyaux de la mission, que
+ * seul l'hôte verse (l'invité les voit quand même arriver).
+ */
+function finComplete(surFin, { soignes = false, recompense = 0 } = {}) {
+  return (issue, etatCombat) => {
+    const invite = session.role === 'invite';
+    if (invite) revenirAvantCombat(session.avantCombat);
+    const avant = partie.guilde.joyaux;
+    const fin = surFin(issue, etatCombat);
+    if (issue !== 'victoire') return fin;
+    const gain = partie.guilde.joyaux - avant + (invite ? recompense : 0);
+    return { ...fin, bilan: relireBilan(fin.bilan, soignes), monnaie: { nom: guilde.textes.bourseVictoire, avant, gain, formater: formaterJoyaux } };
+  };
 }
 
 /** Textes de fin de combat communs (game over, fuite). */
@@ -860,14 +879,14 @@ async function sceneMission(jeu, { mission: idMission, graine, ennemis: idsEnnem
     sansRecommencer: true,
     construireDecor: construireDecorClairiere,
     ...optionsDuo(() => aller('mission', { mission: idMission, graine: Date.now() })),
-    surFin: (issue, etatCombat) => {
+    surFin: finComplete((issue, etatCombat) => {
       issueFinale = issue;
       const bilan = finDeCombat(etatCombat, ennemisMission);
       if (issue === 'victoire') partie.guilde = terminerMission(partie.guilde, mission);
       const texte = issue === 'victoire' ? T.victoireMission.replace('{joyaux}', formaterJoyaux(mission.recompense)) : gameOver();
       sauvegarder();
       return { texte, bilan };
-    },
+    }),
     retourHub: () => (issueFinale === 'victoire' ? aller('guilde', { arrivee: 'tableau' }) : allerAuberge()),
   });
 }
@@ -898,7 +917,7 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, ret
     ...optionsDuo(() => aller('rencontre', { ennemis: ids, position, graine: Date.now(), rodeur, retour })),
     // Fuir : retour là où l'on était ; l'ennemi est repoussé et sonné quelques secondes.
     fuir: () => (retour ? aller(retour.nom, retour.params) : aller('carte', { arrivee: position })),
-    surFin: (issue, etatCombat) => {
+    surFin: finComplete((issue, etatCombat) => {
       issueFinale = issue;
       // Un ennemi visible vaincu disparaît (il reviendra) ; après une fuite, il est repoussé ;
       // après une défaite, il rentre chez lui.
@@ -916,11 +935,10 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, ret
       if (issue === 'victoire') {
         const butin = ennemisCombat.reduce((s, e) => s + (e.joyaux ?? 0), 0);
         partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux + butin };
-        if (butin) texte = `Butin : +${formaterJoyaux(butin)} joyaux`;
       } else if (issue === 'defaite') texte = gameOver();
       sauvegarder();
       return { texte, bilan };
-    },
+    }),
     retourHub: () => {
       if (issueFinale === 'victoire') return retour ? aller(retour.nom, retour.params) : aller('carte', { arrivee: position });
       // Game over : on se réveille à la dernière auberge.
@@ -1459,7 +1477,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere, neige: construireDecorNeige, grotte: construireDecorGrotte }[C.decor],
     meteo: C.sansMeteo ? undefined : universDuCombat(combat).meteo,
     ...partagerEsprit(combat, optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis }))),
-    surFin: (issue, etatCombat) => {
+    surFin: finComplete((issue, etatCombat) => {
       issueFinale = issue;
       const bilan = finDeCombat(etatCombat, ennemisCombat);
       // L'invité lit le même texte de fin ; seul l'hôte change la partie.
@@ -1507,7 +1525,10 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
       const texte = texteFinHistoire(issue, combat);
       sauvegarder();
       return { texte, bilan };
-    },
+    }, {
+      soignes: ['bateau', 'colosse_2'].includes(combat),
+      recompense: combat === 'chef_bandits' ? missions.find((m) => m.id === foret.mission).recompense : 0,
+    }),
     retourHub: () => {
       // Game over : on se réveille à la dernière auberge (Bora attend toujours au port).
       if (issueFinale !== 'victoire') return allerAuberge();
@@ -1648,7 +1669,7 @@ function partagerEsprit(combat, duo) {
 /** Options de combat pour le jeu à 2 (rien en solo). */
 function optionsDuo(recommencer) {
   if (session.mode !== 'duo') return {};
-  session.joyauxAvantCombat = partie.guilde.joyaux;
+  session.avantCombat = exporterDonnees();
   return {
     // Chaque personnage est joué par celui qui l'a pris au choix « Qui joue qui ? » ; sinon chacun
     // joue son héros, et l'hôte joue les autres (Lucy, si personne ne l'a prise).

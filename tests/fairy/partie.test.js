@@ -151,6 +151,30 @@ describe("Partie : niveaux des esprits", () => {
     expect(partie.heros.lucy.equipement).not.toContain('cle_aquarius');
   });
 
+  it("le bilan annonce ce que chaque niveau débloque, avec l'état d'avant le combat", async () => {
+    const { finDeCombat } = await charger();
+    const d = nouvellesDonnees();
+    d.heros.lucy = { ...d.heros.lucy, niveau: 4, xp: 5500 };
+    chargerDonnees(d);
+    const [lucy] = finDeCombat(combat([]), [{ xp: 200 }]);
+    expect(lucy).toMatchObject({ niveau: 5, restant: 0, avant: { niveau: 4, pv: 50 } });
+    expect(lucy.avant.part).toBeCloseTo(2700 / 2800);
+    expect(lucy.debloque).toHaveLength(1);
+    expect(lucy.debloque[0].detail).toContain("Lucy peut maintenant porter 2 clés d'or et 2 clés d'argent");
+    // Le niveau suivant n'existe pas : rien à annoncer au combat d'après.
+    expect(finDeCombat(combat([]), [{ xp: 200 }])[0]).toMatchObject({ montees: [], debloque: [] });
+  });
+
+  it("à deux, l'invité ne compte pas deux fois un combat que l'hôte a déjà enregistré", async () => {
+    const { exporterDonnees, finDeCombat, revenirAvantCombat } = await charger();
+    chargerDonnees(nouvellesDonnees());
+    const avant = exporterDonnees();
+    finDeCombat(combat([]), [{ xp: 100 }]);
+    revenirAvantCombat(avant);
+    finDeCombat(combat([]), [{ xp: 100 }]);
+    expect(partie.heros.lucy.xp).toBe(100);
+  });
+
   it("au niveau 5, Lucy porte deux clés d'or : la nouvelle ne remplace pas l'autre", async () => {
     const { appliquerAction } = await charger();
     const d = nouvellesDonnees();

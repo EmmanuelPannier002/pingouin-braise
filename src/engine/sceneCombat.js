@@ -27,7 +27,8 @@ import {
   utiliserObjet,
 } from '../combat/index.js';
 import { feuilleAvecAbrite, REDUCTION_ABRI } from './abri.js';
-import { LIBELLES_STATS } from './libelles.js';
+import { creerEcranVictoire } from './finCombat.js';
+import { habillerInterface } from './habillageInterface.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
@@ -121,8 +122,7 @@ function el(tag, classe, texte) {
  *     (feuille « esprit:<id> » si fournie, sinon sprite provisoire).
  *   `feuilles` : images des feuilles de combat déjà chargées, par « camp:id » (sinon sprites provisoires)
  *   surFin(issue, etat) : appelée à la fin du combat ('victoire' | 'defaite') ; peut renvoyer un texte à afficher,
- *     ou { texte, bilan } où bilan = [{ id, nom, xp, niveau, part, montees: [{ niveau, gains, nouvellesActions: [noms] }], note? }]
- *     (expérience gagnée et niveaux, affichés avec une animation de gain de niveau).
+ *     ou { texte, bilan, monnaie } pour l'écran de victoire (voir finCombat.js ; les portraits sont ajoutés ici).
  *   Jeu à 2 (facultatif) : les deux navigateurs jouent le même combat (même graine) ; seul le choix
  *     des héros passe par le réseau.
  *     controle(unite) → 'local' | 'distant' ; choixDistant(acteur, etat) → Promise<choix | null>
@@ -1222,24 +1222,44 @@ export function creerSceneCombat(jeu, options) {
     enCours = false;
   }
 
-  function afficherFin() {
+  /** La tête d'un héros ou d'un esprit, pour l'écran de victoire. */
+  function portraitBilan(id) {
+    const image = options.feuilles?.[`heros:${id}`] ?? options.feuilles?.[`esprit:${id}`];
+    return image ? portrait(image, image.width / FEUILLE_COMBAT.colonnes) : visuels[id]?.portrait ?? null;
+  }
+
+  async function afficherFin() {
     const victoire = etat.issue === 'victoire';
+    // Tout de suite, avant l'animation : la partie est sauvegardée même si on ferme la page.
+    const resultat = options.surFin?.(etat.issue, etat);
+    const detail = typeof resultat === 'string' ? resultat : resultat?.texte;
     if (victoire) {
       // Le combat est gagné pendant qu'un héros est encore à l'abri : il sort.
       for (const id of Object.keys(abris)) sortirDeLAbri(id);
       for (const u of etat.unites) if (u.camp === 'heros' && u.pv > 0) visuels[u.id].sprite.jouer('magie', { redemarrer: true });
+      await animateur.attendre(0.9); // le temps de voir les héros fêter leur victoire
+      if (quitte) return;
+      const ecran = creerEcranVictoire({
+        titre: textes.victoire,
+        texte: detail,
+        bilan: (resultat?.bilan ?? []).map((b) => ({ ...b, portrait: portraitBilan(b.id) })),
+        monnaie: resultat?.monnaie,
+        retour: textes.retour,
+        continuer: retourHub,
+        animateur,
+      });
+      ui.racine.classList.add('finie');
+      ui.racine.append(ecran.el);
+      ecran.demarrer();
+      return;
     }
     const fin = el('div', `combat-fin ${etat.issue}`);
     const boite = el('div', 'fin-boite');
-    boite.append(el('h2', '', victoire ? textes.victoire : textes.defaite));
-    const resultat = options.surFin?.(etat.issue, etat);
-    const detail = typeof resultat === 'string' ? resultat : resultat?.texte;
+    boite.append(el('h2', '', textes.defaite));
     if (detail) boite.append(el('p', 'fin-detail', detail));
-    if (resultat?.bilan?.length) boite.append(afficherBilan(resultat.bilan));
     const boutonsFin = [];
-    // Après une victoire, on ne rejoue pas le combat (l'expérience serait gagnée deux fois).
-    // Avec un game over (sansRecommencer), on ne rejoue pas non plus : retour à l'auberge.
-    if (!victoire && !options.sansRecommencer) {
+    // Avec un game over (sansRecommencer), on ne rejoue pas : retour à l'auberge.
+    if (!options.sansRecommencer) {
       const rejouer = el('button', 'commande', textes.recommencer);
       rejouer.addEventListener('click', () => {
         if (options.recommencer) return options.recommencer();
@@ -1248,58 +1268,13 @@ export function creerSceneCombat(jeu, options) {
       });
       boutonsFin.push(rejouer);
     }
-    const hub = el('button', 'commande', !victoire && textes.retourDefaite ? textes.retourDefaite : textes.retour);
+    const hub = el('button', 'commande', textes.retourDefaite ?? textes.retour);
     hub.addEventListener('click', () => retourHub());
     boutonsFin.push(hub);
     boite.append(...boutonsFin);
     fin.append(boite);
     ui.racine.append(fin);
     boutonsFin[0].focus({ preventScroll: true });
-  }
-
-  /** Expérience gagnée par chaque héros, barre qui se remplit, et « Niveau supérieur ! ». */
-  function afficherBilan(bilan) {
-    const bloc = el('div', 'fin-bilan');
-    bilan.forEach((b, i) => {
-      const ligne = el('div', 'bilan-heros');
-      const tete = el('div', 'bilan-tete');
-      tete.append(el('span', 'bilan-nom', b.nom), el('span', 'bilan-niveau', `Nv ${b.niveau}`), el('span', 'bilan-xp', b.note ?? (b.xp ? `+${b.xp} XP` : 'K.O. : pas d\'XP')));
-      const barre = el('div', 'bilan-barre');
-      const rempli = el('div', 'bilan-rempli');
-      rempli.style.width = '0%';
-      barre.append(rempli);
-      ligne.append(tete, barre);
-      setTimeout(() => (rempli.style.width = `${Math.round(b.part * 100)}%`), 300 + i * 200);
-      for (const m of b.montees) {
-        const monte = el('div', 'bilan-montee');
-        monte.append(el('div', 'montee-titre', `Niveau supérieur ! Niveau ${m.niveau}`));
-        const gains = Object.entries(m.gains)
-          .map(([cle, n]) => `${LIBELLES_STATS[cle]?.court ?? cle} +${n}`)
-          .join(' · ');
-        monte.append(el('div', 'montee-gains', gains));
-        for (const nom of m.nouvellesActions) monte.append(el('div', 'montee-technique', `Nouvelle technique : ${nom}`));
-        ligne.append(monte);
-      }
-      if (b.montees.length) celebrerNiveau(b.id, b.montees.at(-1).niveau, 0.6 + i * 0.5);
-      bloc.append(ligne);
-    });
-    return bloc;
-  }
-
-  /** Graphisme de gain de niveau : colonne de lumière dorée et « Niveau N ! » au-dessus du héros. */
-  function celebrerNiveau(id, niveau, delaiS) {
-    const v = visuels[id];
-    if (!v) return;
-    animateur.attendre(delaiS).then(async () => {
-      popup(id, `Niveau ${niveau} !`, 'niveau');
-      const pied = v.base.clone();
-      for (let k = 0; k < 4; k++) {
-        gerbe(scene, animateur, pied.clone().add(new THREE.Vector3(0, 0.1, 0.1)), { couleur: 0xffd34a, nombre: 30, vitesse: 1.4, gravite: -3.5 });
-        await animateur.attendre(0.18);
-      }
-      v.sprite.eclat = 0.8;
-      await animateur.interpoler(0.8, (t) => (v.sprite.eclat = 0.8 * (1 - t)));
-    });
   }
 
   function relancer() {
@@ -1319,6 +1294,7 @@ export function creerSceneCombat(jeu, options) {
     camera,
     demarrer() {
       habillerJauges();
+      habillerInterface();
       jeu.rendu.reglerFlou(0.4, 3);
       construireUI();
       majEquipe();
