@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { BORNES_VILLE, construireVille, POINTS_VILLE } from './decorVille.js';
+import { boiteAuxLettres } from './appartementLucy.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { feuilleEtreinte } from './etreinte.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
@@ -14,7 +15,8 @@ const decaler = ([x, z], [dx, dz]) => [x + dx, z + dz];
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * `pnj` : personnages en plus selon l'histoire (Roméo devant la guilde) ; `etreinte: [père, enfant]` : l'image des deux enlacés.
- * @param {{ ville, guilde, pnj?: object[], joueurs, arrivee: 'porte'|'guilde'|'auberge'|'equipement', entrerGuilde(), entrerEquipement(), quitterVille() }} options
+ * @param {{ ville, guilde, pnj?: object[], joueurs, arrivee: 'porte'|'guilde'|'auberge'|'equipement'|'appartement', entrerGuilde(), entrerEquipement(),
+ *   entrerAppartement?(), quitterVille(), surDemarrer?(api) }} options  `entrerAppartement` : absent tant que Lucy n'a pas emménagé
  */
 export async function creerSceneVille(jeu, options) {
   const { ville, guilde, arrivee, entrerGuilde, quitterVille } = options;
@@ -22,6 +24,14 @@ export async function creerSceneVille(jeu, options) {
   const scene = new THREE.Scene();
   const textures = await chargerTextures(adressesTextures);
   const decor = construireVille(scene, { banniere: guilde.banniere, textures, textes: T });
+
+  if (options.entrerAppartement) {
+    const boite = boiteAuxLettres(T.boiteAuxLettres);
+    const { x, z } = POINTS_VILLE.appartement;
+    boite.position.set(x + 1.7, 0, z - 0.3);
+    scene.add(boite);
+    decor.carte.obstacles.push({ x: x + 1.7, z: z - 0.3, r: 0.35 });
+  }
 
   // Qui on dirige, qui nous suit, et (à 2) le personnage de l'autre joueur.
   const pnj = [...ville.pnj, ...(options.pnj ?? [])];
@@ -38,6 +48,7 @@ export async function creerSceneVille(jeu, options) {
     guilde: [P.devantGuilde, 'bas'],
     auberge: [P.devantAuberge, 'gauche'],
     equipement: [[P.equipement.x, P.equipement.z + 0.7], 'bas'],
+    appartement: [[P.appartement.x, P.appartement.z + 0.7], 'bas'],
   }[arrivee] ?? [P.arriveePorte, 'haut'];
   return creerSceneExploration(jeu, {
     scene,
@@ -89,6 +100,9 @@ export async function creerSceneVille(jeu, options) {
         regard: 'haut',
         action: (api) => api.partir(options.entrerEquipement),
       },
+      ...(options.entrerAppartement
+        ? [{ x: P.appartement.x, z: P.appartement.z, portee: 1.5, invite: T.entrerAppartement, regard: 'haut', action: (api) => api.partir(options.entrerAppartement) }]
+        : []),
       {
         x: P.gare.x + 2.5,
         z: P.gare.z,
@@ -113,7 +127,10 @@ export async function creerSceneVille(jeu, options) {
         action: quitterVille,
       },
     ],
-    surDemarrer: synchro.surDemarrer,
+    surDemarrer: (api) => {
+      synchro.surDemarrer?.(api);
+      options.surDemarrer?.(api);
+    },
     textes: { titre: ville.nom, aide: T.aide, parler: T.parler, suivant: T.suivant },
   });
 }

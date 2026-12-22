@@ -171,7 +171,7 @@ function rondin(haut, bas, hauteur, tour, dessus, y) {
 }
 
 /** Tabouret en volume, à la hauteur des personnages assis. */
-function tabouret(o) {
+export function tabouret(o) {
   const g = new THREE.Group();
   const h = ASSISE_PIXELS / 32;
   g.add(rondin(0.28, 0.27, 0.09, matiereTable(o, 'tranche', BOIS, 2), matiereTable(o, 'dessus', BOIS_CLAIR, 0.5, 1), h - 0.045));
@@ -185,7 +185,7 @@ function tabouret(o) {
 }
 
 /** Table ronde en volume (on voit les clients derrière), avec le plat et la chope de chaque client. */
-function tableRonde(o, textures, clients) {
+export function tableRonde(o, textures, clients) {
   const g = new THREE.Group();
   const dessus = matiereTable(o, 'dessus', BOIS_CLAIR, 1, 3);
   const tranche = matiereTable(o, 'tranche', BOIS, 5);
@@ -262,7 +262,7 @@ function lanterneMurale(scene, o, x, y, z, { lumiere = true } = {}) {
 }
 
 /** Tapis (rectangle à motifs, dessiné en code). */
-function tapis(l, p, couleur, bord) {
+export function tapis(l, p, couleur, bord) {
   const t = document.createElement('canvas');
   t.width = l * 16;
   t.height = p * 16;
@@ -344,7 +344,7 @@ function cheminee(o) {
 }
 
 /** Cheminée en image (planche « objets_taverne ») : le feu peint, avec une lumière et un halo qui vacillent. */
-function chemineeImage(o) {
+export function chemineeImage(o) {
   const g = o.objetPort('cheminee', 3);
   const feu = new THREE.PointLight(0xff8a30, 10, 9, 1.5);
   feu.position.set(0, 0.8, 1);
@@ -780,6 +780,7 @@ export async function creerSceneInterieur(jeu, o) {
     menu: o.menu,
     surPnj: o.surPnj,
     occupe: o.occupe,
+    plan: o.plan,
     vitesse: o.vitesse,
     carte: o.decor.carte,
     mettreAJourDecor: (dt) => o.decor.mettreAJour(dt),

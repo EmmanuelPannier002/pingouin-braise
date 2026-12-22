@@ -499,6 +499,11 @@
     },
     {
       "lieu": "magnolia",
+      "texte": "Rejoindre Lucy dans son nouvel appartement, sur la place de la fontaine",
+      "si": { "mage_rentre": true, "appartement_lucy": false }
+    },
+    {
+      "lieu": "magnolia",
       "texte": "Choisir une quête au tableau de la guilde",
       "si": { "imposteur_hargeon": false, "lucy_membre": false }
     },

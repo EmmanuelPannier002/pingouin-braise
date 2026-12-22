@@ -19,7 +19,7 @@ const ARMES = { rayon: [44, 116, 294, 92], dagues: [12, 236, 356, 58] };
 const PIERRES = [['#d8321f', '#8a1f14'], ['#2f7fe0', '#1a4fa8'], ['#3f9a6a', '#246a45'], ['#8a3fd0', '#5a2590'], ['#ffd84a', '#c8902a'], ['#9fe6ff', '#4aa8d0'], ['#ff7a1f', '#b04a10'], ['#c79bff', '#8a5ac8']];
 
 /** Une toile en gros pixels, prête à poser sur un volume. */
-function toile(largeur, hauteur, dessin) {
+export function toile(largeur, hauteur, dessin) {
   const t = document.createElement('canvas');
   t.width = largeur;
   t.height = hauteur;

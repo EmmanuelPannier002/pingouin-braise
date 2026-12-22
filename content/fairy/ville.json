@@ -23,7 +23,9 @@
     "enseigneEquipement": "Équipement",
     "panneauGuilde": "← Guilde · Gare →",
     "entrerEquipement": "Entrer dans le magasin d'équipement (Entrée)",
-    "sortirEquipement": "Sortir du magasin"
+    "sortirEquipement": "Sortir du magasin",
+    "entrerAppartement": "Entrer chez Lucy (Entrée)",
+    "boiteAuxLettres": "Lucy"
   },
   "pnj": [
     {
@@ -639,5 +641,151 @@
         ]
       }
     ]
+  },
+  "appartement": {
+    "titre": "Appartement de Lucy",
+    "habitants": [
+      "natsu",
+      "lucy",
+      "happy"
+    ],
+    "textes": {
+      "transition": "Un peu plus tard, dans le nouvel appartement de Lucy…",
+      "sortie": "Sortir de l'appartement",
+      "carton": "Regarder le carton (Entrée)",
+      "cartonQui": "Carton",
+      "roman": "Regarder les feuilles sur la table (Entrée)",
+      "cheminee": "Se réchauffer (Entrée)"
+    },
+    "etiquettes": [
+      "ROBES",
+      "LIVRES",
+      "CUISINE",
+      "SECRET !",
+      "BOTTES",
+      "GRIMOIRES"
+    ],
+    "details": {
+      "cartons": [
+        [
+          {
+            "qui": "Carton",
+            "texte": "« ROBES ». Et en dessous : « ROBES, suite »."
+          },
+          {
+            "qui": "Lucy",
+            "texte": "Quoi ? Une mage doit être présentable en toutes circonstances !"
+          }
+        ],
+        [
+          {
+            "qui": "Carton",
+            "texte": "« SECRET ! ». Le ruban adhésif fait six fois le tour."
+          },
+          {
+            "qui": "Lucy",
+            "texte": "On ne touche pas à celui-là. Happy, je te vois."
+          }
+        ]
+      ],
+      "roman": [
+        {
+          "qui": "Feuilles",
+          "texte": "« Chapitre 1. Il faisait nuit sur le port quand le dragon… » La suite est cachée sous un encrier."
+        },
+        {
+          "qui": "Lucy",
+          "texte": "Hé ! Personne ne lit mon roman avant la fin !"
+        }
+      ],
+      "cheminee": [
+        {
+          "qui": "Lucy",
+          "texte": "Une vraie cheminée ! C'est pour elle que j'ai choisi cet appartement."
+        },
+        {
+          "qui": "Natsu",
+          "texte": "Pas mal, ce feu. Un petit goût de chêne."
+        },
+        {
+          "qui": "Lucy",
+          "texte": "Ne MANGE pas ma cheminée !"
+        }
+      ]
+    },
+    "scenes": {
+      "annonce": [
+        {
+          "qui": "Lucy",
+          "texte": "Au fait ! Avec ma part de la récompense, j'ai trouvé un appartement ! C'est la maison rose, sur la place de la fontaine, à côté de l'apothicaire."
+        },
+        {
+          "qui": "Happy",
+          "texte": "Aye ! On vient manger chez toi !"
+        },
+        {
+          "qui": "Lucy",
+          "texte": "Visiter ! J'ai dit VISITER !"
+        }
+      ],
+      "arrivee": [
+        {
+          "qui": "Lucy",
+          "texte": "Enfin chez moi ! Une cheminée, un vrai parquet… Le loyer va avaler toute ma récompense, mais c'est parfait. Il ne reste plus qu'à défaire les cartons."
+        },
+        {
+          "qui": "Natsu",
+          "texte": "Yo, Lucy ! C'est petit, mais on y mange bien !"
+        },
+        {
+          "qui": "Lucy",
+          "texte": "NATSU ?! HAPPY ?! Qu'est-ce que vous faites chez MOI ?!"
+        },
+        {
+          "qui": "Happy",
+          "texte": "Aye ! La porte était fermée. Alors on est passés par la fenêtre."
+        },
+        {
+          "qui": "Lucy",
+          "texte": "Ça s'appelle entrer par effraction ! Et… c'était mon dîner. Et mon petit déjeuner !"
+        },
+        {
+          "qui": "Natsu",
+          "texte": "Macao est resté avec Roméo, ce soir. Alors on s'est dit qu'on allait fêter la mission ici, tous les trois."
+        },
+        {
+          "qui": "Lucy",
+          "texte": "…Bon. C'est presque gentil, dit comme ça."
+        },
+        {
+          "qui": "Happy",
+          "texte": "Dis, Lucy, il y a quoi dans le carton « SECRET ! » ?"
+        },
+        {
+          "qui": "Lucy",
+          "texte": "RIEN ! Pose ça ! C'est… mon roman. Le début. Et personne ne le lit avant la fin !"
+        },
+        {
+          "qui": "Natsu",
+          "texte": "Tu écris un livre ? Il y a des dragons dedans ?"
+        },
+        {
+          "qui": "Lucy",
+          "texte": "Il y en a un, oui. Et un idiot aux cheveux roses, depuis peu."
+        },
+        {
+          "qui": "Happy",
+          "texte": "Et un chat très courageux ?"
+        },
+        {
+          "qui": "Lucy",
+          "texte": "Un chat qui aide à défaire les cartons. Allez, au travail, tous les deux ! Demain, on retourne à la guilde trouver une nouvelle quête."
+        },
+        {
+          "qui": "Natsu",
+          "texte": "Ça, ça me plaît ! …La quête. Pas les cartons."
+        }
+      ]
+    }
   }
 }
