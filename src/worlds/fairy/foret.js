@@ -22,7 +22,8 @@ const DECORS = {
 };
 
 /**
- * `decor` : 'foret' | 'hakobe' ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…) ; `pnj`, `effets`, `optionsDecor` : idem.
+ * `decor` : 'foret' | 'hakobe' ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…) ; `pnj`, `effets`, `optionsDecor` : idem ;
+ * `effetsRecit` : { nom: (api) => Promise }, les effets du récit d'arrivée, joués par chacun chez soi.
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ decor, lieu, interactifs?, joueurs, arrivee?: {x, z}, recit?: string, drapeau(cle), marquer(cle), menu, rodeurs(defs) → Promise<hooks>,
  *           coffreOuvert(id), ouvrirCoffre(id) → texte, sortir(), et optionsHistoire() pour le jeu à 2 }} o
@@ -76,7 +77,7 @@ export async function creerSceneSentier(jeu, o) {
       rodeurs.surDemarrer(api);
       // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
       if (o.recit) {
-        await jouerScene(api, F, o.recit);
+        await jouerScene(api, F, o.recit, { effet: (nom) => o.effetsRecit?.[nom]?.(api) });
         o.apresRecit?.(api, o.recit);
       } else if (o.meneurDeScene && !o.drapeau(D.drapeau)) {
         // À 2, l'hôte lance cette scène pour les deux.

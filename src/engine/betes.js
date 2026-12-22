@@ -4,7 +4,7 @@
  *
  * Une bête est une liste de volumes (ellipses, griffes) posés du fond vers l'avant. Chaque pixel prend
  * une couleur de la palette selon l'orientation du volume : lumière d'en haut à gauche, contour sombre.
- * Dans les données d'un ennemi : "bete": "mini_yeti" | "tigre_sabre" | "ours_blanc" | "grand_yeti" | "taureau" | "mage_violet".
+ * Dans les données d'un ennemi : "bete": "mini_yeti" | "tigre_sabre" | "ours_blanc" | "grand_yeti" | "taureau".
  */
 import { FEUILLE_COMBAT, FEUILLE_EXPLORATION, LIGNE_AFFAIBLI, TAILLES_CASE } from './formatSprites.js';
 
@@ -27,11 +27,6 @@ const P = Object.fromEntries(
     cuivre: ['#5a2c22', '#96492e', '#cb7440', '#eba668', '#ffdca6'],
     sarcelle: ['#16343c', '#215059', '#33747a', '#55a09c', '#8fcfc2'],
     acier: ['#39424f', '#5c6a7a', '#8b9bab', '#c0ccd8', '#f4f9ff'],
-    hale: ['#6b3a2e', '#a8694c', '#cf9068', '#e8b48a', '#f8d6b2'],
-    argent: ['#5a5470', '#8a84a0', '#b4aec6', '#d6d2e2', '#f6f4fc'],
-    brique: ['#43201e', '#6d3029', '#934438', '#b5604c', '#d58a6c'],
-    ardoise: ['#22222e', '#343446', '#4a4b60', '#64667e', '#8789a0'],
-    flamme: ['#5a1fa0', '#8a35e0', '#ac5cff', '#d09aff', '#f6e6ff'],
     cuir: ['#3c2418', '#5e3a24', '#855434', '#a8744a', '#c69a6a'],
   }).map(([nom, c]) => [nom, c.map(rvb)]),
 );
@@ -342,99 +337,7 @@ function taureau(a, pose, i, k) {
   a.boule(X(main[0]), Y(main[1]), 3.8 * k, 3.4 * k, P.sarcelle);
 }
 
-/**
- * Le mage aux flammes violettes : grand gaillard au manteau brique, barbe et longue queue de cheval argentées.
- * `vue` : 'profil' (regard à gauche), 'face' ou 'dos' (exploration).
- */
-function mageViolet(a, pose, i, k, vue = 'profil') {
-  const m = mouvement(pose, i);
-  if (pose === 'ko' && i >= 2) {
-    a.boule(40, 54, 13, 5.5, P.brique);
-    a.boule(54, 56, 6, 3, P.ardoise);
-    a.boule(24, 55, 6.5, 5.5, P.hale);
-    a.boule(27, 51, 6, 3.5, P.argent);
-    a.boule(20, 57, 4, 3, P.argent);
-    return;
-  }
-  if (pose === 'ko') Object.assign(m, { dx: 3 + i * 2, bas: 1, yeux: false });
-  const b = m.bas * 9;
-  const X = (v) => v + m.dx;
-  const Y = (v) => v + m.dy + b;
-  const flamme = (x, y, r) => {
-    a.boule(x, y, r, r * 1.2, P.flamme);
-    a.pointe(x, y - r * 0.6, x + 1.5, y - r * 2.4, r * 1.2, P.flamme);
-    a.boule(x, y + r * 0.2, r * 0.45, r * 0.55, [P.flamme[4], P.flamme[4], P.flamme[4], P.flamme[4], P.flamme[4]]);
-  };
-  const jambe = (x, dy) => {
-    a.boule(x, 52 + b * 0.35 - dy, 3.6, 7 - b * 0.35, P.ardoise);
-    a.boule(x - (vue === 'profil' ? 1 : 0), 58 - dy, 4, 2.6, P.cuir);
-  };
-  if (vue !== 'profil') {
-    // De face ou de dos : symétrique, un pied puis l'autre.
-    jambe(28, m.pas > 0 ? 2 : 0);
-    jambe(36, m.pas < 0 ? 2 : 0);
-    for (const [s, x] of [[-1, 22], [1, 42]]) {
-      a.boule(x, Y(38 + s * m.pas), 3.4, 8, P.brique, { angle: s * -0.15 });
-      a.boule(x + s, Y(46 + s * m.pas), 2.6, 2.4, P.hale);
-    }
-    a.boule(32, Y(46), 9.5, 6.5, P.brique);
-    a.boule(32, Y(37), 9.5, 9, P.brique);
-    for (let x = 24; x <= 40; x++) a.plat(x, Y(43), 1, 2, P.cuivre[x % 3 ? 2 : 3]);
-    if (vue === 'face') {
-      a.plat(31, Y(31), 3, 12, P.ardoise[2]);
-      a.boule(32, Y(22), 8, 8.5, P.hale);
-      a.boule(32, Y(28), 6.5, 4.8, P.argent, { poils: 0.05 });
-      a.plat(30, Y(26), 4, 1, P.hale[1]);
-      a.boule(32, Y(15), 8.6, 4.2, P.argent);
-      a.boule(24.5, Y(19), 2, 4, P.argent);
-      a.boule(39.5, Y(19), 2, 4, P.argent);
-      for (const x of [27, 35]) {
-        a.plat(x, Y(19), 3, 1, P.argent[1]);
-        a.plat(x + 0.5, Y(21), 2, 3, NOIR);
-        a.plat(x + 0.5, Y(21), 1, 1, BLANC);
-      }
-    } else {
-      a.boule(32, Y(20), 8.8, 9, P.argent);
-      a.boule(32, Y(33), 3, 8, P.argent, { poils: 0.06 });
-      a.plat(30, Y(27), 5, 2, P.cuivre[2]);
-    }
-    return;
-  }
-  // Queue de cheval, bras du fond, jambes.
-  a.boule(X(43), Y(27), 3.2, 8, P.argent, { angle: -0.35, poils: 0.06 });
-  a.boule(X(37), Y(38), 3, 7, P.brique, { angle: -0.4 });
-  jambe(X(36 - m.pas * 3), 0);
-  jambe(X(30 + m.pas * 3), 0);
-  // Manteau : pans vers l'arrière, buste, ceinture de cuivre.
-  a.boule(X(36), Y(47), 7.5, 6.5, P.brique, { angle: -0.25 });
-  a.boule(X(33), Y(38), 7.5, 9, P.brique);
-  a.boule(X(28.5), Y(39), 2.6, 6, P.ardoise);
-  for (let x = 27; x <= 40; x++) a.plat(X(x), Y(43.5), 1, 2, P.cuivre[x % 3 ? 2 : 3]);
-  // Tête.
-  a.boule(X(31), Y(22), 7.6, 8.2, P.hale);
-  a.boule(X(23.6), Y(23), 1.8, 1.6, P.hale);
-  a.boule(X(28.5), Y(28.2), 5.8, 4.4, P.argent, { poils: 0.05 });
-  a.boule(X(33), Y(15.4), 8, 4.4, P.argent, { angle: 0.12 });
-  a.boule(X(37.5), Y(20), 3.6, 5.5, P.argent);
-  a.boule(X(41), Y(20.5), 2, 2, P.cuivre);
-  a.plat(X(25), Y(26.4), 3, 1, m.gueule ? NOIR : P.hale[1]);
-  a.plat(X(25), Y(19), 4, 1, P.argent[1]);
-  if (m.yeux) {
-    a.plat(X(25.5), Y(21), 2, 3, NOIR);
-    a.plat(X(25.5), Y(21), 1, 1, BLANC);
-  } else a.plat(X(25), Y(22), 3, 1, NOIR);
-  // Bras de devant, de l'épaule (33, 34) à la main.
-  const [mx, my] = pose === 'marche' ? [31 - m.pas * 3, 46] : m.bras > 0.5 ? [16, 35] : m.bras <= -0.4 ? [19, 24] : [23, 40];
-  const L = Math.hypot(mx - 33, my - 34);
-  a.boule(X((33 + mx) / 2), Y((34 + my) / 2), L / 2 + 2, 3.2, P.brique, { angle: Math.atan2(my - 34, mx - 33) });
-  a.boule(X(mx), Y(my), 2.8, 2.6, P.hale);
-  if (pose === 'magie' && i > 0) flamme(X(mx - 1), Y(my - 5), 4 + (i % 2));
-}
-/** Ce dessin a des vues de face et de dos pour la marche. */
-mageViolet.vues = true;
-
 const DESSINS = {
-  mage_violet: mageViolet,
   taureau,
   mini_yeti: (a, pose, i, k) => yeti(a, pose, i, k, false),
   grand_yeti: (a, pose, i, k) => yeti(a, pose, i, k, true),
@@ -481,15 +384,6 @@ export function feuilleExplorationBete(def) {
   marche.height = taille;
   marche.getContext('2d').drawImage(toile, 0, 0);
   FEUILLE_EXPLORATION.lignes.forEach((ligne, j) => {
-    const vue = dessin.vues && { bas: 'face', haut: 'dos' }[ligne];
-    if (vue) {
-      for (let i = 0; i < FEUILLE_EXPLORATION.colonnes; i++) {
-        const a = atelier(taille);
-        dessin(a, 'marche', i, 1, vue);
-        a.rendre(ctx, i * taille, j * taille);
-      }
-      return;
-    }
     const miroir = ligne === 'droite' || ligne === 'haut';
     for (let i = 0; j > 0 && i < FEUILLE_EXPLORATION.colonnes; i++) {
       ctx.save();

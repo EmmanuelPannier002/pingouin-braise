@@ -19,8 +19,8 @@
     "coffreVide": "Il est vide.",
     "coffreTrouve": "Tu trouves : {objets} !",
     "introEnnemis": "Des bêtes surgissent du blizzard !",
-    "introColosse": "Grondegivre bondit de la falaise !",
-    "victoireColosse": "Grondegivre recule… mais il n'a pas dit son dernier mot.",
+    "introColosse": "Balkan bondit de la falaise !",
+    "victoireColosse": "Balkan recule… mais il n'a pas dit son dernier mot.",
     "lacryma": "Toucher la lacryma (Entrée)",
     "lacrymaQui": "Lacryma",
     "lacrymaTexte": "Une douce chaleur vous enveloppe. Toute l'équipe est soignée, et vous reviendrez ici en cas de défaite.",
@@ -34,13 +34,13 @@
     "redescendre": "Redescendre",
     "introEnnemisGrotte": "Des yeux brillent dans le noir !",
     "introColosse2": "À Lucy de jouer ! Invocation › Clé d'or › Tauros",
-    "introColosse3": "Grondegivre voit rouge ! Dernier assaut !",
+    "introColosse3": "Balkan voit rouge ! Dernier assaut !",
     "victoireColosse2": "Tauros et Lucy ont fait plier le colosse !",
-    "victoireColosse3": "Grondegivre s'effondre. Le vent se tait enfin.",
+    "victoireColosse3": "Balkan s'effondre. Le vent se tait enfin.",
     "choixEsprit": "Lucy se bat seule, mais elle va appeler Tauros : celui qui ne joue pas Lucy jouera l'esprit taureau. Si personne ne la prend, l'hôte joue Lucy et l'ami joue l'esprit.",
     "missionRendueQui": "Mirajane",
     "missionRendue": "Mission accomplie ! Voilà votre récompense : {joyaux} joyaux. Et un lait chaud pour tout le monde !",
-    "mageRejoint": "{nom} rejoint l'équipe !"
+    "mageRejoint": "Macao rejoint l'équipe !"
   },
   "scenes": {
     "arrivee": [
@@ -67,15 +67,15 @@
         "texte": "Natsu… Le gros rocher, là. Il vient de respirer."
       },
       {
-        "qui": "Grondegivre",
+        "qui": "Balkan",
         "texte": "GRRROUM. Petites choses chaudes. Dans MA neige."
       },
       {
         "qui": "Natsu",
-        "texte": "Tiens, il parle. Tant mieux : où est le mage qui est monté ici la semaine dernière ?"
+        "texte": "Tiens, il parle. Tant mieux : où est Macao, le mage qui est monté ici la semaine dernière ?"
       },
       {
-        "qui": "Grondegivre",
+        "qui": "Balkan",
         "texte": "Mage ? … Plus de mage. Il n'y a que moi. Que MOI !"
       },
       {
@@ -85,7 +85,7 @@
     ],
     "enlevement": [
       {
-        "qui": "Grondegivre",
+        "qui": "Balkan",
         "texte": "Assez ! La fille à la lumière dorée vient avec moi !"
       },
       {
@@ -145,7 +145,7 @@
         "texte": "Chut… Il revient."
       },
       {
-        "qui": "Grondegivre",
+        "qui": "Balkan",
         "texte": "Petite lumière… Encore debout ?"
       },
       {
@@ -181,7 +181,7 @@
     ],
     "colosse_3": [
       {
-        "qui": "Grondegivre",
+        "qui": "Balkan",
         "texte": "Partez… PARTEZ ! Non… RESTEZ DANS LA GLACE !"
       },
       {
@@ -191,24 +191,39 @@
     ],
     "malediction": [
       {
-        "fondu": "La fourrure tombe en flocons. À la place du colosse, un homme est à genoux.",
-        "duree": 3
+        "qui": "Balkan",
+        "texte": "La voix… dans la neige… Elle s'en va…"
+      },
+      {
+        "effet": "metamorphose"
       },
       {
         "qui": "Lucy",
-        "texte": "Un homme ?! Il était dedans depuis le début ?"
+        "texte": "Balkan a disparu ! Et… il y a un homme à sa place ?!"
       },
       {
         "qui": "Happy",
         "texte": "Natsu, regarde son bras ! La marque de la guilde !"
       },
       {
-        "qui": "Le mage disparu",
-        "texte": "La neige… elle parlait. Elle entrait dans ma tête. J'ai voulu lutter, et puis… plus rien."
+        "qui": "Natsu",
+        "texte": "Macao ! C'était toi, depuis le début ?!"
+      },
+      {
+        "qui": "Macao",
+        "texte": "Ouh… ma tête. Un mauvais sort m'est tombé dessus. Après, plus rien. Juste le froid, et la colère."
       },
       {
         "qui": "Natsu",
-        "texte": "C'est fini. Quelqu'un t'attend à la maison. On rentre."
+        "texte": "C'est fini. Tu tiens debout ? Roméo t'attend à la maison."
+      },
+      {
+        "qui": "Macao",
+        "texte": "Pour lui, je tiens debout. Et je vous dois une montagne entière : je viens avec vous !"
+      },
+      {
+        "fondu": "mageRejoint",
+        "duree": 2.4
       }
     ],
     "retourGuilde": [
@@ -217,7 +232,7 @@
         "texte": "Papa !! …C'est toi ? C'est vraiment toi ?"
       },
       {
-        "qui": "Mauvefeu",
+        "qui": "Macao",
         "texte": "C'est moi, bonhomme. Pardon d'avoir été si long. La montagne ne voulait plus me lâcher."
       },
       {
@@ -226,19 +241,19 @@
       },
       {
         "qui": "Lucy",
-        "texte": "Mauvefeu, c'est ton vrai nom ?"
+        "texte": "Alors c'est toi, Macao ! C'est vrai, ce qu'on raconte sur tes flammes ?"
       },
       {
-        "qui": "Mauvefeu",
-        "texte": "Mon nom de mage. À cause de mes flammes : elles sont violettes, et elles s'accrochent comme des cordes."
+        "qui": "Macao",
+        "texte": "Violettes, oui. Et elles s'accrochent comme des cordes. Tu verras ça bien assez tôt."
       },
       {
         "qui": "Maître Makarov",
         "texte": "Une malédiction dans la neige du mont Hakobe… Voilà qui n'est pas arrivé là tout seul. Il faudra ouvrir l'œil."
       },
       {
-        "qui": "Mauvefeu",
-        "texte": "Alors je viens avec vous. Je vous dois une montagne entière."
+        "qui": "Macao",
+        "texte": "Alors on l'ouvrira ensemble. Je fais équipe avec eux, maintenant."
       },
       {
         "qui": "Happy",
@@ -335,7 +350,7 @@
       "boss": "colosse_1",
       "unique": true,
       "drapeau": "lucy_enlevee",
-      "nom": "Grondegivre"
+      "nom": "Balkan"
     }
   ],
   "coffreCle": "hauteurs_cle",
@@ -436,7 +451,7 @@
       "boss": "colosse_3",
       "unique": true,
       "drapeau": "colosse_vaincu",
-      "nom": "Grondegivre"
+      "nom": "Balkan"
     }
   },
   "guildeRetour": {
