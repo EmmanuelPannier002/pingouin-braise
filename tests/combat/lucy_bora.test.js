@@ -13,6 +13,7 @@ import {
   debuterTour,
   effetsActifs,
   executerAction,
+  frise,
   predireTours,
   resistance,
   tourImpose,
@@ -384,5 +385,56 @@ describe('Éléments', () => {
     const happy3 = definitionCombat(H.happy, { ...creerEtatHeros(H.happy), niveau: 3 });
     expect(happy3.resistances).toEqual({ foudre: -25, feu: 2 });
     expect(definitionCombat(H.happy, creerEtatHeros(H.happy)).resistances).toEqual({ foudre: -25 });
+  });
+});
+
+describe('Bora au port : attaques variées et deux actions sous 30 % de ses PV', () => {
+  const equipe = () => ['natsu', 'happy', 'lucy'].map((id) => definitionCombat(H[id], { ...creerEtatHeros(H[id]), niveau: 4, pv: 999 }, EQ));
+  const port = (graine = 1) => creerCombat({ heros: equipe(), ennemis: [E.bora_furieux], actions, hasard: creerHasard(graine) });
+
+  it('à 100 % de ses PV il a toutes ses attaques, et Tapis écarlate reste minoritaire même sur Natsu', () => {
+    const etat = port();
+    etat.connaissances.ennemis.natsu = ['feu'];
+    const compte = {};
+    for (let i = 0; i < 600; i++) {
+      const { actionId } = choisirActionIA(etat, 'bora_furieux');
+      compte[actionId] = (compte[actionId] ?? 0) + 1;
+    }
+    expect(Object.keys(compte).sort()).toEqual([...E.bora_furieux.actions].sort());
+    expect(compte.tapis_ecarlate).toBeLessThan(600 * 0.25);
+  });
+
+  it('sous 30 % de ses PV, deux actions de suite, annoncées sur la frise ; au-dessus, une seule', () => {
+    const etat = port();
+    const b = unite(etat, 'bora_furieux');
+    const jouer = () => executerAction(etat, { acteurId: b.id, actionId: 'fouet_protuberance', cibleId: 'natsu' });
+    b.pv = Math.ceil(b.pvMax * 0.3);
+    forcerTour(etat, b.id);
+    expect(jouer().some((e) => e.type === 'rejoue')).toBe(false);
+    b.pv = Math.ceil(b.pvMax * 0.3) - 1;
+    forcerTour(etat, b.id);
+    const ordre = frise(etat, 4);
+    expect(ordre).toHaveLength(4);
+    expect(ordre.slice(0, 2)).toEqual([b.id, b.id]);
+    expect(jouer().some((e) => e.type === 'rejoue')).toBe(true);
+    expect(debuterTour(etat).id).toBe(b.id);
+    expect(jouer().some((e) => e.type === 'rejoue')).toBe(false);
+    expect(b.rejoue).toBe(false);
+  });
+
+  it("enragé, il ne s'envole ni ne se concentre à sa première action, ni juste après avoir atterri", () => {
+    const etat = port(3);
+    const b = unite(etat, 'bora_furieux');
+    b.pv = 50;
+    forcerTour(etat, b.id);
+    const differee = (id) => Boolean(actions[id].effet.puis);
+    for (let i = 0; i < 100; i++) expect(differee(choisirActionIA(etat, b.id).actionId)).toBe(false);
+    executerAction(etat, { acteurId: b.id, actionId: 'fouet_protuberance', cibleId: 'natsu' });
+    debuterTour(etat);
+    executerAction(etat, { acteurId: b.id, actionId: 'tapis_ecarlate', cibleId: 'natsu' });
+    forcerTour(etat, b.id);
+    expect(atterrir(etat, b.id).some((e) => e.type === 'rejoue')).toBe(true);
+    expect(debuterTour(etat).id).toBe(b.id);
+    for (let i = 0; i < 100; i++) expect(differee(choisirActionIA(etat, b.id).actionId)).toBe(false);
   });
 });
