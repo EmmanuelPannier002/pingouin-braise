@@ -11,6 +11,7 @@ import objets from '../../../content/fairy/objets.json';
 import esprits from '../../../content/fairy/esprits.json';
 import equipements from '../../../content/fairy/equipements.json';
 import guilde from '../../../content/fairy/guilde.json';
+import { coutAction } from '../../combat/index.js';
 import { creerBoutique, creerMenu } from '../../engine/menu.js';
 import {
   actionsAuNiveau,
@@ -112,6 +113,8 @@ export function chargerDonnees(d) {
       partie.objets = r.inventaire;
     }
   }
+  // Les PM maximum ont baissé depuis certaines sauvegardes : les jauges ne dépassent pas le maximum.
+  for (const id of Object.keys(partie.heros).filter((x) => H[x])) partie.heros[id] = bornerPvPm(id, partie.heros[id]);
   accueillirEsprits();
 }
 
@@ -548,8 +551,8 @@ function ficheHeros(id) {
 
 /** Une technique pour l'onglet « Compétences » ; `niveau` : celui où elle sera apprise (absent si elle l'est déjà). */
 function ficheTechnique(id, niveau) {
-  const { nom, description, cout, effet } = actions[id];
-  return { nom, description, cout, element: effet.element ?? effet.puis?.element, niveau, acquise: niveau === undefined };
+  const { nom, description, effet } = actions[id];
+  return { nom, description, cout: coutAction(actions[id], partie.esprits), element: effet.element ?? effet.puis?.element, niveau, acquise: niveau === undefined };
 }
 
 /** Les compétences apprises au prochain palier : [{ niveau, nom }]. */

@@ -122,6 +122,25 @@
       "element": "feu"
     }
   },
+  "poing_acier_dragon": {
+    "nom": "Poing d'acier du dragon",
+    "description": "La première technique du chasseur de dragon : un coup de poing enflammé dévastateur (×2,5). Brise un bouclier ou une protection ; sans protection, l'ennemi est sonné et passe son prochain tour. Physique, de feu.",
+    "cible": "ennemi",
+    "cout": 20,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 2.5,
+      "element": "feu",
+      "brise": true,
+      "statut": {
+        "statut": "sonne",
+        "duree": 1,
+        "certain": true
+      }
+    }
+  },
   "souffle_de_feu": {
     "nom": "Souffle de feu",
     "description": "Un grand souffle de flammes sur tous les ennemis (×1,5). Magique, de feu.",
@@ -178,6 +197,18 @@
       }
     }
   },
+  "levitation": {
+    "nom": "Lévitation",
+    "description": "Fait flotter un allié, ou Happy lui-même, au-dessus du sol : +50 de résistance à la terre pendant 3 tours.",
+    "cible": "allie",
+    "cout": 6,
+    "rang": 1,
+    "effet": {
+      "type": "statut",
+      "statut": "levitation",
+      "duree": 3
+    }
+  },
   "coup_de_fouet": {
     "nom": "Coup de fouet",
     "description": "Un coup de fouet, sans dépenser de PM.",
@@ -195,6 +226,7 @@
     "description": "Invoque Aquarius (clé d'or). Elle n'obéit à personne : un raz-de-marée d'eau frappe TOUT LE MONDE, ennemis, alliés et Lucy compris. Puis elle repart.",
     "cible": "tous",
     "cout": 40,
+    "coutParNiveau": 2,
     "rang": 1.3,
     "invocation": {
       "id": "aquarius",
@@ -562,6 +594,7 @@
     "description": "Invoque Tauros (clé d'or) : il se bat à vos côtés pendant 3 de ses tours, avec sa propre barre de vie et sa grande hache.",
     "cible": "soi",
     "cout": 45,
+    "coutParNiveau": 2,
     "rang": 1,
     "effet": {
       "type": "renfort",

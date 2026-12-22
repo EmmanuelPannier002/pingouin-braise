@@ -46,9 +46,15 @@ D'autres mondes pourront s'ajouter comme des modules.
   Éléments : feu, glace, foudre, terre, eau. La glace craint le feu, la foudre craint la terre.
   Happy : foudre -25, et +1 en feu à chaque niveau gagné (0 au niveau 1).
 - **Menus de combat** : Attaque, le menu propre au héros, Objets, Défense. Natsu : « Magie » (Poing de feu,
-  Souffle de feu) et « Magie de chasseur de dragon » (grisé tant qu'il n'a rien appris) ; Happy : « Compétences »
-  (Vol, Poisson) ; Lucy : « Invocation » › « Clé d'or » / « Clé d'argent ». Défini par `attaque` et `menus`
+  Souffle de feu) et « Magie de chasseur de dragon » (grisé avant le niveau 5) ; Happy : « Compétences »
+  (Vol, Poisson, Lévitation) ; Lucy : « Invocation » › « Clé d'or » / « Clé d'argent ». Défini par `attaque` et `menus`
   dans `content/fairy/heros.json`. Une commande sans cible possible (ennemi envolé) est grisée.
+- **Poing d'acier du dragon** (Natsu, niveau 5, 20 PM, physique de feu, ×2,5) : brise le bouclier ou la protection de l'ennemi
+  (`protection` dans `ennemis.json` : part des dégâts arrêtée ; aucun ennemi n'en a encore). Sans protection, l'ennemi est **sonné** à
+  coup sûr : il passe son prochain tour et perd l'attaque qu'il chargeait, sauf s'il est immunisé (`"immunites": ["sonne"]`, personne pour l'instant).
+- **Lévitation** (Happy, niveau 4, 6 PM) : +50 de résistance à la terre pour un personnage au choix, pendant 3 de ses tours.
+- **PM par niveau** (un peu moins qu'avant) : Natsu +5, Happy +4, Lucy +13, Macao +8. Une sauvegarde garde tout ;
+  seuls les PM au-dessus du nouveau maximum sont ramenés à ce maximum au chargement.
 - **Lucy** (rejoint l'équipe à la fin de Hargeon) : peu de PV (plus que Happy), beaucoup de PM, Coup de fouet.
   Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3, +1 d'or au niveau 5. L'esprit apparaît
   derrière elle le temps de l'action. Aquarius (or, de départ, 40 PM) : raz-de-marée d'eau sur **tout le monde**,
@@ -154,8 +160,10 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Niveaux des esprits** (clés d'or, `src/progression/esprits.js`, demande d'Emmanuel) : chaque esprit a son niveau, jamais au-dessus de
   celui de Lucy. Il gagne la même XP que les héros à chaque combat gagné où il apparaît (même s'il est tombé), et il ne lui en faut que 75 %
   par niveau. Au plafond, sa barre se remplit et attend Lucy. Une clé trouvée en route donne un esprit au niveau de Lucy.
+  Les invoquer coûte 2 PM de plus à chaque niveau de l'esprit (`coutParNiveau`) : Aquarius de 40 à 54 PM, l'esprit taureau de 45 à 59.
+  À garder : au niveau 3, Lucy doit pouvoir appeler l'esprit taureau deux fois, sinon `colosse_2` devient impossible sans objets.
   Mêmes statistiques de base que Lucy (sans son équipement), sauf Aquarius (magie +4, puis +1 par niveau) et l'esprit taureau
-  (force +18, puis +3 par niveau). Les clés d'argent n'ont pas de niveau : leurs effets sont fixes.
+  (force +18, puis +3 par niveau). Les clés d'argent n'ont pas de niveau : leurs effets et leur coût sont fixes.
   **Meuh love** (taureau, niveau 4, 30 PM, effet `garde`) : il prend tous les dégâts de Lucy jusqu'à son prochain tour ; impossible à
   son dernier tour. Plus tard, Aquarius pourra rester en combat : lui donner des `actions` et un effet `renfort`.
 - **Macao, le mage retrouvé** (`heros.json`, identifiant `mauvefeu` gardé pour les sauvegardes) : c'est lui, sous un mauvais sort,
