@@ -19,6 +19,7 @@ const TOUR = {
   ville: ['0,33', '0,16.5', '-14,21', '-22,24', '22,24', '22,5', '-24,-3', '0,8', '0,-10', '0,-30'],
   hargeon: ['0,20', '-20,2', '14,5', '-5,-8', '20,-6', '-13,-20', '0,-20', '18,-24'],
   port: ['0,24', '-15,8', '18,5', '-18,-10', '0,-35', '-20,-48', '0,-68'],
+  carte: ['0,14', '-5,18', '12,12', '30,12', '-10,-46', '14,-8', '-85,8', '-60,-70', '-60,56'],
   guilde: ['0,12', '-9,3', '0,3', '4,-9'],
   restaurant: ['-6,0', '6,0'],
   magie: ['0,4', '-4,0', '4,0'],
@@ -56,6 +57,8 @@ async function visiter(lieu, points) {
     await page.goto(`${process.env.JEU ?? 'http://localhost:5173/'}?monde=fairy&lieu=${lieu}`);
     await page.waitForFunction(() => window.__exploration, null, { timeout: 90000 });
     await page.addStyleTag({ content: '.dialogue { visibility: hidden !important; }' }); // la bulle cacherait le bas de l'image
+    // Pas de combat ni de sortie pendant les photos : on reste dans ce lieu.
+    await page.evaluate(() => (window.__exploration.api.partir = () => {}));
     for (const point of points) {
       const [x, z] = point.split(',').map(Number);
       await page.evaluate(([px, pz]) => window.__exploration.api.placerJoueur(px, pz, 'bas'), [x, z]);

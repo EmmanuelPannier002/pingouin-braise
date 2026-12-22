@@ -3,28 +3,31 @@
  * les forêts et les montagnes. La forme du pays, les montagnes, forêts, rivières, routes et lieux
  * viennent de content/fairy/monde.json (coordonnées en pixels de la carte de référence).
  *
- * Pour l'instant : la ville de la guilde (on y entre), l'entrée de Hargeon au sud (fermée),
- * et un portail pour revenir au hub des mondes.
+ * Le relief est calculé par reliefCarte.js ; le sol, la mer, les routes et les dessins en volume viennent de
+ * decorCarte.js. Ici : ce qu'on pose sur la carte, où l'on marche et ce qui se passe quand on arrive quelque part.
  */
 import * as THREE from 'three';
 import { dansPolygone } from '../../engine/collisions.js';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { creerMiniCarte } from '../../engine/minicarte.js';
+import { chargerTextures } from '../../engine/textures.js';
 import { avancer, creerCompteurRencontres } from '../../progression/rencontres.js';
-import { feuilleExploration } from './sprites.js';
-
-const PIXELS = 4; // pixels de texture par unité de jeu, pour le sol
-const COULEURS = {
-  mer: '#2f6fa8',
-  sable: '#e4d29a',
-  herbe: '#6fae4f',
-  herbeSombre: '#64a347',
-  herbeClaire: '#7cb956',
-  route: '#b89a64',
-  riviere: '#4f9ad0',
-  sousBois: '#3f7a35',
-  rocaille: '#8f8a70',
-};
+import {
+  IMAGES_CARTE,
+  construireMer,
+  construireRoutes,
+  construireSol,
+  dessinerSur,
+  formeVolume,
+  halo,
+  matiereVolume,
+  peindreRoyaume,
+  planterVolumes,
+  poserVolume,
+  preparerCarte,
+} from './decorCarte.js';
+import { creerRelief } from './reliefCarte.js';
+import { adressesTextures, feuilleExploration } from './sprites.js';
 
 function hasardGraine(graine) {
   let s = graine;
@@ -41,354 +44,34 @@ function convertisseur(monde) {
   return ([px, py]) => [(px - ox) * e, (py - oy) * e];
 }
 
-// ---------- Sol : une grande texture peinte en pixels ----------
+/** Le relief ne change pas : calculé une seule fois, au premier passage sur la carte. */
+let reliefCalcule = null;
 
-function peindreSol(monde, versMonde, emprise, hasard) {
-  const largeur = Math.round((emprise.x2 - emprise.x1) * PIXELS);
-  const hauteur = Math.round((emprise.z2 - emprise.z1) * PIXELS);
-  const toile = document.createElement('canvas');
-  toile.width = largeur;
-  toile.height = hauteur;
-  const ctx = toile.getContext('2d');
-  const versToile = (p) => {
-    const [x, z] = versMonde(p);
-    return [(x - emprise.x1) * PIXELS, (z - emprise.z1) * PIXELS];
-  };
-  const trace = (points, fermer = true) => {
-    ctx.beginPath();
-    points.forEach((p, i) => {
-      const [x, y] = versToile(p);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    if (fermer) ctx.closePath();
-  };
-  const terres = [monde.terre, ...(monde.iles ?? [])];
-
-  // Plage : la terre, un peu plus large, en sable.
-  ctx.lineJoin = 'round';
-  for (const t of terres) {
-    trace(t);
-    ctx.fillStyle = COULEURS.sable;
-    ctx.strokeStyle = COULEURS.sable;
-    ctx.lineWidth = 2.2 * PIXELS;
-    ctx.fill();
-    ctx.stroke();
-  }
-  // Herbe, avec un grain de pixels.
-  ctx.save();
-  ctx.beginPath();
-  for (const t of terres) {
-    t.forEach((p, i) => {
-      const [x, y] = versToile(p);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
-  }
-  ctx.clip();
-  ctx.fillStyle = COULEURS.herbe;
-  ctx.fillRect(0, 0, largeur, hauteur);
-  for (let k = 0; k < (largeur * hauteur) / 18; k++) {
-    ctx.fillStyle = hasard() < 0.5 ? COULEURS.herbeSombre : COULEURS.herbeClaire;
-    ctx.fillRect(Math.floor(hasard() * largeur), Math.floor(hasard() * hauteur), 1, 1);
-  }
-  // Sous-bois et rocaille sous les forêts et les montagnes.
-  const tache = (groupe, couleur, facteur) => {
-    const [x, y] = versToile([groupe.x, groupe.y]);
-    const r = groupe.r * monde.echelle * PIXELS * facteur;
-    ctx.fillStyle = couleur;
-    for (let k = 0; k < 26; k++) {
-      const a = hasard() * Math.PI * 2;
-      const d = Math.sqrt(hasard()) * r * 0.8;
-      ctx.beginPath();
-      ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.25 + hasard() * 0.25), 0, Math.PI * 2);
-      ctx.fill();
+/** Le point libre le plus proche de (x, z) : une place gardée en mémoire peut être sous un nouvel arbre. */
+function placeLibre(x, z, libre) {
+  const tient = (a, b) => libre(a, b) && [-0.4, 0.4].every((d) => libre(a + d, b) && libre(a, b + d));
+  for (let r = 0; r < 12; r += 0.5) {
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const p = [x + Math.cos(a) * r, z + Math.sin(a) * r];
+      if (tient(...p)) return p;
     }
-  };
-  for (const f of monde.forets) tache(f, COULEURS.sousBois, 1);
-  for (const m of monde.montagnes) tache(m, COULEURS.rocaille, 1.05);
-  // Rivières et routes.
-  ctx.lineCap = 'round';
-  for (const r of monde.rivieres) {
-    trace(r, false);
-    ctx.strokeStyle = COULEURS.riviere;
-    ctx.lineWidth = 1.6 * PIXELS;
-    ctx.stroke();
   }
-  for (const r of monde.routes) {
-    trace(r, false);
-    ctx.strokeStyle = COULEURS.route;
-    ctx.lineWidth = 1.4 * PIXELS;
-    ctx.setLineDash([3 * PIXELS, 1 * PIXELS]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  ctx.restore();
-
-  const texture = new THREE.CanvasTexture(toile);
-  texture.magFilter = THREE.NearestFilter;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  return [x, z];
 }
 
-function textureMer() {
-  const toile = document.createElement('canvas');
-  toile.width = toile.height = 64;
-  const ctx = toile.getContext('2d');
-  ctx.fillStyle = COULEURS.mer;
-  ctx.fillRect(0, 0, 64, 64);
-  const h = hasardGraine(7);
-  for (let k = 0; k < 22; k++) {
-    ctx.fillStyle = h() < 0.5 ? '#4a8cc4' : '#2a6098';
-    const x = Math.floor(h() * 64);
-    const y = Math.floor(h() * 64);
-    ctx.fillRect(x, y, 4 + Math.floor(h() * 6), 1);
-  }
-  const t = new THREE.CanvasTexture(toile);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.NearestFilter;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-// ---------- Maquettes : montagnes, arbres, villes ----------
-
-function maison(couleurToit, hauteur = 0.9) {
-  const g = new THREE.Group();
-  const murs = new THREE.Mesh(
-    new THREE.BoxGeometry(1.2, hauteur, 1),
-    new THREE.MeshStandardMaterial({ color: 0xf1e4c8, flatShading: true }),
-  );
-  murs.position.y = hauteur / 2;
-  const toit = new THREE.Mesh(
-    new THREE.ConeGeometry(0.95, 0.7, 4),
-    new THREE.MeshStandardMaterial({ color: couleurToit, flatShading: true }),
-  );
-  toit.position.y = hauteur + 0.35;
-  toit.rotation.y = Math.PI / 4;
-  murs.castShadow = toit.castShadow = true;
-  g.add(murs, toit);
-  return g;
-}
-
-function construireVilleMaquette(banniere, hasard) {
-  const g = new THREE.Group();
-  const toits = [0xd9692e, 0xc8502a, 0xe08a3a, 0x8a4a3a];
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2 + hasard() * 0.2;
-    const d = 3 + hasard() * 1.8;
-    // On laisse la rue sud libre (l'entrée).
-    if (Math.abs(Math.sin(a) - 1) < 0.08 && Math.cos(a) > -0.2 && Math.cos(a) < 0.2) continue;
-    const m = maison(toits[k % toits.length], 0.7 + hasard() * 0.5);
-    m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d * 0.8 - 0.4);
-    m.rotation.y = -a + Math.PI / 2;
-    g.add(m);
-  }
-  // La guilde : plus haute, au nord, avec sa bannière.
-  const guilde = new THREE.Group();
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 1.6), new THREE.MeshStandardMaterial({ color: 0xe8d6b0, flatShading: true }));
-  corps.position.y = 0.9;
-  const toit = new THREE.Mesh(new THREE.ConeGeometry(1.8, 1.2, 4), new THREE.MeshStandardMaterial({ color: 0x9a3a2a, flatShading: true }));
-  toit.position.y = 2.4;
-  toit.rotation.y = Math.PI / 4;
-  const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4), new THREE.MeshStandardMaterial({ color: 0x5a3a20 }));
-  mat.position.y = 3.4;
-  const drapeau = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.8, 0.5),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color(banniere?.couleur ?? '#d33'), side: THREE.DoubleSide }),
-  );
-  drapeau.position.set(0.42, 3.8, 0);
-  corps.castShadow = toit.castShadow = true;
-  guilde.add(corps, toit, mat, drapeau);
-  guilde.position.set(0, 0, -2.4);
-  g.add(guilde);
-  // Petite place et fontaine au centre.
-  const place = new THREE.Mesh(new THREE.CircleGeometry(1.4, 16), new THREE.MeshStandardMaterial({ color: 0xcfc2a0 }));
-  place.rotation.x = -Math.PI / 2;
-  place.position.y = 0.02;
-  g.add(place);
-  return { groupe: g, drapeau };
-}
-
-function construirePort(hasard) {
-  const g = new THREE.Group();
-  const toits = [0x3a6a9a, 0x2a5a8a, 0xd9692e, 0x4a7aa0];
-  for (let k = 0; k < 11; k++) {
-    const m = maison(toits[k % toits.length], 0.6 + hasard() * 0.5);
-    m.position.set(-3 + (k % 4) * 1.7 + hasard() * 0.3, 0, -2.2 + Math.floor(k / 4) * 1.6);
-    m.rotation.y = (hasard() - 0.5) * 0.4;
-    g.add(m);
-  }
-  // Phare.
-  const phare = new THREE.Group();
-  const fut = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 3.2, 10), new THREE.MeshStandardMaterial({ color: 0xf4f0e6 }));
-  fut.position.y = 1.6;
-  const bande = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0xc8342c }));
-  bande.position.y = 2.2;
-  const feu = new THREE.Mesh(
-    new THREE.SphereGeometry(0.3, 10, 8),
-    new THREE.MeshStandardMaterial({ color: 0xfff2b0, emissive: 0xffd060, emissiveIntensity: 2 }),
-  );
-  feu.position.y = 3.45;
-  fut.castShadow = true;
-  phare.add(fut, bande, feu);
-  phare.position.set(4.6, 0, 3.2);
-  g.add(phare);
-  // Jetée et bateaux.
-  const bois = new THREE.MeshStandardMaterial({ color: 0x8a6a40, flatShading: true });
-  const jetee = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, 5), bois);
-  jetee.position.set(2.4, 0.05, 4.6);
-  g.add(jetee);
-  const bateaux = [];
-  for (const [x, z] of [
-    [3.6, 5.6],
-    [1.0, 6.4],
-  ]) {
-    const b = new THREE.Group();
-    const coque = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 1.6), bois);
-    coque.position.y = 0.1;
-    const voile = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.1), new THREE.MeshStandardMaterial({ color: 0xf4efe2, side: THREE.DoubleSide }));
-    voile.position.set(0, 0.9, 0);
-    voile.rotation.y = Math.PI / 2;
-    b.add(coque, voile);
-    b.position.set(x, 0, z);
-    g.add(b);
-    bateaux.push(b);
-  }
-  return { groupe: g, feu, bateaux };
-}
+// ---------- Maquettes ----------
 
 function construirePortail() {
   const g = new THREE.Group();
-  const pierre = new THREE.MeshStandardMaterial({ color: 0x8a8aa0, flatShading: true });
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2;
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.1, 0.35), pierre);
-    p.position.set(Math.cos(a) * 1.3, 0.55, Math.sin(a) * 1.3);
-    p.castShadow = true;
-    g.add(p);
-  }
   const lumiere = new THREE.Mesh(
     new THREE.CircleGeometry(1.0, 24),
-    new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x6fb8ff, emissiveIntensity: 1.6, transparent: true, opacity: 0.8 }),
+    new THREE.MeshStandardMaterial({ color: 0x6fc4ff, emissive: 0x3f9cff, emissiveIntensity: 1.1, transparent: true, opacity: 0.8 }),
   );
   lumiere.rotation.x = -Math.PI / 2;
   lumiere.position.y = 0.05;
   g.add(lumiere);
   return { groupe: g, lumiere };
-}
-
-/** Le mont Hakobe, vu de haut : trois pics de neige, une entrée de sentier, un panneau. */
-function construirePiedMontagne() {
-  const g = new THREE.Group();
-  const mat = (color) => new THREE.MeshStandardMaterial({ color, flatShading: true });
-  const [roche, neige, bois] = [mat(0x76829a), mat(0xf6f8ff), mat(0x6b4526)];
-  const cone = new THREE.ConeGeometry(1, 1, 7);
-  cone.translate(0, 0.5, 0);
-  for (const [x, z, r, h] of [[0, -2, 3, 6.4], [-2.6, -1, 2, 3.8], [2.7, -1.2, 2.1, 4.2]]) {
-    const base = new THREE.Mesh(cone, roche);
-    base.scale.set(r, h, r);
-    base.position.set(x, 0, z);
-    const sommet = new THREE.Mesh(cone, neige);
-    sommet.scale.set(r * 0.62, h * 0.6, r * 0.62);
-    sommet.position.set(x, h * 0.42, z);
-    g.add(base, sommet);
-  }
-  for (const [x, z] of [[-2.2, 1.6], [2.4, 1.4], [3.3, 0.8]]) {
-    const sapin = new THREE.Mesh(cone, mat(0x3f6f72));
-    sapin.scale.set(0.6, 1.5, 0.6);
-    sapin.position.set(x, 0, z);
-    const manteau = new THREE.Mesh(cone, neige);
-    manteau.scale.set(0.4, 0.95, 0.4);
-    manteau.position.set(x, 0.62, z);
-    g.add(sapin, manteau);
-  }
-  const poteau = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.3, 0.14), bois);
-  poteau.position.set(-1.2, 0.65, 2.2);
-  const planche = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.45, 0.12), mat(0xb58148));
-  planche.position.set(-1.2, 1.2, 2.3);
-  g.add(poteau, planche);
-  g.traverse((o) => (o.castShadow = true));
-  return g;
-}
-
-/** L'entrée du bois, vue de haut : des sapins serrés et un panneau indicateur. */
-function construireEntreeForet() {
-  const g = new THREE.Group();
-  const bois = new THREE.MeshStandardMaterial({ color: 0x6b4526, flatShading: true });
-  const cone = new THREE.ConeGeometry(1, 1, 7);
-  cone.translate(0, 0.5, 0);
-  for (const [x, z, h] of [[0, -1.7, 4], [0.4, 1.8, 3.6], [2, 0, 4.4]]) {
-    const vert = new THREE.MeshStandardMaterial({ color: x > 1 ? 0x24502f : 0x2f6338, flatShading: true });
-    for (let k = 0; k < 3; k++) {
-      const c = new THREE.Mesh(cone, vert);
-      const r = 1.25 - k * 0.32;
-      c.scale.set(r, h * 0.45, r);
-      c.position.set(x, 0.4 + k * h * 0.22, z);
-      g.add(c);
-    }
-    const tronc = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.6, 6), bois);
-    tronc.position.set(x, 0.3, z);
-    g.add(tronc);
-  }
-  const poteau = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.3, 0.14), bois);
-  poteau.position.set(-1.4, 0.65, -1.3);
-  const planche = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.45, 0.12), new THREE.MeshStandardMaterial({ color: 0xb58148, flatShading: true }));
-  planche.position.set(-1.3, 1.2, -1.2);
-  g.add(poteau, planche);
-  g.traverse((o) => (o.castShadow = true));
-  return g;
-}
-
-/** Nuages qui passent au-dessus de la carte (et leur ombre légère). */
-function construireNuages(scene, emprise, hasard) {
-  const nuages = [];
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, flatShading: true });
-  for (let k = 0; k < 18; k++) {
-    const n = new THREE.Group();
-    for (let b = 0; b < 4; b++) {
-      const boule = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + hasard() * 1.5, 0), mat);
-      boule.position.set(b * 1.8 - 2.7, hasard() * 0.6, (hasard() - 0.5) * 1.5);
-      boule.scale.y = 0.6;
-      boule.castShadow = true;
-      n.add(boule);
-    }
-    n.position.set(emprise.x1 + hasard() * (emprise.x2 - emprise.x1), 14 + hasard() * 4, emprise.z1 + hasard() * (emprise.z2 - emprise.z1));
-    scene.add(n);
-    nuages.push(n);
-  }
-  return nuages;
-}
-
-/** L'image de la mini-carte : le sol peint de la carte, avec un petit sommet blanc par montagne. */
-function peindreMiniCarte(sol, emprise, sommets) {
-  const toile = document.createElement('canvas');
-  toile.width = 1100;
-  const e = toile.width / (emprise.x2 - emprise.x1);
-  toile.height = Math.round((emprise.z2 - emprise.z1) * e);
-  const ctx = toile.getContext('2d');
-  ctx.fillStyle = COULEURS.mer;
-  ctx.fillRect(0, 0, toile.width, toile.height);
-  ctx.drawImage(sol, 0, 0, toile.width, toile.height);
-  const triangle = (x, y, l, h, couleur) => {
-    ctx.beginPath();
-    ctx.moveTo(x, y - h);
-    ctx.lineTo(x + l, y);
-    ctx.lineTo(x - l, y);
-    ctx.closePath();
-    ctx.fillStyle = couleur;
-    ctx.fill();
-  };
-  for (const s of [...sommets].sort((a, b) => a.z - b.z)) {
-    const x = (s.x - emprise.x1) * e;
-    const y = (s.z - emprise.z1) * e;
-    const l = s.r * e;
-    triangle(x, y + l * 0.4, l, l * 1.9, '#6e6656');
-    triangle(x, y - l * 0.75, l * 0.4, l * 0.75, '#f6f8ff');
-  }
-  return toile;
 }
 
 // ---------- La scène ----------
@@ -415,7 +98,7 @@ export async function creerSceneCarte(jeu, options) {
   const soleil = new THREE.DirectionalLight(0xfff0d0, 2.0);
   soleil.castShadow = true;
   soleil.shadow.mapSize.set(2048, 2048);
-  Object.assign(soleil.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 120 });
+  Object.assign(soleil.shadow.camera, { left: -38, right: 38, top: 38, bottom: -34, near: 1, far: 120 });
   soleil.shadow.bias = -0.0008;
   scene.add(soleil, soleil.target);
 
@@ -428,26 +111,36 @@ export async function creerSceneCarte(jeu, options) {
   const [jx2, jz2] = versMonde([monde.jouable.x2, monde.jouable.y2]);
   const bornes = { x1: jx1, x2: jx2, z1: jz1, z2: jz2 };
 
-  // Mer (qui ondule) et sol peint.
-  const texMer = textureMer();
-  texMer.repeat.set((emprise.x2 - emprise.x1) / 8, (emprise.z2 - emprise.z1) / 8);
-  const mer = new THREE.Mesh(
-    new THREE.PlaneGeometry(emprise.x2 - emprise.x1 + 400, emprise.z2 - emprise.z1 + 400),
-    new THREE.MeshStandardMaterial({ map: texMer, roughness: 0.4 }),
-  );
-  mer.rotation.x = -Math.PI / 2;
-  mer.position.set((emprise.x1 + emprise.x2) / 2, -0.08, (emprise.z1 + emprise.z2) / 2);
-  mer.receiveShadow = true;
-  scene.add(mer);
+  const dessins = await chargerTextures(Object.fromEntries([...IMAGES_CARTE, 'panneau_bois'].map((nom) => [nom, adressesTextures[nom]])));
 
-  const sol = new THREE.Mesh(
-    new THREE.PlaneGeometry(emprise.x2 - emprise.x1, emprise.z2 - emprise.z1),
-    new THREE.MeshStandardMaterial({ map: peindreSol(monde, versMonde, emprise, hasard), transparent: true, alphaTest: 0.5 }),
+  // Lieux (en coordonnées du monde) : on garde leurs abords plats, libres de montagnes et d'arbres.
+  const lieux = Object.fromEntries(
+    monde.lieux.map((l) => [l.id, { ...l, pos: versMonde(l.position), arr: versMonde(l.arrivee ?? l.position) }]),
   );
-  sol.rotation.x = -Math.PI / 2;
-  sol.position.set((emprise.x1 + emprise.x2) / 2, 0, (emprise.z1 + emprise.z2) / 2);
-  sol.receiveShadow = true;
-  scene.add(sol);
+  const portail = versMonde(monde.portail);
+  const groupes = (liste) => liste.map((g) => {
+    const [x, z] = versMonde([g.x, g.y]);
+    return { x, z, r: g.r * monde.echelle };
+  });
+  reliefCalcule ??= creerRelief({
+    terres: [monde.terre, ...(monde.iles ?? [])].map((t) => t.map(versMonde)),
+    rivieres: monde.rivieres.map((r) => r.map(versMonde)),
+    plats: [...Object.values(lieux).map((l) => ({ x: l.pos[0], z: l.pos[1], r: l.degagement ?? 8 })), { x: portail[0], z: portail[1], r: 3 }],
+    montagnes: groupes(monde.montagnes),
+    forets: groupes(monde.forets),
+    emprise,
+  });
+  const relief = reliefCalcule;
+  const uniformes = preparerCarte(relief);
+  scene.add(construireSol(relief, dessins, uniformes));
+  const eau = construireMer(dessins, uniformes);
+  scene.add(eau.mer);
+  // Routes : des courbes douces qui passent par les points de monde.json.
+  const traces = monde.routes.map((r) => {
+    const courbe = new THREE.CatmullRomCurve3(r.map(versMonde).map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+    return courbe.getSpacedPoints(Math.ceil(courbe.getLength() / 0.6)).map((q) => [q.x, q.z]);
+  });
+  scene.add(construireRoutes(traces, relief, dessins, hasard));
 
   // Grille de ce qui est praticable (1 case = 0,5 unité) : terre ferme, hors montagnes et villes.
   const PAS = 0.5;
@@ -475,124 +168,134 @@ export async function creerSceneCarte(jeu, options) {
     return i >= 0 && j >= 0 && i < gx && j < gz && praticable[j * gx + i] === 1;
   };
 
-  // Lieux (en coordonnées du monde) : on garde leurs abords libres de montagnes et d'arbres.
-  const lieux = Object.fromEntries(
-    monde.lieux.map((l) => [l.id, { ...l, pos: versMonde(l.position), arr: versMonde(l.arrivee ?? l.position) }]),
-  );
-  const portail = versMonde(monde.portail);
-  const pointsRoutes = monde.routes.flatMap((r) => {
-    const pts = r.map(versMonde);
-    const res = [];
-    for (let k = 0; k < pts.length - 1; k++) {
-      for (let t = 0; t <= 1; t += 0.1) res.push([pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t]);
-    }
-    return res;
-  });
+  const pointsRoutes = traces.flat();
+  const departsRodeurs = (monde.rodeurs ?? []).map((r) => versMonde(r.position));
   const reserve = (x, z, marge) =>
     Object.values(lieux).some((l) => Math.hypot(x - l.pos[0], z - l.pos[1]) < (l.degagement ?? 9) + marge) ||
     Math.hypot(x - portail[0], z - portail[1]) < 4 + marge ||
-    pointsRoutes.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 1.6 + marge) ||
+    pointsRoutes.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 1.8 + marge) ||
+    departsRodeurs.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 1 + marge) ||
     !dansPolygone(x, z, terre);
 
-  // Montagnes (InstancedMesh : une seule géométrie pour toutes).
+  // Chaque dessin en volume est posé un peu enfoncé : sur une pente, aucun coin ne flotte.
+  const places = {};
+  const poser = (nom, x, z, l) => {
+    const y = Math.min(relief.hauteur(x - l * 0.35, z), relief.hauteur(x, z), relief.hauteur(x + l * 0.35, z)) - 0.04 * l;
+    (places[nom] ??= []).push({ x, y, z, l });
+  };
+  /** Points tirés au hasard dans un groupe (massif, bois) de monde.json. */
+  const semer = (groupe, nombre, essaisMax, placer) => {
+    const [cx, cz] = versMonde([groupe.x, groupe.y]);
+    const rayon = groupe.r * monde.echelle;
+    for (let k = 0, essais = 0; k < nombre && essais < essaisMax; essais++) {
+      const a = hasard() * Math.PI * 2;
+      const d = Math.sqrt(hasard()) * rayon;
+      if (placer(cx + Math.cos(a) * d, cz + Math.sin(a) * d)) k++;
+    }
+  };
+
+  // Montagnes : grands pics enneigés, crêtes, rochers au pied.
   const sommets = [];
   for (const m of monde.montagnes) {
-    const [cx, cz] = versMonde([m.x, m.y]);
-    const rayon = m.r * monde.echelle;
-    for (let k = 0, essais = 0; k < m.n && essais < m.n * 8; essais++) {
-      const a = hasard() * Math.PI * 2;
-      const d = Math.sqrt(hasard()) * rayon;
-      const x = cx + Math.cos(a) * d;
-      const z = cz + Math.sin(a) * d;
+    semer(m, m.n, m.n * 12, (x, z) => {
       const r = 2.4 + hasard() * 2.4;
-      if (reserve(x, z, r)) continue;
-      sommets.push({ x, z, r, h: r * (1.3 + hasard() * 0.7), rot: hasard() * Math.PI });
+      // Les dessins se chevauchent un peu, sans se cacher.
+      if (reserve(x, z, r) || relief.hauteur(x, z + r + 2) < 0.45 || sommets.some((s) => Math.hypot(x - s.x, (z - s.z) * 1.3) < (r + s.r) * 0.62)) return false;
+      const nom = r > 3.5 ? (hasard() < 0.5 ? 'pic' : 'doublePic') : ['colline', 'rocher', 'doublePic'][Math.floor(hasard() * 3)];
+      sommets.push({ x, z, r, nom });
+      poser(nom, x, z + r * 0.55, r * (nom === 'rocher' ? 1.5 : 2.3));
       bloquerDisque(x, z, r * 0.85);
-      k++;
-    }
+      return true;
+    });
   }
-  const formeMontagne = new THREE.ConeGeometry(1, 1, 6);
-  formeMontagne.translate(0, 0.5, 0);
-  const roche = new THREE.InstancedMesh(formeMontagne, new THREE.MeshStandardMaterial({ color: 0x8a7f6a, flatShading: true }), sommets.length);
-  const neige = new THREE.InstancedMesh(formeMontagne, new THREE.MeshStandardMaterial({ color: 0xf6f8ff, flatShading: true }), sommets.length);
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  sommets.forEach((s, i) => {
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.rot);
-    m4.compose(new THREE.Vector3(s.x, 0, s.z), q, new THREE.Vector3(s.r, s.h, s.r));
-    roche.setMatrixAt(i, m4);
-    m4.compose(new THREE.Vector3(s.x, s.h * 0.62, s.z), q, new THREE.Vector3(s.r * 0.39, s.h * 0.39, s.r * 0.39));
-    neige.setMatrixAt(i, m4);
-  });
-  roche.castShadow = neige.castShadow = true;
-  roche.receiveShadow = true;
-  scene.add(roche, neige);
 
-  // Forêts : sapins (on peut y passer : ce sont des bois clairsemés).
+  // Forêts (on peut y passer : ce sont des bois clairsemés), puis quelques arbres isolés dans les prairies.
   const arbres = [];
-  for (const f of monde.forets) {
-    const [cx, cz] = versMonde([f.x, f.y]);
-    const rayon = f.r * monde.echelle;
-    for (let k = 0; k < f.n; k++) {
-      const a = hasard() * Math.PI * 2;
-      const d = Math.sqrt(hasard()) * rayon;
-      const x = cx + Math.cos(a) * d;
-      const z = cz + Math.sin(a) * d;
-      if (reserve(x, z, 0) || !libre(x, z)) continue;
-      arbres.push({ x, z, h: 1.4 + hasard() * 1.0 });
-      bloquerDisque(x, z, 0.45);
-    }
-  }
-  const formeFeuillage = new THREE.ConeGeometry(0.6, 1, 6);
-  formeFeuillage.translate(0, 0.5, 0);
-  const feuillage = new THREE.InstancedMesh(formeFeuillage, new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true }), arbres.length);
-  const formeTronc = new THREE.CylinderGeometry(0.1, 0.12, 0.4, 5);
-  formeTronc.translate(0, 0.2, 0);
-  const troncs = new THREE.InstancedMesh(formeTronc, new THREE.MeshStandardMaterial({ color: 0x5a3a22 }), arbres.length);
-  const teinte = new THREE.Color();
-  arbres.forEach((a, i) => {
-    m4.compose(new THREE.Vector3(a.x, 0.3, a.z), new THREE.Quaternion(), new THREE.Vector3(a.h * 0.8, a.h, a.h * 0.8));
-    feuillage.setMatrixAt(i, m4);
-    feuillage.setColorAt(i, teinte.setHSL(0.3 + hasard() * 0.06, 0.5, 0.2 + hasard() * 0.08));
-    m4.compose(new THREE.Vector3(a.x, 0, a.z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
-    troncs.setMatrixAt(i, m4);
+  const planter = (x, z, noms) => {
+    if (reserve(x, z, 0.4) || !libre(x, z) || relief.hauteur(x, z) < 0.45 || arbres.some((a) => Math.hypot(x - a.x, z - a.z) < 1.5)) return false;
+    const l = 2 + hasard() * 0.9;
+    const nom = noms[Math.floor(hasard() * noms.length)];
+    arbres.push({ x, z, l, nom });
+    poser(nom, x, z + 0.1, nom === 'sapin' ? l * 0.8 : l);
+    bloquerDisque(x, z, 0.45);
+    return true;
+  };
+  monde.forets.forEach((f, k) => {
+    const noms = k % 2 ? ['sapin', 'sapins', 'sapins', 'arbreSombre'] : ['arbreSombre', 'arbreSombre', 'arbreClair', 'sapin'];
+    semer(f, f.n, f.n * 3, (x, z) => planter(x, z, noms));
   });
-  feuillage.castShadow = true;
-  scene.add(feuillage, troncs);
+  const prairie = { x: (monde.jouable.x1 + monde.jouable.x2) / 2, y: (monde.jouable.y1 + monde.jouable.y2) / 2, r: monde.jouable.x2 - monde.jouable.x1 };
+  semer(prairie, 170, 2600, (x, z) => planter(x, z, ['arbreClair', 'arbreClair', 'arbreSombre', 'sapin']));
 
-  // Villes.
+  // Magnolia et Hargeon : les dessins d'Emmanuel, couchés vers la caméra et posés sur la carte.
+  const ville = (nom, lieu, dz, l) => {
+    const m = poserVolume(formeVolume(nom, dessins, { grille: 44, epaisseur: 0.12, penche: 0.62 }), matiereVolume(nom, dessins, uniformes), {
+      x: lieu.pos[0],
+      y: relief.hauteur(lieu.pos[0], lieu.pos[1]) - 0.1,
+      z: lieu.pos[1] + dz,
+      l,
+    });
+    scene.add(m);
+    return m;
+  };
   const magnolia = lieux.magnolia;
-  const ville = construireVilleMaquette(guilde.banniere, hasard);
-  ville.groupe.position.set(magnolia.pos[0], 0, magnolia.pos[1]);
-  scene.add(ville.groupe);
+  ville('magnolia', magnolia, 3.6, 11.5);
   bloquerDisque(magnolia.pos[0], magnolia.pos[1], 4.6);
 
   const hargeon = lieux.hargeon;
-  const port = construirePort(hasard);
-  port.groupe.position.set(hargeon.pos[0], 0, hargeon.pos[1]);
-  scene.add(port.groupe);
+  const port = ville('hargeon', hargeon, 4.2, 10.5);
   bloquerDisque(hargeon.pos[0], hargeon.pos[1] - 0.6, 3.6);
+  // La lanterne du phare (sa place sur le dessin) bat doucement.
+  const lueur = halo(0xffb84a, 0.3);
+  lueur.position.copy(port.geometry.userData.point(167, 96));
+  port.add(lueur);
 
   const anneau = construirePortail();
-  anneau.groupe.position.set(portail[0], 0, portail[1]);
+  anneau.groupe.position.set(portail[0], relief.hauteur(...portail), portail[1]);
   scene.add(anneau.groupe);
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2 + 0.3;
+    poser('rocher', portail[0] + Math.cos(a) * 1.45, portail[1] + Math.sin(a) * 1.35, 0.95);
+  }
   bloquerDisque(portail[0], portail[1], 0.9);
 
-  // L'entrée du bois : un panneau et deux grands sapins de chaque côté du sentier.
+  /** Panneau de bois au bord d'un lieu. */
+  const panneauBois = (x, z) => {
+    const { width, height } = dessins.panneau_bois.image;
+    const h = 1.7;
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry((h * width) / height, h).translate(0, h / 2, 0),
+      new THREE.MeshLambertMaterial({ map: dessins.panneau_bois, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }),
+    );
+    m.position.set(x, relief.hauteur(x, z) - 0.05, z);
+    m.castShadow = true;
+    scene.add(m);
+    return m;
+  };
+
+  // L'entrée du bois : de grands arbres serrés et un panneau au bord du sentier.
   const foret = lieux.foret;
-  const entreeForet = construireEntreeForet();
-  entreeForet.position.set(foret.pos[0], 0, foret.pos[1]);
-  scene.add(entreeForet);
-  for (const [dx, dz] of [[0, -1.7], [0.4, 1.8], [2, 0]]) bloquerDisque(foret.pos[0] + dx, foret.pos[1] + dz, 0.8);
+  const [fx, fz] = foret.pos;
+  for (const [nom, dx, dz, l] of [['sapins', 0.2, -1.8, 4], ['arbreSombre', 2.6, -0.4, 4.2], ['sapins', 0.8, 2.2, 3.8], ['sapin', 3.4, 1.6, 3]]) {
+    poser(nom, fx + dx, fz + dz, l);
+    bloquerDisque(fx + dx, fz + dz, 0.8);
+  }
+  const entreeForet = panneauBois(fx - 1.7, fz - 1.4);
 
-  // Le pied du mont Hakobe : un grand sommet blanc, des sapins enneigés et un panneau.
+  // Le pied du mont Hakobe : les plus hauts pics du royaume, quelques sapins et un panneau.
   const hakobe = lieux.hakobe;
-  const piedHakobe = construirePiedMontagne();
-  piedHakobe.position.set(hakobe.pos[0], 0, hakobe.pos[1]);
-  scene.add(piedHakobe);
-  bloquerDisque(hakobe.pos[0], hakobe.pos[1] - 1.2, 3.4);
+  const [mx, mz] = hakobe.pos;
+  for (const [nom, dx, dz, l] of [['pic', 0.2, 0.2, 9.5], ['doublePic', -4, 1.2, 6.5], ['pic', 4, 1, 5.6], ['sapins', -2.6, 2.2, 2.4], ['sapin', 2.9, 2.2, 2]]) poser(nom, mx + dx, mz + dz, l);
+  bloquerDisque(mx, mz - 1.2, 3.4);
+  bloquerDisque(mx - 4, mz - 0.4, 2.2);
+  bloquerDisque(mx + 4, mz - 0.4, 2);
+  const piedHakobe = panneauBois(mx - 1.2, mz + 2.4);
 
-  const nuages = construireNuages(scene, emprise, hasard);
+  for (const [nom, liste] of Object.entries(places)) {
+    const arbre = nom.startsWith('arbre') || nom.startsWith('sapin');
+    const forme = formeVolume(nom, dessins, arbre ? { grille: 14, epaisseur: 0.28, penche: 0.35 } : { grille: 36, epaisseur: 0.22, penche: 0.4 });
+    scene.add(planterVolumes(forme, matiereVolume(nom, dessins, uniformes, { vent: arbre }), liste));
+  }
 
   // Héros.
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = options.joueurs;
@@ -603,7 +306,7 @@ export async function creerSceneCarte(jeu, options) {
   ]);
   const arr =
     typeof options.arrivee === 'object' ? [options.arrivee.x, options.arrivee.z] : (lieux[options.arrivee] ?? magnolia).arr;
-  const depart = [arr[0] + decalage[0], arr[1] + decalage[1]];
+  const depart = placeLibre(arr[0] + decalage[0], arr[1] + decalage[1], libre);
 
   // Ennemis visibles sur la carte (bandits…).
   const rodeurs = options.rodeurs
@@ -614,9 +317,24 @@ export async function creerSceneCarte(jeu, options) {
     : null;
 
   const nomVille = options.nomVille;
+  // L'image de la mini-carte : le relief peint, avec les mêmes dessins que sur la carte.
+  function peindreMiniCarte() {
+    const toile = peindreRoyaume(relief, traces, 2000);
+    const ctx = toile.getContext('2d');
+    const e = toile.width / (emprise.x2 - emprise.x1);
+    const dessins2 = [
+      ...arbres.map((a) => ({ ...a, l: a.l * 1.3 })),
+      ...sommets.map((s) => ({ ...s, l: s.r * 2.6 })),
+      { nom: 'pic', x: hakobe.pos[0], z: hakobe.pos[1], l: 12 },
+      { nom: 'magnolia', x: magnolia.pos[0], z: magnolia.pos[1] + 5, l: 15 },
+      { nom: 'hargeon', x: hargeon.pos[0], z: hargeon.pos[1] + 5, l: 13 },
+    ];
+    for (const d of dessins2.sort((a, b) => a.z - b.z)) dessinerSur(ctx, dessins, d.nom, (d.x - emprise.x1) * e, (d.z - emprise.z1) * e, d.l * e);
+    return toile;
+  }
   // Mini-carte : tous les lieux de monde.json y sont, un nouveau lieu s'y ajoute donc tout seul.
   const miniCarte = creerMiniCarte({
-    fond: peindreMiniCarte(sol.material.map.image, emprise, sommets),
+    fond: peindreMiniCarte(),
     emprise,
     zone: bornes,
     lieux: Object.values(lieux).map((l) => ({ ...l, nom: l.nom ?? nomVille, x: l.pos[0], z: l.pos[1] })),
@@ -648,24 +366,16 @@ export async function creerSceneCarte(jeu, options) {
   }
   return creerSceneExploration(jeu, {
     scene,
-    carte: { zones: [], obstacles: [], libre },
+    carte: { zones: [], obstacles: [], libre, hauteurSol: relief.hauteur, hauteurMax: 6 },
     menu: options.menu,
     mettreAJourDecor: (dt, pos) => {
       temps += dt;
-      texMer.offset.set((temps * 0.02) % 1, (temps * 0.012) % 1);
-      ville.drapeau.rotation.y = Math.sin(temps * 3) * 0.3;
-      port.feu.material.emissiveIntensity = 1.5 + Math.sin(temps * 2.5) * 0.8;
-      port.bateaux.forEach((b, k) => {
-        b.position.y = Math.sin(temps * 1.6 + k) * 0.05;
-        b.rotation.z = Math.sin(temps * 1.2 + k) * 0.06;
-      });
+      uniformes.uTemps.value = temps;
+      eau.suivre(pos.x, pos.z);
+      lueur.material.opacity = 0.65 + Math.sin(temps * 2.5) * 0.35;
       anneau.lumiere.material.opacity = 0.6 + Math.sin(temps * 3) * 0.2;
-      for (const n of nuages) {
-        n.position.x += dt * 1.2;
-        if (n.position.x > emprise.x2 + 10) n.position.x = emprise.x1 - 10;
-      }
       verifierRencontre(pos);
-      soleil.position.set(pos.x + 20, 40, pos.z + 18);
+      soleil.position.set(pos.x + 26, 34, pos.z + 16);
       soleil.target.position.set(pos.x, 0, pos.z);
     },
     bornes,
@@ -686,11 +396,14 @@ export async function creerSceneCarte(jeu, options) {
       miniCarte.chaqueImage(dt);
     },
     surQuitter: () => {
+      jeu.rendu.renderer.shadowMap.enabled = false;
       synchro.surQuitter?.();
       rodeurs?.surQuitter();
     },
     surDemarrer: (api) => {
       apiCarte = api;
+      // Ombres portées des montagnes, des arbres et des villes : seulement ici, les autres lieux sont réglés sans.
+      jeu.rendu.renderer.shadowMap.enabled = true;
       synchro.surDemarrer?.(api);
       rodeurs?.surDemarrer(api);
       miniCarte.surDemarrer(api);
@@ -703,7 +416,7 @@ export async function creerSceneCarte(jeu, options) {
         z: hargeon.arr[1],
         portee: 3,
         invite: T.hargeon,
-        objet: port.groupe,
+        objet: port,
         regard: 'bas',
         // Hargeon s'ouvre quand on a accepté la mission de l'imposteur.
         action: (api) =>
