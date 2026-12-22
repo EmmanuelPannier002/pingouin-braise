@@ -23,9 +23,16 @@
     "recompense": 2500,
     "etage": "rez",
     "si": "lucy_membre",
+    "equipe": "shadow_gear",
     "histoire": {
       "etape": "acceptee",
-      "depart": "Mission acceptée ! Le bois de Magnolia est juste à l'est de la ville : sortez de Magnolia et cherchez le panneau à la lisière, sur la carte du royaume."
+      "scene": [
+        { "qui": "Maître Makarov", "texte": "Les bandits du bois ? J'ai déjà promis cette mission à Shadow Gear. Natsu, Happy, Lucy : reposez-vous un peu !" },
+        { "qui": "Jet", "texte": "Enfin une mission rien que pour nous ! Je serai au bois avant que vous ayez fini votre verre." },
+        { "qui": "Droy", "texte": "Et tu nous attendras tout seul devant les bandits, comme la dernière fois…" },
+        { "qui": "Reby", "texte": "On y va tous les trois, ensemble. Le bois est juste à l'est de Magnolia : il y a un panneau à la lisière." },
+        { "qui": "Maître Makarov", "texte": "Si vous voulez changer d'équipe, revenez me voir ici, au bar. Quand vous voulez." }
+      ]
     }
   },
   {

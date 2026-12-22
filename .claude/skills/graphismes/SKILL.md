@@ -95,6 +95,14 @@ Autres pièges déjà rencontrés :
 
 ## 6. Relief
 
+**Principe d'Emmanuel, pour tout le jeu : mieux vaut trop de relief que pas assez. Rien de plat dès qu'on peut faire autrement.**
+
+- Extérieur : un sol vallonné avec un chemin creusé et des talus (`reliefForet.js`, `epouserRelief()`), à déclarer dans `carte.hauteurSol`.
+  Assombrir les creux et éclairer les bosses par sommet : vu de haut, le relief seul se devine à peine.
+- Arbre ou buisson en image : `volumeImage()` (`decorCarte.js`) le bombe. Sapin, rocher, souche, tronc, tente, fougère, champignons :
+  déjà modelés dans `objetsForet.js`, à réutiliser.
+- Un arbre en volume posé sur un talus cache bien plus loin qu'un panneau : l'effacer jusqu'à 13 unités au sud du joueur.
+
 Une façade plate ne suffit pas : ajouter des volumes devant (encadrement de porte, marche, jardinières, corniche,
 tonneaux, lanterne ; voir `ornerMur()`), en plus du `bumpMap`. Si un détail passe en volume, l'enlever de l'image
 pour ne pas le voir deux fois.

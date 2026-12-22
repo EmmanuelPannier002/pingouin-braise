@@ -24,7 +24,6 @@ import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
-import { ECHELLE_ETREINTE } from './etreinte.js';
 import { creerSceneSentier } from './foret.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { construireMagasinEquipement } from './interieursVille.js';
@@ -32,6 +31,7 @@ import { creerSceneNaufrage } from './naufrage.js';
 import { asseoirClient, construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
+import { creerChoixEquipe } from '../../engine/menu.js';
 import { creerReseau, lienInvitation } from '../../engine/reseau.js';
 import { chargerPartie, copierPartie, creerPartie, enregistrerPartie, listerParties, supprimerPartie } from '../../engine/sauvegardes.js';
 import { creerSceneCombat } from '../../engine/sceneCombat.js';
@@ -43,6 +43,7 @@ import { estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
 import {
   appliquerAction,
   avancerHistoire,
+  changerEquipe,
   chargerDonnees,
   coffreOuvert,
   ouvrirCoffre,
@@ -51,7 +52,11 @@ import {
   rejoindreEquipe,
   rendreMission,
   soignerTous,
+  equipeActive,
   equipeDeCombat,
+  equipeImposee,
+  equipePrincipale,
+  ficheEquipe,
   garantirCle,
   espritsDeCombat,
   exporterDonnees,
@@ -112,7 +117,7 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'bateau', 'guilde', 'foret', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.has('jour')) partie.histoire.hargeon_jour = true; // …&etape=terminee&jour : Hargeon de jour, une fois Bora vaincu
@@ -257,6 +262,7 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'hargeon') return sceneHargeon(jeu, params);
   if (nom === 'port') return scenePort(jeu, params);
   if (nom === 'foret') return sceneForet(jeu, params);
+  if (nom === 'foret_fond') return sceneFondForet(jeu, params);
   if (nom === 'hakobe') return sceneHakobe(jeu, params);
   if (nom === 'hauteurs') return sceneHauteurs(jeu, params);
   if (nom === 'grotte') return sceneGrotte(jeu, params);
@@ -352,7 +358,9 @@ async function recomposerPromenade() {
 }
 
 /** Macao est libéré du mauvais sort, mais il n'a pas encore retrouvé Roméo, qui l'attend devant la porte de la guilde. */
-const macaoEnRetour = () => Boolean(partie.histoire.colosse_vaincu) && !partie.histoire.mage_rentre;
+const macaoAttendu = () => Boolean(partie.histoire.colosse_vaincu) && !partie.histoire.mage_rentre;
+/** Les retrouvailles se jouent avec l'équipe de l'histoire, pas pendant la mission d'une autre équipe. */
+const macaoEnRetour = () => macaoAttendu() && !equipeActive();
 
 /** Qui je dirige, qui me suit, et le personnage de mon ami (à 2). */
 function personnagesPromenade() {
@@ -556,7 +564,7 @@ async function salonHote(jeu, retourHub, p, local) {
   // On reprend les personnages choisis la dernière fois.
   const present = (id) => (partie.equipe.includes(id) ? id : null);
   const dernierInvite = present(p.roles?.invite);
-  session.choix = { hote: present(p.roles?.hote) ?? guilde.meneur, invite: null, combat: { ...p.roles?.combat } };
+  session.choix = { hote: present(p.roles?.hote) ?? present(guilde.meneur) ?? partie.equipe[0], invite: null, combat: { ...p.roles?.combat } };
   ecouterChoixRoles(reseau);
   ecouterRecits(reseau);
   let message = null;
@@ -565,7 +573,7 @@ async function salonHote(jeu, retourHub, p, local) {
     role: 'hote',
     titre: `Partie à 2 : ${p.nom}`,
     lien: lienInvitation(MONDE, p.id, { local }),
-    heros: herosDuSalon(),
+    heros: herosDuSalon,
     etat,
     // Un clic prend le personnage, un 2e clic le laisse (pour changer facilement).
     choisir: (id) => {
@@ -635,7 +643,7 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
   const salon = creerSalon(jeu, {
     role: 'invite',
     titre: 'Rejoindre une partie à 2',
-    heros: herosDuSalon(),
+    heros: herosDuSalon,
     etat: () => ({ connecte: reseau.connecte, choix: session.choix, message }),
     choisir: (id) => reseau.envoyer('choisir', id),
     retour: () => {
@@ -658,6 +666,8 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
   });
   reseau.sur('partie', (donnees) => {
     chargerDonnees(donnees);
+    // Au salon : les personnages à choisir sont ceux de cette partie.
+    if (!session?.scene) salon.rafraichir();
     session?.api?.rafraichir();
   });
   reseau.sur('debut', ({ choix }) => (session.choix = choix));
@@ -712,6 +722,8 @@ function allerAuberge({ debut = false } = {}) {
   if (partie.histoire.point_controle === 'bateau' && etapeHargeon() === 'enlevement') return aller('bateau', {});
   // Lacrymas du mont Hakobe (au pied, et au fond de la grotte).
   if (['hakobe', 'grotte'].includes(partie.histoire.point_controle)) return aller(partie.histoire.point_controle, {});
+  // Lacryma du bois, devant le camp des bandits (tant que cette équipe peut y aller).
+  if (partie.histoire.point_controle === 'foret_fond' && foretPermise()) return aller('foret_fond', { arrivee: { x: 7.4, z: -26 } });
   const lieu = derniereAuberge();
   if (lieu === 'hargeon') return aller('restaurant', {});
   if (lieu === 'magnolia' || !debut) return aller('ville', { arrivee: 'auberge' });
@@ -778,6 +790,12 @@ function sceneVille(jeu, { arrivee }) {
   });
 }
 
+/** Le bois : avec l'équipe imposée tant que Barbak n'est pas battu, puis avec n'importe qui. */
+const foretPermise = () => {
+  const imposee = equipeImposee(foret.mission);
+  return !imposee || imposee === equipeActive() || Boolean(partie.histoire[foret.drapeauChef]);
+};
+
 function sceneCarte(jeu, { arrivee }) {
   retenir('carte', { arrivee });
   return creerSceneCarte(jeu, {
@@ -793,17 +811,20 @@ function sceneCarte(jeu, { arrivee }) {
     rodeurs: (defs) => optionsRodeurs('carte', defs),
     hargeonOuvert: Boolean(partie.histoire[hargeon.mission]),
     entrerHargeon: () => aller('hargeon', { arrivee: 'carte' }),
-    foretOuverte: Boolean(partie.histoire[foret.mission]),
+    foretOuverte: Boolean(partie.histoire[foret.mission]) && foretPermise(),
+    foretFermee: foretPermise() ? undefined : monde.textes.foretEquipe,
     entrerForet: () => aller('foret', {}),
-    hakobeOuvert: Boolean(partie.histoire[hakobe.mission]),
+    // La montagne raconte l'histoire de Natsu, Happy et Lucy : une autre équipe n'y va pas.
+    hakobeOuvert: Boolean(partie.histoire[hakobe.mission]) && !equipeActive(),
+    hakobeFerme: equipeActive() ? monde.textes.hakobeEquipe : undefined,
     entrerHakobe: () => aller('hakobe', {}),
     objectif: () => objectifActuel(monde.objectifs, partie.histoire),
     ami: () => (session?.reseau?.connecte && session.posAmi?.lieu === 'carte' ? session.posAmi : null),
   });
 }
 
-function sceneGuilde(jeu, { arrivee }) {
-  retenir('guilde', { arrivee });
+function sceneGuilde(jeu, { arrivee, equipe }) {
+  retenir('guilde', { arrivee, equipe });
   const accueil = !dejaAccueilli;
   dejaAccueilli = true;
   return creerSceneGuilde(jeu, {
@@ -815,16 +836,70 @@ function sceneGuilde(jeu, { arrivee }) {
     arrivee,
     accueil,
     // Roméo est sorti attendre son père devant la porte (voir `retrouvailles`).
-    absents: macaoEnRetour() ? ['romeo'] : [],
+    absents: macaoAttendu() ? ['romeo'] : [],
+    pnj: equipeEnAttente(),
+    equipe: partie.equipe,
+    texteEquipe: (mission) => {
+      const { nom, membres } = guilde.equipes[mission.equipe];
+      return guilde.textes.equipeMission.replace('{nom}', nom).replace('{membres}', nomsHeros(membres));
+    },
+    // Une mission de l'histoire se prend avec l'équipe de l'histoire.
+    refusEquipe: (mission) => (equipeActive() && !mission.equipe ? guilde.textes.autreEquipe.replace('{membres}', nomsHeros(equipePrincipale())) : null),
+    partirEnEquipe,
     menu: menuPartie,
     sortir: () => aller('ville', { arrivee: 'guilde' }),
-    surPnj: (def, api) => presenterLucy(def, api),
+    surPnj: (def, api) => presenterLucy(def, api) || proposerEquipe(def, api),
     histoire: (id) => partie.histoire[id],
     drapeaux: () => partie.histoire,
     raconter: raconterPartage,
     accepterHistoire: (mission) => avancerHistoire(mission.id, mission.histoire.etape),
     lancerMission: (mission) => aller('mission', { mission: mission.id, graine: Date.now() }),
   });
+}
+
+const nomsHeros = (ids) => new Intl.ListFormat('fr').format(ids.map((id) => H[id].nom));
+
+/** L'équipe de l'histoire attend dans la salle pendant qu'une autre est en mission. */
+const equipeEnAttente = () => (equipeActive() ? equipePrincipale().filter((id) => guilde.enAttente[id]).map((id) => ({ ...H[id], ...guilde.enAttente[id] })) : []);
+
+/** Le changement d'équipe : l'écran devient noir, et la salle se recharge avec les nouveaux personnages. */
+async function rechargerGuilde(api, arrivee) {
+  const id = equipeActive();
+  await fonduPartage(api, guilde.textes.changerEquipe.fondu.replace('{nom}', ficheEquipe(id).nom), 1.2);
+  // `equipe` : sans lui, l'hôte prendrait la demande de l'invité pour un double clic (même lieu, même arrivée).
+  api.partir(() => aller('guilde', { arrivee, equipe: id ?? 'principale' }));
+}
+
+/** Une mission réservée à une équipe : elle part tout de suite, les autres restent à la guilde. */
+async function partirEnEquipe(api, mission) {
+  avancerHistoire(mission.id, mission.histoire.etape);
+  avancerHistoire(`equipe:${mission.id}`, mission.equipe);
+  changerEquipe(mission.equipe);
+  await raconterPartage(api, mission.histoire.scene);
+  await rechargerGuilde(api, 'tableau');
+}
+
+/** Maître Makarov : dès qu'une mission d'équipe a été acceptée, on change d'équipe quand on veut. */
+function proposerEquipe(def, api) {
+  if (def.id !== 'makarov') return false;
+  const ids = [...new Set(missions.filter((m) => m.equipe && partie.histoire[m.id]).map((m) => m.equipe))];
+  if (!ids.length) return false;
+  api.ouvrirFenetre((fermer) =>
+    creerChoixEquipe(
+      {
+        textes: guilde.textes.changerEquipe,
+        joyaux: () => guilde.textes.bourse.replace('{joyaux}', formaterJoyaux(partie.guilde.joyaux)),
+        equipes: () => [null, ...ids].map(ficheEquipe),
+        choisir: (id) => {
+          changerEquipe(id);
+          rechargerGuilde(api, 'makarov');
+        },
+        discuter: () => api.ouvrirDialogue([{ qui: def.nom, texte: def.dialogue[Math.floor(Math.random() * def.dialogue.length)] }]),
+      },
+      fermer,
+    ),
+  );
+  return true;
 }
 
 /**
@@ -863,7 +938,7 @@ function retrouvailles() {
     for (const id of D.passantsCaches) api.cacherPnj(id); // ils passeraient juste devant la caméra
     await attendre(0.7); // le voile se lève
     const [x, z] = D.etreinte;
-    await Promise.all([api.marcherPnj('mauvefeu', x + 0.5, z), api.marcherPnj('romeo', x - 0.5, z)]);
+    await Promise.all([api.marcherPnj('mauvefeu', x + 0.4, z), api.marcherPnj('romeo', x - 0.4, z)]);
     api.cacherPnj('mauvefeu');
     api.cacherPnj('romeo');
     api.cacherPnj('etreinte', false);
@@ -898,7 +973,7 @@ function retrouvailles() {
       { ...fiche('romeo'), ...D.romeo, action: parler },
       { ...fiche('mirajane'), ...D.mirajane, cache: true },
       { ...H.mauvefeu, position: D.departMacao, direction: 'gauche', cache: true, fixe: true, portee: 0 },
-      { id: 'etreinte', echelle: ECHELLE_ETREINTE, nom: D.nomEtreinte, position: D.etreinte, etreinte: true, cache: true, fixe: true, portee: 0 },
+      { id: 'etreinte', nom: D.nomEtreinte, position: D.etreinte, etreinte: true, cache: true, fixe: true, portee: 0 },
     ],
   };
 }
@@ -1387,22 +1462,46 @@ function scenePort(jeu, { arrivee, recit }) {
   });
 }
 
-/** Le bois de Magnolia : les bandits rôdent, leur chef attend au camp, tout au fond. */
-function sceneForet(jeu, { arrivee, recit }) {
-  retenir('foret', { arrivee, recit });
+/** Le bois, avec les répliques de l'équipe en route. */
+const boisActuel = () => ({ ...foret, scenes: { ...foret.scenes, ...foret.scenesEquipe[equipeActive()] } });
+
+/** Une zone du bois : `zone` 'foret' (la lisière) ou 'foret_fond' ; `lieu` : ce qui lui est propre dans foret.json. */
+function sceneBois(jeu, zone, lieu, { arrivee, recit }, o) {
+  retenir(zone, { arrivee, recit });
   return creerSceneSentier(jeu, {
     ...optionsHistoire(),
-    decor: 'foret',
-    lieu: foret,
+    decor: zone,
+    lieu: { ...lieu, rodeurs: avecGroupes(lieu.rodeurs, foret.groupes) },
     joueurs: joueurs(),
     arrivee,
     recit,
-    rodeurs: (defs) => optionsRodeurs('foret', defs),
+    rodeurs: (defs) => optionsRodeurs(zone, defs),
     coffreOuvert,
-    ouvrirCoffre: (id) => foret.textes.coffreTrouve.replace('{objets}', ouvrirCoffre(id, foret.coffres[id])),
-    sortir: () => aller('carte', { arrivee: 'foret' }),
+    ouvrirCoffre: (id) => foret.textes.coffreTrouve.replace('{objets}', ouvrirCoffre(id, lieu.coffres[id])),
+    ...o,
   });
 }
+
+/** La lisière du bois de Magnolia : les bandits rôdent par trois. */
+function sceneForet(jeu, params) {
+  return sceneBois(jeu, 'foret', boisActuel(), params, {
+    sortir: () => aller('carte', { arrivee: 'foret' }),
+    passage: { invite: foret.textes.versFond, action: () => aller('foret_fond', {}) },
+  });
+}
+
+/** Le fond du bois : des groupes plus nombreux, une lacryma, puis le camp de leur chef. */
+function sceneFondForet(jeu, params) {
+  const bois = boisActuel();
+  return sceneBois(jeu, 'foret_fond', { ...bois, ...foret.fond, scenes: { ...bois.scenes, arrivee: bois.scenes.arriveeFond } }, params, {
+    inviteSortie: foret.textes.versLisiere,
+    interactifs: (decor, P) => [lacrymaDuLieu('foret_fond', decor, P, foret.textes)],
+    sortir: () => aller('foret', { arrivee: { x: 0, z: -42 } }),
+  });
+}
+
+/** « groupe » : le nom d'un groupe tiré au hasard, décrit une seule fois dans les données du lieu. */
+const avecGroupes = (rodeurs, groupes) => rodeurs.map((r) => (r.groupe ? { ...r, groupe: groupes[r.groupe] } : r));
 
 /** Un lieu du mont Hakobe : `lieu` 'hakobe' (le bas), 'hauteurs' ou 'grotte' ; `o` : ce qui lui est propre. */
 function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
@@ -1411,8 +1510,7 @@ function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
   return creerSceneSentier(jeu, {
     ...optionsHistoire(),
     decor: lieu,
-    // « groupe » : le nom d'un groupe tiré au hasard, décrit une seule fois dans hakobe.json.
-    lieu: { ...donnees, rodeurs: (o.rodeurs ?? donnees.rodeurs).map((r) => (r.groupe ? { ...r, groupe: hakobe.groupes[r.groupe] } : r)) },
+    lieu: { ...donnees, rodeurs: avecGroupes(o.rodeurs ?? donnees.rodeurs, hakobe.groupes) },
     joueurs: joueurs(),
     arrivee,
     recit,
@@ -1424,18 +1522,19 @@ function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
 }
 
 /** Une lacryma : soigne l'équipe, et on reviendra dans ce lieu après une défaite. */
-const lacrymaMontagne = (lieu, decor, P) => ({
-  x: P.lacryma.x + 1.1,
+const lacrymaDuLieu = (lieu, decor, P, textes = hakobe.textes) => ({
+  // On la touche par la droite, ou par la gauche si le sentier arrive de ce côté (`cote: -1`).
+  x: P.lacryma.x + 1.1 * (P.lacryma.cote ?? 1),
   z: P.lacryma.z + 0.2,
   portee: 1.7,
-  invite: hakobe.textes.lacryma,
+  invite: textes.lacryma,
   objet: decor.lacryma,
-  regard: 'gauche',
+  regard: P.lacryma.cote === -1 ? 'droite' : 'gauche',
   action: async (api) => {
     soignerTous(partie.equipe);
     avancerHistoire('point_controle', lieu);
     await fonduPartage(api, '', 0.6);
-    api.ouvrirDialogue([{ qui: hakobe.textes.lacrymaQui, texte: hakobe.textes.lacrymaTexte }]);
+    api.ouvrirDialogue([{ qui: textes.lacrymaQui, texte: textes.lacrymaTexte }]);
   },
 });
 
@@ -1444,7 +1543,7 @@ function sceneHakobe(jeu, params) {
   const T = hakobe.textes;
   return sceneMontagne(jeu, 'hakobe', params, {
     interactifs: (decor, P) => [
-      lacrymaMontagne('hakobe', decor, P),
+      lacrymaDuLieu('hakobe', decor, P),
       {
         x: P.grotte.x,
         z: P.grotte.z + 1.6,
@@ -1537,7 +1636,7 @@ function sceneGrotte(jeu, params) {
         : []),
     ],
     interactifs: (decor, P) => [
-      lacrymaMontagne('grotte', decor, P),
+      lacrymaDuLieu('grotte', decor, P),
       ...(libre ? [] : [{ x: 0, z: P.mur + 1.2, portee: 2.6, invite: T.mur, regard: 'haut', action: approcher }]),
     ],
     effetsRecit: { metamorphose: (api) => metamorphose(api, 'colosse_furieux', 'mauvefeu') },
@@ -1563,7 +1662,7 @@ function texteFinHistoire(issue, combat) {
 }
 
 /** Les textes, scènes et combats d'un combat de l'histoire : ceux du bois ou ceux de Hargeon. */
-const universDuCombat = (combat) => [foret, hakobe].find((l) => l.combats[combat]) ?? hargeon;
+const universDuCombat = (combat) => [boisActuel(), hakobe].find((l) => l.combats[combat]) ?? hargeon;
 
 /**
  * Combats de l'histoire (on ne peut pas fuir) : sur le pont du bateau (Lucy et Happy, Natsu est
@@ -1603,6 +1702,8 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
         const mission = missions.find((m) => m.id === foret.mission);
         partie.guilde = terminerMission(partie.guilde, mission);
         avancerHistoire(foret.drapeauChef, true);
+        // La quête est finie : après une défaite, on se réveille de nouveau à l'auberge.
+        avancerHistoire('point_controle', null);
         sauvegarder();
         return { texte: texteFinHistoire(issue, combat), bilan };
       }
@@ -1648,7 +1749,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     retourHub: () => {
       // Game over : on se réveille à la dernière auberge (Bora attend toujours au port).
       if (issueFinale !== 'victoire') return allerAuberge();
-      if (combat === 'chef_bandits') return aller('foret', { arrivee: { x: 0, z: -38 }, recit: 'finBandits' });
+      if (combat === 'chef_bandits') return aller('foret_fond', { arrivee: { x: 0, z: -38 }, recit: 'finBandits' });
       if (combat === 'colosse_1') return aller('hakobe', { arrivee: { x: 0, z: -43 }, recit: 'enlevement' });
       if (combat === 'colosse_2') return aller('grotte', { arrivee: { x: 0, z: -19 }, recit: 'arriveeNatsu' });
       if (combat === 'colosse_3') return aller('grotte', FIN_DU_SORT);

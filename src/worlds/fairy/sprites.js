@@ -6,6 +6,9 @@
  * (`"teinte": { "rotation": 120, "saturation": 0.8, "luminosite": 1.1 }`) : c'est ainsi
  * qu'on peut faire des variantes.
  *
+ * `"finesse": 2` : ses feuilles sont deux fois plus détaillées (cases de 128 px pour la taille normale) ; il garde la
+ * même taille à l'écran. La finesse voyage avec l'image (`image.finesse`).
+ *
  * Les habitants de la ville ont leurs propres designs, dessinés en code à partir d'une
  * `"apparence"` (voir src/engine/habitants.js).
  */
@@ -45,10 +48,19 @@ async function charger(url, teinte, type = 'exploration') {
 async function feuille(def, type) {
   // Sa propre feuille d'abord (telle quelle), puis celle qu'il emprunte (`sprite`, recolorée par `teinte`).
   const propre = adresses[`${def.id}_${type}`];
-  if (propre) return charger(propre, null);
+  if (propre) return avecFinesse(await charger(propre, null), def);
   const url = def.sprite ? adresses[`${def.sprite}_${type}`] : null;
   return url ? charger(url, def.teinte, type) : null;
 }
+
+/** Note sur l'image la finesse du personnage, pour que la scène l'affiche à la bonne taille. */
+function avecFinesse(image, def) {
+  if (image && def.finesse) image.finesse = def.finesse;
+  return image;
+}
+
+/** Côté d'une case, en pixels, dans la feuille de ce personnage. */
+const caseDe = (def) => TAILLES_CASE[def.taille ?? 'normal'] * (def.finesse ?? 1);
 
 /**
  * Feuille d'exploration : vraie feuille (la sienne ou empruntée), sinon habitant dessiné en code
@@ -71,7 +83,7 @@ export async function feuilleExploration(def) {
  */
 export async function feuilleExplorationAffaiblie(def) {
   const combat = await feuilleCombat(def, 'heros');
-  const taille = TAILLES_CASE[def.taille ?? 'normal'];
+  const taille = caseDe(def);
   const ligneAffaibli = FEUILLE_COMBAT.lignes.length;
   if (combat.height < taille * (ligneAffaibli + 1)) return feuilleExploration(def);
   const toile = document.createElement('canvas');
@@ -89,7 +101,7 @@ export async function feuilleExplorationAffaiblie(def) {
       ctx.restore();
     }
   });
-  return toile;
+  return avecFinesse(toile, def);
 }
 
 /**
@@ -195,11 +207,11 @@ function accroupir(ctx, taille, ligne) {
  */
 export async function feuilleCombat(def, camp) {
   const image = await feuille(def, 'combat');
-  const taille = TAILLES_CASE[def.taille ?? 'normal'];
+  const taille = image ? caseDe(def) : TAILLES_CASE[def.taille ?? 'normal'];
   if (!image && def.bete) return camp === 'ennemis' ? miroirCases(feuilleCombatBete(def), taille) : feuilleCombatBete(def);
   if (!image) return feuilleCombatProvisoire(def, camp);
   const complete = await ajouterLigneAffaibli(def, image, taille);
-  return camp === 'ennemis' ? miroirCases(complete, taille) : complete;
+  return avecFinesse(camp === 'ennemis' ? miroirCases(complete, taille) : complete, def);
 }
 
 /** Esprits invoqués (Aquarius, Plue…) : les ids viennent des actions (`invocation.id`). */
