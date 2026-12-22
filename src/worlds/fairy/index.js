@@ -394,6 +394,8 @@ function joueurs() {
 function nomGroupe(ids, nom) {
   const premier = E[ids[0]];
   if (nom && ids.length > 1) return `${nom} ×${ids.length}`;
+  // Groupe mélangé : celui qu'on voit, et combien l'accompagnent (le combat dira qui).
+  if (ids.some((id) => id !== ids[0])) return `${premier.nom} +${ids.length - 1}`;
   return ids.length > 1 ? `${premier.nom} ×${ids.length}` : premier.nom;
 }
 
@@ -1305,7 +1307,8 @@ function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
   return creerSceneSentier(jeu, {
     ...optionsHistoire(),
     decor: lieu,
-    lieu: { ...donnees, rodeurs: o.rodeurs ?? donnees.rodeurs },
+    // « groupe » : le nom d'un groupe tiré au hasard, décrit une seule fois dans hakobe.json.
+    lieu: { ...donnees, rodeurs: (o.rodeurs ?? donnees.rodeurs).map((r) => (r.groupe ? { ...r, groupe: hakobe.groupes[r.groupe] } : r)) },
     joueurs: joueurs(),
     arrivee,
     recit,
