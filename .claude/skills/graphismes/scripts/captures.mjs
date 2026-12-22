@@ -6,7 +6,7 @@
  *
  *   node .claude/skills/graphismes/scripts/captures.mjs tour <dossier>     tous les lieux, aux points de TOUR
  *
- * lieu : ville, guilde, hargeon, port, restaurant, magie, bateau, foret, hakobe, carte. On peut y ajouter des paramètres : "port&etape=fin".
+ * lieu : ville, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, hakobe, carte. On peut y ajouter des paramètres : "port&etape=fin".
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,13 +14,14 @@ import { lancerNavigateur } from './commun.mjs';
 
 /** Points de la visite complète : à compléter quand un lieu change ou quand un bug a échappé à la visite. */
 const TOUR = {
-  ville: ['0,33', '0,16.5', '-14,21', '-22,24', '22,24', '22,5', '-24,-3', '0,8', '0,-10', '0,-30'],
+  ville: ['0,33', '0,16.5', '-14,21', '-22,24', '22,24', '22,5', '10,-6', '-24,-3', '0,8', '0,-10', '0,-30'],
   hargeon: ['0,20', '-20,2', '14,5', '-5,-8', '20,-6', '-13,-20', '0,-20', '18,-24'],
   port: ['0,24', '-15,8', '18,5', '-18,-10', '0,-35', '-20,-48', '0,-68'],
   carte: ['0,14', '-5,18', '12,12', '30,12', '-10,-46', '10,-8', '-85,8', '-60,-70', '-60,56'],
   guilde: ['0,12', '-9,3', '0,3', '4,-9'],
   restaurant: ['-6,0', '6,0'],
   magie: ['0,4', '-4,0', '4,0'],
+  equipement: ['0,4', '-4,1.5', '4,1.5', '0,-3'],
   bateau: ['0,2'],
   hakobe: ['0,31', '-7,5', '7,-12', '17,-18', '0,-45', '0,-50'],
   foret: ['0,27', '-6,16', '-17,12', '8,-4', '18,-9', '-7,-27', '0,-38', '4,-45'],

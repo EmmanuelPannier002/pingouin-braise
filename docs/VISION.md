@@ -62,9 +62,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   chaque héros a ses emplacements (`emplacements` dans `heros.json`) : Natsu 3 pins et 2 bracelets ; Happy 5 pins ; Lucy 3 pins,
   1 fouet et ses clés ; Macao 3 pins, 1 bracelet et 1 cigarette. Pins : +3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ;
   +20 PV ; +10 PM ; +2 Vitesse. Bracelets : +25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ;
-  runique +6 Magie +10 PM ; vitalité +60 PV ; **feu** (Natsu seulement) +20 % aux dégâts de toutes ses techniques de feu
-  (`degats` dans `equipements.json`). Lucy part avec un Fouet usé (+1 Force), Macao avec sa cigarette (+2 Force, Magie et Esprit).
-  **En vente : seulement les 8 pins**, au magasin de magie de Hargeon et au magasin d'équipement de Magnolia (place de la fontaine).
+  runique +6 Magie +10 PM ; vitalité +60 PV ; **feu** (Natsu seulement) +30 % aux dégâts de feu **magiques**, donc Souffle de feu mais pas Poing de feu, qui est physique
+  (`degatsMagiques` dans `equipements.json`). Lucy part avec un Fouet usé (+1 Force), Macao avec sa cigarette (+2 Force, Magie et Esprit).
+  **En vente : seulement les 8 pins**, au magasin de magie de Hargeon et au magasin d'équipement de Magnolia
+  (place de la fontaine ; on y entre : l'armurier au comptoir, un soldat et un aventurier qui flânent).
   **Au mont Hakobe**, dans des coffres : Pin de givre (+10 en glace) et Pin d'endurance au début du chemin, Fouet tressé
   (+4 Force, +3 Magie) juste avant Balkan, Bracelet de feu dans les hauteurs, avant la grotte.
   Si les emplacements d'un héros changent, ce qu'il porte en trop retourne dans le sac au chargement ; un nouvel équipement de départ

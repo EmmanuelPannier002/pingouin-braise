@@ -23,19 +23,23 @@ const GRILLES = {
 };
 GRILLES.cle_argent = GRILLES.cle_or.map((l) => l.replace(/[ygd]/g, (x) => ({ y: 'w', g: 's', d: 't' })[x]));
 
+/** Dessine un pictogramme sur une toile, coin haut gauche en (x, y) ; `couleurs` remplace des couleurs de la palette ({ b: '#c8342c' }). */
+export function dessinerPictogramme(ctx, nom, x = 0, y = 0, couleurs = {}) {
+  GRILLES[nom].forEach((ligne, dy) => {
+    [...ligne].forEach((c, dx) => {
+      if (c === '.') return;
+      ctx.fillStyle = couleurs[c] ?? PALETTE[c];
+      ctx.fillRect(x + dx, y + dy, 1, 1);
+    });
+  });
+}
+
 const adresses = new Map();
 function adresse(nom) {
   if (!adresses.has(nom)) {
     const toile = document.createElement('canvas');
     toile.width = toile.height = 12;
-    const ctx = toile.getContext('2d');
-    GRILLES[nom].forEach((ligne, y) => {
-      [...ligne].forEach((c, x) => {
-        if (c === '.') return;
-        ctx.fillStyle = PALETTE[c];
-        ctx.fillRect(x, y, 1, 1);
-      });
-    });
+    dessinerPictogramme(toile.getContext('2d'), nom);
     adresses.set(nom, toile.toDataURL());
   }
   return adresses.get(nom);

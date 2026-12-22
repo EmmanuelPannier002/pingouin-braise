@@ -168,11 +168,11 @@
     "pour": [
       "natsu"
     ],
-    "degats": {
-      "feu": 20
+    "degatsMagiques": {
+      "feu": 30
     },
     "prix": 0,
-    "description": "Dégâts de feu +20 %."
+    "description": "Dégâts magiques de feu +30 % (Souffle de feu)."
   },
   {
     "id": "fouet_use",

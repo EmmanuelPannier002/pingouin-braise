@@ -602,7 +602,7 @@ function ficheEquipement(id) {
     stats: statsDuHeros(def, e, E),
     bonus: bonusEquipement(e, E).stats,
     resistances: resistancesDuHeros(def, e, E),
-    degats: bonusEquipement(e, E).degats,
+    degatsMagiques: bonusEquipement(e, E).degatsMagiques,
     emplacements: Object.entries(places)
       .filter(([, max]) => max > 0)
       .map(([type, max]) => ({

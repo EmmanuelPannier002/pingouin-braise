@@ -89,14 +89,14 @@ describe('Mont Hakobe', () => {
     expect(degats(undefined, meteo)).toBe(100);
   });
 
-  it('le Bracelet de feu ajoute 20 % aux dégâts de feu de Natsu, et à rien d\'autre', () => {
+  it('le Bracelet de feu ajoute 30 % aux dégâts magiques de feu de Natsu, pas à Poing de feu (physique)', () => {
     const natsu = heros.find((h) => h.id === 'natsu');
     const EQ = Object.fromEntries(equipements.map((e) => [e.id, e]));
     const def = definitionCombat(natsu, { ...creerEtatHeros(natsu), equipement: ['bracelet_feu'] }, EQ);
     const cible = { id: 'b', nom: 'B', stats: { pv: 100, defense: 0, esprit: 0 }, actions: [] };
     const { unites } = creerCombat({ heros: [{ ...def, stats: { ...def.stats, force: 100, magie: 100, chance: 0 } }], ennemis: [cible], actions, hasard: creerHasard(1) });
     const degats = (base, element) => calculerDegats(unites[0], unites[1], { base, puissance: 1, element }, () => 0.5).montant;
-    expect([degats('force', 'feu'), degats('magie', 'feu'), degats('force'), degats('magie', 'glace')]).toEqual([120, 120, 100, 100]);
+    expect([degats('force', 'feu'), degats('magie', 'feu'), degats('force'), degats('magie', 'glace')]).toEqual([100, 130, 100, 100]);
   });
 
   it("Lucy enlevée quitte l'équipe, garde son niveau et son équipement, et peut revenir", () => {

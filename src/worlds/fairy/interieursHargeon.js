@@ -16,7 +16,7 @@ import { feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
 import { objetsDecor } from './decorHargeon.js';
 import { tablee } from './vaisselle.js';
 
-const SALLE = { x1: -7, x2: 7, z1: -6, z2: 6 };
+export const SALLE = { x1: -7, x2: 7, z1: -6, z2: 6 };
 /** La taverne est plus grande que les autres pièces. */
 const SALLE_TAVERNE = { x1: -9.5, x2: 9.5, z1: -7, z2: 6 };
 const HAUTEUR = 5;
@@ -91,7 +91,7 @@ function materiauTexture(type, repetX, repetY, teinte = '#ffffff') {
  * `murImage` / `solImage` : textures images du mur et du sol (sinon les textures dessinées en code) ;
  * une tuile image couvre `tuile` unités.
  */
-function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false, salle = SALLE, murImage = null, solImage = null, teinteSol = '#ffffff', tuile = 2.5 }) {
+export function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false, salle = SALLE, murImage = null, solImage = null, teinteSol = '#ffffff', tuile = 2.5 }) {
   const SALLE = salle;
   scene.background = new THREE.Color(0x140e0a);
   const l = SALLE.x2 - SALLE.x1;
@@ -139,7 +139,7 @@ function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2
   };
 }
 
-function poser(scene, objet, x, z, y = 0) {
+export function poser(scene, objet, x, z, y = 0) {
   objet.position.set(x, y, z);
   scene.add(objet);
   return objet;
@@ -211,7 +211,7 @@ function tableRonde(o, textures, clients) {
  * Comptoir le long du mur du fond, avec ses étagères de bouteilles.
  * `o` : fabriques d'objets (objetsDecor) pour habiller le comptoir de vraies planches ; `murZ` : z du mur.
  */
-function comptoir(scene, carte, x, largeur, couleurs, o = null, murZ = SALLE.z1, etageres = true) {
+export function comptoir(scene, carte, x, largeur, couleurs, o = null, murZ = SALLE.z1, etageres = true) {
   const z = murZ + 1.4;
   const planches = o?.morceau('panneau_bois', [6, 20, 176, 86]);
   let c;

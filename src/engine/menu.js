@@ -118,7 +118,7 @@ function creerFenetre(fermer, classe = '') {
  * @param {() => object[]} o.objets  [{ id, nom, description, quantite, effet }]
  * @param {() => number} o.joyaux
  * @param {(idObjet, idHeros) => { ok, texte }} o.utiliserObjet
- * @param {() => object[]} [o.equipement]  onglet « Équipement » : [{ id, nom, couleur, portrait?, silhouette?: { url, largeur, hauteur }, niveau, stats, bonus, resistances, degats?: { feu: 20 }, emplacements: [{ type, nom, max,
+ * @param {() => object[]} [o.equipement]  onglet « Équipement » : [{ id, nom, couleur, portrait?, silhouette?: { url, largeur, hauteur }, niveau, stats, bonus, resistances, degatsMagiques?: { feu: 30 }, emplacements: [{ type, nom, max,
  *                                      portes: [{ id, nom, description }], disponibles: [{ id, nom, description, quantite }] }] }]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.equiper]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.desequiper]
@@ -338,9 +338,9 @@ export function creerMenu(o, fermer) {
     }
     const resistances = ligneResistances(h.resistances);
     bilan.append(stats, ...(resistances ? [resistances] : []));
-    for (const [element, n] of Object.entries(h.degats ?? {})) {
+    for (const [element, n] of Object.entries(h.degatsMagiques ?? {})) {
       const ligne = el('div', 'resistances');
-      ligne.append(pictogramme(element, ELEMENTS[element]) ?? '', `Dégâts +${n} %`);
+      ligne.append(pictogramme(element, ELEMENTS[element]) ?? '', `Dégâts magiques +${n} %`);
       bilan.append(ligne);
     }
 

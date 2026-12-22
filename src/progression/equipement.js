@@ -6,7 +6,7 @@
  *   type: 'pin' | 'bracelet' | 'fouet' | 'cigarette' | 'cle',
  *   bonus?: { stat: +n },              ajouté aux statistiques (pv et pm : maximum)
  *   resistances?: { element: +n },     ajouté aux résistances élémentaires
- *   degats?: { element: +n },          dégâts infligés avec cet élément, en %
+ *   degatsMagiques?: { element: +n },  dégâts magiques (basés sur la Magie) de cet élément, en %
  *   rang?: 'or' | 'argent',            pour une clé
  *   action?: idAction,                 technique donnée par une clé (invocation)
  *   pour?: [idHeros],                  seuls ces héros peuvent l'équiper
@@ -48,17 +48,17 @@ export function equipementsPortes(etat, catalogue) {
 export function bonusEquipement(etat, catalogue) {
   const stats = {};
   const resistances = {};
-  const degats = {};
+  const degatsMagiques = {};
   const actions = [];
   let horlogeAuto = false;
   for (const o of equipementsPortes(etat, catalogue)) {
     for (const [cle, n] of Object.entries(o.bonus ?? {})) stats[cle] = (stats[cle] ?? 0) + n;
     for (const [cle, n] of Object.entries(o.resistances ?? {})) resistances[cle] = (resistances[cle] ?? 0) + n;
-    for (const [cle, n] of Object.entries(o.degats ?? {})) degats[cle] = (degats[cle] ?? 0) + n;
+    for (const [cle, n] of Object.entries(o.degatsMagiques ?? {})) degatsMagiques[cle] = (degatsMagiques[cle] ?? 0) + n;
     if (o.action && !actions.includes(o.action)) actions.push(o.action);
     if (o.horlogeAuto) horlogeAuto = true;
   }
-  return { stats, resistances, degats, actions, horlogeAuto };
+  return { stats, resistances, degatsMagiques, actions, horlogeAuto };
 }
 
 /** Nombre d'emplacements occupés d'une sorte. */

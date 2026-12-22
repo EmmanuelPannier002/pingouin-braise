@@ -21,7 +21,9 @@
     "fontaine": "Regarder la fontaine (Entrée)",
     "fontaineTexte": "Une fontaine en forme de lys. Des pièces brillent au fond : les habitants y font des vœux avant les fêtes.",
     "enseigneEquipement": "Équipement",
-    "panneauGuilde": "← Guilde · Gare →"
+    "panneauGuilde": "← Guilde · Gare →",
+    "entrerEquipement": "Entrer dans le magasin d'équipement (Entrée)",
+    "sortirEquipement": "Sortir du magasin"
   },
   "pnj": [
     {
@@ -462,47 +464,6 @@
       ]
     },
     {
-      "id": "marchand_equipement",
-      "nom": "Armurier (équipement)",
-      "service": "boutique",
-      "titre": "Magasin d'équipement",
-      "accueil": "Des pins solides, garantis même contre un chasseur de dragon ! Le reste arrive bientôt.",
-      "sprite": "colporteur",
-      "teinte": {
-        "rotation": -25,
-        "saturation": 0.8
-      },
-      "apparence": {
-        "peau": "#d9a77a",
-        "cheveux": "#5a3a22",
-        "coiffure": "court",
-        "barbe": true,
-        "haut": "#6b4226",
-        "bas": "#2f2a2a",
-        "tenue": "tablier",
-        "tablier": "#8a5a34",
-        "carrure": "large"
-      },
-      "position": [
-        11.6,
-        -8.2
-      ],
-      "direction": "bas",
-      "dialogue": [
-        "De l'équipement pour vos missions ?"
-      ],
-      "articles": [
-        "pin_force",
-        "pin_garde",
-        "pin_esprit",
-        "pin_concentration",
-        "pin_trefle",
-        "pin_endurance",
-        "pin_mana",
-        "pin_eclair"
-      ]
-    },
-    {
       "id": "garde_guilde",
       "nom": "Garde du parvis",
       "sprite": "garde",
@@ -586,5 +547,97 @@
     "repose": "Une bonne nuit de sommeil ! Toute l'équipe est en pleine forme. Ça fera {prix} joyaux. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
     "pasAssez": "Une chambre, c'est {prix} joyaux… Reviens quand tu auras de quoi payer ! (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
     "enForme": "Vous avez l'air en pleine forme ! Revenez quand vous serez fatigués. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)"
+  },
+  "magasinEquipement": {
+    "titre": "Magasin d'équipement",
+    "personnages": [
+      {
+        "id": "marchand_equipement",
+        "nom": "Armurier",
+        "service": "boutique",
+        "titre": "Magasin d'équipement",
+        "accueil": "Des pins solides, garantis même contre un chasseur de dragon ! Le reste arrive bientôt.",
+        "sprite": "colporteur",
+        "teinte": {
+          "rotation": -25,
+          "saturation": 0.8
+        },
+        "apparence": {
+          "peau": "#d9a77a",
+          "cheveux": "#5a3a22",
+          "coiffure": "court",
+          "barbe": true,
+          "haut": "#6b4226",
+          "bas": "#2f2a2a",
+          "tenue": "tablier",
+          "tablier": "#8a5a34",
+          "carrure": "large"
+        },
+        "position": [
+          0,
+          -4.5
+        ],
+        "direction": "bas",
+        "dialogue": [
+          "De l'équipement pour vos missions ?"
+        ],
+        "articles": [
+          "pin_force",
+          "pin_garde",
+          "pin_esprit",
+          "pin_concentration",
+          "pin_trefle",
+          "pin_endurance",
+          "pin_mana",
+          "pin_eclair"
+        ]
+      },
+      {
+        "id": "soldat_magasin",
+        "nom": "Soldat",
+        "sprite": "garde",
+        "apparence": {
+          "peau": "#e8b890",
+          "cheveux": "#3a2a1a",
+          "coiffure": "court",
+          "haut": "#7a8694",
+          "bas": "#3a3a48",
+          "carrure": "large"
+        },
+        "position": [
+          -1.9,
+          1.2
+        ],
+        "direction": "bas",
+        "flane": {},
+        "dialogue": [
+          "Mon épée est encore à l'affûtage. En attendant, je regarde… et je rêve devant les haches.",
+          "Un bon pin vaut mieux qu'une grosse armure. C'est ce que je dis aux recrues."
+        ]
+      },
+      {
+        "id": "aventurier_magasin",
+        "nom": "Aventurier",
+        "sprite": "jeune_sacoche",
+        "apparence": {
+          "peau": "#f1c79a",
+          "cheveux": "#4a3a2a",
+          "coiffure": "court",
+          "haut": "#3f6b3a",
+          "bas": "#5a4a3a",
+          "accessoire": "#8a5a34"
+        },
+        "position": [
+          2.2,
+          1.6
+        ],
+        "direction": "haut",
+        "flane": {},
+        "dialogue": [
+          "Je pars bientôt pour le mont Hakobe. On m'a dit d'ouvrir l'œil : la neige y cache des coffres.",
+          "Tu crois que ce pin irait avec ma sacoche ?"
+        ]
+      }
+    ]
   }
 }
