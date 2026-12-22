@@ -6,14 +6,14 @@ import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { BORNES_VILLE, construireVille, POINTS_VILLE } from './decorVille.js';
 import { chargerTextures } from '../../engine/textures.js';
-import { feuilleEtreinte } from './etreinte.js';
+import { creerAnimationEtreinte, feuilleEtreinte } from './etreinte.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
 
 const decaler = ([x, z], [dx, dz]) => [x + dx, z + dz];
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * `pnj` : personnages en plus selon l'histoire (Roméo devant la guilde) ; `etreinte: [père, enfant]` : l'image des deux enlacés.
+ * `pnj` : personnages en plus selon l'histoire (Roméo devant la guilde) ; `etreinte: true` : l'image de Macao et Roméo enlacés.
  * @param {{ ville, guilde, pnj?: object[], joueurs, arrivee: 'porte'|'guilde'|'auberge'|'equipement', entrerGuilde(), entrerEquipement(), quitterVille() }} options
  */
 export async function creerSceneVille(jeu, options) {
@@ -25,12 +25,13 @@ export async function creerSceneVille(jeu, options) {
 
   // Qui on dirige, qui nous suit, et (à 2) le personnage de l'autre joueur.
   const pnj = [...ville.pnj, ...(options.pnj ?? [])];
+  for (const def of pnj) if (def.etreinte) def.animer = await creerAnimationEtreinte();
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = options.joueurs;
   const [feuilleJoueur, feuillesCompagnons, feuillesDistants, ...feuillesPnj] = await Promise.all([
     feuilleExploration(meneur),
     Promise.all(suite.map((def) => feuilleExploration(def))),
     Promise.all(distants.map((def) => feuilleExploration(def))),
-    ...pnj.map((def) => (def.etreinte ? feuilleEtreinte(...def.etreinte) : feuilleExploration(def))),
+    ...pnj.map((def) => (def.etreinte ? feuilleEtreinte() : feuilleExploration(def))),
   ]);
 
   const P = POINTS_VILLE;

@@ -760,7 +760,7 @@ export function creerSceneExploration(jeu, o) {
     p.sprite.mettreAJour(dt, bouge);
   }
 
-  /** PNJ d'une scène de l'histoire : il marche vers un point, ou joue en boucle les images de sa ligne (`ips`). */
+  /** PNJ d'une scène de l'histoire : il marche vers un point, ou s'anime à sa façon (`animer(sprite, dt)`). */
   function animerPourScene(p, dt) {
     if (p.marche) {
       const { x, z, vitesse, arrive } = p.marche;
@@ -778,9 +778,8 @@ export function creerSceneExploration(jeu, o) {
       }
       return true;
     }
-    if (!p.def.ips) return false;
-    p.phase = (p.phase ?? 0) + dt * p.def.ips;
-    p.sprite.figer(p.dir, Math.floor(p.phase) % FEUILLE_EXPLORATION.colonnes);
+    if (!p.def.animer) return false;
+    if (!p.cache) p.def.animer(p.sprite, dt);
     return true;
   }
 

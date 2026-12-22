@@ -23,6 +23,7 @@ Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'
    contrôle** : sens du regard (gauche pour tout le monde, le jeu retourne les ennemis), poses, taille constante.
 3. `python3 outils/recaler_sprites.py … --sortie assets/sprites/fairy` avec les options conseillées. Repasser `planche.py` sur le résultat.
    Enfant ou petit personnage aux pixels fins : `--fin`, et `"echelle": 0.5` dans sa fiche (Roméo).
+   Animation reçue qui saute d'une image à l'autre : garder la meilleure pose et animer dans le jeu (`etreinte.js` : `pencher`, cœurs à part).
 4. Rien à brancher : le jeu trouve `assets/sprites/fairy/<id>_*.png` d'après l'`id`, sinon d'après `sprite`. Une vraie
    feuille remplace le dessin fait en code (`bete`, `apparence`). `"taille": "grand"` si et seulement si la feuille de combat est en cases de 128.
 5. `combat.mjs` : regarder les six images. **Affaibli = à genoux, K.O. = couché.** Si la pose fabriquée est laide,

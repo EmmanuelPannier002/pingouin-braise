@@ -898,7 +898,7 @@ function retrouvailles() {
       { ...fiche('romeo'), ...D.romeo, action: parler },
       { ...fiche('mirajane'), ...D.mirajane, cache: true },
       { ...H.mauvefeu, position: D.departMacao, direction: 'gauche', cache: true, fixe: true, portee: 0 },
-      { id: 'etreinte', echelle: ECHELLE_ETREINTE, nom: D.nomEtreinte, position: D.etreinte, etreinte: [H.mauvefeu, fiche('romeo')], cache: true, fixe: true, portee: 0, ips: 2.5 },
+      { id: 'etreinte', echelle: ECHELLE_ETREINTE, nom: D.nomEtreinte, position: D.etreinte, etreinte: true, cache: true, fixe: true, portee: 0 },
     ],
   };
 }

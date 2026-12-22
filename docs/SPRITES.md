@@ -202,21 +202,13 @@ tout seul. Fichiers attendus : `assets/sprites/fairy/bora_combat.png` et `bora_e
 
 Une fois les images reçues : les passer dans `outils/recaler_sprites.py` (voir section 6).
 
-## 8 bis. Roméo et l'étreinte avec Macao (étreinte provisoire pour l'instant)
+## 8 bis. Roméo et le câlin avec Macao
 
-Roméo a sa vraie feuille (`romeo_exploration.png`, Emmanuel), en cases de 128 et affichée à moitié (`echelle: 0.5`), préparée avec
-`recaler_sprites.py --fin` pour garder son visage. L'étreinte est encore composée par `src/worlds/fairy/etreinte.js` à partir des feuilles
-de Macao et de Roméo. Fichier attendu : `romeo_calin.png` (une ligne de 4 cases carrées, 1024 × 256, à réduire comme Roméo). Joindre à ChatGPT les deux feuilles.
+Images d'Emmanuel, plus fines que les autres sprites : en cases de 128, affichées à moitié (`echelle: 0.5`).
 
-**Message pour l'étreinte :**
-
-> Avec les deux personnages des images jointes, dessine **Macao à genoux qui serre Roméo dans ses bras**. Roméo est debout à gauche, tourné vers la droite,
-> les bras autour du cou de son père ; Macao est à droite, tourné vers la gauche, les bras dans le dos de son fils.
-> Tous les deux ont les yeux fermés et un grand sourire.
-> - image PNG de **1024 × 256 pixels**, **fond transparent**, **une seule ligne de 4 cases** de **256 × 256**, sans marge ni trait ;
-> - les 4 images forment une petite boucle : ils se bercent doucement, et deux petits cœurs roses montent au-dessus d'eux ;
-> - genoux et pieds à 16 pixels du bas, même taille et même place partout, Roméo arrive à peu près à la hauteur de la tête de son père à genoux ;
-> - pixels nets, contour sombre de 1 pixel, lumière d'en haut à gauche, pas d'ombre, pas de texte, pas de décor.
+- `romeo_exploration.png` : préparée avec `recaler_sprites.py --fin`, pour garder son visage.
+- `romeo_calin.png` (128 × 128) : la première des 4 images reçues, sans ses cœurs. Les 4 étaient presque pareilles et les cœurs
+  sautaient de l'une à l'autre : `src/worlds/fairy/etreinte.js` berce cette pose et fait monter les cœurs (`coeur.png`) à part.
 
 ## 9. Décors encore dessinés en code (à passer en images)
 
