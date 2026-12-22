@@ -98,8 +98,14 @@ Autres pièges déjà rencontrés :
 
 ## 6. Relief
 
-**Règle d'Emmanuel : mieux vaut trop de relief que pas assez.** Rien de plat contre un mur, rideaux et tapis compris.
-- Une image de face prend de l'épaisseur avec `enRelief()` (`src/worlds/fairy/relief.js`), et se compose en couches plus ou moins avancées
+**Principe d'Emmanuel, pour tout le jeu : mieux vaut trop de relief que pas assez. Rien de plat dès qu'on peut faire autrement.**
+
+- Extérieur : un sol vallonné avec un chemin creusé et des talus (`reliefForet.js`, `epouserRelief()`), à déclarer dans `carte.hauteurSol`.
+  Assombrir les creux et éclairer les bosses par sommet : vu de haut, le relief seul se devine à peine.
+- Arbre ou buisson en image : `volumeImage()` (`decorCarte.js`) le bombe. Sapin, rocher, souche, tronc, tente, fougère, champignons :
+  déjà modelés dans `objetsForet.js`, à réutiliser.
+- Un arbre en volume posé sur un talus cache bien plus loin qu'un panneau : l'effacer jusqu'à 13 unités au sud du joueur.
+- Intérieur, rideaux et tapis compris : une image de face prend de l'épaisseur avec `enRelief()` (`src/worlds/fairy/relief.js`), et se compose en couches plus ou moins avancées
   avec `meubleEnCouches()` (cheminée, bibliothèque, buffet). `bosses` fait onduler les plis d'un rideau ou d'un coussin.
 - Meuble dessiné avec son dessus (bureau, carton) : le découper et rebâtir plateau, face et pieds. Une seule image debout met les pieds
   du fond « dans le mur » (bug du bureau de Lucy).

@@ -32,9 +32,10 @@ export function creerSentier({ lignes, largeur, clairieres }) {
 
 /**
  * Le sentier peint sur un calque transparent, aux bords irréguliers.
- * `dedans(x, z)` : négatif sur le sentier ; `couleurs` : 4 teintes [r, v, b] ; `bord` : teinte du liseré.
+ * `dedans(x, z)` : négatif sur le sentier ; `couleurs` : 4 teintes [r, v, b] ; `bord` : teinte du liseré ;
+ * `pas` : taille des carreaux du sol, s'il a du relief (`epouserRelief`).
  */
-export function calqueSentier({ x1, z1, x2, z2 }, { dedans, couleurs, bord, graine = 5 }) {
+export function calqueSentier({ x1, z1, x2, z2 }, { dedans, couleurs, bord, graine = 5, pas }) {
   const PX = 16;
   const l = (x2 - x1) * PX;
   const h = (z2 - z1) * PX;
@@ -59,7 +60,7 @@ export function calqueSentier({ x1, z1, x2, z2 }, { dedans, couleurs, bord, grai
   const tex = new THREE.CanvasTexture(toile);
   filtrerDecor(tex);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1, ...(pas ? [(x2 - x1) / pas, (z2 - z1) / pas] : [])), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
   m.rotation.x = -Math.PI / 2;
   m.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2);
   m.receiveShadow = true;

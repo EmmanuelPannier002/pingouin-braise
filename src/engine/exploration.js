@@ -95,7 +95,7 @@ export function creerSceneExploration(jeu, o) {
 
   // ---------- Personnages ----------
   // Une feuille plus large (cases de 128) donne un personnage plus grand : le boss Balkan.
-  const nouveauSprite = (feuille) => new SpriteAnime(feuille, { taille: Math.max(TAILLES_CASE.normal, feuille.width / FEUILLE_EXPLORATION.colonnes), ...FEUILLE_EXPLORATION });
+  const nouveauSprite = (feuille) => new SpriteAnime(feuille, { taille: Math.max(TAILLES_CASE.normal, feuille.width / FEUILLE_EXPLORATION.colonnes / (feuille.finesse ?? 1)), ...FEUILLE_EXPLORATION });
   const joueur = nouveauSprite(o.joueur.feuille);
   // Les héros (et les ennemis visibles) restent visibles en silhouette derrière les maisons.
   joueur.activerSilhouette(0x9fc4ff);

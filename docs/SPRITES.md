@@ -54,6 +54,8 @@ On peut aussi fournir `<id>_affaibli.png` (1 ligne de 4 images, 256 × 64).
 
 **Dimensions de la feuille :**
 - personnage ou ennemi normal : **256 × 320 px** (4 × 64 de large, 5 × 64 de haut) ;
+- personnage **détaillé** de taille normale (ex. : Reby) : **512 × 640 px** en combat et **512 × 512** en exploration, cases de 128 × 128,
+  avec `"finesse": 2` dans ses données : il garde la même taille à l'écran, avec deux fois plus de détails. À recaler avec `--case 128` ;
 - grand ennemi (ex. : Vulcain) : **512 × 640 px** (cases de 128 × 128, pieds sur y = 124).
 
 ```

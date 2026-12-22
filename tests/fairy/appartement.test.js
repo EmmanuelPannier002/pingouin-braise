@@ -6,7 +6,7 @@ import { bloque, chemin } from '../../src/engine/collisions.js';
 import { PLAN_APPARTEMENT as P } from '../../src/worlds/fairy/appartementLucy.js';
 import { normaliserRoles } from '../../src/progression/roles.js';
 import { objectifActuel } from '../../src/worlds/fairy/objectifs.js';
-import { chargerDonnees, exporterDonnees, nouvellesDonnees, partie, quitterMage, rejoindreEquipe } from '../../src/worlds/fairy/partie.js';
+import { changerEquipe, chargerDonnees, equipePrincipale, exporterDonnees, nouvellesDonnees, partie, quitterMage, rejoindreEquipe } from '../../src/worlds/fairy/partie.js';
 
 const A = ville.appartement;
 const PIN = 'pin_garde';
@@ -49,6 +49,21 @@ describe("L'appartement de Lucy", () => {
     rejoindreEquipe('mauvefeu');
     chargerDonnees({ ...exporterDonnees(), histoire: { ...exporterDonnees().histoire, mage_rentre: true } });
     expect(partie.equipe).toContain('mauvefeu');
+  });
+
+  it("chargée pendant la mission de Shadow Gear : Macao quitte l'équipe qui attend, Shadow Gear reste entière", () => {
+    const d = nouvellesDonnees();
+    d.equipe = ['natsu', 'happy', 'lucy', 'mauvefeu'];
+    d.histoire = { ...d.histoire, lucy_membre: true, colosse_vaincu: true };
+    chargerDonnees(d);
+    changerEquipe('shadow_gear');
+    const membres = [...partie.equipe];
+    const s = exporterDonnees();
+    chargerDonnees({ ...s, histoire: { ...s.histoire, mage_rentre: true } });
+    expect(partie.equipe).toEqual(membres);
+    expect(equipePrincipale()).toEqual(['natsu', 'happy', 'lucy']);
+    changerEquipe(null);
+    expect(partie.equipe).toEqual(['natsu', 'happy', 'lucy']);
   });
 
   it('à 2, celui qui se promenait avec Macao prend un des trois amis, différent de celui de son ami', () => {

@@ -730,7 +730,7 @@ function textureBrins() {
   return texBrins;
 }
 
-function herbeHaute({ zone, exclure = [], densite = 1.4, graine = 9, taille = 0.6 }) {
+function herbeHaute({ zone, exclure = [], densite = 1.4, graine = 9, taille = 0.6, hauteur = () => 0 }) {
   const hasard = hasardGraine(graine);
   const dedans = (x, z) =>
     exclure.some((e) => ('r' in e ? Math.hypot(e.x - x, e.z - z) < e.r : x > e.x1 && x < e.x2 && z > e.z1 && z < e.z2));
@@ -767,7 +767,7 @@ function herbeHaute({ zone, exclure = [], densite = 1.4, graine = 9, taille = 0.
   points.forEach(([x, z], i) => {
     const t = taille * (0.6 + hasard() * 0.8);
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), hasard() * Math.PI);
-    m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(t * 1.2, t, t * 1.2));
+    m.compose(new THREE.Vector3(x, hauteur(x, z), z), q, new THREE.Vector3(t * 1.2, t, t * 1.2));
     touffes.setMatrixAt(i, m);
     touffes.setColorAt(i, couleur.setHSL(0.27 + (hasard() - 0.5) * 0.06, 0.55, 0.32 + hasard() * 0.2).multiplyScalar(2));
   });

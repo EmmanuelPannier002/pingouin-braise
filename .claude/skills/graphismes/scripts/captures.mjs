@@ -6,7 +6,7 @@
  *
  *   node .claude/skills/graphismes/scripts/captures.mjs tour <dossier>     tous les lieux, aux points de TOUR
  *
- * lieu : ville, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, hakobe, carte. On peut y ajouter des paramètres : "port&etape=fin".
+ * lieu : ville, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, foret_fond, hakobe, carte. On peut y ajouter des paramètres : "port&etape=fin".
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,7 +27,8 @@ const TOUR = {
   'appartement&drapeaux=mage_rentre,appartement_lucy&equipe=natsu,happy,lucy': ['0,4', '-3,1', '3,1.5', '1,-3'],
   bateau: ['0,2'],
   hakobe: ['0,31', '-7,5', '7,-12', '17,-18', '0,-45', '0,-50'],
-  foret: ['0,27', '-6,16', '-17,12', '8,-4', '18,-9', '-7,-27', '0,-38', '4,-45'],
+  foret: ['0,27', '-6,16', '-17,12', '8,-4', '18,-9', '-7,-27', '0,-39', '0,-45'],
+  foret_fond: ['0,27', '8,16', '17,12', '-8,0', '-19,-15', '-2,-19', '7,-26', '0,-38', '4,-44'],
 };
 
 const [lieu, dossier, ...points] = process.argv.slice(2);

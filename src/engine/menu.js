@@ -453,3 +453,53 @@ export function creerBoutique(o, fermer) {
   fond.rafraichir = dessiner;
   return fond;
 }
+
+/**
+ * Choix de l'équipe qui part en mission.
+ * @param {object} o
+ * @param {{ titre, note, ici, partir, discuter }} o.textes
+ * @param {string} o.joyaux
+ * @param {() => { id, nom, active, membres: { nom, niveau, couleur, portrait? }[] }[]} o.equipes
+ * @param {(id) => void} o.choisir
+ * @param {() => void} o.discuter   parler au personnage au lieu de changer d'équipe
+ * @param {() => void} fermer
+ */
+export function creerChoixEquipe(o, fermer) {
+  const { fond, remplir } = creerFenetre(fermer);
+  function dessiner() {
+    const page = el('div', 'choix-equipe');
+    page.append(el('p', 'choix-equipe-accueil', o.textes.accueil));
+    for (const e of o.equipes()) {
+      const ligne = el('div', 'ligne-objet');
+      const membres = el('div', 'choix-equipe-membres');
+      for (const m of e.membres) {
+        const tete = el('div', 'fiche-portrait');
+        tete.style.setProperty('--couleur', m.couleur);
+        if (m.portrait) tete.style.backgroundImage = `url(${m.portrait})`;
+        const fiche = el('div', 'choix-equipe-membre');
+        fiche.append(tete, el('small', '', `${m.nom} · Nv ${m.niveau}`));
+        membres.append(fiche);
+      }
+      const bouton = el('button', 'menu-action', e.active ? o.textes.ici : o.textes.partir);
+      bouton.disabled = e.active;
+      bouton.addEventListener('click', () => {
+        fermer();
+        o.choisir(e.id);
+      });
+      const qui = el('div', '', e.nom);
+      qui.append(membres);
+      ligne.append(qui, bouton);
+      page.append(ligne);
+    }
+    const discuter = el('button', 'menu-action', o.textes.discuter);
+    discuter.addEventListener('click', () => {
+      fermer();
+      o.discuter();
+    });
+    page.append(discuter);
+    remplir({ titre: o.textes.titre, joyaux: o.joyaux(), page, note: o.textes.note });
+  }
+  dessiner();
+  fond.rafraichir = dessiner;
+  return fond;
+}

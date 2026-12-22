@@ -1,13 +1,13 @@
 /**
  * Les lieux où l'on suit un sentier : des ennemis rôdent, un chef attend au bout.
- *  - le bois de Magnolia (« Chasse aux bandits ») : content/fairy/foret.json, decorForet.js ;
+ *  - le bois de Magnolia (« Chasse aux bandits »), en deux zones : content/fairy/foret.json, decorForet.js ;
  *  - le mont Hakobe, ses hauteurs et sa grotte : content/fairy/hakobe.json, decorHakobe.js, decorGrotte.js.
  */
 import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { bloque } from '../../engine/collisions.js';
 import { chargerTextures } from '../../engine/textures.js';
-import { BORNES_FORET, COFFRES_FORET, construireForet, POINTS_FORET } from './decorForet.js';
+import { construireForet, PLANS_FORET } from './decorForet.js';
 import { BORNES_GROTTE, COFFRES_GROTTE, construireGrotte, POINTS_GROTTE } from './decorGrotte.js';
 import { construireHakobe, PLANS_HAKOBE } from './decorHakobe.js';
 import { jouerScene } from './hargeon.js';
@@ -15,14 +15,15 @@ import { adressesTextures, feuilleExploration, feuilleExplorationAffaiblie } fro
 
 /** Le décor de chaque lieu ; `arrivee` : clé de la scène jouée à la première visite (et de son drapeau). */
 const DECORS = {
-  foret: { construire: construireForet, bornes: BORNES_FORET, coffres: COFFRES_FORET, points: POINTS_FORET, camera: 27, drapeau: 'foret_arrivee' },
+  foret: { construire: construireForet, ...PLANS_FORET.foret, camera: 27, drapeau: 'foret_arrivee' },
+  foret_fond: { construire: (scene, o) => construireForet(scene, { ...o, zone: 'foret_fond' }), ...PLANS_FORET.foret_fond, camera: 27, drapeau: 'foret_fond_arrivee' },
   hakobe: { construire: construireHakobe, ...PLANS_HAKOBE.hakobe, camera: 32, drapeau: 'hakobe_arrivee' },
   hauteurs: { construire: (scene, o) => construireHakobe(scene, { ...o, etage: 'hauteurs' }), ...PLANS_HAKOBE.hauteurs, camera: 32, drapeau: 'hauteurs_arrivee' },
   grotte: { construire: construireGrotte, bornes: BORNES_GROTTE, coffres: COFFRES_GROTTE, points: POINTS_GROTTE, camera: 21, drapeau: 'grotte_arrivee' },
 };
 
 /**
- * `decor` : 'foret' | 'hakobe' ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…) ; `pnj`, `effets`, `optionsDecor` : idem ;
+ * `decor` : une clé de DECORS ; `passage` : { invite, action } pour la sortie du nord, vers la zone suivante ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…) ; `pnj`, `effets`, `optionsDecor` : idem ;
  * `effetsRecit` : { nom: (api) => Promise }, les effets du récit d'arrivée, joués par chacun chez soi.
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ decor, lieu, interactifs?, joueurs, arrivee?: {x, z}, recit?: string, drapeau(cle), marquer(cle), menu, rodeurs(defs) → Promise<hooks>,
@@ -107,6 +108,7 @@ export async function creerSceneSentier(jeu, o) {
         franchie: (pos) => pos.z > D.points.sortie,
         action: o.sortir,
       },
+      ...(o.passage ? [{ ...o.passage, proche: (pos) => pos.z < D.points.passage + 2.5, franchie: (pos) => pos.z < D.points.passage }] : []),
     ],
     textes: { titre: F.nom, aide: T.aide, parler: T.parler, suivant: T.suivant },
   });

@@ -118,8 +118,9 @@ describe('Mont Hakobe', () => {
     // On peut encore entrer dans la guilde sans parler à Roméo.
     const avecRomeo = { ...carte, obstacles: [{ x: D.romeo.position[0], z: D.romeo.position[1], r: 0.35 }] };
     expect(chemin({ x: 0, z: -35 }, { x: 0.4, z: POINTS_VILLE.porteGuilde.z + 0.1 }, avecRomeo, { limite: 30000 })).toBeTruthy();
-    // Une place par héros qui peut être là (Macao est joué à part).
-    expect(D.places.length).toBeGreaterThanOrEqual(heros.length - 1);
+    // Une place par héros de l'histoire (Macao est joué à part ; les autres équipes ne jouent pas cette scène).
+    const autres = Object.values(guilde.equipes).flatMap((e) => e.membres ?? []);
+    expect(D.places.length).toBeGreaterThanOrEqual(heros.filter((h) => !autres.includes(h.id)).length - 1);
   });
 
   it('entre le 3e combat et les retrouvailles, toute la guilde envoie vers Roméo au lieu de demander Macao', () => {

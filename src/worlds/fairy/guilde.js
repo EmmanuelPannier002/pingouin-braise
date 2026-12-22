@@ -14,7 +14,8 @@ import { chargerTextures } from '../../engine/textures.js';
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ guilde, missions, ennemisParId, joueurs, etat: () => object, arrivee: 'porte'|'tableau', accueil: boolean,
+ * @param {{ guilde, missions, ennemisParId, joueurs, etat: () => object, arrivee: 'porte'|'tableau'|'makarov', accueil: boolean,
+ *           equipe: [ids] (l'équipe en route), texteEquipe(mission), refusEquipe(mission) → texte ou null, partirEnEquipe(api, mission),
  *           lancerMission(mission), histoire(cle), drapeaux() → partie.histoire, raconter(api, lignes), sortir() }} options
  */
 export async function creerSceneGuilde(jeu, options) {
@@ -25,8 +26,9 @@ export async function creerSceneGuilde(jeu, options) {
   // Certains mages, missions et répliques n'apparaissent qu'à partir d'un moment de l'histoire (`si`).
   const vrai = (cle) => !cle || Boolean(options.drapeaux()[cle]);
   const missionsRez = missionsDuTableau(missions, 'rez', options.drapeaux());
-  const pnj = guilde.pnj
-    .filter((p) => !p.absent && !options.absents?.includes(p.id) && vrai(p.si))
+  const pnj = [...guilde.pnj.filter((p) => !options.pnj?.some((q) => q.id === p.id)), ...(options.pnj ?? [])]
+    // Un mage parti avec l'équipe n'est plus dans la salle.
+    .filter((p) => !p.absent && !options.absents?.includes(p.id) && vrai(p.si) && !options.equipe.includes(p.id))
     .map((p) => ({
       ...p,
       // Relu à chaque conversation : l'histoire avance pendant qu'on est dans la salle.
@@ -78,6 +80,7 @@ export async function creerSceneGuilde(jeu, options) {
         .map(([n, k]) => (k > 1 ? `${n} ×${k}` : n))
         .join(', ');
       if (listeEnnemis) a.append(el('div', 'affiche-ligne', `${T.ennemis} : ${listeEnnemis}`));
+      if (m.equipe && !estAccomplie(m, etat)) a.append(el('div', 'affiche-ligne', options.texteEquipe(m)));
       a.append(el('div', 'affiche-prix', `${T.recompense} : ${formaterJoyaux(m.recompense)} ${T.joyaux}`));
       const enCours = m.histoire && options.histoire?.(m.id) && !estAccomplie(m, etat);
       const bouton = el('button', 'commande', enCours ? T.enCours ?? 'En cours' : T.accepter);
@@ -105,6 +108,15 @@ export async function creerSceneGuilde(jeu, options) {
   }
   function accepter(api, mission) {
     if (!peutAccepter(mission, options.etat()).ok) return;
+    const refus = options.refusEquipe(mission);
+    if (refus) {
+      fermerTableau();
+      return api.ouvrirDialogue([{ qui: T.tableauTitre, texte: refus }]);
+    }
+    if (mission.equipe) {
+      fermerTableau();
+      return options.partirEnEquipe(api, mission);
+    }
     if (mission.histoire) {
       // Mission de l'histoire : on note qu'elle est acceptée, puis il faut y aller.
       fermerTableau();
@@ -116,7 +128,7 @@ export async function creerSceneGuilde(jeu, options) {
     api.partir(() => lancerMission(mission));
   }
 
-  const depart = arrivee === 'tableau' ? POINTS.devantTableau : POINTS.entree;
+  const depart = { tableau: POINTS.devantTableau, makarov: POINTS.devantMakarov }[arrivee] ?? POINTS.entree;
   exploration = creerSceneExploration(jeu, {
     scene,
     menu: options.menu,
@@ -129,7 +141,7 @@ export async function creerSceneGuilde(jeu, options) {
     cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -7.5, 7.5), z: Math.min(pos.z, 11) }),
     recentrage: (c) => THREE.MathUtils.clamp(11 - c.z, 0, 3.5),
     flou: [0.42, 3.5],
-    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: arrivee === 'tableau' ? 'bas' : 'haut' },
+    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: arrivee === 'porte' ? 'haut' : 'bas' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesCompagnons[i] })),
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
     chaqueImage: synchro.chaqueImage,
