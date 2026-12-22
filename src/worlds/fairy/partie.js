@@ -87,7 +87,8 @@ export function chargerDonnees(d) {
   partie.objets = { ...d.objets };
   partie.esprits = { ...d.esprits };
   partie.equipe = d.equipe ? [...d.equipe] : neuves.equipe;
-  partie.histoire = { ...neuves.histoire, ...d.histoire };
+  // Une sauvegarde sans version date d'avant les versions : sans ce 1, elle passerait pour une partie neuve, jamais mise à jour.
+  partie.histoire = { ...neuves.histoire, version_hargeon: 1, ...d.histoire };
   // Anciennes sauvegardes : l'équipement de départ (clé d'Aquarius de Lucy).
   for (const [id, e] of Object.entries(partie.heros)) if (!e.equipement) partie.heros[id] = { ...e, equipement: [...(H[id]?.equipementDepart ?? [])] };
   // Sauvegardes d'avant ce drapeau : Hargeon rendue, Lucy est déjà dans la guilde.
@@ -101,10 +102,11 @@ export function chargerDonnees(d) {
     partie.heros[id] = bornerPvPm(id, etat);
     partie.objets = inventaire;
   }
-  // Équipement de départ ajouté depuis (fouet de Lucy, cigarette de Macao) : on ne le reçoit que si on ne l'a pas déjà.
+  // Équipement de départ ajouté depuis (clé de Plue et fouet de Lucy, cigarette de Macao) : reçu seulement si on ne l'a nulle part.
+  // On ne peut ni vendre ni perdre un équipement : s'il manque, c'est que la partie a commencé avant lui. Sans place libre, il va dans le sac.
   for (const id of Object.keys(partie.heros).filter((x) => H[x])) {
     for (const objet of H[id].equipementDepart ?? []) {
-      if (E[objet].type === 'cle' || partie.heros[id].equipement.includes(objet) || quantite(partie.objets, objet) > 0) continue;
+      if (partie.heros[id].equipement.includes(objet) || quantite(partie.objets, objet) > 0) continue;
       const r = equiper(H[id], partie.heros[id], ajouterObjet(partie.objets, objet), E[objet], E);
       partie.heros[id] = r.etat;
       partie.objets = r.inventaire;

@@ -176,6 +176,7 @@ describe("Partie : niveaux des esprits", () => {
   it("anciennes sauvegardes : Lucy reçoit son fouet et Macao sa cigarette, une seule fois", () => {
     const d = nouvellesDonnees();
     d.heros.lucy = { ...d.heros.lucy, equipement: ['cle_plue'] };
+    d.objets = { ...d.objets, cle_aquarius: 1 };
     d.heros.mauvefeu = { ...d.heros.mauvefeu, equipement: [] };
     chargerDonnees(d);
     expect(partie.heros.lucy.equipement).toEqual(['cle_plue', 'fouet_use']);
@@ -185,6 +186,31 @@ describe("Partie : niveaux des esprits", () => {
     chargerDonnees(JSON.parse(JSON.stringify(partie)));
     expect(partie.heros.lucy.equipement).toEqual(['cle_plue']);
     expect(partie.objets.fouet_use).toBe(1);
+  });
+
+  it("anciennes sauvegardes : Lucy reçoit la clé de Plue si elle ne l'a jamais eue, même si la partie porte la dernière version", () => {
+    const avec = (equipement, histoire, objets = {}) => {
+      const d = nouvellesDonnees();
+      d.heros.lucy = { ...d.heros.lucy, equipement };
+      Object.assign(d, { histoire, objets });
+      chargerDonnees(d);
+      return partie.heros.lucy.equipement;
+    };
+    expect(avec(['cle_aquarius'], {})).toContain('cle_plue'); // d'avant les versions
+    expect(avec(['cle_aquarius'], nouvellesDonnees().histoire)).toContain('cle_plue');
+    // La place d'argent est prise : dans le sac.
+    expect(avec(['cle_aquarius', 'cle_horologium'], nouvellesDonnees().histoire)).not.toContain('cle_plue');
+    expect(partie.objets.cle_plue).toBe(1);
+    // Retirée exprès : elle reste dans le sac, sans doublon.
+    expect(avec(['cle_aquarius'], nouvellesDonnees().histoire, { cle_plue: 1 })).not.toContain('cle_plue');
+    expect(partie.objets.cle_plue).toBe(1);
+  });
+
+  it('une sauvegarde sans version profite des mises à jour de Hargeon', () => {
+    const d = nouvellesDonnees();
+    d.histoire = { imposteur_hargeon: 'enlevement' };
+    chargerDonnees(d);
+    expect(partie.histoire.imposteur_hargeon).toBe('acceptee');
   });
 
   it("à deux, l'invité ne compte pas deux fois un combat que l'hôte a déjà enregistré", async () => {
