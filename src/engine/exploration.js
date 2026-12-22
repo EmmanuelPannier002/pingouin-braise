@@ -48,6 +48,7 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {number} [o.avanceCamera]         distance entre le joueur et le point visé par la caméra (4 par défaut)
  * @param {number | (cadre: {x, z}, pos) => number} [o.recentrage]  recul maximal de la caméra vers le sud quand le
  *        joueur descend, pour voir ce qui arrive devant lui (4 par défaut ; `cadre` : le point rendu par cadrer)
+ * @param {boolean} [o.cameraCentree]      la caméra suit le joueur de près, relief compris : il reste au milieu de l'écran
  * @param {number} [o.vitesse]              vitesse de marche (plus rapide sur la carte du monde)
  * @param {{ feuille, nom, position: [x, z], direction }} o.joueur  le personnage qu'on dirige
  * @param {{ feuille, nom }[]} [o.compagnons]  ceux qui le suivent (Happy…)
@@ -77,11 +78,13 @@ export function creerSceneExploration(jeu, o) {
   const decalage = o.decalageCamera;
   const hauteurSol = carte.hauteurSol ?? (() => 0);
   const cadrer = o.cadrer ?? ((p) => p);
+  const solCamera = (c) => (o.cameraCentree ? hauteurSol(c.x, c.z) : 0);
   let dernierPlan = null;
   let partPlan = 0; // 1 : cadrage du plan, 0 : caméra qui suit le joueur
   /** Où regarde la caméra : devant le joueur, ou vers le sujet du plan. */
   function regarder() {
-    const cible = new THREE.Vector3(camera.position.x, 1.5, camera.position.z - decalage.z - avanceCamera);
+    const sol = o.cameraCentree ? camera.position.y - decalage.y : 0;
+    const cible = new THREE.Vector3(camera.position.x, sol + 1.5, camera.position.z - decalage.z - avanceCamera);
     camera.lookAt(dernierPlan ? cible.lerp(dernierPlan.cible, partPlan) : cible);
   }
   const vitesseMarche = o.vitesse ?? VITESSE;
@@ -781,7 +784,7 @@ export function creerSceneExploration(jeu, o) {
       jeu.ui.append(ui);
 
       const c = cadrer(joueur.objet.position);
-      camera.position.set(c.x, 0, c.z).add(decalage);
+      camera.position.set(c.x, solCamera(c), c.z).add(decalage);
       dernierPlan = o.plan?.() ?? null;
       if (dernierPlan) {
         partPlan = 1;
@@ -919,7 +922,7 @@ export function creerSceneExploration(jeu, o) {
       // Caméra qui suit en douceur.
       const c = cadrer(pos);
       recul += ((descend ? reculMax(c, pos) : 0) - recul) * (1 - Math.exp(-dt * 2));
-      const vise = new THREE.Vector3(c.x, 0, c.z + recul).add(decalage);
+      const vise = new THREE.Vector3(c.x, solCamera(c), c.z + recul).add(decalage);
       const plan = o.plan?.();
       ui.classList.toggle('en-plan', Boolean(plan)); // pendant un plan, ni noms, ni titre, ni bouton (style.css)
       dernierPlan = plan ?? dernierPlan;
@@ -927,7 +930,7 @@ export function creerSceneExploration(jeu, o) {
         partPlan += ((plan ? 1 : 0) - partPlan) * (1 - Math.exp(-dt * 3));
         vise.lerp(dernierPlan.position, partPlan);
       }
-      camera.position.lerp(vise, 1 - Math.exp(-dt * 5));
+      camera.position.lerp(vise, 1 - Math.exp(-dt * (o.cameraCentree ? 16 : 5)));
       regarder();
 
       o.mettreAJourDecor?.(dt, pos, camera.position);
