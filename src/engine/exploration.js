@@ -182,7 +182,7 @@ export function creerSceneExploration(jeu, o) {
       maison: new THREE.Vector3(px, 0, pz),
       but: null,
     };
-    if (!mobile(def)) carte.obstacles.push({ x: def.position[0], z: def.position[1], r: 0.35, pnj: fiche });
+    if (!mobile(def) && !def.cache) carte.obstacles.push({ x: def.position[0], z: def.position[1], r: 0.35, pnj: fiche });
     return fiche;
   });
 
@@ -489,10 +489,11 @@ export function creerSceneExploration(jeu, o) {
       r.sprite.objet.visible = etat.vivant !== false;
       r.cible = etat;
     },
-    /** Pose un compagnon (scènes de l'histoire : Happy assis à table…). */
-    placerCompagnon(i, x, z, direction) {
+    /** Pose un compagnon (scènes de l'histoire : Happy assis à table…). `fige` : il y reste au lieu de nous suivre. */
+    placerCompagnon(i, x, z, direction, fige = false) {
       const c = compagnons[i];
       if (!c) return;
+      c.fige = fige;
       c.sprite.objet.position.set(x, 0, z);
       if (direction) {
         c.dir = direction;
@@ -511,6 +512,19 @@ export function creerSceneExploration(jeu, o) {
     /** Un PNJ par son id (pour les scènes de l'histoire) : sa position, le cacher, le faire marcher. */
     pnjParId(id) {
       return pnj.find((p) => p.def.id === id) ?? null;
+    },
+    /** Fait marcher un PNJ tout droit jusqu'à ce point (scènes de l'histoire) ; la promesse se tient à l'arrivée. */
+    marcherPnj(id, x, z, vitesse = 3.4) {
+      const p = pnj.find((q) => q.def.id === id);
+      if (!p) return Promise.resolve();
+      return new Promise((arrive) => {
+        p.marche = { x, z, vitesse, arrive };
+      });
+    },
+    /** Cache (ou montre) un personnage de l'équipe, même ordre que positionPersonnage : une scène le montre en PNJ. */
+    cacherPersonnage(i, cache = true) {
+      const s = [joueur, ...compagnons.map((c) => c.sprite), ...distants.map((d) => d.sprite)][i];
+      if (s) s.objet.visible = !cache;
     },
     /** Fait disparaître (ou réapparaître) un PNJ : on ne le voit plus et on ne peut plus lui parler. */
     cacherPnj(id, cache = true) {
@@ -674,7 +688,7 @@ export function creerSceneExploration(jeu, o) {
       const dir = new THREE.Vector3(devant.x - pos.x, 0, devant.z - pos.z);
       const ecart = dir.length();
       let bouge = false;
-      if (ecart > 1.1) {
+      if (ecart > 1.1 && !c.fige) {
         // Plus il est loin, plus il se dépêche.
         const vitesse = vitesseMarche * Math.min(1.6, 0.6 + (ecart - 1.1));
         dir.normalize().multiplyScalar(Math.min(vitesse * dt, ecart - 1.1));
@@ -686,7 +700,7 @@ export function creerSceneExploration(jeu, o) {
       }
       c.bouge = bouge;
       // Trop loin (téléporté, coincé) : il rejoint d'un coup.
-      if (ecart > 8) pos.set(devant.x + 0.8, 0, devant.z + 0.6);
+      if (ecart > 8 && !c.fige) pos.set(devant.x + 0.8, 0, devant.z + 0.6);
       c.sprite.mettreAJour(dt, bouge);
       devant = pos;
     }
@@ -744,6 +758,29 @@ export function creerSceneExploration(jeu, o) {
     } else orienter(p, versDirection(dir.x, dir.z));
     p.bouge = bouge;
     p.sprite.mettreAJour(dt, bouge);
+  }
+
+  /** PNJ d'une scène de l'histoire : il marche vers un point, ou s'anime à sa façon (`animer(sprite, dt)`). */
+  function animerPourScene(p, dt) {
+    if (p.marche) {
+      const { x, z, vitesse, arrive } = p.marche;
+      const pos = p.sprite.objet.position;
+      const [dx, dz] = [x - pos.x, z - pos.z];
+      const reste = Math.hypot(dx, dz);
+      const part = Math.min(1, (vitesse * dt) / (reste || 1));
+      pos.x += dx * part;
+      pos.z += dz * part;
+      if (reste > 0.01) orienter(p, versDirection(dx, dz));
+      p.sprite.mettreAJour(dt, true);
+      if (part === 1 || reste < 0.01) {
+        p.marche = null;
+        arrive();
+      }
+      return true;
+    }
+    if (!p.def.animer) return false;
+    if (!p.cache) p.def.animer(p.sprite, dt);
+    return true;
   }
 
   return {
@@ -890,6 +927,8 @@ export function creerSceneExploration(jeu, o) {
           }
           continue;
         }
+        // Chaque joueur anime de son côté les personnages d'une scène.
+        if (animerPourScene(p, dt)) continue;
         if (lien && !lien.autorite) {
           // C'est l'autre joueur (l'hôte) qui fait vivre les habitants : on le suit.
           if (p.cible) {
@@ -966,6 +1005,8 @@ export function creerSceneExploration(jeu, o) {
           }
           p.etiquette.classList.toggle('proche', proche?.pnj === p);
         }
+        // Un personnage caché par une scène n'a pas de nom à l'écran.
+        for (const c of [{ sprite: joueur, etiquette: joueur.etiquette }, ...compagnons, ...distants]) c.etiquette.hidden = !c.sprite.objet.visible;
         placer(joueur.etiquette, pos.clone().add(new THREE.Vector3(0, 2.05, 0)));
         for (const c of compagnons) placer(c.etiquette, c.sprite.objet.position.clone().add(new THREE.Vector3(0, 1.4, 0)));
         for (const d of distants) placer(d.etiquette, d.sprite.objet.position.clone().add(new THREE.Vector3(0, 2.05, 0)));

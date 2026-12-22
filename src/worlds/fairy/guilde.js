@@ -28,7 +28,7 @@ export async function creerSceneGuilde(jeu, options) {
   const missionsRez = missionsDuTableau(missions, 'rez', options.drapeaux());
   const pnj = [...guilde.pnj.filter((p) => !options.pnj?.some((q) => q.id === p.id)), ...(options.pnj ?? [])]
     // Un mage parti avec l'équipe n'est plus dans la salle.
-    .filter((p) => !p.absent && vrai(p.si) && !options.equipe.includes(p.id))
+    .filter((p) => !p.absent && !options.absents?.includes(p.id) && vrai(p.si) && !options.equipe.includes(p.id))
     .map((p) => ({
       ...p,
       // Relu à chaque conversation : l'histoire avance pendant qu'on est dans la salle.
@@ -186,7 +186,6 @@ export async function creerSceneGuilde(jeu, options) {
       synchro.surDemarrer?.(api);
       bourse = el('div', 'guilde-bourse', texteBourse());
       api.ui.append(bourse);
-      options.arriver?.(api);
       if (options.accueil) {
         const a = el('div', 'guilde-accueil');
         a.append(el('h1', '', guilde.accueil.titre), el('p', '', guilde.accueil.sousTitre));

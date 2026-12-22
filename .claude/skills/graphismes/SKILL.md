@@ -68,6 +68,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 
 - Cinématique (`src/engine/cinematique.js`, exemple `naufrage.js`) : viser bas, car les répliques couvrent le bas de l'image ; éclairer les
   personnages de face (lampe basse, au sud) ; vérifier avec des captures toutes les 0,5 s, et à 2 (chacun la voit, l'hôte attend l'autre).
+- Scène entre personnages dans un lieu normal (exemple `retrouvailles` dans `index.js`) : sans mise en place, l'équipe et la bulle cachent
+  tout. Faire un court fondu, poser chacun autour (`placerJoueur`, `placerCompagnon(…, true)`), serrer le cadre avec `plan`, et cacher les
+  passants entre la caméra et la scène.
 
 ## 5. Aucune face oubliée
 

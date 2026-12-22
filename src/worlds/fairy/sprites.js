@@ -29,6 +29,9 @@ export function aUnSprite(id, type = 'exploration') {
   return Boolean(adresses[`${id}_${type}`]);
 }
 
+/** Une vraie image par son nom de fichier (sans .png), ou null si elle n'existe pas encore. */
+export const feuilleReelle = (nom) => (adresses[nom] ? charger(adresses[nom], null) : null);
+
 /** Où est le visage dans la 1re image d'une feuille de combat (de profil, tourné vers la gauche). */
 const VISAGE_COMBAT = { x1: 20, x2: 40, y1: 10, y2: 26 };
 
