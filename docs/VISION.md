@@ -56,6 +56,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   Horologium (argent, 6 000 J au magasin de magie de Hargeon) : un allié dans l'horloge 1 tour (ne joue pas, ni blessé ni soigné,
   +20 % des PV) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat (2 tours, +20 % des PV à chacun) ;
   après ce sauvetage, Horologium n'est plus utilisable jusqu'à la fin du combat.
+  Pendant la protection, le héros est dessiné à genoux derrière la vitre de l'horloge (`src/engine/abri.js`, réglages `abri` de l'action),
+  puis il en ressort à sa place.
 - **Équipement** (`content/fairy/equipements.json`, logique dans `src/progression/equipement.js`) :
   3 pins (+3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ; +20 PV ; +10 PM ; +2 Vitesse) et
   2 bracelets (+25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ; runique +6 Magie +10 PM ;
