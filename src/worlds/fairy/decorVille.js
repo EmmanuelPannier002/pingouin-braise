@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { creerVolee } from '../../engine/volee.js';
 import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
-import { repeter, filtrerDecor } from '../../engine/textures.js';
+import { repeter, calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { construirePont } from './pontBombe.js';
 import { hauteurSolVille, PONT, PONTS_X } from './profilPont.js';
@@ -1547,11 +1547,11 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   const rectsPaves = [];
   const pave = (x1, z1, x2, z2, graine = 3) => {
     rectsPaves.push({ x1: x1 - 0.3, z1: z1 - 0.3, x2: x2 + 0.3, z2: z2 + 0.3 });
-    const tex = image('sol_paves', (x2 - x1) / 4, (z2 - z1) / 4) ?? textureSol('pave', 64, graine);
-    if (!T.sol_paves) tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
+    const tex = calerAuMonde(image('sol_paves') ?? textureSol('pave', 64, graine), x1, z1, x2, z2);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: T.sol_paves ? '#ffffff' : '#efe6d8' }));
     m.rotation.x = -Math.PI / 2;
-    m.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+    // Les rues se recouvrent : chacune a sa hauteur, sinon le sol tremble quand la caméra bouge.
+    m.position.set((x1 + x2) / 2, (rectsPaves.length - 1) * 0.0015, (z1 + z2) / 2);
     m.receiveShadow = true;
     scene.add(m);
   };

@@ -7,7 +7,7 @@
  * Les noms et textes sont dans content/fairy/hargeon.json.
  */
 import * as THREE from 'three';
-import { filtrerDecor } from '../../engine/textures.js';
+import { calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { arbre } from '../../engine/decor.js';
 import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
 import { enRelief } from './relief.js';
@@ -90,7 +90,7 @@ function lumieres(scene, { nuit = false, taille = 30 } = {}) {
 }
 
 function sol(scene, tex, x1, z1, x2, z2, couleur = '#ffffff', y = 0) {
-  tex.repeat.set((x2 - x1) / 4, (z2 - z1) / 4);
+  calerAuMonde(tex, x1, z1, x2, z2);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: couleur }));
   m.rotation.x = -Math.PI / 2;
   m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
@@ -677,9 +677,10 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   const teintePave = (c) => (image('sol_paves') ? '#ffffff' : c);
   sol(scene, texSol('sol_herbe', textureSol('herbe', 64, 5)), -60, -34, 60, 60);
   sol(scene, paves(3), -5, -32, 5, 30, teintePave('#efe6d8'), 0.01);
-  sol(scene, paves(4), -18, -10, 18, 7, teintePave('#efe6d8'), 0.01);
-  sol(scene, paves(6), 5, -13, 18, -7, teintePave('#efe6d8'), 0.012);
-  sol(scene, paves(8), -26, -34, 26, -24.5, teintePave('#d8d4cc'), 0.012);
+  // Ces dalles se recouvrent : chacune a sa hauteur, sinon le sol tremble quand la caméra bouge.
+  sol(scene, paves(4), -18, -10, 18, 7, teintePave('#efe6d8'), 0.0115);
+  sol(scene, paves(6), 5, -13, 18, -7, teintePave('#efe6d8'), 0.013);
+  sol(scene, paves(8), -26, -34, 26, -24.5, teintePave('#d8d4cc'), 0.0145);
   const eau = mer(scene, -80, -90, 80, -34);
   bordure(scene, carte, -26, -34.4, 26, -33.8);
 

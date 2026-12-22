@@ -52,6 +52,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   caisses renversées : une caisse penchée traverse le sol et ses voisines. Vérifier chaque version d'un lieu selon l'histoire.
 - Rien ne flotte ni ne s'enfonce : base à y = 0, ombre au sol. Deux surfaces au même endroit clignotent :
   les décaler de 0,02.
+- Rues pavées qui se croisent (retour d'Emmanuel : « le sol au milieu tremble ») : chacune à sa hauteur, et la même texture calée
+  sur le monde avec `calerAuMonde()`, pour que le croisement ne se voie pas. Aucune capture fixe ne montre ce défaut : après tout
+  changement de sol, lancer `node .claude/skills/graphismes/scripts/sols.mjs [lieu …]`, qui liste les sols superposés.
 
 ## 4. Personnages toujours visibles
 
