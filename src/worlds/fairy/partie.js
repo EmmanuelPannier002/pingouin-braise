@@ -401,7 +401,13 @@ function ficheEquipement(id) {
   };
 }
 
-/** Menu du joueur (équipe, objets), pour l'exploration. */
+/** Onglet « Attribuer personnages » du menu : réglé par la session (elle sait qui joue avec qui). */
+let attribution = null;
+export function reglerAttribution(a) {
+  attribution = a;
+}
+
+/** Menu du joueur (équipe, objets, qui joue qui), pour l'exploration. */
 export const menuPartie = {
   texte: '☰ Menu',
   ouvrir: (fermer) =>
@@ -412,6 +418,11 @@ export const menuPartie = {
         equipement: () => partie.equipe.map(ficheEquipement),
         equiper: (idObjet, idHeros) => faire({ type: 'equiper', objet: idObjet, heros: idHeros }),
         desequiper: (idObjet, idHeros) => faire({ type: 'desequiper', objet: idObjet, heros: idHeros }),
+        attribution: attribution && {
+          ...attribution,
+          heros: () =>
+            partie.equipe.map((id) => ({ id, nom: H[id].nom, couleur: H[id].couleur, portrait: portrait(id), ...attribution.etat(id) })),
+        },
         joyaux: () => partie.guilde.joyaux,
         utiliserObjet: (idObjet, idHeros) => faire({ type: 'utiliser', objet: idObjet, heros: idHeros }),
       },
