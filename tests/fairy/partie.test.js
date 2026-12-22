@@ -148,5 +148,15 @@ describe("Partie : niveaux des esprits", () => {
     expect(partie.esprits).toEqual({ aquarius: { niveau: 3, xp: 900 } });
     appliquerAction({ type: 'garantirCle', heros: 'lucy', cle: 'cle_tonnecorne' });
     expect(partie.esprits.tonnecorne).toEqual({ niveau: 3, xp: 900 });
+    expect(partie.heros.lucy.equipement).not.toContain('cle_aquarius');
+  });
+
+  it("au niveau 5, Lucy porte deux clés d'or : la nouvelle ne remplace pas l'autre", async () => {
+    const { appliquerAction } = await charger();
+    const d = nouvellesDonnees();
+    d.heros.lucy = { ...d.heros.lucy, niveau: 5, xp: 5600 };
+    chargerDonnees(d);
+    appliquerAction({ type: 'garantirCle', heros: 'lucy', cle: 'cle_tonnecorne' });
+    expect(partie.heros.lucy.equipement).toEqual(expect.arrayContaining(['cle_aquarius', 'cle_tonnecorne']));
   });
 });

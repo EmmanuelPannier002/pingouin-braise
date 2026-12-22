@@ -9,10 +9,11 @@ const H = parId(heros);
 const EQ = parId(equipements);
 
 describe('Équipement', () => {
-  it('3 pins et 2 bracelets ; Lucy a 1 clé d\'or et 1 d\'argent, +1 d\'argent au niveau 3', () => {
+  it('3 pins et 2 bracelets ; Lucy a 1 clé d\'or et 1 d\'argent, +1 d\'argent au niveau 3, +1 d\'or au niveau 5', () => {
     expect(emplacements(H.natsu, 1)).toEqual({ pin: 3, bracelet: 2 });
     expect(emplacements(H.lucy, 1)).toEqual({ pin: 3, bracelet: 2, cle_or: 1, cle_argent: 1 });
-    expect(emplacements(H.lucy, 3).cle_argent).toBe(2);
+    for (const n of [3, 4]) expect(emplacements(H.lucy, n)).toMatchObject({ cle_or: 1, cle_argent: 2 });
+    expect(emplacements(H.lucy, 5)).toMatchObject({ cle_or: 2, cle_argent: 2 });
   });
 
   it('équiper ajoute les bonus et retire du sac ; les emplacements sont limités', () => {

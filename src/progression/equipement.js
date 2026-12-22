@@ -15,7 +15,7 @@
  * Les équipements non portés sont dans l'inventaire de la partie ({ id: quantité }).
  *
  * Emplacements : 3 pins, 2 bracelets ; les clés selon le héros :
- *   cles: { or: n, argent: n, bonus?: { niveau, rang } }  (un emplacement de plus à ce niveau)
+ *   cles: { or: n, argent: n, bonus?: [{ niveau, rang }] }  (un emplacement de plus à chacun de ces niveaux)
  */
 import { ajouterObjet, quantite, retirerObjet } from './inventaire.js';
 
@@ -32,8 +32,7 @@ export function emplacements(def, niveau) {
   if (def.cles) {
     e.cle_or = def.cles.or ?? 0;
     e.cle_argent = def.cles.argent ?? 0;
-    const b = def.cles.bonus;
-    if (b && niveau >= b.niveau) e[`cle_${b.rang}`] += 1;
+    for (const b of def.cles.bonus ?? []) if (niveau >= b.niveau) e[`cle_${b.rang}`] += 1;
   }
   return e;
 }

@@ -252,10 +252,10 @@
     "cles": {
       "or": 1,
       "argent": 1,
-      "bonus": {
-        "niveau": 3,
-        "rang": "argent"
-      }
+      "bonus": [
+        { "niveau": 3, "rang": "argent" },
+        { "niveau": 5, "rang": "or" }
+      ]
     },
     "equipementDepart": [
       "cle_aquarius",

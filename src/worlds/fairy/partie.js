@@ -258,13 +258,14 @@ export function appliquerAction(action) {
     return { ok: true, texte: '' };
   }
   if (action.type === 'garantirCle') {
-    // Le combat de l'histoire a besoin de cette clé : si le joueur ne l'a pas équipée, Lucy la prend à la place de sa clé d'or.
+    // Le combat de l'histoire a besoin de cette clé : si le joueur ne l'a pas équipée, Lucy la prend (à la place de sa clé d'or, s'il n'y a plus de place).
     const e = partie.heros[action.heros];
     if (e.equipement.includes(action.cle)) return { ok: true, texte: '' };
     const memeRang = e.equipement.find((id) => E[id]?.type === 'cle' && E[id].rang === E[action.cle].rang);
     let objets = partie.objets[action.cle] > 0 ? partie.objets : ajouterObjet(partie.objets, action.cle, 1);
     let etat = e;
-    if (memeRang) ({ etat, inventaire: objets } = desequiper(etat, objets, memeRang));
+    const complet = occupes(e, E, typeEmplacement(E[action.cle])) >= emplacements(H[action.heros], e.niveau)[typeEmplacement(E[action.cle])];
+    if (memeRang && complet) ({ etat, inventaire: objets } = desequiper(etat, objets, memeRang));
     ({ etat, inventaire: objets } = equiper(H[action.heros], etat, objets, E[action.cle], E));
     partie.heros[action.heros] = etat;
     partie.objets = objets;
