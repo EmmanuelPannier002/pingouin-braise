@@ -1,7 +1,7 @@
 /**
  * Décors de Hargeon, la ville portuaire : la ville (rue principale, place, restaurant) et le port
- * (quais, entrepôts, caisses, longue jetée et le bateau de Bora). Le port existe aussi « en ruines »
- * (après le combat sur le bateau : débris, fumées, épave).
+ * (quais, entrepôts, caisses, longue jetée et le bateau de Bora). Après le combat sur le bateau,
+ * le port reste intact : seule l'épave, qui fume, remplace le navire.
  *
  * Tout est dessiné en code, avec les briques de la ville de la guilde (decorVille.js).
  * Les noms et textes sont dans content/fairy/hargeon.json.
@@ -54,7 +54,7 @@ export const POINTS_PORT = {
   sortieVille: 28.5,
   bateau: { x: 0, z: -84 },
   devantBateau: { x: 0, z: -72 },
-  bora: { x: 0, z: -58 }, // dans les ruines, Bora attend au bout du quai
+  bora: { x: 0, z: -58 }, // après le naufrage, Bora attend au bout du quai
 };
 export const BORNES_PORT = { x1: -26, x2: 26, z1: -76, z2: 30 };
 const ZONES_PORT = [
@@ -133,11 +133,10 @@ function mer(scene, x1, z1, x2, z2) {
   return tex;
 }
 
-/** Objet du port en image (assets/textures/fairy/, planche d'objets de ChatGPT), assombri dans les ruines. */
-function objetPort(nom, largeur, sombre = false) {
+/** Objet du port en image (assets/textures/fairy/, planche d'objets de ChatGPT). */
+function objetPort(nom, largeur) {
   const p = panneauImage(nom, largeur);
   if (!p) return null;
-  if (sombre) p.material.color.set('#8a7a70');
   // Une ombre douce au sol : l'image ne « flotte » plus.
   const g = new THREE.Group();
   g.add(ombreAuSol(largeur * 0.45), p);
@@ -828,7 +827,8 @@ export function construireHargeon(scene, { textes, textures = {}, soir = false, 
 }
 
 /**
- * Le port de Hargeon (ou ses ruines, après le combat sur le bateau).
+ * Le port de Hargeon.
+ * @param ruines  après le combat sur le bateau : l'épave fumante à la place du navire, rien d'autre ne change.
  * @returns {{ carte, bateau, coffres: Record<id, objet>, mettreAJour(dt, joueur) }}
  */
 export function construirePortHargeon(scene, { textes, textures = {}, ruines = false, nuit = false }) {
@@ -837,7 +837,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   const soleil = lumieres(scene, { soir: !nuit, nuit, taille: 32 });
   const carte = { zones: ZONES_PORT, obstacles: [] };
   const P = POINTS_PORT;
-  const hasard = hasardGraine(ruines ? 99 : 21);
+  const hasard = hasardGraine(21);
   const effaceur = creerEffaceur();
   const poser = (objet, x, z, y = 0) => {
     objet.position.set(x, y, z);
@@ -848,7 +848,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   // Sols : quais de pierre, pontons et jetée en bois, la mer autour.
   const eau = mer(scene, -120, -140, 120, 60);
   const quai = image('sol_paves');
-  sol(scene, quai ?? textureSol('pave', 64, 12), -26, -41, 26, 32, ruines ? '#b8b0a4' : quai ? '#ffffff' : '#d8d4cc', 0.01);
+  sol(scene, quai ?? textureSol('pave', 64, 12), -26, -41, 26, 32, quai ? '#ffffff' : '#d8d4cc', 0.01);
   // Pontons : un plateau de planches épais (pas une simple feuille posée sur l'eau).
   for (const [x1, z1, x2, z2] of [
     [-3.2, -77, 3.2, -41],
@@ -886,7 +886,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     [22, 16, 'ouest'],
     [22, -14, 'ouest'],
   ]) {
-    const m = maison({ ...styleFacades(textures), ornements: ornementsPort, l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: ruines ? '#5a4a40' : '#4f6a8f', cheminee: false, images: !ruines });
+    const m = maison({ ...styleFacades(textures), ornements: ornementsPort, l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: '#4f6a8f', cheminee: false });
     poser(m.objet, x, z);
     effaceur.ajouter([m.objet], emprise(m, x, z));
     // Un peu plus large que les murs : tonneaux, jardinières et marches dépassent.
@@ -922,9 +922,8 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   tas.push([-15, 20], [15, 12], [-16, -8], [17, -22], [-12, 8], [12, -2], [-17, 28], [17, 28]);
   for (const [x, z] of tas) {
     const t = 1.0 + hasard() * 0.75;
-    const c = caisse(t, ruines && hasard() < 0.5 ? '#5a4030' : '#9a6a3c');
+    const c = caisse(t, '#9a6a3c');
     c.rotation.y = (hasard() - 0.5) * 0.5;
-    if (ruines && hasard() < 0.4) c.rotation.z = 0.5;
     poser(c, x, z);
     carte.obstacles.push({ x, z, r: t > 1.25 ? t * 0.85 : t * 0.72 });
   }
@@ -978,7 +977,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     ['cordage', 1.3, -23.2, 24, 0.5],
     ['casier', 1.5, 23.2, 22, 0.6],
   ]) {
-    const o = objetPort(nom, largeur, ruines);
+    const o = objetPort(nom, largeur);
     if (!o) continue;
     poser(o, x, z);
     carte.obstacles.push({ x, z, r });
@@ -1007,37 +1006,9 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   const tour = phare();
   poser(tour, -32, -60);
 
-  // Ruines : débris, flaques, fumées et petites flammes violettes.
-  const fumeesRuines = ruines
-    ? fumees([
-        new THREE.Vector3(14, 2, -62),
-        new THREE.Vector3(-9, 0.5, -10),
-        new THREE.Vector3(11, 0.5, 2),
-      ])
-    : null;
-  const flammes = [];
-  if (ruines) {
-    scene.add(fumeesRuines.objet);
-    for (let k = 0; k < 22; k++) {
-      const x = -18 + hasard() * 36;
-      const z = 22 - hasard() * 60;
-      if (Math.abs(x) < 3.5) continue;
-      if (carte.obstacles.some((o) => ('r' in o ? Math.hypot(o.x - x, o.z - z) < o.r + 1 : false))) continue;
-      const planche = boite(1.2 + hasard() * 1.4, 0.12, 0.3, hasard() < 0.5 ? '#5a3a22' : '#3a2a1a');
-      planche.rotation.y = hasard() * Math.PI;
-      poser(ombres(planche), x, z, 0.06);
-    }
-    for (const [x, z] of [
-      [-9, -10],
-      [11, 2],
-      [8, -36],
-    ]) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1, 6), new THREE.MeshBasicMaterial({ color: 0xb05bff, transparent: true, opacity: 0.85 }));
-      poser(f, x, z, 0.5);
-      flammes.push(f);
-      carte.obstacles.push({ x, z, r: 0.5 });
-    }
-  }
+  // Après le naufrage, seule l'épave fume : le reste du port est intact (ni flammes, ni débris).
+  const fumeeEpave = ruines ? fumees([new THREE.Vector3(14, 2, -62)]) : null;
+  if (fumeeEpave) scene.add(fumeeEpave.objet);
 
   let temps = 0;
   return {
@@ -1051,11 +1022,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
       if (!ruines) navire.rotation.z = Math.sin(temps * 0.9) * 0.02;
       if (tour.userData.feu) tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
       tour.userData.lueur?.scale.setScalar(3.3 + Math.sin(temps * 2.5) * 0.4);
-      fumeesRuines?.mettreAJour(dt);
-      flammes.forEach((f, k) => {
-        f.scale.y = 1 + Math.sin(temps * 9 + k) * 0.25;
-        f.material.opacity = 0.7 + Math.sin(temps * 13 + k * 2) * 0.15;
-      });
+      fumeeEpave?.mettreAJour(dt);
       if (joueur) {
         soleil.position.set(joueur.x + 14, 30, joueur.z + 12);
         soleil.target.position.set(joueur.x, 0, joueur.z);

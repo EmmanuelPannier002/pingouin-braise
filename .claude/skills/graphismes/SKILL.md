@@ -48,8 +48,8 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Un objet qui bouge (barque, passant) : suivre tout son trajet, il ne doit traverser aucun décor. Sous un pont, il faut
   une vraie ouverture plus haute que lui (`profilPont.js`), pas un tablier plat posé au ras de l'eau.
 - Sol en relief (pont bombé) : le décrire dans `carte.hauteurSol(x, z)` ; les personnages, leur ombre et le clic suivent.
-- Flammes et fumée : seulement sur ce qui brûle (épave, débris), jamais au-dessus de l'eau. Vérifier aussi les versions
-  d'un lieu selon l'histoire (port en ruines : `port&etape=ruines`).
+- Port après le naufrage (`port&etape=ruines`) : décor identique au port normal, seule l'épave fume. Pas de flammes ni de
+  caisses renversées : une caisse penchée traverse le sol et ses voisines. Vérifier chaque version d'un lieu selon l'histoire.
 - Rien ne flotte ni ne s'enfonce : base à y = 0, ombre au sol. Deux surfaces au même endroit clignotent :
   les décaler de 0,02.
 
