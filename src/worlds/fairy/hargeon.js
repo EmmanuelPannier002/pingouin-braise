@@ -272,6 +272,9 @@ export async function creerSceneHargeon(jeu, o) {
   });
 }
 
+/** Cadrage du ponton avec l'épave au fond, à droite. */
+const PLAN_EPAVE = { position: new THREE.Vector3(-0.8, 2.4, -37.6), cible: new THREE.Vector3(2.2, 0.3, -57) };
+
 /**
  * Le port de Hargeon (après le bateau, le même avec l'épave qui fume).
  * @param {{ hargeon, joueurs, arrivee: 'ville'|{x,z}, etape(), recit?: string, drapeau, marquer, coffreOuvert(id), ouvrirCoffre(id) → texte,
@@ -291,6 +294,8 @@ export async function creerScenePort(jeu, o) {
   for (const [id, c] of Object.entries(decor.coffres)) if (o.coffreOuvert(id)) c.userData.ouvrir();
   const flammes = creerFlammes(scene, { couleur: '#a04bff', coeur: '#f0d0ff' });
   let apiScene = null;
+  // Après la cinématique du naufrage : l'équipe sur le ponton, l'épave au fond, le temps de la scène.
+  let plan = o.recit === 'apresBateau' ? PLAN_EPAVE : null;
   const effets = {
     // Les flammes violettes de Bora s'abattent sur Natsu… qui les avale.
     flammesNatsu: async () => {
@@ -361,6 +366,7 @@ export async function creerScenePort(jeu, o) {
     vitesse: 5,
     decalageCamera: new THREE.Vector3(0, 10.5, 13),
     cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -16, 16), z: Math.min(pos.z, 24) }),
+    plan: () => plan,
     flou: [0.45, 3],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: 'haut' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
@@ -381,6 +387,7 @@ export async function creerScenePort(jeu, o) {
       if (o.recit) {
         // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
         await jouerScene(api, H, o.recit, { effet: (nom) => effets[nom]?.() });
+        plan = null;
         o.apresRecit?.(api, o.recit);
       } else if (o.meneurDeScene && etape === 'enlevement' && !o.drapeau('port_arrivee')) {
         o.marquer('port_arrivee');

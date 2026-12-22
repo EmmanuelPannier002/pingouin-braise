@@ -725,6 +725,25 @@ html, body {
 .fondu-noir.visible { opacity: 1; }
 .fondu-texte { color: #f4e7c8; font-size: 26px; font-style: italic; letter-spacing: 1px; }
 
+/* Cinématique : bandes noires, répliques au-dessus de la bande du bas, bouton « Passer » */
+.cinematique { position: absolute; inset: 0; pointer-events: auto; overflow: hidden; }
+.cinematique-voile { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.cinematique-bande { position: absolute; left: 0; right: 0; height: 9%; background: #000; }
+.cinematique-bande.haut { top: 0; animation: bande-haut 0.8s ease-out; }
+.cinematique-bande.bas { bottom: 0; animation: bande-bas 0.8s ease-out; }
+@keyframes bande-haut { from { transform: translateY(-100%); } }
+@keyframes bande-bas { from { transform: translateY(100%); } }
+.cinematique .dialogue { bottom: calc(9% + 12px); }
+.cinematique-passer { position: absolute; top: calc(9% + 12px); right: 16px; width: auto; font-size: 13px; background: var(--fond); }
+.cinematique-attente { position: absolute; left: 0; right: 0; bottom: calc(9% + 24px); text-align: center; color: #8fd8ff; font-size: 18px; text-shadow: 0 1px 3px #000; }
+
+/* Scène filmée dans un lieu où l'on marche (option « plan » de l'exploration) : les mêmes bandes noires, sans l'interface */
+.hub.en-plan > :not(.dialogue):not(.fondu-noir) { visibility: hidden; }
+.hub.en-plan::before, .hub.en-plan::after { content: ''; position: absolute; left: 0; right: 0; height: 9%; background: #000; }
+.hub.en-plan::before { top: 0; }
+.hub.en-plan::after { bottom: 0; }
+.hub.en-plan .dialogue:not(.suivi) { bottom: calc(9% + 12px); }
+
 /* Choix de qui joue Lucy (jeu à 2) */
 .vote-lucy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); z-index: 25; }
 .vote-lucy .fin-boite { text-align: center; }

@@ -66,6 +66,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Un personnage éclairé seulement par derrière est tout noir : prévoir une lampe côté caméra (sud) près de lui.
 - `teinte` : une forte rotation tache les cheveux roux, bruns ou blonds (pris pour de la peau) ; rester sous 30°.
 
+- Cinématique (`src/engine/cinematique.js`, exemple `naufrage.js`) : viser bas, car les répliques couvrent le bas de l'image ; éclairer les
+  personnages de face (lampe basse, au sud) ; vérifier avec des captures toutes les 0,5 s, et à 2 (chacun la voit, l'hôte attend l'autre).
+
 ## 5. Aucune face oubliée
 
 Passer en revue **chaque** face de l'objet : avant, arrière, deux côtés, dessus, les deux pans du toit, **les deux

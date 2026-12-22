@@ -16,6 +16,8 @@
     "restaurant": "Entrer au Goéland Doré (Entrée)",
     "restaurantFerme": "Le Goéland Doré. Ça sent bon le poisson grillé… mais on n'a pas un joyau en poche.",
     "bateau": "Entrer dans le bateau (Entrée)",
+    "passer": "Passer la scène ▸▸",
+    "attenteAmi": "Ton ami regarde encore la scène…",
     "bora": "Affronter Bora (Entrée)",
     "coffre": "Ouvrir le coffre (Entrée)",
     "coffreVide": "Le coffre est vide.",
@@ -376,15 +378,59 @@
         "texte": "Aye ! Je m'occupe de lui !"
       }
     ],
-    "apresBateau": [
+    "naufrage": [
+      {
+        "effet": "bora"
+      },
+      {
+        "qui": "Bora",
+        "texte": "Urgh… Impossible… Battu par une gamine et un chat volant ?!"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Un chat volant très fort !"
+      },
+      {
+        "qui": "Bora",
+        "texte": "Ce n'est pas fini… Vous ne quitterez jamais mon bateau !"
+      },
+      {
+        "effet": "lucy"
+      },
       {
         "qui": "Lucy",
-        "texte": "Ouvre-toi, porte du Verseau ! …Aquarius, balaie-moi ce bateau !"
+        "texte": "De l'eau tout autour de nous… C'est exactement ce qu'il me faut."
       },
       {
-        "fondu": "Un raz-de-marée gigantesque projette le navire contre les quais…",
-        "duree": 2.4
+        "effet": "cle"
       },
+      {
+        "qui": "Lucy",
+        "texte": "Ouvre-toi, porte du Verseau ! Aquarius !"
+      },
+      {
+        "effet": "verseau"
+      },
+      {
+        "qui": "Aquarius",
+        "texte": "Tch… Tu oses encore me déranger, gamine ?"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Aquarius, balaie-moi ce bateau !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Urgh… Non… Pas de vague… Pitié…"
+      },
+      {
+        "effet": "vague"
+      },
+      {
+        "effet": "naufrage"
+      }
+    ],
+    "apresBateau": [
       {
         "qui": "Lucy",
         "texte": "Pfff… J'ai encore pris la vague, moi aussi…"
