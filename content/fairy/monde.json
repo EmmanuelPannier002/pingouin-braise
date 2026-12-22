@@ -478,6 +478,11 @@
     },
     {
       "lieu": "magnolia",
+      "texte": "Ramener le mage disparu à la guilde",
+      "si": { "colosse_vaincu": true, "mage_rentre": false }
+    },
+    {
+      "lieu": "magnolia",
       "texte": "Choisir une quête au tableau de la guilde",
       "si": { "imposteur_hargeon": false, "lucy_membre": false }
     },

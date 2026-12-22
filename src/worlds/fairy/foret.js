@@ -11,7 +11,7 @@ import { BORNES_FORET, COFFRES_FORET, construireForet, POINTS_FORET } from './de
 import { BORNES_GROTTE, COFFRES_GROTTE, construireGrotte, POINTS_GROTTE } from './decorGrotte.js';
 import { construireHakobe, PLANS_HAKOBE } from './decorHakobe.js';
 import { jouerScene } from './hargeon.js';
-import { adressesTextures, feuilleExploration } from './sprites.js';
+import { adressesTextures, feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
 
 /** Le décor de chaque lieu ; `arrivee` : clé de la scène jouée à la première visite (et de son drapeau). */
 const DECORS = {
@@ -45,7 +45,7 @@ export async function creerSceneSentier(jeu, o) {
     Promise.all(distants.map((d) => feuilleExploration(d))),
   ]);
   const pnj = o.pnj ?? [];
-  const feuillesPnj = await Promise.all(pnj.map((d) => feuilleExploration(d)));
+  const feuillesPnj = await Promise.all(pnj.map((d) => (d.pose === 'affaibli' ? feuilleExplorationAffaiblie(d) : feuilleExploration(d))));
   const depart = typeof o.arrivee === 'object' ? [o.arrivee.x, o.arrivee.z] : D.points.arrivee;
 
   return creerSceneExploration(jeu, {
@@ -75,8 +75,10 @@ export async function creerSceneSentier(jeu, o) {
       synchro.surDemarrer?.(api);
       rodeurs.surDemarrer(api);
       // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
-      if (o.recit) await jouerScene(api, F, o.recit);
-      else if (o.meneurDeScene && !o.drapeau(D.drapeau)) {
+      if (o.recit) {
+        await jouerScene(api, F, o.recit);
+        o.apresRecit?.(api, o.recit);
+      } else if (o.meneurDeScene && !o.drapeau(D.drapeau)) {
         // À 2, l'hôte lance cette scène pour les deux.
         o.marquer(D.drapeau);
         await o.attendreAmi();

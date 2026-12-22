@@ -648,7 +648,9 @@ function sceneCarte(jeu, { arrivee }) {
 
 function sceneGuilde(jeu, { arrivee }) {
   retenir('guilde', { arrivee });
-  const accueil = !dejaAccueilli;
+  const retourDuMage = Boolean(partie.histoire.colosse_vaincu) && !partie.histoire.mage_rentre;
+  const histoire = optionsHistoire();
+  const accueil = !dejaAccueilli && !retourDuMage;
   dejaAccueilli = true;
   return creerSceneGuilde(jeu, {
     guilde,
@@ -658,6 +660,14 @@ function sceneGuilde(jeu, { arrivee }) {
     etat: () => partie.guilde,
     arrivee,
     accueil,
+    // Le mage et son fils se retrouvent devant la porte.
+    pnj: retourDuMage ? [H.mauvefeu, guilde.pnj.find((p) => p.id === 'romeo')].map((d) => ({ ...d, ...hakobe.guildeRetour[d.id] })) : [],
+    // À 2, l'hôte lance la scène pour les deux.
+    arriver: async (api) => {
+      if (!retourDuMage || !histoire.meneurDeScene) return;
+      await histoire.attendreAmi();
+      ramenerMage(api);
+    },
     menu: menuPartie,
     sortir: () => aller('ville', { arrivee: 'guilde' }),
     surPnj: (def, api) => presenterLucy(def, api),
@@ -667,6 +677,26 @@ function sceneGuilde(jeu, { arrivee }) {
     accepterHistoire: (mission) => avancerHistoire(mission.id, mission.histoire.etape),
     lancerMission: (mission) => aller('mission', { mission: mission.id, graine: Date.now() }),
   });
+}
+
+/** Le mage du mont Hakobe rentre à la guilde : la mission est payée et il rejoint l'équipe. */
+async function ramenerMage(api) {
+  const T = hakobe.textes;
+  const mission = missions.find((m) => m.id === hakobe.mission);
+  await raconterPartage(api, [
+    ...hakobe.scenes.retourGuilde,
+    { qui: T.missionRendueQui, texte: T.missionRendue.replace('{joyaux}', formaterJoyaux(mission.recompense)) },
+    { qui: T.missionRendueQui, texte: T.mageRejoint.replace('{nom}', H.mauvefeu.nom) },
+  ]);
+  rendreMission(mission.id);
+  avancerHistoire('mage_rentre', true);
+  // On ne se réveille plus au fond de la grotte après une défaite.
+  avancerHistoire('point_controle', null);
+  rejoindreEquipe('mauvefeu');
+  soignerTous(partie.equipe);
+  sauvegarder();
+  await fonduPartage(api, guilde.textes.plusTard, 1.4);
+  api.partir(() => aller('guilde', { arrivee: 'porte' }));
 }
 
 /**
@@ -1250,11 +1280,17 @@ function sceneGrotte(jeu, params) {
     optionsDecor: { mur: !libre },
     effets: { mur: () => histoire.meneurDeScene && session.api && approcher(session.api) },
     rodeurs: [...hakobe.grotte.rodeurs, ...(libre && !h.colosse_vaincu ? [hakobe.grotte.boss] : [])],
-    pnj: libre ? [] : [{ ...H.lucy, position: [0, -28.2], direction: 'bas', fixe: true, portee: 0, dialogue: ['…'] }],
+    pnj: [
+      ...(libre ? [] : [{ ...H.lucy, position: [0, -28.2], direction: 'bas', fixe: true, portee: 0, dialogue: ['…'] }]),
+      // Libéré de la malédiction, encore à genoux.
+      ...(h.colosse_vaincu && !h.mage_rentre ? [{ ...H.mauvefeu, position: [0, -30.4], pose: 'affaibli', fixe: true, portee: 0, dialogue: ['…'] }] : []),
+    ],
     interactifs: (decor, P) => [
       lacrymaMontagne('grotte', decor, P),
       ...(libre ? [] : [{ x: 0, z: P.mur + 1.2, portee: 2.6, invite: T.mur, regard: 'haut', action: approcher }]),
     ],
+    // Le mage est retrouvé : on rentre tout droit à la guilde.
+    apresRecit: (api, recit) => recit === 'malediction' && histoire.meneurDeScene && api.partir(() => aller('guilde', { arrivee: 'porte' })),
     sortir: () => aller('hauteurs', { arrivee: { x: 0, z: -32 } }),
   });
 }

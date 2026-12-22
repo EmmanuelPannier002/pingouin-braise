@@ -10,7 +10,8 @@
  *   cible: 'ennemi' | 'tous_ennemis' | 'allie' | 'soi',
  *   cout: PM dépensés, rang: multiplicateur d'attente après l'action (1 = normal),
  *   effet:
- *     { type: 'degats', base: 'force' | 'magie', puissance, element? }
+ *     { type: 'degats', base: 'force' | 'magie', puissance, element?, couleur?, coups?, part? }
+ *        coups : autant de petits coups, chacun sur une cible au hasard parmi celles de l'action ; part : part des dégâts par coup
  *   | { type: 'statut', statut: 'hate' | 'lenteur' | 'defense', duree }
  *   | { type: 'envol', puis: <effet joué au retour> }   l'acteur s'envole (on ne peut plus le viser)
  *        et agit au début de son tour suivant : puis = { type: 'degats', … } ou { type: 'soin', puissance, multiplicateur?, bonusSoi? }
@@ -322,6 +323,7 @@ export function calculerDegats(acteur, cible, effet, hasard, meteo = null) {
   const protection = magique ? cible.stats.esprit : cible.stats.defense;
   const bonus = effet.bonusContre?.[cible.modele] ?? 1;
   let degats = attaque * effet.puissance * bonus - protection * 0.5;
+  degats *= effet.part ?? 1;
   degats *= meteo?.elements?.[effet.element] ?? 1;
   degats *= 0.9 + hasard() * 0.2;
   const critique = hasard() < chanceCritique(acteur.stats.chance);
@@ -604,6 +606,15 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     // L'acteur se concentre : l'attaque partira à son prochain tour.
     acteur.charge = { actionId, cibleId: cibles[0] };
     evenements.push({ type: 'charge', acteur: acteur.id, cible: cibles[0] });
+  } else if (effet.coups) {
+    for (let coup = 0; coup < effet.coups; coup++) {
+      // Un ennemi tombé en route ne reçoit plus rien : les coups suivants vont aux autres.
+      const debout = cibles.map((id) => unite(etat, id)).filter(estVivant);
+      if (!debout.length) break;
+      const evts = [];
+      appliquerEffet(etat, acteur, choisir(etat.hasard, debout), effet, evts);
+      evenements.push(...evts.map((e) => ({ ...e, coup })));
+    }
   } else {
     for (const idCible of cibles) appliquerEffet(etat, acteur, unite(etat, idCible), effet, evenements);
   }
