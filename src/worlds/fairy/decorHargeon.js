@@ -1013,7 +1013,6 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
         new THREE.Vector3(14, 2, -62),
         new THREE.Vector3(-9, 0.5, -10),
         new THREE.Vector3(11, 0.5, 2),
-        new THREE.Vector3(-3, 0.5, -48),
       ])
     : null;
   const flammes = [];
@@ -1031,7 +1030,6 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     for (const [x, z] of [
       [-9, -10],
       [11, 2],
-      [-3.8, -48],
       [8, -36],
     ]) {
       const f = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1, 6), new THREE.MeshBasicMaterial({ color: 0xb05bff, transparent: true, opacity: 0.85 }));
