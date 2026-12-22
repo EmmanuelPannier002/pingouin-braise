@@ -230,7 +230,7 @@ describe('Bora de Prominens', () => {
     expect(eclat.montant).toBe(Math.max(1, Math.round(lucyDegats.montant * 0.25)));
   });
 
-  it("Enfer de la protubérance : 40 à 50 PV à Lucy en défense avec Plue, et elle tombe sans protection", () => {
+  it("Enfer de la protubérance : environ 60 PV à Lucy avec Plue, jamais mortel d'un coup, même au pire", () => {
     // Bora du bateau contre Lucy niveau 1 ; Bora furieux du port contre Lucy niveaux 1 à 4.
     for (const [bora, actionId, niveau] of [
       [E.bora, 'enfer_protuberance', 1],
@@ -239,17 +239,36 @@ describe('Bora de Prominens', () => {
       const etat = combat({ heros: [definitionCombat(H.lucy, { ...creerEtatHeros(H.lucy), niveau, pv: 999 })], ennemis: [bora] });
       const l = unite(etat, 'lucy');
       const b = unite(etat, bora.id);
-      b.stats.chance = -100; // pas de coup critique
-      const effet = actions[actionId].effet.puis;
-      for (const h of [0, 0.5, 1]) {
-        l.statuts.defense = 0;
-        l.statuts.plue = 0;
-        expect(calculerDegats(b, l, effet, () => h).montant).toBeGreaterThan(niveau < 4 ? l.pvMax * 0.99 : 100);
-        l.statuts.defense = 1;
-        l.statuts.plue = 3;
-        const { montant } = calculerDegats(b, l, effet, () => h);
-        expect(montant).toBeGreaterThanOrEqual(39);
-        expect(montant).toBeLessThanOrEqual(51);
+      b.stats.chance = 9999; // un coup critique, s'il était possible
+      const degats = (plue, defense, h) => {
+        Object.assign(l.statuts, { plue, defense });
+        const r = calculerDegats(b, l, actions[actionId].effet.puis, () => h);
+        expect(r.critique).toBe(false);
+        return r.montant;
+      };
+      expect(degats(3, 0, 0.49)).toBeGreaterThanOrEqual(56);
+      expect(degats(3, 0, 0.49)).toBeLessThanOrEqual(64);
+      expect(degats(3, 0, 1)).toBeLessThan(l.pvMax - 10);
+      // Se défendre en plus divise encore par deux ; sans aucune protection, l'attaque reste redoutable.
+      expect(degats(3, 1, 0.49)).toBeLessThanOrEqual(32);
+      expect(degats(0, 0, 0.49)).toBeGreaterThanOrEqual(75);
+    }
+  });
+
+  it("Enfer de la protubérance : Happy en vol n'est pas touché, ni comme cible ni par les éclaboussures", () => {
+    for (const bora of [E.bora, E.bora_furieux]) {
+      for (const vise of ['happy', 'lucy']) {
+        const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy()], ennemis: [bora] });
+        forcerTour(etat, bora.id);
+        executerAction(etat, { acteurId: bora.id, actionId: bora.actions.find((x) => actions[x].effet.type === 'charge'), cibleId: vise });
+        forcerTour(etat, 'happy');
+        executerAction(etat, { acteurId: 'happy', actionId: 'vol', cibleId: bora.id });
+        const { pv } = unite(etat, 'happy');
+        forcerTour(etat, bora.id);
+        const tir = atterrir(etat, bora.id);
+        expect(tir.some((e) => e.type === 'degats' && e.cible === 'happy')).toBe(false);
+        expect(tir.some((e) => e.type === 'degats' && e.cible === 'lucy')).toBe(true); // il vise alors quelqu'un d'autre
+        expect(unite(etat, 'happy')).toMatchObject({ pv, envol: { actionId: 'vol' } });
       }
     }
   });

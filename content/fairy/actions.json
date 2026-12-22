@@ -318,7 +318,7 @@
   },
   "enfer_protuberance": {
     "nom": "Enfer de la protubérance",
-    "description": "L'attaque ultime de Bora. Il concentre sa magie pendant un tour, puis lâche un énorme rayon sur sa cible : mieux vaut se défendre. Les autres reçoivent un quart des dégâts.",
+    "description": "L'attaque ultime de Bora. Il concentre sa magie pendant un tour, puis lâche un énorme rayon sur sa cible : mieux vaut se défendre ou résister au feu. Les autres reçoivent un quart des dégâts.",
     "cible": "ennemi",
     "cout": 0,
     "rang": 1,
@@ -327,15 +327,16 @@
       "puis": {
         "type": "degats",
         "base": "magie",
-        "puissance": 10,
+        "puissance": 6.85,
         "element": "feu",
+        "critique": false,
         "eclaboussure": 0.25
       }
     }
   },
   "enfer_protuberance_furieux": {
     "nom": "Enfer de la protubérance",
-    "description": "L'attaque ultime de Bora. Il concentre sa magie pendant un tour, puis lâche un énorme rayon sur sa cible : mieux vaut se défendre. Les autres reçoivent un quart des dégâts.",
+    "description": "L'attaque ultime de Bora. Il concentre sa magie pendant un tour, puis lâche un énorme rayon sur sa cible : mieux vaut se défendre ou résister au feu. Les autres reçoivent un quart des dégâts.",
     "cible": "ennemi",
     "cout": 0,
     "rang": 1,
@@ -344,8 +345,9 @@
       "puis": {
         "type": "degats",
         "base": "magie",
-        "puissance": 6,
+        "puissance": 4.15,
         "element": "feu",
+        "critique": false,
         "eclaboussure": 0.25
       }
     }
