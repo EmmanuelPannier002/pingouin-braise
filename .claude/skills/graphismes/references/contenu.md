@@ -32,6 +32,11 @@ Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'
 **Noms affichés : ceux qu'Emmanuel donne**, écrits comme lui. Un nom se change dans tous les textes de `content/fairy/`
 (`grep -rn "Ancien nom" content docs/VISION.md`), jamais dans les `id` : les sauvegardes s'en servent.
 
+**Même style que Natsu et Lucy, toujours** (Kross, Lyra et Cancer, livrés trop fins et avec de petites têtes, ont été refusés) : cases de 64,
+24 couleurs au plus par planche, contour presque noir de 1 pixel, tête d'au moins un tiers de la hauteur. Comparer la planche côte à côte avec
+Natsu et Lucy **avant** de la montrer. Trop fine : réduire, agrandir la tête, limiter les couleurs et redessiner yeux ou lunettes, sans
+redemander d'image.
+
 **Demander une image à Emmanuel** : un message par prompt, dans un bloc prêt à copier, avec le nom du fichier attendu.
 Pas de long document. Partir du message type de `docs/SPRITES.md` (demander 1024 × 1280, soit ×4). Une image manquante
 ne bloque pas : garder le dessin provisoire et le dire.

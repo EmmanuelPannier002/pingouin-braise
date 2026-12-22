@@ -187,7 +187,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   - **Cancer** (or, 50 PM, +6 par niveau, effet `renfort`, 3 tours) : statistiques de Lucy, avec force +5 (puis +1 par niveau) et vitesse +4.
     Soin de renaissance capillaire : 80 % des PV et 50 % des PM d'un allié, pour tous ses PM (jauge pleine exigée). À garder : l'invoquer coûte plus que la moitié des
     PM de Lucy, sinon il lui rendrait plus de magie qu'il n'en coûte.
-  Leurs planches sont deux fois plus fines que celles des héros (cases de 128 ; `"finesse": 2` pour Cancer).
+  Leurs planches ont été accordées à celles des héros (cases de 64, 24 couleurs, contour sombre, tête agrandie).
 - **PV des ennemis cachés** : on ne voit que leur barre de vie. Toucher un ennemi (ou son nom) ouvre son panneau (`panneauEnnemi.js`) ; PV, PM,
   faiblesses et résistances n'y sont écrits que s'il a été analysé par Kross.
 - **Macao, le mage retrouvé** (`heros.json`, identifiant `mauvefeu` gardé pour les sauvegardes) : c'est lui, sous un mauvais sort,
