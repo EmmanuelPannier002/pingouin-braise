@@ -7,7 +7,7 @@ import equipements from '../../content/fairy/equipements.json';
 import missions from '../../content/fairy/missions.json';
 import monde from '../../content/fairy/monde.json';
 import { COFFRES_PORT } from '../../src/worlds/fairy/decorHargeon.js';
-import { asseoirClient, TABLES_TAVERNE } from '../../src/worlds/fairy/interieursHargeon.js';
+import { asseoirClient, chopeEnMain, TABLES_TAVERNE } from '../../src/worlds/fairy/interieursHargeon.js';
 import { VAISSELLE } from '../../src/worlds/fairy/vaisselle.js';
 
 const idsEnnemis = new Set(ennemis.map((e) => e.id));
@@ -62,6 +62,17 @@ describe('Hargeon (contenu)', () => {
   it('chaque client a un plat, et toute la vaisselle a son image', () => {
     for (const c of hargeon.taverne.clients) expect(VAISSELLE).toContain(c.plat);
     for (const nom of VAISSELLE) expect(existsSync(`assets/textures/fairy/${nom}.png`)).toBe(true);
+  });
+
+  it('la chope tenue en main reste au-dessus de la table, du côté du buveur', () => {
+    for (const cote of ['nord', 'ouest', 'est']) {
+      expect(chopeEnMain(cote, 0)).toBe(null);
+      expect(chopeEnMain(cote, 1)).toBe(null);
+      for (const image of [2, 3]) expect(chopeEnMain(cote, image).y).toBeGreaterThan(cote === 'nord' ? -0.05 : 0.05);
+    }
+    // Est et ouest : la même pose, en miroir.
+    expect(chopeEnMain('ouest', 3).x).toBeCloseTo(-chopeEnMain('est', 3).x);
+    expect(chopeEnMain('est', 3).x).toBeGreaterThan(0.5);
   });
 
   it('toutes les scènes de dialogue existent', () => {
