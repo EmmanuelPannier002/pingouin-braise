@@ -105,6 +105,8 @@ relief du sol vient de `reliefCarte.js` : poser tout objet avec `relief.hauteur(
 n'est pas dans une rivière. Une ville posée d'un seul bloc fait « collage » : la
 découper bâtiment par bâtiment (`content/fairy/villesCarte.json`, `construireVille()`), chacun avec son ombre et son pied au sol,
 autour de pavés au bord irrégulier, avec de l'espace entre les maisons. Regarder le résultat du nord, du sud, de l'est et de l'ouest.
+Un bâtiment caché en partie sur le dessin se complète avec `ajouts` (bas de mur, porte, trait de contour) ; un quai se bâtit en vrai
+(`pontons`), et un bateau porte `flotte`.
 Les ombres portées (`shadowMap`) ne sont allumées que sur cette carte.
 Un sol ou une mer qui disparaît d'un coup = une erreur de shader : lire la console du navigateur, pas seulement `pageerror`.
 
