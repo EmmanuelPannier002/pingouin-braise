@@ -107,7 +107,7 @@ function jouer(etat, u, objets) {
     if (potion) return { objet: OBJETS[potion], cibleId: blesse.id };
     if (soin) return { actionId: soin.id, cibleId: blesse.id };
   }
-  const couteux = Math.max(0, ...u.actions.map((a) => actions[a].cout ?? 0));
+  const couteux = Math.max(0, ...u.actions.map((a) => C.coutAction(actions[a], etat.renforts)));
   if (u.pmMax && u.pm < couteux && u.pm < u.pmMax * 0.35) {
     const ether = objet('pm', u.pmMax - u.pm);
     if (ether) return { objet: OBJETS[ether], cibleId: u.id };
