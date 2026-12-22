@@ -5,19 +5,21 @@
  * On marche à moins de LARGEUR du sentier et dans les clairières ; au-delà, buissons puis arbres
  * marquent la limite (pas de mur invisible).
  *
- * Images qui manquent encore (sapin, tente, rocher, souche) : dessinées en code. Une image du même nom
- * dans assets/textures/fairy (« sapin.png ») remplace le sapin toute seule.
+ * Tout y a du volume : le sentier est creusé entre des talus (reliefForet.js), les arbres et les buissons en image
+ * sont bombés, et le reste (sapins, tentes, rochers, souches, troncs, fougères, champignons) est modelé (objetsForet.js).
  */
 import * as THREE from 'three';
 import { creerFlammes } from '../../engine/effets.js';
 import { particulesFlottantes } from '../../engine/decor.js';
-import { filtrerDecor } from '../../engine/textures.js';
+import { volumeImage } from './decorCarte.js';
 import { coffre, objetsDecor } from './decorHargeon.js';
 import { briques } from './decorVille.js';
 import { lacryma } from './interieursHargeon.js';
+import { champignons, fougere, formeSapin, matCernes, matiere, rocher, souche, tente, textureBranches, tronc } from './objetsForet.js';
+import { epouserRelief, PAS_SOL, reliefForet } from './reliefForet.js';
 import { calqueSentier, creerSentier } from './sentier.js';
 
-const { creerEffaceur, texturePixel, textureSol, plat, ombres, hasardGraine, image, panneau, herbeHaute, avancerTemps } = briques;
+const { creerEffaceur, textureSol, ombres, hasardGraine, image, panneau, herbeHaute, avancerTemps } = briques;
 
 const LARGEUR = 2.8;
 
@@ -75,123 +77,6 @@ export const PLANS_FORET = Object.fromEntries(
   }),
 );
 
-/** Sapin en pixel art : des étages de branches en dents, éclairés d'en haut à gauche. */
-function textureSapin() {
-  const hasard = hasardGraine(77);
-  const tex = texturePixel(128, 208, (ctx) => {
-    ctx.fillStyle = '#3a2416';
-    ctx.fillRect(57, 180, 15, 28);
-    ctx.fillStyle = '#6b4526';
-    ctx.fillRect(59, 180, 7, 28);
-    ctx.fillStyle = '#8a5c34';
-    ctx.fillRect(60, 182, 2, 26);
-    const verts = ['#1c4a34', '#2a6640', '#3a8248', '#549e50', '#7cbc5c'];
-    const etages = 7;
-    // Du bas vers le haut : chaque étage recouvre le bord de celui d'en dessous.
-    for (let e = 0; e < etages; e++) {
-      const bas = 190 - e * 25;
-      const haut = Math.max(2, bas - 52);
-      const large = 60 - e * 7.4;
-      for (let x = -Math.ceil(large); x <= large; x++) {
-        // Bout des branches : des dents irrégulières.
-        const dent = ((x + 200 + e * 5) % 11) - 5;
-        const bord = bas - Math.abs(dent) * 1.6 - (Math.abs(x) / large) * 5;
-        for (let y = haut; y < bord; y++) {
-          const demi = ((y - haut) / (bas - haut)) * large;
-          if (Math.abs(x) > demi) continue;
-          const contour = y > bord - 3 || Math.abs(x) > demi - 1.5;
-          const lumiere = 2.3 - (x / large) * 1.3 - ((y - haut) / (bas - haut)) * 0.9 + (dent < 0 ? 0.5 : -0.3) + hasard() * 1.1;
-          ctx.fillStyle = contour ? verts[0] : verts[Math.max(1, Math.min(4, Math.round(lumiere)))];
-          ctx.fillRect(64 + x, Math.round(y), 1, 1);
-        }
-      }
-    }
-  });
-  filtrerDecor(tex);
-  return tex;
-}
-
-/** Petite texture mouchetée (pierre, écorce, toile) ; `rayures` : bandes verticales. */
-function matiere(couleurs, graine, { rayures = 0, coutures } = {}) {
-  const hasard = hasardGraine(graine);
-  const tex = texturePixel(48, 48, (ctx, W, H) => {
-    for (let y = 0; y < H; y += 2) {
-      for (let x = 0; x < W; x += 2) {
-        const base = rayures ? Math.floor(x / rayures) % 2 : 0;
-        ctx.fillStyle = couleurs[Math.min(couleurs.length - 1, base * 2 + Math.floor(hasard() * 1.5))];
-        ctx.fillRect(x, y, 2, 2);
-      }
-    }
-    if (coutures) {
-      ctx.fillStyle = coutures;
-      ctx.fillRect(0, H - 4, W, 3);
-      ctx.fillRect(0, 0, W, 2);
-    }
-  });
-  filtrerDecor(tex);
-  return new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, flatShading: true });
-}
-
-/** Tente en toile : deux pans, un fond, et une entrée sombre côté sud. */
-function tente(couleurs, graine) {
-  const [l, h, p] = [3.6, 2.5, 3.2];
-  const g = new THREE.Group();
-  const toile = matiere(couleurs, graine, { rayures: 12, coutures: '#4a3020' });
-  const pente = Math.hypot(l / 2, h);
-  for (const s of [-1, 1]) {
-    const pan = new THREE.Mesh(new THREE.PlaneGeometry(p, pente), toile);
-    pan.rotation.order = 'YXZ';
-    pan.rotation.set(-Math.atan2(l / 2, h), (s * Math.PI) / 2, 0);
-    pan.position.set((s * l) / 4, h / 2, 0);
-    g.add(pan);
-  }
-  const triangle = (demi, haut, mat, z) => {
-    const f = new THREE.BufferGeometry();
-    f.setAttribute('position', new THREE.Float32BufferAttribute([-demi, 0, 0, demi, 0, 0, 0, haut, 0], 3));
-    f.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2));
-    f.computeVertexNormals();
-    const m = new THREE.Mesh(f, mat);
-    m.position.z = z;
-    g.add(m);
-  };
-  triangle(l / 2, h, toile, -p / 2);
-  triangle(l / 2 - 0.05, h - 0.05, toile, p / 2 - 0.1);
-  triangle(0.75, 1.85, new THREE.MeshLambertMaterial({ color: '#1c1410', side: THREE.DoubleSide }), p / 2 - 0.07);
-  const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, h + 0.4, 6), plat('#5a3a22'));
-  mat.position.set(0, (h + 0.4) / 2, p / 2 + 0.02);
-  g.add(mat);
-  return ombres(g);
-}
-
-function rocher(taille, mat) {
-  const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6, 0), mat);
-  m.scale.set(taille * 1.15, taille * 0.75, taille);
-  m.rotation.y = taille * 7;
-  m.position.y = 0.28 * taille;
-  return ombres(m);
-}
-
-function souche(ecorce, coupe) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.55, 10), [ecorce, coupe, coupe]);
-  m.position.y = 0.275;
-  return ombres(m);
-}
-
-/** Dessus d'une souche : les cernes du bois. */
-function matCernes() {
-  const tex = texturePixel(32, 32, (ctx, W, H) => {
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const d = Math.hypot(x - 15.5, y - 15.5);
-        ctx.fillStyle = d > 14 ? '#5a3a22' : Math.floor(d / 2) % 2 ? '#c89a5e' : '#b58148';
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  });
-  filtrerDecor(tex);
-  return new THREE.MeshLambertMaterial({ map: tex });
-}
-
 /**
  * `zone` : 'foret' (la lisière) ou 'foret_fond'.
  * @returns {{ carte, coffres: Record<id, objet>, lacryma?, mettreAJour(dt, joueur, camera) }}
@@ -200,7 +85,7 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
   const { sentier, detours, camp, sombre, souches, rochers } = PLANS[zone];
   const { points, coffres: places, distance: distanceSentier, hors: horsSentier } = PLANS_FORET[zone];
   const tx = { ...textures };
-  tx.sapin ??= textureSapin();
+  tx.sapin = textureBranches();
   const o = objetsDecor(tx);
   const { caisse, tonneau } = o;
   const hasard = hasardGraine(sombre ? 159 : 314);
@@ -215,11 +100,14 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
   soleil.shadow.bias = -0.0006;
   scene.add(soleil, soleil.target);
 
-  const carte = { zones: [], obstacles: [], libre: (x, z) => horsSentier(x, z) < 0 && z < points.sortie + 1.5 && z > BORNES.z1 };
+  const relief = reliefForet({ hors: horsSentier, distance: distanceSentier, plat: camp && { x: 0, z: -43, r: 7.5 } });
+  const sol = relief.hauteur;
+  const carte = { zones: [], obstacles: [], hauteurSol: sol, hauteurMax: relief.max, libre: (x, z) => horsSentier(x, z) < 0 && z < points.sortie + 1.5 && z > BORNES.z1 };
   const effaceur = creerEffaceur();
   const poser = (objet, x, z, r) => {
     objet.position.x = x;
     objet.position.z = z;
+    objet.position.y += sol(x, z);
     scene.add(objet);
     if (r) carte.obstacles.push({ x, z, r });
     return objet;
@@ -228,21 +116,25 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
   // Sols : l'herbe partout, le sentier par-dessus.
   const herbe = image('sol_herbe') ?? textureSol('herbe', 64, 5);
   herbe.repeat.set(140 / 4, 160 / 4);
-  const pre = new THREE.Mesh(new THREE.PlaneGeometry(140, 160), new THREE.MeshLambertMaterial({ map: herbe, color: sombre ? '#93b49a' : '#c4dcb4' }));
+  const pre = new THREE.Mesh(new THREE.PlaneGeometry(140, 160, 140 / PAS_SOL, 160 / PAS_SOL), new THREE.MeshLambertMaterial({ map: herbe, color: sombre ? '#93b49a' : '#c4dcb4' }));
   pre.rotation.x = -Math.PI / 2;
   pre.position.z = -10;
   pre.receiveShadow = true;
-  scene.add(pre, calqueSentier({ x1: -24, z1: points.passage ? -84 : -54, x2: 24, z2: 48 }, {
+  epouserRelief(pre, sol);
+  const terre = calqueSentier({ x1: -24, z1: points.passage ? -84 : -54, x2: 24, z2: 48 }, {
     // Le camp est piétiné : la terre y fait un grand rond.
     dedans: (x, z) => Math.min(distanceSentier(x, z) - 1.35, camp ? Math.hypot(x, z + 43) - 5.8 : Infinity),
     couleurs: [[122, 92, 60], [134, 102, 68], [146, 114, 78], [108, 80, 52]],
     bord: [84, 78, 44],
-  }));
+    pas: PAS_SOL,
+  });
+  epouserRelief(terre, sol);
+  scene.add(pre, terre);
 
   const ecorce = matiere(['#6b4526', '#5a3a22', '#7c5230'], 3);
   const cernes = matCernes();
-  const pierre = matiere(['#8a8d86', '#7a7d78', '#9a9d94'], 8);
-  const mousse = matiere(['#7d8a70', '#6d7a62', '#8f9a80'], 9);
+  const pierre = matiere(['#a8aaa2', '#989b94', '#b8bbb0'], 8);
+  pierre.vertexColors = true; // la mousse du dessus
   let flammes = null;
   let lueur = null;
   if (camp) {
@@ -261,7 +153,7 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
     const feu = { x: 0, z: -45.5 };
     for (let k = 0; k < 9; k++) {
       const a = (k / 9) * Math.PI * 2;
-      poser(rocher(0.34, pierre), feu.x + Math.cos(a) * 0.8, feu.z + Math.sin(a) * 0.8);
+      poser(rocher(0.34, pierre, k), feu.x + Math.cos(a) * 0.8, feu.z + Math.sin(a) * 0.8);
     }
     for (let k = 0; k < 3; k++) {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.1, 6), ecorce);
@@ -274,9 +166,9 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
     }
     carte.obstacles.push({ x: feu.x, z: feu.z, r: 0.9 });
     flammes = creerFlammes(scene, { couleur: '#ff7a1a', coeur: '#ffe08a' });
-    flammes.allumer(feu.x, feu.z, { taille: 0.62, duree: Infinity, hauteur: 0.25 });
+    flammes.allumer(feu.x, feu.z, { taille: 0.62, duree: Infinity, hauteur: 0.25 + sol(feu.x, feu.z) });
     lueur = new THREE.PointLight(0xff9a40, 14, 11, 1.6);
-    lueur.position.set(feu.x, 1.5, feu.z + 0.3);
+    lueur.position.set(feu.x, 1.5 + sol(feu.x, feu.z), feu.z + 0.3);
     scene.add(lueur);
     // Des souches pour s'asseoir, et le butin volé aux marchands.
     for (const [x, z] of [[-2.4, -43.6], [2.5, -43.9]]) poser(souche(ecorce, cernes), x, z, 0.5);
@@ -286,7 +178,7 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
 
   // Souches et rochers le long du sentier.
   for (const [x, z] of souches) poser(souche(ecorce, cernes), x, z, 0.5);
-  for (const [x, z, t] of rochers) poser(rocher(t, mousse), x, z, t * 0.62);
+  for (const [x, z, t] of rochers) poser(rocher(t, pierre, x + z), x, z, t * 0.62);
 
   let cristal = null;
   if (points.lacryma) {
@@ -302,10 +194,24 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
   // La lisière : buissons au bord du sentier, puis les arbres.
   const buissons = ['buisson_rond', 'buisson_baies', 'buisson_rond', 'buisson_fleuri'];
   const modeles = {};
+  /** Un arbre ou un buisson en volume : son dessin bombé, ou des étages de branches (sapin). */
+  const enVolume = (nom, largeur) => {
+    const p = panneau(nom, largeur, { balance: largeur * 0.015 });
+    if (!p) return null;
+    p.geometry.dispose();
+    if (nom === 'sapin') p.geometry = formeSapin(largeur);
+    else {
+      const buisson = nom.startsWith('buisson');
+      const { image } = p.material.map;
+      p.geometry = volumeImage(image, [0, 0, image.width, image.height], { grille: buisson ? 10 : 16, epaisseur: buisson ? 0.5 : 0.42, penche: 0.2, nuance: 0.3 });
+      p.geometry.scale(largeur, largeur, largeur);
+    }
+    return p;
+  };
   const planter = (nom, largeur, x, z, teinte) => {
     // Un seul modèle par image et par teinte : ses copies partagent forme et matière.
     const m = (modeles[`${nom}${teinte}`] ??= (() => {
-      const p = panneau(nom, largeur, { balance: largeur * 0.015 });
+      const p = enVolume(nom, largeur);
       p?.material.color.set(teinte);
       return p;
     })());
@@ -314,13 +220,53 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
     copie.scale.setScalar(0.85 + hasard() * 0.35);
     return poser(copie, x, z);
   };
+  // Troncs couchés, fougères et champignons au bord du chemin, cailloux dans la terre.
+  const semis = hasardGraine(sombre ? 41 : 27);
+  const couches = [];
+  const fougeres = [];
+  const cailloux = [];
+  for (let gz = -56; gz < 46; gz += 1.1) {
+    for (let gx = -26; gx < 26; gx += 1.1) {
+      const x = gx + (semis() - 0.5) * 0.8;
+      const z = gz + (semis() - 0.5) * 0.8;
+      const d = horsSentier(x, z);
+      const tirage = semis();
+      const bord = distanceSentier(x, z);
+      if (bord > 1 && bord < 1.9 && tirage < 0.5) cailloux.push([x, z]);
+      if (d < 0.5 || d > 4) continue;
+      if (d > 1 && d < 2 && tirage < 0.045 && couches.every((c) => Math.hypot(c[0] - x, c[1] - z) > 9)) {
+        couches.push([x, z]);
+        const t = poser(tronc(ecorce, cernes), x, z);
+        t.rotation.y = semis() * 1.6 - 0.8;
+      } else if (tirage < 0.24) fougeres.push([x, z]);
+      else if (tirage < 0.29) poser(champignons(semis), x, z);
+    }
+  }
+  const semer = (modele, places, taille) => {
+    const m = new THREE.InstancedMesh(modele.geometry, modele.material, places.length);
+    const pivot = new THREE.Object3D();
+    places.forEach(([x, z], i) => {
+      pivot.position.set(x, sol(x, z), z);
+      pivot.rotation.y = semis() * 6.3;
+      pivot.scale.setScalar(taille * (0.6 + semis() * 0.8));
+      pivot.updateMatrix();
+      m.setMatrixAt(i, pivot.matrix);
+    });
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.computeBoundingSphere();
+    scene.add(m);
+  };
+  semer(fougere(sombre), fougeres, 0.85);
+  semer(rocher(1, pierre, 3), cailloux, 0.13);
+
   for (let gz = -56; gz < 46; gz += 1.7) {
     for (let gx = -27; gx < 27; gx += 1.7) {
       const x = gx + (hasard() - 0.5) * 0.9;
       const z = gz + (hasard() - 0.5) * 0.9;
       const d = horsSentier(x, z);
-      if (d < 0.45 || d > 1.7) continue;
-      if (hasard() < 0.13) poser(rocher(0.9 + hasard() * 0.5, mousse), x, z);
+      if (d < 0.45 || d > 1.7 || couches.some((c) => Math.hypot(c[0] - x, c[1] - z) < 1.5)) continue;
+      if (hasard() < 0.13) poser(rocher(0.9 + hasard() * 0.5, pierre, x), x, z);
       else planter(buissons[Math.floor(hasard() * 4)], 1.7, x, z, sombre ? '#aac8ba' : '#dcecd0');
     }
   }
@@ -337,10 +283,10 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
       const nom = tirage < 0.62 ? 'sapin' : tirage < 0.92 || d > 6 ? 'arbre_porte_sud' : 'saule_pleureur';
       // Au sud du sentier, un arbre peut cacher le joueur : il s'efface (il lui faut sa propre matière).
       let devant = false;
-      for (let k = 1; k <= 7 && !devant; k++) devant = [-2, 0, 2].some((dx) => horsSentier(x + dx, z - k) < 0);
+      for (let k = 1; k <= 13 && !devant; k++) devant = [-3, -1.5, 0, 1.5, 3].some((dx) => horsSentier(x + dx, z - k) < 0);
       if (devant) {
         const a = planter(nom, LARGEURS[nom], x, z, TEINTES[Math.floor(hasard() * 3)]);
-        if (a) effaceur.ajouter([a], { x1: x - 1.1, x2: x + 1.1, z1: z, z2: z, hauteur: 6 });
+        if (a) effaceur.ajouter([a], { x1: x - 1.7, x2: x + 1.7, z1: z, z2: z, hauteur: sol(x, z) + 7.5 });
       } else lointains[nom].push([x, z]);
     }
   }
@@ -348,13 +294,13 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
   const m4 = new THREE.Matrix4();
   const couleur = new THREE.Color();
   for (const [nom, places] of Object.entries(lointains)) {
-    const modele = panneau(nom, LARGEURS[nom]);
+    const modele = enVolume(nom, LARGEURS[nom]);
     if (!modele || !places.length) continue;
     const foule = new THREE.InstancedMesh(modele.geometry, modele.material, places.length);
     places.forEach(([x, z], i) => {
       const e = 0.9 + hasard() * 0.4;
       // Pas de miroir (échelle négative) : la face éclairée passerait derrière et l'arbre serait tout noir.
-      m4.makeScale(e, e, e).setPosition(x, 0, z);
+      m4.makeScale(e, e, e).setPosition(x, sol(x, z), z);
       foule.setMatrixAt(i, m4);
       foule.setColorAt(i, couleur.set(TEINTES[Math.floor(hasard() * 3)]));
     });
@@ -372,7 +318,7 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
       for (let i = 0; i <= n; i++) exclure.push({ x: ax + ((bx - ax) * i) / n, z: az + ((bz - az) * i) / n, r: 1.65 });
     }
   }
-  scene.add(herbeHaute({ zone: { x1: -26, z1: -54, x2: 26, z2: 44 }, exclure, densite: 2, taille: 0.5 }));
+  scene.add(herbeHaute({ zone: { x1: -26, z1: -54, x2: 26, z2: 44 }, exclure, densite: 2, taille: 0.5, hauteur: sol }));
 
   const pollen = particulesFlottantes({ nombre: 90, boite: [30, 4, 30], centre: [0, 2.2, 0], couleur: 0xfff0b0, taille: 0.06 });
   scene.add(pollen.objet);

@@ -344,9 +344,16 @@ function normale3(liste, relief, x, z, e) {
  * arrière car la carte est vue de très haut. Le bas du dessin est à y = 0 ; sa largeur vaut 1.
  * @param {string} nom  une clé de CASES
  */
-export function formeVolume(nom, textures, { grille = 20, epaisseur = 0.3, penche = 0.5 } = {}) {
-  const [planche, cx, cy, cl, ch] = CASES[nom];
-  const image = textures[planche].image;
+export function formeVolume(nom, textures, options) {
+  const [planche, ...cadre] = CASES[nom];
+  return volumeImage(textures[planche].image, cadre, options);
+}
+
+/**
+ * Le même volume, pour n'importe quelle image (arbres et buissons du bois). `cadre` : [x, y, largeur, hauteur] dans l'image ;
+ * `nuance` : part de lumière égale partout (0 : le relief est très marqué, 1 : aucun modelé).
+ */
+export function volumeImage(image, [cx, cy, cl, ch], { grille = 20, epaisseur = 0.3, penche = 0.5, nuance = 0.55 } = {}) {
   const toile = document.createElement('canvas');
   toile.width = cl;
   toile.height = ch;
@@ -412,7 +419,7 @@ export function formeVolume(nom, textures, { grille = 20, epaisseur = 0.3, pench
   const n = g.getAttribute('normal');
   const v = new THREE.Vector3();
   for (let k = 0; k < n.count; k++) {
-    v.fromBufferAttribute(n, k).lerp(new THREE.Vector3(0.25, 0.75, 0.6), 0.55).normalize();
+    v.fromBufferAttribute(n, k).lerp(new THREE.Vector3(0.25, 0.75, 0.6), nuance).normalize();
     n.setXYZ(k, v.x, v.y, v.z);
   }
   g.userData.largeur = l;
