@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { bloque, chemin, glisser, ligneLibre } from './collisions.js';
+import { flaner } from './flanerie.js';
 import { FEUILLE_EXPLORATION, TAILLES_CASE } from './formatSprites.js';
 import { SpriteAnime } from './spriteAnime.js';
 
@@ -23,6 +24,9 @@ export function el(tag, classe, texte) {
   if (texte !== undefined) e.textContent = texte;
   return e;
 }
+
+/** Se déplace-t-il ? `balade` : petits tours autour de sa place ; `flane` : dans toute la salle (voir flanerie.js). */
+const mobile = (def) => Boolean(def.balade || def.flane);
 
 const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauche' : 'droite') : dz < 0 ? 'haut' : 'bas');
 
@@ -45,7 +49,7 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {number} [o.vitesse]              vitesse de marche (plus rapide sur la carte du monde)
  * @param {{ feuille, nom, position: [x, z], direction }} o.joueur  le personnage qu'on dirige
  * @param {{ feuille, nom }[]} [o.compagnons]  ceux qui le suivent (Happy…)
- * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade?,
+ * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade?, flane?,
  *        assis? (feuille « assise » de assis.js) }
  * @param {object[]} [o.interactifs]        { x, z, portee, invite, objet?, action(api) }
  * @param {object[]} [o.sorties]            { invite, proche(pos), franchie(pos), action() }
@@ -134,7 +138,7 @@ export function creerSceneExploration(jeu, o) {
   const pnj = o.pnj.map(({ def, feuille }) => {
     const sprite = nouveauSprite(feuille);
     // Un passant placé dans un mur (ou un objet) est ramené à l'endroit libre le plus proche.
-    const [px, pz] = def.balade ? pointLibre(def.position[0], def.position[1]) : def.position;
+    const [px, pz] = mobile(def) ? pointLibre(def.position[0], def.position[1]) : def.position;
     sprite.objet.position.set(px, def.hauteur ?? 0, pz);
     sprite.objet.scale.setScalar(def.echelle ?? 1);
     sprite.jouer(def.direction ?? 'bas');
@@ -144,6 +148,18 @@ export function creerSceneExploration(jeu, o) {
     const fiche = {
       def,
       sprite,
+      get x() {
+        return sprite.objet.position.x;
+      },
+      set x(x) {
+        sprite.objet.position.x = x;
+      },
+      get z() {
+        return sprite.objet.position.z;
+      },
+      set z(z) {
+        sprite.objet.position.z = z;
+      },
       dir: def.direction ?? 'bas',
       bouge: false,
       replique: 0,
@@ -151,7 +167,7 @@ export function creerSceneExploration(jeu, o) {
       maison: new THREE.Vector3(px, 0, pz),
       but: null,
     };
-    if (!def.balade) carte.obstacles.push({ x: def.position[0], z: def.position[1], r: 0.35, pnj: fiche });
+    if (!mobile(def)) carte.obstacles.push({ x: def.position[0], z: def.position[1], r: 0.35, pnj: fiche });
     return fiche;
   });
 
@@ -294,13 +310,14 @@ export function creerSceneExploration(jeu, o) {
       p.replique = d.replique;
       p.attente = 6;
       p.but = null;
+      p.enConversation = true;
       if (d.dir) orienter(p, d.dir);
     } else if (quoi === 'vie' && !lien.autorite) {
       for (const [i, x, z, dir, bouge] of d.pnj) {
         const p = pnj[i];
         if (!p) continue;
         // Seuls les passants changent de place : les autres peuvent être déplacés par une scène de l'histoire.
-        if (p.def.balade) p.cible = { x, z };
+        if (mobile(p.def)) p.cible = { x, z };
         p.bouge = bouge;
         if (!p.def.fixe) orienter(p, dir);
       }
@@ -514,6 +531,7 @@ export function creerSceneExploration(jeu, o) {
       lien?.envoyer('parler', { i: pnj.indexOf(p), replique: p.replique, dir: p.def.fixe ? null : p.dir });
       p.attente = 6;
       p.but = null;
+      p.enConversation = true;
       // Un PNJ de l'histoire peut lancer une scène au lieu d'une simple réplique.
       if (p.def.action) return lancer(p.def.action);
       if (o.surPnj?.(p.def, api)) return;
@@ -660,12 +678,19 @@ export function creerSceneExploration(jeu, o) {
   }
 
   // ---------- Passants ----------
+  /** Un des deux joueurs est en train de lui parler. */
+  const onLuiParle = (p) => Boolean((dialogue && proche?.pnj === p) || (suivi && pnj[suivi.pnj] === p));
+
   function promener(p, dt) {
+    if (p.def.flane) {
+      const avant = p.dir;
+      flaner(p, dt, { tous: pnj, carte, joueurs: [joueur, ...distants.map((d) => d.sprite)].map((s) => s.objet.position), parle: onLuiParle });
+      if (p.dir !== avant) p.sprite.jouer(p.dir);
+      p.sprite.mettreAJour(dt, p.bouge);
+      return;
+    }
     const pos = p.sprite.objet.position;
-    const prochesDuJoueur =
-      [joueur, ...distants.map((d) => d.sprite)].some((s) => pos.distanceTo(s.objet.position) < 1.1) ||
-      (dialogue && proche?.pnj === p) ||
-      (suivi && pnj[suivi.pnj] === p);
+    const prochesDuJoueur = onLuiParle(p) || [joueur, ...distants.map((d) => d.sprite)].some((s) => pos.distanceTo(s.objet.position) < 1.1);
     p.bouge = false;
     if (!p.but || prochesDuJoueur) {
       p.attente -= dt;
@@ -857,13 +882,13 @@ export function creerSceneExploration(jeu, o) {
           continue;
         }
         // À 2, les passants continuent même si l'hôte lit un dialogue ou regarde son menu.
-        if (p.def.balade && (lien || !occupe())) {
+        if (mobile(p.def) && (lien || !occupe())) {
           promener(p, dt);
           continue;
         }
         p.attente -= dt;
         // `fixe` : il garde la direction donnée (il regarde quelqu'un pendant une scène).
-        if (p.attente <= 0 && !p.def.balade && !p.def.fixe) {
+        if (p.attente <= 0 && !mobile(p.def) && !p.def.fixe) {
           p.attente = 3 + Math.random() * 5;
           orienter(p, ['bas', 'bas', 'gauche', 'droite'][Math.floor(Math.random() * 4)]);
         }
@@ -871,7 +896,7 @@ export function creerSceneExploration(jeu, o) {
       }
 
       if (carte.hauteurSol) {
-        for (const p of [{ sprite: joueur }, ...compagnons, ...distants, ...rodeurs, ...pnj.filter((q) => q.def.balade)]) poserAuSol(p.sprite);
+        for (const p of [{ sprite: joueur }, ...compagnons, ...distants, ...rodeurs, ...pnj.filter((q) => mobile(q.def))]) poserAuSol(p.sprite);
       }
 
       // Caméra qui suit en douceur.
