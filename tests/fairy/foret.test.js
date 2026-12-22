@@ -27,11 +27,11 @@ describe('Bois de Magnolia', () => {
 });
 
 describe('Guilde après Hargeon', () => {
-  it('Erza et Wendy sont absentes, Elfman et Loki sont là', () => {
+  it('Erza et Wendy sont absentes, Elfman, Loki, Jet et Droy sont là', () => {
     const presents = guilde.pnj.filter((p) => !p.absent).map((p) => p.id);
     expect(presents).not.toContain('erza');
     expect(presents).not.toContain('wendy');
-    expect(presents).toEqual(expect.arrayContaining(['elfman', 'loki']));
+    expect(presents).toEqual(expect.arrayContaining(['elfman', 'loki', 'jet', 'droy']));
   });
 
   it('une ancienne sauvegarde où Hargeon est rendue voit les nouvelles quêtes', () => {
