@@ -37,7 +37,8 @@ ne bloque pas : garder le dessin provisoire et le dire.
 ## Un ennemi
 
 1. `content/fairy/ennemis.json` : copier l'ennemi le plus proche en force. `ia` : poids de chaque action ;
-   `resistances` : -25 = craint de 25 %, 100 = insensible, plus de 100 = se soigne ; `xp`, `joyaux`.
+   `resistances` : -25 = craint de 25 %, 100 = insensible, plus de 100 = se soigne ; `xp`, `joyaux`. Bouclier : `"protection": 0.5`
+   (moitié des dégâts, jusqu'à ce que le Poing d'acier du dragon le brise). Ne peut pas être sonné : `"immunites": ["sonne"]`.
 2. Nouvelle attaque : `content/fairy/actions.json`. Tous les effets possibles sont décrits en haut de
    `src/combat/combat.js` ; un effet nouveau demande aussi son animation dans `src/engine/sceneCombat.js` et un test.
 3. Le faire apparaître : `rodeurs`, `groupes` ou `combats` du fichier du lieu (`foret.json`, `hakobe.json`, `hargeon.json`), ou

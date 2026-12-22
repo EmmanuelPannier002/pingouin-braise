@@ -232,3 +232,23 @@ describe("Partie : niveaux des esprits", () => {
     expect(partie.heros.lucy.equipement).toEqual(expect.arrayContaining(['cle_aquarius', 'cle_tonnecorne']));
   });
 });
+
+describe('Partie commencée avant la baisse des PM', () => {
+  it('garde tout, reçoit les nouvelles techniques, et ses PM ne dépassent pas le nouveau maximum', async () => {
+    const { equipeDeCombat } = await import('../../src/worlds/fairy/partie.js');
+    const d = nouvellesDonnees();
+    d.equipe = ['natsu', 'happy', 'lucy'];
+    d.heros.natsu = { ...d.heros.natsu, niveau: 5, xp: 6000, pv: 150, pm: 54 };
+    d.heros.happy = { ...d.heros.happy, niveau: 4, xp: 3000, pv: 90, pm: 10 };
+    d.heros.lucy = { ...d.heros.lucy, niveau: 5, xp: 6000, pv: 100, pm: 128 };
+    const avant = structuredClone(d);
+    chargerDonnees(d);
+    expect(partie.heros.natsu).toMatchObject({ niveau: 5, xp: 6000, pv: 150, pm: 50 });
+    expect(partie.heros.happy).toEqual(avant.heros.happy);
+    expect(partie.heros.lucy).toMatchObject({ niveau: 5, xp: 6000, pv: 100, pm: 124, equipement: avant.heros.lucy.equipement });
+    const [natsu, happy] = equipeDeCombat();
+    expect(natsu.actions).toContain('poing_acier_dragon');
+    expect(natsu.menus[1].actions).toEqual(['poing_acier_dragon']);
+    expect(happy.actions).toContain('levitation');
+  });
+});
