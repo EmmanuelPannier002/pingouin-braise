@@ -91,7 +91,7 @@ function materiauTexture(type, repetX, repetY, teinte = '#ffffff') {
  * `murImage` / `solImage` : textures images du mur et du sol (sinon les textures dessinées en code) ;
  * une tuile image couvre `tuile` unités.
  */
-export function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false, salle = SALLE, murImage = null, solImage = null, teinteSol = '#ffffff', tuile = 2.5 }) {
+export function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance = 0xffe2b8, nuit = false, salle = SALLE, murImage = null, solImage = null, teinteSol = '#ffffff', tuile = 2.5, jour = null }) {
   const SALLE = salle;
   scene.background = new THREE.Color(0x140e0a);
   const l = SALLE.x2 - SALLE.x1;
@@ -113,7 +113,7 @@ export function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance =
   murEst.rotation.y = -Math.PI / 2;
   murEst.position.x = SALLE.x2;
   // Bas des murs en lambris.
-  const lambris = materiauTexture('lambris', l / 2, 0.6);
+  const lambris = materiauTexture(jour?.lambris ?? 'lambris', l / 2, 0.6);
   const bas = new THREE.Mesh(new THREE.PlaneGeometry(l, 1.2), lambris);
   bas.position.set(0, 0.6, SALLE.z1 + 0.01);
   scene.add(murNord, murOuest, murEst, bas);
@@ -122,13 +122,14 @@ export function piece(scene, { mur = 'brique', teinteMur = '#ffffff', ambiance =
   seuil.position.set(0, 0.03, SALLE.z2 + 0.4);
   scene.add(seuil);
 
+  // Le plein jour (`jour: { ciel, sol, force, lampes }`) : la lumière vient du dehors, les lampes ne font qu'un appoint.
   // La nuit : lumière bleutée, lampes plus faibles.
-  scene.add(new THREE.HemisphereLight(nuit ? 0x9aa4d8 : ambiance, 0x3a2a20, nuit ? 1.0 : 1.1));
-  const lampe = new THREE.PointLight(0xffc880, nuit ? 10 : 16, 16, 1.4);
+  scene.add(new THREE.HemisphereLight(jour?.ciel ?? (nuit ? 0x9aa4d8 : ambiance), jour?.sol ?? 0x3a2a20, jour?.force ?? (nuit ? 1.0 : 1.1)));
+  const lampe = new THREE.PointLight(0xffc880, jour?.lampes ?? (nuit ? 10 : 16), 16, 1.4);
   lampe.position.set(0, 4.2, -1);
   lampe.castShadow = true;
   scene.add(lampe);
-  const lampe2 = new THREE.PointLight(0xffc880, 8, 12, 1.6);
+  const lampe2 = new THREE.PointLight(0xffc880, (jour?.lampes ?? 16) / 2, 12, 1.6);
   lampe2.position.set(0, 3.5, 4);
   scene.add(lampe2);
 
@@ -325,11 +326,11 @@ function cheminee(o) {
     g.add(f);
     flammes.push(f);
   }
-  const feu = new THREE.PointLight(0xff8a30, 10, 9, 1.5);
+  const feu = new THREE.PointLight(0xff8a30, 10 * force, 9, 1.5);
   feu.position.set(0, 0.8, 1);
   g.add(feu);
   if (o) {
-    const h = o.halo(2.2, 0xff8a30);
+    const h = o.halo(2.2 * taille, 0xff8a30);
     h.position.set(0, 0.6, 0.5);
     g.add(h);
   }
@@ -338,22 +339,24 @@ function cheminee(o) {
       f.scale.y = 1 + Math.sin(t * 11 + k * 2) * 0.25;
       f.scale.x = 1 + Math.sin(t * 7 + k) * 0.12;
     });
-    feu.intensity = 9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2;
+    feu.intensity = force * (9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2);
   };
   return g;
 }
 
 /** Cheminée en image (planche « objets_taverne ») : le feu peint, avec une lumière et un halo qui vacillent. */
-export function chemineeImage(o) {
+/** `force` : éclat du feu (1 le soir ; moins en plein jour, sinon le mur derrière devient tout blanc). */
+export function chemineeImage(o, force = 1) {
   const g = o.objetPort('cheminee', 3);
-  const feu = new THREE.PointLight(0xff8a30, 10, 9, 1.5);
+  const taille = Math.sqrt(force);
+  const feu = new THREE.PointLight(0xff8a30, 10 * force, 9, 1.5);
   feu.position.set(0, 0.8, 1);
-  const h = o.halo(2.2, 0xff8a30);
+  const h = o.halo(2.2 * taille, 0xff8a30);
   h.position.set(0, 0.8, 0.15);
   g.add(feu, h);
   g.userData.animer = (t) => {
-    feu.intensity = 9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2;
-    h.scale.setScalar(2.1 + Math.sin(t * 9) * 0.12);
+    feu.intensity = force * (9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2);
+    h.scale.setScalar((2.1 + Math.sin(t * 9) * 0.12) * taille);
   };
   return g;
 }

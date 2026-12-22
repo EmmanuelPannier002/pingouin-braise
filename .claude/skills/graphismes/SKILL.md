@@ -64,6 +64,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - PNJ assis : `assis: true` et `feuilleAssise()` (`src/engine/assis.js`) fabriquent la pose à partir de la feuille debout.
   Clients de la taverne : `taverne.clients` dans `hargeon.json` (table + côté), places dans `TABLES_TAVERNE`.
 - Un personnage éclairé seulement par derrière est tout noir : prévoir une lampe côté caméra (sud) près de lui.
+- Intérieur en plein jour (retour d'Emmanuel : « trop sombre, il fait jour dehors ») : plusieurs fenêtres, dont une sur chaque mur visible,
+  taches de soleil au sol, parquet et lambris clairs, et l'option `jour` de `piece()` (lumière blanche du ciel, lampes orange presque
+  éteintes). Exemple : `appartementLucy.js`. Puis vérifier que rien n'éblouit : cheminée (`chemineeImage(o, 0.25)`), murs presque blancs.
 - `teinte` : une forte rotation tache les cheveux roux, bruns ou blonds (pris pour de la peau) ; rester sous 30°.
 
 - Cinématique (`src/engine/cinematique.js`, exemple `naufrage.js`) : viser bas, car les répliques couvrent le bas de l'image ; éclairer les

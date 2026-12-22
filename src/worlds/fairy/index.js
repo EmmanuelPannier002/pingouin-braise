@@ -48,6 +48,7 @@ import {
   ouvrirCoffre,
   preparerLucy,
   quitterEquipe,
+  quitterMage,
   rejoindreEquipe,
   rendreMission,
   soignerTous,
@@ -274,17 +275,10 @@ function fabriquer(nom, params, numero = 0) {
 const COMBATS = ['mission', 'rencontre', 'histoire'];
 
 /** Le choix, d'accord avec l'équipe du moment. Seul, on joue tout le monde : il ne reste que le meneur. */
-function accorderChoix(choix, equipe = partie.equipe) {
-  if (session.mode === 'duo') return normaliserRoles(choix, equipe);
-  if (equipe.includes(choix.hote)) return choix;
-  return { ...choix, hote: equipe.includes(guilde.meneur) ? guilde.meneur : equipe[0] };
-}
-
-/** Ceux de l'équipe que l'on voit dans ce lieu. Chez Lucy, seulement les trois amis : les autres (Macao) restent dans l'équipe. */
-function equipeDuLieu() {
-  if (session?.scene !== 'appartement') return partie.equipe;
-  const amis = partie.equipe.filter((id) => ville.appartement.habitants.includes(id));
-  return amis.length > 1 ? amis : partie.equipe;
+function accorderChoix(choix) {
+  if (session.mode === 'duo') return normaliserRoles(choix, partie.equipe);
+  if (partie.equipe.includes(choix.hote)) return choix;
+  return { ...choix, hote: partie.equipe.includes(guilde.meneur) ? guilde.meneur : partie.equipe[0] };
 }
 
 /** L'onglet « Attribuer personnages » du menu. */
@@ -364,16 +358,14 @@ const macaoEnRetour = () => Boolean(partie.histoire.colosse_vaincu) && !partie.h
 
 /** Qui je dirige, qui me suit, et le personnage de mon ami (à 2). */
 function personnagesPromenade() {
-  const equipe = equipeDuLieu();
+  const { equipe } = partie;
   if (session?.mode !== 'duo') {
     // Toute l'équipe suit le meneur (Lucy aussi, une fois qu'elle l'a rejointe).
-    const { hote } = accorderChoix(session.choix, equipe);
+    const { hote } = accorderChoix(session.choix);
     return { meneur: H[hote], suite: equipe.filter((id) => id !== hote).map((id) => H[id]) };
   }
-  // Celui qui se promenait avec un absent prend ici un autre de ses héros ; son vrai choix ne change pas.
-  const choix = equipe === partie.equipe ? session.choix : accorderChoix(session.choix, equipe);
-  const moi = choix[session.role];
-  const ami = choix[autreRole(session.role)];
+  const moi = session.choix[session.role];
+  const ami = session.choix[autreRole(session.role)];
   // Les héros avec lesquels personne ne se promène (Lucy) suivent l'hôte ; l'invité les voit aussi.
   const autres = equipe.filter((id) => id !== moi && id !== ami).map((id) => H[id]);
   const hote = session.role === 'hote';
@@ -888,15 +880,18 @@ function retrouvailles() {
     enCours = true;
     const mission = missions.find((m) => m.id === hakobe.mission);
     await jouerScene(api, hakobe, 'retrouvaillesRomeo', { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage });
-    await raconterPartage(api, [{ qui: T.missionRendueQui, texte: T.missionRendue.replace('{joyaux}', formaterJoyaux(mission.recompense)) }]);
+    await raconterPartage(api, [
+      { qui: T.missionRendueQui, texte: T.missionRendue.replace('{joyaux}', formaterJoyaux(mission.recompense)) },
+      { qui: T.missionRendueQui, texte: T.mageQuitte },
+    ]);
     rendreMission(mission.id);
     avancerHistoire('mage_rentre', true);
     // On ne se réveille plus au fond de la grotte après une défaite.
     avancerHistoire('point_controle', null);
-    rejoindreEquipe('mauvefeu'); // vieilles parties : il est peut-être rentré sans avoir rejoint l'équipe
+    quitterMage();
     soignerTous(partie.equipe);
     sauvegarder();
-    // Macao reste avec son fils ; les trois autres se retrouvent chez Lucy.
+    // Macao reste avec son fils (il a quitté l'équipe) ; les trois autres se retrouvent chez Lucy.
     await fonduPartage(api, ville.appartement.textes.transition, 2.6);
     api.partir(() => aller('appartement'));
   };

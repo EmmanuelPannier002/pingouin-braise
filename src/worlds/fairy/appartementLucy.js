@@ -1,6 +1,7 @@
 /**
  * L'appartement de Lucy, à Magnolia : un petit deux-en-un où elle vient d'emménager. Le salon à l'ouest (cheminée,
- * canapé, tapis), la salle à manger à l'est (table ronde sous la fenêtre), et des cartons encore fermés.
+ * canapé, tapis), la salle à manger à l'est (table ronde sous les fenêtres), et des cartons encore fermés.
+ * Il y fait grand jour : deux fenêtres au nord, deux de chaque côté, et leurs taches de soleil sur le parquet.
  * Même genre de pièce que les autres intérieurs (interieursHargeon.js) ; textes et scène dans content/fairy/ville.json.
  */
 import * as THREE from 'three';
@@ -26,6 +27,8 @@ export const PLAN_APPARTEMENT = {
   table: { x: 3, z: -1.1 },
   bibliotheque: { x: -5, z: -4.6 },
   buffet: { x: 4.9, z: -4.5 },
+  // Fenêtres : [mur, place le long du mur]
+  fenetres: [['nord', 0.6], ['nord', 3.85], ['ouest', -0.9], ['ouest', 2.7], ['est', -0.9], ['est', 2.7]],
   // Cartons : [x, z, taille, étiquette (rang dans `cartons`), ouvert ?, y]
   cartons: [
     [5.1, 2.4, 1.05, 0, false, 0],
@@ -78,6 +81,53 @@ function papierPeint() {
   return mat.map;
 }
 
+/** Le parquet de la guilde, éclairci en bois de miel : ses veines et ses joints restent, seule la couleur change. */
+function parquetClair(texture) {
+  const image = texture?.image;
+  if (!image) return null;
+  return toile(image.width, image.height, (ctx, l, h) => {
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, l, h);
+    const p = pixels.data;
+    for (let i = 0; i < p.length; i += 4) {
+      const clarte = Math.min(1, (p[i] * 0.5 + p[i + 1] * 0.4 + p[i + 2] * 0.1) / 125);
+      p[i] = 128 + 108 * clarte;
+      p[i + 1] = 82 + 112 * clarte;
+      p[i + 2] = 46 + 92 * clarte;
+    }
+    ctx.putImageData(pixels, 0, 0);
+  }).map;
+}
+
+/** Soubassement de lattes peintes en blanc cassé. */
+const lambrisClair = () =>
+  toile(64, 64, (ctx, l, h) => {
+    ctx.fillStyle = '#e2d3bb';
+    ctx.fillRect(0, 0, l, h);
+    for (let x = 0; x < l; x += 16) {
+      ctx.fillStyle = '#b8a284';
+      ctx.fillRect(x, 0, 1, h);
+      ctx.fillStyle = '#efe2cc';
+      ctx.fillRect(x + 1, 0, 1, h);
+      ctx.fillStyle = '#d6c5a8';
+      for (let k = 0; k < 3; k++) ctx.fillRect(x + 5 + k * 3, (x * 3 + k * 23) % 50, 1, 12);
+    }
+  }).map;
+
+/** La tache de soleil d'une fenêtre sur le parquet, avec l'ombre des croisillons. */
+function tacheDeSoleil() {
+  const { map } = toile(40, 48, (ctx) => {
+    ctx.fillStyle = 'rgba(255, 226, 140, 0.6)';
+    for (const [x, y, w, h] of [[4, 4, 14, 17], [21, 4, 14, 17], [4, 24, 14, 20], [21, 24, 14, 20]]) {
+      ctx.fillRect(x, y, w, h);
+      ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+    }
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2.3), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.55, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
 /** La fenêtre : ciel et toits de la ville, croisillons, rideaux roses (dessinés d'une pièce, en gros pixels). */
 function fenetre() {
   const g = new THREE.Group();
@@ -118,7 +168,7 @@ function fenetre() {
   // La lumière du dehors : la vue reste claire même loin des lampes.
   vue.emissive = new THREE.Color(0xffffff);
   vue.emissiveMap = vue.map;
-  vue.emissiveIntensity = 0.35;
+  vue.emissiveIntensity = 0.22;
   const tringle = boite(l + 0.5, 0.1, 0.12, BOIS_SOMBRE);
   tringle.position.set(0, h / 2 + 0.06, 0.08);
   const appui = boite(l + 0.3, 0.1, 0.3, BOIS_CLAIR);
@@ -256,15 +306,37 @@ export function construireAppartement(scene, { textures = {}, etiquettes = [], f
   const o = objetsDecor(textures);
   const P = PLAN_APPARTEMENT;
   const S = P.salle;
-  const carte = piece(scene, { salle: S, murImage: papierPeint(), solImage: textures.parquet_taverne, teinteSol: '#ffe6cc', ambiance: 0xfff0dc });
+  const carte = piece(scene, {
+    salle: S,
+    murImage: papierPeint(),
+    solImage: parquetClair(textures.parquet_taverne),
+    // Grand jour dehors (demande d'Emmanuel) : lumière blanche et forte, lampes presque éteintes.
+    jour: { ciel: 0xffffff, sol: 0xcdb89c, force: 1.95, lampes: 2, lambris: lambrisClair() },
+  });
   carte.obstacles.push(...P.obstacles.map((ob) => ({ ...ob })));
   // Le jour entre côté caméra : sans lui, les personnages éclairés de dos seraient noirs.
-  const jour = new THREE.DirectionalLight(0xffecd0, 0.9);
+  const jour = new THREE.DirectionalLight(0xfff6e4, 1.1);
   jour.position.set(3, 6, 10);
   scene.add(jour);
 
+  // ---------- Les fenêtres ----------
+  for (const [mur, place] of P.fenetres) {
+    const f = fenetre();
+    const tache = tacheDeSoleil();
+    if (mur === 'nord') {
+      poser(scene, f, place, S.z1 + 0.05, 2.75);
+      poser(scene, tache, place, S.z1 + 2.5, 0.02);
+      continue;
+    }
+    const cote = mur === 'ouest' ? 1 : -1;
+    f.rotation.y = (cote * Math.PI) / 2;
+    poser(scene, f, (mur === 'ouest' ? S.x1 : S.x2) + cote * 0.05, place, 2.75);
+    tache.rotation.z = Math.PI / 2;
+    poser(scene, tache, (mur === 'ouest' ? S.x1 : S.x2) + cote * 2.4, place + 0.3, 0.021);
+  }
+
   // ---------- Le salon ----------
-  const feu = o.panneau('cheminee', 1) ? chemineeImage(o) : null;
+  const feu = o.panneau('cheminee', 1) ? chemineeImage(o, 0.25) : null;
   if (feu) poser(scene, feu, P.cheminee.x, P.cheminee.z);
   const livres = o.objetPort('bibliotheque', 1.8);
   if (livres) poser(scene, livres, P.bibliotheque.x, P.bibliotheque.z);
@@ -295,7 +367,6 @@ export function construireAppartement(scene, { textures = {}, etiquettes = [], f
   poser(scene, tableRonde(o, textures, couverts), T.x, T.z);
   poser(scene, tabouret(o), T.x + 1.2, T.z);
   poser(scene, tabouret(o), T.x, T.z + 1.2);
-  poser(scene, fenetre(), 2.4, S.z1 + 0.05, 2.75);
   // Le buffet, contre le mur, avec la vaisselle déjà déballée.
   const F = P.buffet;
   poser(scene, boite(2, 1, 0.8, bois), F.x, F.z, 0.5);

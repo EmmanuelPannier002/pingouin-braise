@@ -50,7 +50,7 @@
         {
           "si": "mage_rentre",
           "dialogue": [
-            "Regardez Roméo : il n'a pas lâché son père depuis son retour. Bravo à vous quatre."
+            "Regardez Roméo : il n'a pas lâché son père depuis son retour. Bravo à vous trois."
           ]
         },
         {
@@ -440,7 +440,7 @@
         {
           "si": "mage_rentre",
           "dialogue": [
-            "Mon père est rentré ! Et il part en mission avec vous ? Trop fort !",
+            "Mon père est rentré ! Il reste à la maison avec moi, maintenant. Merci !",
             "Quand je serai grand, mes flammes seront violettes aussi."
           ]
         },
@@ -451,6 +451,19 @@
             "Mon père est le plus fort. Il a dit qu'il battrait dix-neuf Vulcains, rien que pour moi."
           ]
         }
+      ]
+    },
+    {
+      "id": "macao",
+      "nom": "Macao",
+      "couleur": "#8f5bd6",
+      "cheveux": "#2f2b52",
+      "si": "mage_parti",
+      "sprite": "macao",
+      "position": [2.5, -8.7],
+      "dialogue": [
+        "Je souffle un peu avec Roméo : je lui dois quelques soirées. Pas de mission pour moi en ce moment.",
+        "Mais le jour où il vous faudra des flammes violettes, venez me chercher !"
       ]
     }
   ],

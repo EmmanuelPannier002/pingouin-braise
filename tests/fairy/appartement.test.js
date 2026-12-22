@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import equipements from '../../content/fairy/equipements.json';
 import ville from '../../content/fairy/ville.json';
 import monde from '../../content/fairy/monde.json';
 import { bloque, chemin } from '../../src/engine/collisions.js';
 import { PLAN_APPARTEMENT as P } from '../../src/worlds/fairy/appartementLucy.js';
 import { normaliserRoles } from '../../src/progression/roles.js';
 import { objectifActuel } from '../../src/worlds/fairy/objectifs.js';
-import { chargerDonnees, exporterDonnees, nouvellesDonnees, partie } from '../../src/worlds/fairy/partie.js';
+import { chargerDonnees, exporterDonnees, nouvellesDonnees, partie, quitterMage, rejoindreEquipe } from '../../src/worlds/fairy/partie.js';
 
 const A = ville.appartement;
+const PIN = 'pin_garde';
 
 describe("L'appartement de Lucy", () => {
   const S = P.salle;
@@ -29,13 +31,35 @@ describe("L'appartement de Lucy", () => {
     }
   });
 
+  it("Macao quitte l'équipe une seule fois : il garde son niveau et sa cigarette, le reste revient dans le sac", () => {
+    const d = nouvellesDonnees();
+    d.equipe = ['mauvefeu', 'natsu', 'happy', 'lucy'];
+    d.heros.mauvefeu = { ...d.heros.mauvefeu, niveau: 5, equipement: ['cigarette_macao', PIN] };
+    d.histoire = { ...d.histoire, colosse_vaincu: true };
+    chargerDonnees(d);
+    expect(partie.equipe).toContain('mauvefeu'); // la quête n'est pas finie : il est encore là
+    const avant = partie.objets[PIN] ?? 0;
+    quitterMage();
+    expect(partie.equipe).toEqual(['natsu', 'happy', 'lucy']);
+    expect(partie.heros.mauvefeu.niveau).toBe(5);
+    expect(partie.heros.mauvefeu.equipement).toEqual(['cigarette_macao']);
+    expect(partie.objets[PIN]).toBe(avant + 1);
+    quitterMage();
+    expect(partie.objets[PIN]).toBe(avant + 1);
+    // S'il revient un jour dans l'histoire, recharger la partie ne le fait pas repartir.
+    rejoindreEquipe('mauvefeu');
+    chargerDonnees({ ...exporterDonnees(), histoire: { ...exporterDonnees().histoire, mage_rentre: true } });
+    expect(partie.equipe).toContain('mauvefeu');
+  });
+
   it('à 2, celui qui se promenait avec Macao prend un des trois amis, différent de celui de son ami', () => {
     const choix = { hote: 'mauvefeu', invite: 'natsu', combat: { mauvefeu: 'hote', natsu: 'invite', happy: 'invite', lucy: 'invite' } };
-    const chezLucy = normaliserRoles(choix, A.habitants);
-    expect(A.habitants).toContain(chezLucy.hote);
-    expect(A.habitants).toContain(chezLucy.invite);
-    expect(chezLucy.hote).not.toBe(chezLucy.invite);
-    expect(choix.hote).toBe('mauvefeu');
+    const apres = normaliserRoles(choix, A.habitants);
+    expect(A.habitants).toContain(apres.hote);
+    expect(apres.invite).toBe('natsu');
+    expect(apres.hote).not.toBe('natsu');
+    // Au combat aussi, chacun garde au moins un des trois.
+    expect(new Set(A.habitants.map((id) => apres.combat[id]))).toEqual(new Set(['hote', 'invite']));
   });
 
   it('seuls Natsu, Lucy et Happy parlent dans les scènes', () => {
@@ -51,7 +75,8 @@ describe("L'appartement de Lucy", () => {
       histoire: { ...d.histoire, imposteur_hargeon: 'terminee', lucy_membre: true, disparition_macao: 'annoncee', colosse_vaincu: true, mage_rentre: true },
     };
     chargerDonnees(structuredClone(ancienne));
-    expect(partie.equipe).toEqual(ancienne.equipe);
+    expect(partie.equipe).toEqual(['natsu', 'happy', 'lucy']); // Macao est resté avec son fils
+    expect(partie.histoire).toMatchObject(ancienne.histoire);
     expect(exporterDonnees().guilde).toEqual(ancienne.guilde);
     expect(objectifActuel(monde.objectifs, partie.histoire).texte).toContain('Lucy');
     expect(objectifActuel(monde.objectifs, { ...partie.histoire, appartement_lucy: true })?.texte ?? '').not.toContain('Lucy');
