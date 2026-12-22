@@ -21,6 +21,10 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   de derrière et cache les personnages. C'était le bug des tables de la guilde : augmenter l'espacement ne suffit
   pas, il faut passer en volume.
 
+- Petit objet dessiné vu d'en haut, posé sur une table (assiette, chope, pile) : image **penchée face à la caméra**, avec
+  `vaisselle()` / `tablee()` (`src/worlds/fairy/vaisselle.js`). La liste `VAISSELLE` est réutilisable sur toute table ;
+  hors des intérieurs de Hargeon, régler `pente` selon la caméra du lieu. Le plat d'un client : `plat` dans `hargeon.json`.
+
 ## 2. Échelle
 
 - 32 px de sprite = 1 unité (`PIXELS_PAR_UNITE`). Un personnage debout fait environ 1,6 unité : tout se mesure à lui.
