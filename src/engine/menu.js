@@ -77,7 +77,7 @@ function carteTechnique(t) {
   const carte = el('div', `technique${t.acquise ? '' : ' bientot'}`);
   const tete = el('div', 'technique-tete');
   const element = t.element && pictogramme(t.element, ELEMENTS[t.element]);
-  tete.append(...(element ? [element] : []), el('b', '', t.nom), el('span', '', t.acquise ? (t.cout ? `${t.cout} PM` : 'Gratuit') : `Niveau ${t.niveau}`));
+  tete.append(...(element ? [element] : []), el('b', '', t.nom), el('span', '', t.acquise ? (t.coutTotal ? 'Tous ses PM' : t.cout ? `${t.cout} PM` : 'Gratuit') : `Niveau ${t.niveau}`));
   carte.append(tete, el('p', '', t.description ?? ''));
   return carte;
 }

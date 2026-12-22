@@ -271,7 +271,21 @@
       "id": "horologium",
       "nom": "Horlogium",
       "taille": "grand",
-      "abri": { "vitre": [54, 61, 16, 40], "decalages": [0, -1, 0, 1], "echelle": 1.2 },
+      "abri": {
+        "vitre": [
+          54,
+          61,
+          16,
+          40
+        ],
+        "decalages": [
+          0,
+          -1,
+          0,
+          1
+        ],
+        "echelle": 1.2
+      },
       "couleur": "#a0743a",
       "cheveux": "#e8d8a0"
     },
@@ -279,6 +293,77 @@
       "type": "statut",
       "statut": "horloge",
       "duree": 1
+    }
+  },
+  "kross": {
+    "nom": "Kross",
+    "description": "Invoque Kross (clé d'argent) : il analyse un ennemi jusqu'à la fin du combat. Touche ou clique ensuite l'ennemi pour voir ses PV, ses PM, ses faiblesses et ses résistances.",
+    "cible": "ennemi",
+    "cout": 5,
+    "rang": 1,
+    "invocation": {
+      "id": "kross",
+      "nom": "Kross",
+      "couleur": "#8fa3b8",
+      "cheveux": "#e9edf2"
+    },
+    "effet": {
+      "type": "analyse"
+    }
+  },
+  "lyra": {
+    "nom": "Lyra",
+    "description": "Invoque Lyra (clé d'argent). Elle joue une musique au hasard pour toute l'équipe : attaque et magie +15 %, ou défense et esprit +50 %, ou un petit soin (0,8 × la magie de Lucy), ou, plus rarement, esquive +15 %. Les bonus durent 3 tours.",
+    "cible": "tous_allies",
+    "cout": 24,
+    "rang": 1,
+    "invocation": {
+      "id": "lyra",
+      "nom": "Lyra",
+      "position": "devant",
+      "couleur": "#5f8fd6",
+      "cheveux": "#f0a35a"
+    },
+    "effet": {
+      "type": "hasard",
+      "tirages": [
+        {
+          "nom": "Chant de bravoure",
+          "poids": 28,
+          "effet": {
+            "type": "statut",
+            "statut": "chant_attaque",
+            "duree": 3
+          }
+        },
+        {
+          "nom": "Chant du rempart",
+          "poids": 28,
+          "effet": {
+            "type": "statut",
+            "statut": "chant_defense",
+            "duree": 3
+          }
+        },
+        {
+          "nom": "Berceuse de guérison",
+          "poids": 32,
+          "effet": {
+            "type": "soin",
+            "puissance": 0,
+            "multiplicateur": 0.8
+          }
+        },
+        {
+          "nom": "Valse du vent",
+          "poids": 12,
+          "effet": {
+            "type": "statut",
+            "statut": "chant_esquive",
+            "duree": 3
+          }
+        }
+      ]
     }
   },
   "flamme_factice": {
@@ -634,6 +719,45 @@
       "type": "degats",
       "base": "force",
       "puissance": 0.8
+    }
+  },
+  "cancer": {
+    "nom": "Cancer",
+    "description": "Invoque Cancer (clé d'or) : il se bat à vos côtés pendant 3 de ses tours, avec sa propre barre de vie, ses ciseaux rapides et un grand soin.",
+    "cible": "soi",
+    "cout": 50,
+    "coutParNiveau": 6,
+    "rang": 1,
+    "effet": {
+      "type": "renfort",
+      "unite": "cancer",
+      "duree": 3
+    }
+  },
+  "ciseaux_cancer": {
+    "nom": "Coup de ciseaux",
+    "description": "Un coup de ciseaux vif et précis sur un ennemi.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 1
+    }
+  },
+  "renaissance_capillaire": {
+    "nom": "Soin de renaissance capillaire",
+    "description": "Une coupe miraculeuse : un allié récupère 80 % de ses PV et 50 % de ses PM. Coûte tous les PM de Cancer, qui doit avoir sa jauge pleine.",
+    "cible": "allie",
+    "saufSoi": true,
+    "cout": 0,
+    "coutTotal": true,
+    "rang": 1,
+    "effet": {
+      "type": "soin",
+      "partPv": 0.8,
+      "partPm": 0.5
     }
   },
   "flammes_violettes": {

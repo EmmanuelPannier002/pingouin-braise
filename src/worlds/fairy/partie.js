@@ -551,8 +551,8 @@ function ficheHeros(id) {
 
 /** Une technique pour l'onglet « Compétences » ; `niveau` : celui où elle sera apprise (absent si elle l'est déjà). */
 function ficheTechnique(id, niveau) {
-  const { nom, description, effet } = actions[id];
-  return { nom, description, cout: coutAction(actions[id], partie.esprits), element: effet.element ?? effet.puis?.element, niveau, acquise: niveau === undefined };
+  const { nom, description, effet, coutTotal } = actions[id];
+  return { nom, description, coutTotal, cout: coutAction(actions[id], partie.esprits), element: effet.element ?? effet.puis?.element, niveau, acquise: niveau === undefined };
 }
 
 /** Les compétences apprises au prochain palier : [{ niveau, nom }]. */
@@ -656,7 +656,16 @@ export const menuPartie = {
 };
 
 /** Boutique (un PNJ marchand). `articles` : ids vendus (par défaut, les objets de soin). */
-export function ouvrirBoutique(api, { titre, accueil, articles }) {
+/**
+ * Ce que vend un marchand : ses articles, plus son `arrivage` { mission, articles, accueil? } une fois cette mission accomplie.
+ */
+export function etalage({ articles, accueil, arrivage }) {
+  if (!arrivage || !estAccomplie({ id: arrivage.mission }, partie.guilde)) return { articles, accueil };
+  return { articles: [...articles, ...arrivage.articles], accueil: arrivage.accueil ?? accueil };
+}
+
+export function ouvrirBoutique(api, { titre, ...marchand }) {
+  const { articles, accueil } = etalage(marchand);
   const vendus = (articles ?? objets.map((o) => o.id)).map((id) => ARTICLES[id]).filter(Boolean);
   api.ouvrirFenetre((fermer) =>
     creerBoutique(

@@ -590,7 +590,16 @@
           "pin_endurance",
           "pin_mana",
           "pin_eclair"
-        ]
+        ],
+        "arrivage": {
+          "mission": "disparition_macao",
+          "accueil": "Des pins solides… et un arrivage rare : trois clés d'esprits célestes ! J'en connais une à qui ça va plaire.",
+          "articles": [
+            "cle_kross",
+            "cle_lyra",
+            "cle_cancer"
+          ]
+        }
       },
       {
         "id": "soldat_magasin",
