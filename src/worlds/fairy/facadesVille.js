@@ -690,7 +690,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     const y1 = RDC + (e - 1) * hEtage;
     if (devant && P.balcon && e === 1) {
       const { demi, avance } = balcon(A, P, trous, l, y1);
-      for (const s of [-1, 1]) objets.push(fleurs(T, 'panier_fleuri', 0.95, s * (demi - 0.6), y1 + 0.42, avance + 0.02, 0.14));
+      if (T.panier_fleuri) objets.push(fleurir(T, 'panier_fleuri', [-1, 1].map((s) => bouquet(T, 'panier_fleuri', 0.95, s * (demi - 0.6), y1 + 0.42, avance + 0.02, s > 0))));
       continue;
     }
     const xs = rangee(y1 + 0.1, hEtage - 0.15);
@@ -716,9 +716,12 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
       for (const s of [-1, 1]) A.piece(rect(0, k % 2 ? 58 : 38, 12 + (k % 2 ? 0 : 6), 17), { ref: [0, k % 2 ? 75 : 55], x: s * (l / 2), y, miroir: s > 0, ep: large / 3 + 0.04, ombre: 0.05 });
     }
   }
-  for (const [x, y, z] of jardinieres) {
-    // Deux rangs de fleurs, l'un derrière l'autre, l'un retourné : un vrai massif.
-    objets.push(fleurs(T, 'jardiniere_fleurs', 1.2, x, y - 0.18, z + 0.03, 0.12), fleurs(T, 'jardiniere_fleurs', 1.1, x, y - 0.06, z - 0.16, 0.1));
+  // Deux rangs de fleurs par jardinière, l'un derrière l'autre, l'un retourné : un vrai massif.
+  if (T.jardiniere_fleurs) {
+    objets.push(fleurir(T, 'jardiniere_fleurs', jardinieres.flatMap(([x, y, z]) => [
+      bouquet(T, 'jardiniere_fleurs', 1.2, x, y - 0.18, z + 0.03),
+      bouquet(T, 'jardiniere_fleurs', 1.1, x, y - 0.06, z - 0.16, true),
+    ])));
   }
 
   const texture = peindreMur(T, nom, l, h, [...A.ombres, ...(V?.ombres ?? [])], { pierreJusqua: !P.pierre ? 0 : devant && !port ? 2.75 : h });
@@ -739,10 +742,28 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
   return g;
 }
 
-/** Fleurs découpées et bombées. */
-function fleurs(T, nom, largeur, x, y, z, bosses) {
-  if (!T[nom]) return null;
-  const f = enRelief(T[nom], { largeur, profondeur: 0.08, bosses });
-  f.position.set(x, y, z);
-  return f;
+/**
+ * Un massif de fleurs bombé : quelques facettes suffisent (avec enRelief, les tranches de toutes les jardinières de la ville
+ * feraient 700 000 sommets de plus à chaque image).
+ */
+function bouquet(T, nom, largeur, x, y, z, miroir = false) {
+  const { width, height } = T[nom].image;
+  const h = (largeur * height) / width;
+  const g = new THREE.PlaneGeometry(largeur, h, 10, 5);
+  const [p, uv] = [g.attributes.position, g.attributes.uv];
+  for (let i = 0; i < p.count; i++) {
+    const [u, v] = [uv.getX(i), uv.getY(i)];
+    p.setZ(i, 0.2 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v + 0.15)) + 0.035 * Math.sin(u * 37 + v * 23));
+    if (miroir) uv.setX(i, 1 - u);
+  }
+  g.computeVertexNormals();
+  return g.translate(x, y + h / 2, z);
+}
+
+/** Tous les bouquets d'un mur en un seul objet par image. */
+function fleurir(T, nom, geometries) {
+  if (!T[nom] || !geometries.length) return null;
+  const m = new THREE.Mesh(mergeGeometries(geometries), new THREE.MeshLambertMaterial({ map: T[nom], alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }));
+  m.castShadow = true;
+  return m;
 }

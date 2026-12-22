@@ -110,6 +110,8 @@ Autres pièges déjà rencontrés :
 volets entrouverts, store tendu, vitrine creusée et garnie. Une boutique : `etalage` (`vitrine_potions`, `vitrine_armes`, planches de quatre
 colonnes) dans `poserMaison`, `rayures` pour la couleur du store, `nomEnseigne` pour l'enseigne. Les morceaux pris dans l'image ne doivent
 contenir ni tache, ni ombre, ni feuille : ils se répètent. Pas d'ombres portées en ville : elles sont peintes sur le mur (`ombre`).
+Garder le jeu fluide : une façade = peu d'objets (tout fusionné par image). `enRelief()` suit chaque pixel du contour : le garder pour
+quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des fenêtres : `bouquet()`). Un mur tourné au nord reste plat.
 
 **Principe d'Emmanuel, pour tout le jeu : mieux vaut trop de relief que pas assez. Rien de plat dès qu'on peut faire autrement.**
 

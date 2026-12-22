@@ -852,7 +852,12 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
       [p, l / 2, Math.PI / 2, false],
       [p, l / 2, -Math.PI / 2, false],
     ]) {
-      const murV = construireFacade({ T, nom: nomFacade, l: lMur, h, etages, devant, etalage, materiauMur: (map) => materiauMur(map, teinte) });
+      // La caméra regarde toujours vers le nord : un mur tourné au nord ne se voit jamais, il reste plat.
+      const orientation = angle + { sud: 0, nord: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];
+      const dos = Math.cos(orientation) < -0.5 && murAvecFenetres(nomFacade, lMur, h, etages);
+      const murV = dos
+        ? new THREE.Mesh(new THREE.PlaneGeometry(lMur, h).translate(0, h / 2, 0), materiauMur(dos, teinte))
+        : construireFacade({ T, nom: nomFacade, l: lMur, h, etages, devant, etalage, materiauMur: (map) => materiauMur(map, teinte) });
       murV.position.set(Math.sin(angle) * avance, 0, Math.cos(angle) * avance);
       murV.rotation.y = angle;
       g.add(murV);
