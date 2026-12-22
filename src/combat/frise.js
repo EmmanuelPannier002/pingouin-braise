@@ -98,6 +98,14 @@ export function appliquerStatutVitesse(unite, statut, duree) {
   unite.attente = unite.attente * (apres / avant);
 }
 
+/**
+ * Un ennemi enragé (`doubleAction` : part des PV) fait deux actions dans le même tour quand il lui reste
+ * moins de PV que ce seuil.
+ */
+export function estEnrage(unite) {
+  return Boolean(unite.doubleAction) && estVivant(unite) && unite.pv < unite.pvMax * unite.doubleAction;
+}
+
 /** Augmente la vitesse d'une unité jusqu'à la fin du combat, en recalculant l'attente restante. */
 export function accelerer(unite, bonus) {
   const avant = delai(unite);
@@ -121,6 +129,8 @@ export function predireTours(unites, n, actifId = null) {
     camp: u.camp,
     ordre: u.ordre,
     pv: u.pv,
+    pvMax: u.pvMax,
+    doubleAction: u.doubleAction,
     stats: u.stats,
     attente: u.attente,
     toursRestants: u.toursRestants,
@@ -132,13 +142,14 @@ export function predireTours(unites, n, actifId = null) {
     else if (actif && estVivant(actif)) replacerApresAction(actif, 1);
   }
   const ordre = [];
-  for (let i = 0; i < n; i++) {
+  while (ordre.length < n) {
     const u = avancerJusquAuProchain(copie);
     if (!u) break;
     ordre.push(u.id);
+    if (estEnrage(u)) ordre.push(u.id); // ses deux actions se suivent
     debuterTourUnite(u);
     if (doitPartir(u)) u.pv = 0;
     else replacerApresAction(u, 1);
   }
-  return ordre;
+  return ordre.slice(0, Math.max(0, n));
 }
