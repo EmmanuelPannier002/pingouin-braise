@@ -407,5 +407,144 @@
     },
     "accelerationSeul": 2,
     "sprite": "bora"
+  },
+  {
+    "id": "mini_yeti",
+    "nom": "Mini-yéti",
+    "couleur": "#b3c7dc",
+    "taille": "normal",
+    "bete": "mini_yeti",
+    "stats": {
+      "pv": 165,
+      "pm": 0,
+      "force": 19,
+      "defense": 11,
+      "magie": 17,
+      "esprit": 9,
+      "resistance": 9,
+      "precision": 8,
+      "chance": 5,
+      "vitesse": 8
+    },
+    "actions": [
+      "attaque",
+      "boule_de_neige"
+    ],
+    "ia": {
+      "attaque": 3,
+      "boule_de_neige": 2
+    },
+    "xp": 80,
+    "joyaux": 150,
+    "resistances": {
+      "glace": 50,
+      "feu": -25
+    }
+  },
+  {
+    "id": "tigre_sabre",
+    "nom": "Tigre à dents de sabre",
+    "couleur": "#c99a5e",
+    "taille": "normal",
+    "bete": "tigre_sabre",
+    "stats": {
+      "pv": 85,
+      "pm": 0,
+      "force": 24,
+      "defense": 6,
+      "magie": 4,
+      "esprit": 6,
+      "resistance": 6,
+      "precision": 9,
+      "chance": 9,
+      "vitesse": 18
+    },
+    "actions": [
+      "griffe_sabre",
+      "morsure_sabre"
+    ],
+    "ia": {
+      "griffe_sabre": 3,
+      "morsure_sabre": 1
+    },
+    "xp": 85,
+    "joyaux": 170,
+    "resistances": {
+      "glace": 25
+    }
+  },
+  {
+    "id": "ours_blanc",
+    "nom": "Ours blanc",
+    "couleur": "#ece4d3",
+    "taille": "grand",
+    "bete": "ours_blanc",
+    "stats": {
+      "pv": 250,
+      "pm": 0,
+      "force": 30,
+      "defense": 12,
+      "magie": 5,
+      "esprit": 9,
+      "resistance": 12,
+      "precision": 9,
+      "chance": 6,
+      "vitesse": 12
+    },
+    "actions": [
+      "patte_ours",
+      "etreinte_ours",
+      "griffes_ours"
+    ],
+    "ia": {
+      "patte_ours": 3,
+      "etreinte_ours": 2,
+      "griffes_ours": 1
+    },
+    "xp": 190,
+    "joyaux": 350,
+    "resistances": {
+      "glace": 50
+    }
+  },
+  {
+    "id": "colosse_neige",
+    "nom": "Grondegivre",
+    "couleur": "#6b579a",
+    "taille": "grand",
+    "bete": "grand_yeti",
+    "sprite": "balkan",
+    "stats": {
+      "pv": 370,
+      "pm": 0,
+      "force": 29,
+      "defense": 12,
+      "magie": 24,
+      "esprit": 11,
+      "resistance": 14,
+      "precision": 12,
+      "chance": 8,
+      "vitesse": 16
+    },
+    "actions": [
+      "poing_colosse",
+      "bond_colosse",
+      "souffle_givre"
+    ],
+    "ia": {
+      "poing_colosse": 3,
+      "bond_colosse": 2,
+      "souffle_givre": 1
+    },
+    "xp": 600,
+    "joyaux": 0,
+    "resistances": {
+      "glace": 75
+    },
+    "iaAffaibli": {
+      "poing_colosse": 2,
+      "bond_colosse": 3,
+      "souffle_givre": 2
+    }
   }
 ]

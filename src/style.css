@@ -67,6 +67,7 @@ html, body {
 }
 .frise-titre { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; margin-bottom: 4px; }
 .frise-liste { display: flex; gap: 6px; align-items: center; }
+.frise-meteo { margin-top: 8px; font-size: 12px; font-weight: bold; color: #bfe6ff; }
 .jeton {
   width: 34px; height: 34px; border-radius: 50%;
   display: grid; place-items: center;

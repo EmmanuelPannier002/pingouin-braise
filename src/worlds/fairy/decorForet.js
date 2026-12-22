@@ -14,6 +14,7 @@ import { particulesFlottantes } from '../../engine/decor.js';
 import { filtrerDecor } from '../../engine/textures.js';
 import { coffre, objetsDecor } from './decorHargeon.js';
 import { briques } from './decorVille.js';
+import { calqueSentier, creerSentier } from './sentier.js';
 
 const { creerEffaceur, texturePixel, textureSol, plat, ombres, hasardGraine, image, panneau, herbeHaute, avancerTemps } = briques;
 
@@ -41,26 +42,8 @@ export const COFFRES_FORET = {
   foret_est: { x: 20, z: -9.6 },
 };
 
-function distanceSegment(x, z, [ax, az], [bx, bz]) {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(x - ax - dx * t, z - az - dz * t);
-}
-
-/** Distance au milieu du sentier (détours compris). */
-function distanceSentier(x, z) {
-  let d = Infinity;
-  for (const ligne of [SENTIER, ...DETOURS]) for (let k = 1; k < ligne.length; k++) d = Math.min(d, distanceSegment(x, z, ligne[k - 1], ligne[k]));
-  return d;
-}
-
-/** Distance à la zone où l'on marche (négative : on est dedans). */
-export function horsSentier(x, z) {
-  let d = distanceSentier(x, z) - LARGEUR;
-  for (const c of CLAIRIERES) d = Math.min(d, Math.hypot(x - c.x, z - c.z) - c.r);
-  return d;
-}
+const { distance: distanceSentier, hors: horsSentier } = creerSentier({ lignes: [SENTIER, ...DETOURS], largeur: LARGEUR, clairieres: CLAIRIERES });
+export { horsSentier };
 
 /** Sapin en pixel art : des étages de branches en dents, éclairés d'en haut à gauche. */
 function textureSapin() {
@@ -96,42 +79,6 @@ function textureSapin() {
   });
   filtrerDecor(tex);
   return tex;
-}
-
-/** Sentier de terre peint sur un calque transparent, aux bords irréguliers. */
-function calqueSentier(x1, z1, x2, z2) {
-  const PX = 16;
-  const l = (x2 - x1) * PX;
-  const h = (z2 - z1) * PX;
-  const toile = document.createElement('canvas');
-  toile.width = l;
-  toile.height = h;
-  const ctx = toile.getContext('2d');
-  const img = ctx.createImageData(l, h);
-  const hasard = hasardGraine(5);
-  const terres = [[122, 92, 60], [134, 102, 68], [146, 114, 78], [108, 80, 52]];
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < l; i++) {
-      const x = x1 + i / PX;
-      const z = z1 + j / PX;
-      const vague = Math.sin(x * 2.1 + z * 0.7) * 0.18 + Math.sin(z * 2.9 - x) * 0.14 + (hasard() - 0.5) * 0.3;
-      // Le camp est piétiné : la terre y fait un grand rond.
-      const d = Math.min(distanceSentier(x, z) - 1.35, Math.hypot(x, z + 43) - 5.8) + vague;
-      if (d > 0) continue;
-      const c = d > -0.14 ? [84, 78, 44] : terres[Math.floor(hasard() * hasard() * 4)];
-      const k = (j * l + i) * 4;
-      [img.data[k], img.data[k + 1], img.data[k + 2], img.data[k + 3]] = [...c, 255];
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(toile);
-  filtrerDecor(tex);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
-  m.rotation.x = -Math.PI / 2;
-  m.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2);
-  m.receiveShadow = true;
-  return m;
 }
 
 /** Petite texture mouchetée (pierre, écorce, toile) ; `rayures` : bandes verticales. */
@@ -251,7 +198,12 @@ export function construireForet(scene, { textures = {} }) {
   pre.rotation.x = -Math.PI / 2;
   pre.position.z = -10;
   pre.receiveShadow = true;
-  scene.add(pre, calqueSentier(-24, -52, 24, 48));
+  scene.add(pre, calqueSentier({ x1: -24, z1: -52, x2: 24, z2: 48 }, {
+    // Le camp est piétiné : la terre y fait un grand rond.
+    dedans: (x, z) => Math.min(distanceSentier(x, z) - 1.35, Math.hypot(x, z + 43) - 5.8),
+    couleurs: [[122, 92, 60], [134, 102, 68], [146, 114, 78], [108, 80, 52]],
+    bord: [84, 78, 44],
+  }));
 
   // Le camp des bandits.
   const T1 = ['#a8543a', '#96482f', '#d8c49a', '#c9b286'];

@@ -19,6 +19,7 @@ describe('objectif de la mini-carte', () => {
     expect(lieu({ ...h, lucy_membre: true })).toBe('magnolia');
     expect(lieu({ ...h, lucy_membre: true, bandits_foret: 'acceptee' })).toBe('foret');
     expect(lieu({ ...h, lucy_membre: true, bandits_foret: 'acceptee', chef_bandits_vaincu: true })).toBe('magnolia');
+    expect(lieu({ ...h, lucy_membre: true, chef_bandits_vaincu: true, bandits_foret: 'acceptee', disparition_macao: 'annoncee' })).toBe('hakobe');
   });
 
   it('accepte une étape précise, une liste d\'étapes, ou rien', () => {

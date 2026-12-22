@@ -111,7 +111,16 @@ D'autres mondes pourront s'ajouter comme des modules.
   reste ouvert, les bandits y reviennent, pas Barbak. À remplacer par des images plus tard : sapin, tente, rocher,
   souche, feu de camp (dessinés en code), et Barbak (bandit recoloré).
 - **Disparition de Macao** : accepter l'avis joue la scène de Roméo et de Maître Makarov à la guilde, puis la quête reste
-  « En cours ». Elle prépare la **prochaine grande quête : le mont Hakobe** (Vulcains), pas encore faite.
+  « En cours » et ouvre le mont Hakobe.
+- **Mont Hakobe** (`content/fairy/hakobe.json`, `decorHakobe.js`, `neige.js`, scène commune avec le bois dans `foret.js`) :
+  au nord de Magnolia. **Blizzard** : tous les dégâts de feu −25 %, pour les deux camps (`meteo`, rappelé sous l'ordre des tours).
+  Bêtes : mini-yéti (beaucoup de PV, tape peu), tigre à dents de sabre (très rapide, fragile, griffe et morsure), ours blanc
+  (gros PV, vitesse normale, trois attaques). Une lacryma au pied (soin et point de retour), trois coffres.
+  Partie 1 (faite) : du pied à la grotte, premier combat contre le colosse des neiges (niveau 3 conseillé), qui enlève Lucy :
+  elle quitte l'équipe. Partie 2 (à faire) : la suite de la montagne et la grotte, l'esprit taureau qui reste 3 tours sur le terrain,
+  les deux derniers combats. Partie 3 (à faire) : le mage aux flammes violettes, jouable au niveau 2, et le retour à la guilde.
+  Le colosse, l'esprit et le mage dessinés ici sont des créations originales : leur nom est dans `content/`, et une image
+  nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`, `balkan_exploration.png`) remplace le dessin.
 - **Mages de la guilde** : Erza et Wendy sont retirées pour l'instant (`"absent": true` dans `guilde.json`) ; Loki est arrivé.
   Les répliques changent avec l'histoire (`dialogueSi`).
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,

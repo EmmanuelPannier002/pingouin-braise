@@ -175,9 +175,10 @@ function identifiants(defs) {
 
 /**
  * Crée un combat.
- * @param {{ heros: object[], ennemis: object[], actions: Record<string, object>, hasard: () => number }} options
+ * @param {{ heros: object[], ennemis: object[], actions: Record<string, object>, hasard: () => number, meteo?: object }} options
+ *   meteo : { nom, resume, elements: { feu: 0.75 } } multiplie les dégâts de ces éléments, pour les deux camps (blizzard)
  */
-export function creerCombat({ heros, ennemis, actions, hasard }) {
+export function creerCombat({ heros, ennemis, actions, hasard, meteo = null }) {
   if (!hasard) throw new Error('creerCombat : un générateur « hasard » est obligatoire');
   const idsHeros = identifiants(heros);
   const idsEnnemis = identifiants(ennemis);
@@ -199,6 +200,7 @@ export function creerCombat({ heros, ennemis, actions, hasard }) {
     unites,
     actions,
     hasard,
+    meteo,
     gardien: gardien ? { proprietaire: gardien.id, disponible: true } : null,
     // Ce que chaque camp a appris pendant le combat : les éléments auxquels une cible résiste
     // (les ennemis ne savent pas que Natsu ne craint pas le feu… avant d'avoir essayé).
@@ -276,12 +278,13 @@ export function estMagique(effet) {
   return effet.base === 'magie' || effet.base === 'mag';
 }
 
-export function calculerDegats(acteur, cible, effet, hasard) {
+export function calculerDegats(acteur, cible, effet, hasard, meteo = null) {
   const magique = estMagique(effet);
   const attaque = magique ? acteur.stats.magie : acteur.stats.force;
   const protection = magique ? cible.stats.esprit : cible.stats.defense;
   const bonus = effet.bonusContre?.[cible.modele] ?? 1;
   let degats = attaque * effet.puissance * bonus - protection * 0.5;
+  degats *= meteo?.elements?.[effet.element] ?? 1;
   degats *= 0.9 + hasard() * 0.2;
   const critique = hasard() < chanceCritique(acteur.stats.chance);
   if (critique) degats *= BONUS_CRITIQUE;
@@ -391,7 +394,7 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
       evenements.push({ type: 'esquive', cible: cible.id });
       return;
     }
-    const { montant, faiblesse, resiste, critique, absorbe, soin } = calculerDegats(acteur, cible, effet, etat.hasard);
+    const { montant, faiblesse, resiste, critique, absorbe, soin } = calculerDegats(acteur, cible, effet, etat.hasard, etat.meteo);
     if ((absorbe || resiste) && effet.element && cible.camp !== acteur.camp) apprendreResistance(etat, acteur.camp, cible.id, effet.element);
     if (absorbe) {
       // L'élément le soigne (au-delà de 100 de résistance) : des PV, et un peu de PM.

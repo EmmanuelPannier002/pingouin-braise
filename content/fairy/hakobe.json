@@ -1,0 +1,190 @@
+{
+  "nom": "Mont Hakobe",
+  "mission": "disparition_macao",
+  "drapeauEnlevement": "lucy_enlevee",
+  "meteo": {
+    "nom": "❄ Blizzard",
+    "resume": "dégâts de feu −25 %",
+    "elements": {
+      "feu": 0.75
+    }
+  },
+  "textes": {
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Menu : Échap ou M.",
+    "parler": "Parler à {nom} (Entrée)",
+    "suivant": "Suivant",
+    "sortie": "Redescendre (vers la carte)",
+    "coffre": "Ouvrir le coffre (Entrée)",
+    "coffreQui": "Coffre",
+    "coffreVide": "Il est vide.",
+    "coffreTrouve": "Tu trouves : {objets} !",
+    "introEnnemis": "Des bêtes surgissent du blizzard !",
+    "introColosse": "Grondegivre bondit de la falaise !",
+    "victoireColosse": "Grondegivre recule… mais il n'a pas dit son dernier mot.",
+    "lacryma": "Toucher la lacryma (Entrée)",
+    "lacrymaQui": "Lacryma",
+    "lacrymaTexte": "Une douce chaleur vous enveloppe. Toute l'équipe est soignée, et vous reviendrez ici en cas de défaite.",
+    "grotte": "Examiner la grotte (Entrée)",
+    "grotteQui": "Grotte",
+    "grotteFermee": [
+      "Un éboulis de neige et de glace bouche l'entrée. Des traces énormes disparaissent dessous."
+    ]
+  },
+  "scenes": {
+    "arrivee": [
+      {
+        "qui": "Lucy",
+        "texte": "J'ai mis trois manteaux et j'ai encore froid ! Qui part en mission dans un endroit pareil ?!"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Bizarre… Mes flammes ont du mal à tenir. Le vent me les vole dès que je les allume."
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye… Les poissons d'ici sont déjà surgelés. Pratique !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Regardez, une lacryma ! On peut souffler ici avant de grimper. Et ces empreintes, là… elles ne sont pas humaines."
+      }
+    ],
+    "colosse_1": [
+      {
+        "qui": "Happy",
+        "texte": "Natsu… Le gros rocher, là. Il vient de respirer."
+      },
+      {
+        "qui": "Grondegivre",
+        "texte": "GRRROUM. Petites choses chaudes. Dans MA neige."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Tiens, il parle. Tant mieux : où est le mage qui est monté ici la semaine dernière ?"
+      },
+      {
+        "qui": "Grondegivre",
+        "texte": "Mage ? … Plus de mage. Il n'y a que moi. Que MOI !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Vous avez vu ses yeux ? On aurait dit qu'il avait mal… Attention, il saute !"
+      }
+    ],
+    "enlevement": [
+      {
+        "qui": "Grondegivre",
+        "texte": "Assez ! La fille à la lumière dorée vient avec moi !"
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Hein ?! Lâche-moi, espèce de tapis géant ! NATSUUU !"
+      },
+      {
+        "fondu": "Le colosse s'enfonce dans la montagne…",
+        "duree": 2.2
+      },
+      {
+        "qui": "Natsu",
+        "texte": "LUCY !"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Il a fait tomber la neige derrière lui ! La grotte est bouchée !"
+      },
+      {
+        "qui": "Natsu",
+        "texte": "Alors on trouvera un autre passage. Tiens bon, Lucy. On arrive."
+      }
+    ]
+  },
+  "combats": {
+    "colosse_1": {
+      "ennemis": [
+        "colosse_neige"
+      ],
+      "decor": "neige",
+      "intro": "introColosse"
+    }
+  },
+  "coffres": {
+    "hakobe_est": {
+      "potion": 3
+    },
+    "hakobe_ouest": {
+      "super_potion": 1,
+      "ether": 1
+    },
+    "hakobe_haut": {
+      "super_potion": 2,
+      "ether": 1
+    }
+  },
+  "rodeurs": [
+    {
+      "id": "hakobe_1",
+      "x": 5,
+      "z": 19,
+      "rayon": 2.5,
+      "ennemis": [
+        "mini_yeti",
+        "mini_yeti"
+      ]
+    },
+    {
+      "id": "hakobe_2",
+      "x": -8,
+      "z": 5,
+      "rayon": 3,
+      "ennemis": [
+        "tigre_sabre",
+        "tigre_sabre"
+      ]
+    },
+    {
+      "id": "hakobe_3",
+      "x": -17.5,
+      "z": -1.5,
+      "rayon": 1.5,
+      "ennemis": [
+        "mini_yeti",
+        "tigre_sabre"
+      ],
+      "nom": "Bêtes des neiges"
+    },
+    {
+      "id": "hakobe_4",
+      "x": 7,
+      "z": -13,
+      "rayon": 3,
+      "ennemis": [
+        "ours_blanc"
+      ]
+    },
+    {
+      "id": "hakobe_5",
+      "x": -5,
+      "z": -29,
+      "rayon": 2.5,
+      "ennemis": [
+        "mini_yeti",
+        "tigre_sabre",
+        "tigre_sabre"
+      ],
+      "nom": "Bêtes des neiges"
+    },
+    {
+      "id": "colosse_1",
+      "x": 0,
+      "z": -46,
+      "rayon": 1.5,
+      "ennemis": [
+        "colosse_neige"
+      ],
+      "boss": "colosse_1",
+      "unique": true,
+      "drapeau": "lucy_enlevee",
+      "nom": "Grondegivre"
+    }
+  ]
+}

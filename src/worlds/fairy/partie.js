@@ -227,6 +227,10 @@ export function appliquerAction(action) {
     if (!partie.equipe.includes(action.heros)) partie.equipe = [...partie.equipe, action.heros];
     return { ok: true, texte: '' };
   }
+  if (action.type === 'quitter') {
+    partie.equipe = partie.equipe.filter((id) => id !== action.heros);
+    return { ok: true, texte: '' };
+  }
   if (action.type === 'rendreMission') {
     const mission = missions.find((m) => m.id === action.mission);
     // Les deux joueurs l'ont rendue en même temps : une seule récompense.
@@ -480,6 +484,11 @@ export function soignerTous(heros) {
 /** Un héros rejoint l'équipe pour de bon (Lucy après Hargeon). */
 export function rejoindreEquipe(id) {
   faire({ type: 'rejoindre', heros: id });
+}
+
+/** Un héros n'est plus dans l'équipe (Lucy enlevée) ; il garde son niveau et son équipement. */
+export function quitterEquipe(id) {
+  faire({ type: 'quitter', heros: id });
 }
 
 /** Parler à l'aubergiste : retient le lieu, et soigne l'équipe contre quelques joyaux si besoin. Renvoie { ok, texte }. */

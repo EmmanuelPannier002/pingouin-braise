@@ -378,6 +378,24 @@
         720,
         800
       ]
+    ],
+    [
+      [
+        698,
+        790
+      ],
+      [
+        676,
+        756
+      ],
+      [
+        658,
+        724
+      ],
+      [
+        646,
+        700
+      ]
     ]
   ],
   "lieux": [
@@ -421,6 +439,20 @@
         716,
         801
       ]
+    },
+    {
+      "id": "hakobe",
+      "type": "montagne",
+      "nom": "Mont Hakobe",
+      "degagement": 5,
+      "position": [
+        643,
+        690
+      ],
+      "arrivee": [
+        646,
+        700
+      ]
     }
   ],
   "objectifs": [
@@ -438,6 +470,11 @@
       "lieu": "foret",
       "texte": "Battre Barbak dans le bois de Magnolia",
       "si": { "bandits_foret": true, "chef_bandits_vaincu": false }
+    },
+    {
+      "lieu": "hakobe",
+      "texte": "Retrouver le mage disparu au mont Hakobe",
+      "si": { "disparition_macao": true }
     },
     {
       "lieu": "magnolia",
@@ -488,6 +525,12 @@
     "foretTexte": [
       "Un petit bois touffu, à deux pas de la ville. Des traces de bottes s'enfoncent entre les arbres…",
       "Pas de raison d'y aller pour l'instant. Le tableau des quêtes en parlera peut-être."
+    ],
+    "hakobe": "Gravir le mont Hakobe (Entrée)",
+    "hakobeQui": "Mont Hakobe",
+    "hakobeTexte": [
+      "Des rafales de neige descendent de la montagne. On n'y voit pas à dix pas.",
+      "Mieux vaut avoir une bonne raison de grimper là-haut. Le tableau des quêtes en aura peut-être une."
     ]
   },
   "rencontres": {
