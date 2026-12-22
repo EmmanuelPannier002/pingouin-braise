@@ -877,7 +877,16 @@
         ],
         "articles": [
           "cle_horologium"
-        ]
+        ],
+        "arrivage": {
+          "mission": "disparition_macao",
+          "accueil": "De nouvelles clés célestes viennent d'arriver. Lesquelles vous appellent ?",
+          "articles": [
+            "cle_kross",
+            "cle_lyra",
+            "cle_cancer"
+          ]
+        }
       }
     ]
   },
