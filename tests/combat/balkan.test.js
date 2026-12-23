@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import actions from '../../content/fairy/actions.json';
 import ennemis from '../../content/fairy/ennemis.json';
-import { choisirActionIA, creerCombat, creerHasard, debuterTour, effetsActifs, executerAction, passerTour } from '../../src/combat/index.js';
+import { atterrir, choisirActionIA, creerCombat, creerHasard, debuterTour, effetsActifs, estEnrage, executerAction, passerTour } from '../../src/combat/index.js';
 import { calculerDegats } from '../../src/combat/combat.js';
 
 const def = (id) => ennemis.find((e) => e.id === id);
@@ -68,5 +68,42 @@ describe('Balkan, troisième combat', () => {
       coups.forEach((e) => touches.add(e.cible));
     }
     expect([...touches].sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it("sous 60 % de ses PV, il entre en furie : deux actions par tour", () => {
+    const { c, balkan } = combat();
+    expect(estEnrage(balkan)).toBe(false);
+    balkan.pv = Math.floor(balkan.pvMax * 0.59);
+    expect(estEnrage(balkan)).toBe(true);
+    tourDe(c, balkan);
+    executerAction(c, { acteurId: balkan.id, actionId: 'poing_colosse', cibleId: 'a' });
+    expect(debuterTour(c)).toBe(balkan);
+  });
+
+  it("le Poing de l'avalanche n'arrive que sous la moitié de ses PV, un tour après avoir été annoncé", () => {
+    const { c, balkan } = combat();
+    const choix = () => Array.from({ length: 80 }, () => choisirActionIA(c, balkan.id).actionId);
+    tourDe(c, balkan);
+    expect(choix()).not.toContain('poing_avalanche');
+    balkan.pv = Math.floor(balkan.pvMax * 0.49);
+    balkan.rejoue = true; // deuxième action de son tour
+    expect(choix()).toContain('poing_avalanche');
+    const evts = executerAction(c, { acteurId: balkan.id, actionId: 'poing_avalanche', cibleId: 'a' });
+    expect(evts.some((e) => e.type === 'degats')).toBe(false);
+    expect(balkan.charge.cibleId).toBe('a');
+    const [declenche, ...suite] = atterrir(c, balkan.id);
+    expect(declenche.type).toBe('declenchement');
+    const recus = Object.fromEntries(suite.filter((e) => e.type === 'degats').map((e) => [e.cible, e.montant]));
+    expect(recus.a).toBeGreaterThan(3 * recus.b);
+    expect(recus.b).toBeGreaterThan(0);
+  });
+
+  it("ne peut pas être sonné : le Poing d'acier du dragon n'annule pas son attaque", () => {
+    const { c, balkan } = combat({ equipe: [{ ...heros('a'), stats: { ...heros('a').stats, pm: 99, vitesse: 200 }, actions: ['poing_acier_dragon'] }, heros('b')] });
+    tourDe(c, c.unites.find((u) => u.id === 'a'));
+    balkan.charge = { actionId: 'poing_avalanche', cibleId: 'a' };
+    const evts = executerAction(c, { acteurId: 'a', actionId: 'poing_acier_dragon', cibleId: balkan.id });
+    expect(evts.some((e) => e.type === 'immunise')).toBe(true);
+    expect(balkan.charge).not.toBeNull();
   });
 });

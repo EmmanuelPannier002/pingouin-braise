@@ -606,9 +606,9 @@
     "bete": "grand_yeti",
     "sprite": "balkan",
     "stats": {
-      "pv": 700,
+      "pv": 750,
       "pm": 0,
-      "force": 33,
+      "force": 44,
       "defense": 12,
       "magie": 28,
       "esprit": 11,
@@ -622,14 +622,16 @@
       "bond_colosse",
       "souffle_givre",
       "cri_guerre",
-      "marteler"
+      "marteler",
+      "poing_avalanche"
     ],
     "ia": {
       "poing_colosse": 3,
       "bond_colosse": 2,
       "souffle_givre": 1,
       "cri_guerre": 2,
-      "marteler": 2
+      "marteler": 2,
+      "poing_avalanche": 0
     },
     "xp": 900,
     "joyaux": 2000,
@@ -639,10 +641,15 @@
     },
     "iaAffaibli": {
       "poing_colosse": 2,
-      "bond_colosse": 3,
+      "bond_colosse": 2,
       "souffle_givre": 2,
       "cri_guerre": 2,
-      "marteler": 3
-    }
+      "marteler": 3,
+      "poing_avalanche": 3
+    },
+    "doubleAction": 0.6,
+    "immunites": [
+      "sonne"
+    ]
   }
 ]

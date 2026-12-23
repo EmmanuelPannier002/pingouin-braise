@@ -26,6 +26,7 @@ import {
   BONUS_CHANT_DEFENSE,
   BONUS_CHANT_ESQUIVE,
   BONUS_ESQUIVE_CELERITE,
+  estEnrage,
   SOIN_HORLOGE,
   passerTour,
   SABLIER,
@@ -307,6 +308,7 @@ export function creerSceneCombat(jeu, options) {
     if (u.graine) liste.push({ icone: 'poison', genre: 'malus', nom: 'Graine', aide: `Perd ${u.graine.montant} PV chaque fois qu'il joue, et ${unite(etat, u.graine.source).nom} les récupère.`, duree: 'Jusqu\'à la fin du combat.' });
     if (u.protection > 0) liste.push({ icone: 'protege', genre: 'bonus', nom: 'Protection', aide: `Dégâts reçus −${Math.round(u.protection * 100)}\u00a0%, tant qu'on ne la brise pas.` });
     if (u.envol) liste.push({ icone: 'envol', genre: 'bonus', nom: 'En vol', aide: 'La plupart des attaques ne peuvent pas l\'atteindre.', duree: 'Redescend à son prochain tour.' });
+    if (estEnrage(u)) liste.push({ icone: 'rage', genre: 'bonus', nom: 'Furie', aide: 'Joue deux fois à chaque tour.', duree: 'Jusqu\'à la fin du combat, sauf s\'il récupère assez de PV.' });
     // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
     if (u.charge) liste.push({ icone: 'charge', genre: 'bonus', nom: 'Charge une attaque', aide: `Prépare ${actions[u.charge.actionId].nom}.`, duree: 'L\'attaque part à son prochain tour.' });
     const tireur = etat.unites.find((x) => x.charge?.cibleId === u.id);
@@ -1146,6 +1148,23 @@ export function creerSceneCombat(jeu, options) {
   }
 
   /** Fin d'une action. `graines` : ce que prend la graine de celui qui vient de jouer, montré à part. */
+  /** Un ennemi passe sous le seuil de sa furie (`doubleAction`) : on l'annonce, une seule fois. */
+  const furieux = new Set();
+  async function annoncerFurie() {
+    for (const u of etat.unites) {
+      if (!estEnrage(u) || furieux.has(u.id)) continue;
+      furieux.add(u.id);
+      const v = visuels[u.id];
+      message(`${u.nom} entre en furie ! Il joue maintenant deux fois par tour.`);
+      if (!u.envol) {
+        v.sprite.jouer('magie', { redemarrer: true });
+        gerbe(scene, animateur, v.base.clone().add(new THREE.Vector3(0, v.sprite.hauteur * 0.5, 0.3)), { couleur: 0xff4a2a, nombre: 80, vitesse: 3, gravite: 2 });
+      }
+      await animateur.attendre(1.4);
+      if (!u.envol) poseAuRepos(u);
+    }
+  }
+
   async function finDAction(graines = []) {
     if (graines.length) {
       await animateur.attendre(0.25);
@@ -1160,6 +1179,7 @@ export function creerSceneCombat(jeu, options) {
     }
     majEquipe();
     majFrise();
+    await annoncerFurie();
     await animateur.attendre(0.6);
     message('');
   }
@@ -1227,6 +1247,20 @@ export function creerSceneCombat(jeu, options) {
       // Fin d'une charge (Enfer de la protubérance) : le rayon part.
       const effet = action.effet.puis;
       message(`${acteur.nom} : ${action.nom} !`);
+      if (!estMagique(effet) && act.cibles[0]) {
+        // Un coup physique (Poing de l'avalanche) : il se jette sur sa cible.
+        const vc = visuels[act.cibles[0]];
+        const couleur = couleurEffet(effet);
+        await avancerVers(act.acteur, act.cibles[0], true, 0.22);
+        va.sprite.jouer('attaque', { redemarrer: true });
+        await animateur.attendre(0.3);
+        for (const [hauteur, vitesse] of [[0.1, 5], [0.5, 3.5]]) {
+          gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * hauteur, 0.3)), { couleur, nombre: 90, vitesse, gravite: 5, taille: 0.3 });
+        }
+        await animerEffets(suite, { couleur, physique: true });
+        await avancerVers(act.acteur, act.cibles[0], false);
+        return finDAction(graines);
+      }
       va.sprite.jouer('magie', { redemarrer: true });
       const cible = act.cibles[0] ? visuels[act.cibles[0]] : null;
       if (cible) {
@@ -1248,10 +1282,11 @@ export function creerSceneCombat(jeu, options) {
     }
     if (action.effet.type === 'charge') {
       // Il se concentre : l'attaque partira au prochain tour.
-      message(`${acteur.nom} concentre sa magie et vise ${unite(etat, act.cibles[0]).nom} ! (${action.nom} au prochain tour)`);
+      const magique = estMagique(action.effet.puis);
+      message(`${acteur.nom} ${magique ? 'concentre sa magie' : 'rassemble ses forces'} et vise ${unite(etat, act.cibles[0]).nom} ! (${action.nom} au prochain tour)`);
       va.sprite.jouer('magie', { redemarrer: true });
       for (let k = 0; k < 3; k++) {
-        gerbe(scene, animateur, va.base.clone().add(new THREE.Vector3(0, 0.2, 0.1)), { couleur: 0xc05bff, nombre: 30, vitesse: 1.2, gravite: -3 });
+        gerbe(scene, animateur, va.base.clone().add(new THREE.Vector3(0, 0.2, 0.1)), { couleur: magique ? 0xc05bff : couleurEffet(action.effet), nombre: 30, vitesse: 1.2, gravite: -3 });
         await animateur.attendre(0.3);
       }
       await animateur.attendre(1); // le temps de lire qui est visé

@@ -13,6 +13,9 @@
  *   --objets id:n,…   objets utilisables pendant le combat
  *   --niveaux 1,2,3   --essais 400
  *
+ *   --parade oui      le héros visé par une attaque chargée se défend (bon joueur)
+ *
+ * « Tours par héros » : combien de fois chaque héros joue avant la victoire. Un boss dur ne doit pas être un sac à PV.
  * Les héros sont joués par un joueur automatique simple : il vaut un joueur moyen, pas un expert. S'en servir pour
  * comparer deux réglages, pas comme une vérité au pour cent près. Mêmes graines à chaque lancement : deux réglages
  * sont comparés sur les mêmes combats.
@@ -23,7 +26,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values: o } = parseArgs({
-  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'essais'].map((n) => [n, { type: 'string' }])),
+  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'essais', 'parade'].map((n) => [n, { type: 'string' }])),
 });
 if (!o.combat && !o.ennemis && !o.groupe) {
   console.error('Usage : equilibrage.mjs --combat <id> | --ennemis a,b | --groupe <lieu>:<nom>   (détails en haut du script)');
@@ -77,7 +80,7 @@ if (o.combat) {
 const equipe = o.equipe?.split(',') ?? EQUIPES[o.combat] ?? ['natsu', 'happy', 'lucy'];
 const equipement = Object.fromEntries(paires(o.equipement).map(([id, liste]) => [id, liste ? liste.split('+') : []]));
 // Le jeu donne toujours cette clé avant ce combat (garantirCle).
-if (o.combat === 'colosse_2' && !equipement.lucy) equipement.lucy = ['cle_tonnecorne', 'cle_plue'];
+if (['colosse_2', 'colosse_3'].includes(o.combat) && !equipement.lucy) equipement.lucy = ['cle_tonnecorne', 'cle_plue'];
 for (const id of Object.values(equipement).flat()) trouver(EQ, id, 'Équipement');
 const objetsDepart = Object.fromEntries(paires(o.objets).map(([id, n]) => [trouver(OBJETS, id, 'Objet').id, Number(n ?? 1)]));
 
@@ -112,6 +115,8 @@ function jouer(etat, u, objets) {
     const ether = objet('pm', u.pmMax - u.pm);
     if (ether) return { objet: OBJETS[ether], cibleId: u.id };
   }
+  const parade = o.parade && !u.invocateur && dispo.find((a) => a.effet.statut === 'defense');
+  if (parade && etat.unites.some((x) => x.pv > 0 && x.charge?.cibleId === u.id)) return { actionId: parade.id, cibleId: u.id };
   const renfort = dispo.find((a) => a.effet.type === 'renfort');
   if (renfort) return { actionId: renfort.id, cibleId: u.id };
 
@@ -172,8 +177,10 @@ function simuler(niveau, graine) {
     renforts: ESPRITS ? ESPRITS.espritsAuCombat(esprits, Object.fromEntries(esprits.map((e) => [e.id, { niveau, xp: 0 }])), H) : parId(esprits),
   });
   const objets = { ...objetsDepart };
+  let toursHeros = 0;
   while (!etat.issue && etat.tour < 600) {
     const u = C.debuterTour(etat);
+    if (u.camp === 'heros' && !u.invocateur) toursHeros += 1;
     if (C.tourImpose(etat, u.id)) continue;
     if (C.aUneActionEnAttente(u)) {
       C.atterrir(etat, u.id);
@@ -189,7 +196,7 @@ function simuler(niveau, graine) {
   const equipiers = C.camp(etat, 'heros').filter((u) => !u.invocateur);
   return {
     issue: etat.issue ?? 'sans fin',
-    tours: etat.tour,
+    tours: toursHeros / heros.length,
     pv: equipiers.reduce((s, u) => s + Math.max(0, u.pv), 0) / equipiers.reduce((s, u) => s + u.pvMax, 0),
     ko: equipiers.filter((u) => u.pv <= 0).length,
   };
@@ -200,7 +207,7 @@ function simuler(niveau, graine) {
 const essais = Number(o.essais ?? 400);
 const niveaux = (o.niveaux ?? Array.from({ length: P.NIVEAU_MAX }, (_, i) => i + 1).join()).split(',').map(Number);
 console.log(`${o.combat ?? o.groupe ?? o.ennemis} contre ${equipe.join(', ')} · objets : ${o.objets ?? 'aucun'} · météo : ${meteo?.nom ?? 'aucune'} · ${essais} combats par niveau\n`);
-console.log('| Niveau | Victoires | PV restants si victoire | K.O. si victoire | Tours |');
+console.log('| Niveau | Victoires | PV restants si victoire | K.O. si victoire | Tours par héros |');
 console.log('| --- | --- | --- | --- | --- |');
 let sansFin = 0;
 for (const niveau of niveaux) {
@@ -209,6 +216,6 @@ for (const niveau of niveaux) {
   sansFin += r.filter((x) => x.issue === 'sans fin').length;
   const moyenne = (liste, f) => (liste.length ? liste.reduce((s, x) => s + f(x), 0) / liste.length : null);
   const pc = (x) => (x === null ? '–' : `${Math.round(x * 100)} %`);
-  console.log(`| ${niveau} | ${pc(gagnes.length / essais)} | ${pc(moyenne(gagnes, (x) => x.pv))} | ${moyenne(gagnes, (x) => x.ko)?.toFixed(1) ?? '–'} | ${Math.round(moyenne(r, (x) => x.tours))} |`);
+  console.log(`| ${niveau} | ${pc(gagnes.length / essais)} | ${pc(moyenne(gagnes, (x) => x.pv))} | ${moyenne(gagnes, (x) => x.ko)?.toFixed(1) ?? '–'} | ${moyenne(gagnes, (x) => x.tours)?.toFixed(1) ?? '–'} |`);
 }
 if (sansFin) console.log(`\n⚠ ${sansFin} combats jamais finis (600 tours) : personne ne peut gagner, ou le joueur automatique tourne en rond.`);

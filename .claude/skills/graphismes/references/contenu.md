@@ -102,7 +102,9 @@ propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de 
 - Toujours deux cas : sans objet, et avec ce qu'un joueur a vraiment à ce moment (`--objets super_potion:3,ether:2`).
 - Repères suivis jusqu'ici : un boss se gagne de justesse sans objet au niveau prévu et presque toujours avec des potions ;
   le combat final du mont Hakobe est prévu pour le niveau 3 ou 4 ; à niveau égal, un groupe ordinaire ne doit pas bloquer.
-- Changer d'abord les PV, puis la force ou la magie. Un ennemi sert souvent dans plusieurs combats (`grep -rn '"<id>"' content`) : les resimuler tous.
+- Boss (demande d'Emmanuel) : dur, « pas juste un sac à PV ». Regarder « Tours par héros » (13 à 14 pour Balkan) et durcir par une mécanique qu'on voit venir
+  (furie `doubleAction`, attaque chargée à parer) avant d'ajouter des PV. Simuler avec l'équipement réel du moment (`--equipement`, Tauros compris) et `--parade oui`.
+- Pour un ennemi ordinaire, changer d'abord les PV, puis la force ou la magie. Un ennemi sert souvent dans plusieurs combats (`grep -rn '"<id>"' content`) : les resimuler tous.
 - Le joueur automatique est moyen. À 5 points d'écart, ne rien conclure.
 - Les chiffres demandés par Emmanuel s'appliquent tels quels ; l'avis tiré des simulations vient après.
 
