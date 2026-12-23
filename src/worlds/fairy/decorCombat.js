@@ -5,6 +5,7 @@
  * Sans le tableau, le décor garde ses arbres, sa mer et sa lune en volumes.
  */
 import * as THREE from 'three';
+import { lampadaire } from './volumesVille.js';
 import { arbre, boite, eclairage, lanterne, particulesFlottantes, pilier, rocher, sol, tonneau } from '../../engine/decor.js';
 import { creerBlizzard, tableauGrotte, tableauNeige, textureNeige, textureRocherNeige, textureSapinNeige, textureSolGrotte } from './neige.js';
 import { solClairiere } from './solCombat.js';
@@ -37,6 +38,15 @@ function objetImage(nom, largeur) {
   m.material.map = chargerTexture(url, (t) => m.scale.set(largeur, (largeur * t.image.height) / t.image.width, 1));
   m.castShadow = true;
   return m;
+}
+
+/** Lampadaire tourné, bâti dès que son image est chargée ; null sans image. */
+function lampadaireImage(nom, largeur) {
+  const url = images[nom];
+  if (!url) return null;
+  const g = new THREE.Group();
+  chargerTexture(url, (t) => g.add(lampadaire(nom, t, largeur)));
+  return g;
 }
 
 /**
@@ -285,7 +295,7 @@ export function construireDecorPortNuit(scene) {
     [-5.2, -3.6],
     [6, -3.4],
   ]) {
-    const image = objetImage('lampadaire_port', 1.1);
+    const image = lampadaireImage('lampadaire_port', 1.1);
     const lampe = image ?? lanterne(0xffd8a0, 9);
     lampe.position.set(x, 0, z);
     scene.add(lampe);
