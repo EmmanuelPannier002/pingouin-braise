@@ -61,6 +61,14 @@ function tirerTaille(tailles, hasard) {
   return Number(entrees[entrees.length - 1][0]);
 }
 
+/**
+ * Nom affiché au-dessus d'un groupe en exploration : celui du groupe, sinon celui de l'ennemi qu'on voit.
+ * Jamais leur nombre (ni « ×2 », ni « +2 ») : la taille du groupe est une surprise jusqu'au combat.
+ */
+export function nomRodeur(def, ennemis, ennemisParId) {
+  return def?.nom ?? ennemisParId[ennemis[0]].nom;
+}
+
 /** Crée l'état des rôdeurs d'un lieu. */
 export function creerRodeurs(defs, hasard = Math.random) {
   return defs.map((d) => ({

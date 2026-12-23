@@ -661,6 +661,24 @@
       "coups": 3
     }
   },
+  "poing_avalanche": {
+    "nom": "Poing de l'avalanche",
+    "description": "Il rassemble toutes ses forces pendant un tour, puis écrase sa cible : mieux vaut se défendre. Les autres reçoivent un quart des dégâts.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "charge",
+      "puis": {
+        "type": "degats",
+        "base": "force",
+        "puissance": 3.2,
+        "critique": false,
+        "eclaboussure": 0.25,
+        "couleur": "#cfeaff"
+      }
+    }
+  },
   "souffle_givre": {
     "nom": "Souffle de givre",
     "description": "Une haleine glacée sur toute l'équipe.",

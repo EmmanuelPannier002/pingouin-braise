@@ -73,12 +73,8 @@ export async function creerSceneGuilde(jeu, options) {
       a.append(el('span', `affiche-rang ${m.rang}`, `Rang ${m.rang}`));
       if (estAccomplie(m, etat)) a.append(el('span', 'affiche-tampon', T.accomplie));
       a.append(el('h3', '', m.titre), el('div', 'affiche-lieu', `${m.lieu} · ${m.client}`), el('div', 'affiche-desc', m.description));
-      const noms = (m.combat?.ennemis ?? []).map((id) => options.ennemisParId[id]?.nom ?? id);
-      const compte = {};
-      noms.forEach((n) => (compte[n] = (compte[n] ?? 0) + 1));
-      const listeEnnemis = Object.entries(compte)
-        .map(([n, k]) => (k > 1 ? `${n} ×${k}` : n))
-        .join(', ');
+      // Qui on va affronter, mais pas combien ils sont : c'est une surprise.
+      const listeEnnemis = [...new Set((m.combat?.ennemis ?? []).map((id) => options.ennemisParId[id]?.nom ?? id))].join(', ');
       if (listeEnnemis) a.append(el('div', 'affiche-ligne', `${T.ennemis} : ${listeEnnemis}`));
       if (m.equipe && !estAccomplie(m, etat)) a.append(el('div', 'affiche-ligne', options.texteEquipe(m)));
       a.append(el('div', 'affiche-prix', `${T.recompense} : ${formaterJoyaux(m.recompense)} ${T.joyaux}`));

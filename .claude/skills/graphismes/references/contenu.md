@@ -73,6 +73,9 @@ Leçon : une image refusée se corrige sur son défaut précis (ici le visage et
    `CanvasTexture` y passe en `SRGBColorSpace`, sinon elle sort toute pâle.
 3. Le faire apparaître : `rodeurs`, `groupes` ou `combats` du fichier du lieu (`foret.json`, `hakobe.json`, `hargeon.json`), ou
    `rencontres` de `monde.json` pour la carte.
+   **Ne jamais annoncer combien d'ennemis attendent dans un combat** (demande d'Emmanuel : « que ce soit vraiment la surprise à chaque fois ») :
+   ni « ×2 » ni « +2 », au-dessus d'un groupe, sur le tableau des quêtes ou ailleurs avant le combat. Seul le nom s'affiche (`nomRodeur()` dans
+   `rodeurs.js`, qui sert à tous les lieux). Le piège d'avant : « Ours blanc +2 » voulait dire 3 ennemis, et se lisait comme 2.
 4. Équilibrer (plus bas), puis `combat.mjs` avec **le plus gros groupe possible** : personne ne cache une tête ni ne passe sous le menu.
 
 ## Un esprit de Lucy
@@ -99,7 +102,9 @@ propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de 
 - Toujours deux cas : sans objet, et avec ce qu'un joueur a vraiment à ce moment (`--objets super_potion:3,ether:2`).
 - Repères suivis jusqu'ici : un boss se gagne de justesse sans objet au niveau prévu et presque toujours avec des potions ;
   le combat final du mont Hakobe est prévu pour le niveau 3 ou 4 ; à niveau égal, un groupe ordinaire ne doit pas bloquer.
-- Changer d'abord les PV, puis la force ou la magie. Un ennemi sert souvent dans plusieurs combats (`grep -rn '"<id>"' content`) : les resimuler tous.
+- Boss (demande d'Emmanuel) : dur, « pas juste un sac à PV ». Regarder « Tours par héros » (13 à 14 pour Balkan) et durcir par une mécanique qu'on voit venir
+  (furie `doubleAction`, attaque chargée à parer) avant d'ajouter des PV. Simuler avec l'équipement réel du moment (`--equipement`, Tauros compris) et `--parade oui`.
+- Pour un ennemi ordinaire, changer d'abord les PV, puis la force ou la magie. Un ennemi sert souvent dans plusieurs combats (`grep -rn '"<id>"' content`) : les resimuler tous.
 - Le joueur automatique est moyen. À 5 points d'écart, ne rien conclure.
 - Les chiffres demandés par Emmanuel s'appliquent tels quels ; l'avis tiré des simulations vient après.
 

@@ -109,7 +109,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   Au port, les faux mages sont de types **tirés au hasard** à chaque apparition : 2 et 2 à l'entrée,
   puis 2 (à gauche) et 3 (à droite) plus loin, 3 sur le ponton ouest ; les 3 gardes du
   ponton sont tirés au hasard aussi, à battre une fois pour monter à bord. Le groupe change à chaque
-  réapparition, après chaque défaite et après chaque fuite (jamais deux fois de suite le même). Sur la carte, tous les faux mages se ressemblent : on découvre leurs éléments en entrant en combat. Menu ou dialogue ouvert :
+  réapparition, après chaque défaite et après chaque fuite (jamais deux fois de suite le même). Sur la carte, tous les faux mages se ressemblent : on découvre leurs éléments en entrant en combat.
+  Le **nombre d'ennemis n'est jamais annoncé** avant un combat, dans aucun lieu ni sur le tableau des quêtes : c'est une surprise. Menu ou dialogue ouvert :
   les ennemis s'arrêtent. Ils ne s'acharnent plus contre un obstacle (ils changent de but).
 - **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
   l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite
@@ -172,6 +173,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
   Dans ce 3e combat seulement (demande d'Emmanuel), Balkan a deux attaques de plus : **Cri de guerre** (+15 % d'attaque physique
   pour lui et ses ours pendant 3 passages du sablier, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).
+  **Furie** (demande d'Emmanuel : dur, « pas juste un sac à PV ») : sous 60 % de ses 750 PV, il joue deux fois par tour ; sous la moitié, il prépare
+  pendant un tour le **Poing de l'avalanche** (énorme sur un héros, un quart sur les autres : il faut se défendre). Il ne peut pas être sonné.
+  Visé : infaisable ou presque au niveau 3, très dur au niveau 4 (66 % en jouant bien), difficile mais faisable au niveau 5 (environ 90 %).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
   propres PV, puis repart ; il a l'attribut `invocateur`. À deux, il est joué par le joueur
   de Lucy, sauf dans `colosse_2` où l'autre joueur le prend.
