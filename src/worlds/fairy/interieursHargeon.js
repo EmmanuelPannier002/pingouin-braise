@@ -7,6 +7,7 @@
  * Une pièce : sol en parquet, trois murs (celui du sud, côté caméra, est ouvert), la porte au sud.
  * Les textes et les personnages sont dans content/fairy/hargeon.json.
  */
+import { etalEnVolume } from './volumesVille.js';
 import * as THREE from 'three';
 import { filtrerDecor } from '../../engine/textures.js';
 import { boite, particulesFlottantes, textureInterieur } from '../../engine/decor.js';
@@ -797,7 +798,7 @@ export function construireMagasinMagie(scene, { textures = {} } = {}) {
     [-3.2, 'etal_goodies', ['#f0c850', '#c8342c', '#9fe3ff', '#7a3fb0']],
     [3.2, 'etal_magie', ['#e8d8a0', '#c0c0d0', '#e0b850', '#a0743a']],
   ]) {
-    const stand = o.panneau(nom, 3.8);
+    const stand = etalEnVolume(nom, textures[nom], 3.8);
     if (stand) {
       poser(scene, stand, x, -4.7);
       carte.obstacles.push({ x1: x - 1.8, z1: -5.4, x2: x + 1.8, z2: -4.2 });
