@@ -43,15 +43,15 @@ describe('Partie : auberge et game over', () => {
 });
 
 describe('Partie : mana après un combat', () => {
-  it('chaque héros récupère 65 % de ses PM max, pas plus que sa jauge', async () => {
+  it('chaque héros récupère 50 % de ses PM max, pas plus que sa jauge', async () => {
     const { finDeCombat } = await import('../../src/worlds/fairy/partie.js');
     chargerDonnees(nouvellesDonnees());
     const pmMax = partie.heros.natsu.pm;
     const etatCombat = { issue: 'victoire', unites: [{ camp: 'heros', modele: 'natsu', pv: 50, pm: 0, statuts: {} }] };
     finDeCombat(etatCombat, []);
-    expect(partie.heros.natsu.pm).toBe(Math.round(pmMax * 0.65));
+    expect(partie.heros.natsu.pm).toBe(Math.round(pmMax * 0.5));
     finDeCombat({ ...etatCombat, unites: [{ ...etatCombat.unites[0], pm: 5 }] }, []);
-    expect(partie.heros.natsu.pm).toBe(5 + Math.round(pmMax * 0.65));
+    expect(partie.heros.natsu.pm).toBe(5 + Math.round(pmMax * 0.5));
     finDeCombat({ ...etatCombat, unites: [{ ...etatCombat.unites[0], pm: pmMax - 3 }] }, []);
     expect(partie.heros.natsu.pm).toBe(pmMax);
   });
@@ -60,15 +60,15 @@ describe('Partie : mana après un combat', () => {
 describe('Partie : soin après un combat', () => {
   const unite = (modele, pv, statuts = {}) => ({ camp: 'heros', modele, pv, pm: 0, statuts });
 
-  it.each(['victoire', 'fuite'])('chaque héros récupère 25 %% de ses PV max, pas plus (%s)', async (issue) => {
+  it.each(['victoire', 'fuite'])('chaque héros récupère 18 %% de ses PV max, pas plus (%s)', async (issue) => {
     const { finDeCombat } = await import('../../src/worlds/fairy/partie.js');
     chargerDonnees(nouvellesDonnees());
     const natsuMax = partie.heros.natsu.pv;
     const happyMax = partie.heros.happy.pv;
     finDeCombat({ issue, unites: [unite('natsu', 10), unite('happy', 0)] }, []);
-    expect(partie.heros.natsu.pv).toBe(10 + Math.round(natsuMax * 0.25));
+    expect(partie.heros.natsu.pv).toBe(10 + Math.round(natsuMax * 0.18));
     // Un héros K.O. se relève avec 1 PV, puis reçoit le soin.
-    expect(partie.heros.happy.pv).toBe(1 + Math.round(happyMax * 0.25));
+    expect(partie.heros.happy.pv).toBe(1 + Math.round(happyMax * 0.18));
     finDeCombat({ issue, unites: [unite('natsu', natsuMax - 1), unite('happy', happyMax)] }, []);
     expect(partie.heros.natsu.pv).toBe(natsuMax);
     expect(partie.heros.happy.pv).toBe(happyMax);
@@ -82,8 +82,8 @@ describe('Partie : soin après un combat', () => {
     expect(partie.equipe).not.toContain('lucy');
     partie.heros.natsu = { ...partie.heros.natsu, pv: 5 };
     finDeCombat({ issue: 'victoire', unites: [unite('natsu', 5, { malade: 99 }), unite('lucy', 5)] }, []);
-    expect(partie.heros.natsu.pv).toBe(5 + Math.round(natsuMax * 0.25));
-    expect(partie.heros.lucy.pv).toBe(5 + Math.round(lucyMax * 0.25));
+    expect(partie.heros.natsu.pv).toBe(5 + Math.round(natsuMax * 0.18));
+    expect(partie.heros.lucy.pv).toBe(5 + Math.round(lucyMax * 0.18));
   });
 });
 
