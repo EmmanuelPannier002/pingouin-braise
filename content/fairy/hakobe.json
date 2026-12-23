@@ -286,13 +286,13 @@
     },
     "colosse_2": {
       "ennemis": [
-        "mini_yeti",
+        "mini_yeti_frele",
         "colosse_blesse",
-        "mini_yeti"
+        "mini_yeti_frele"
       ],
       "decor": "grotte",
       "intro": "introColosse2",
-      "sansMeteo": true
+      "meteoDe": "grotte"
     },
     "colosse_3": {
       "ennemis": [
@@ -302,7 +302,7 @@
       ],
       "decor": "grotte",
       "intro": "introColosse3",
-      "sansMeteo": true
+      "meteoDe": "grotte"
     }
   },
   "coffres": {
@@ -428,15 +428,22 @@
   },
   "grotte": {
     "nom": "Grotte du mont Hakobe",
+    "meteo": {
+      "nom": "❄ Froid glacial",
+      "resume": "dégâts de feu −25 %",
+      "elements": {
+        "feu": 0.75
+      }
+    },
     "scenes": {
       "arrivee": [
         {
           "qui": "Happy",
-          "texte": "Plus de vent… Mais il y a des grognements partout."
+          "texte": "Plus de vent… Mais il fait encore plus froid, et il y a des grognements partout."
         },
         {
           "qui": "Natsu",
-          "texte": "Et mes flammes tiennent de nouveau. Ça tombe bien !"
+          "texte": "La glace me vole ma chaleur : mes flammes faiblissent, ici aussi. Tant pis, je taperai plus fort !"
         }
       ]
     },
@@ -558,7 +565,18 @@
       "parmi": [
         "mini_yeti",
         "tigre_sabre",
-        "ours_blanc"
+        "ours_blanc",
+        "mini_yeti",
+        "tigre_sabre",
+        "ours_blanc",
+        "mini_yeti",
+        "tigre_sabre",
+        "ours_blanc",
+        "mini_yeti",
+        "tigre_sabre",
+        "ours_blanc",
+        "mini_yeti",
+        "tigre_sabre"
       ],
       "tailles": {
         "2": 15,

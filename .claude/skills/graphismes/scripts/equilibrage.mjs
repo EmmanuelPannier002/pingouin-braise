@@ -66,7 +66,7 @@ if (o.combat) {
   const combats = {};
   for (const f of readdirSync(CONTENU)) {
     const lieu = lire(f.replace('.json', ''));
-    for (const [id, c] of Object.entries(lieu.combats ?? {})) combats[id] = { ...c, meteo: c.sansMeteo ? null : (lieu.meteo ?? null) };
+    for (const [id, c] of Object.entries(lieu.combats ?? {})) combats[id] = { ...c, meteo: (c.meteoDe ? lieu[c.meteoDe] : lieu).meteo ?? null };
   }
   const c = trouver(combats, o.combat, 'Combat');
   meteo = c.meteo;

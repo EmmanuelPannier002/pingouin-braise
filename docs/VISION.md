@@ -153,9 +153,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   « En cours » et ouvre le mont Hakobe.
 - **Mont Hakobe** (`content/fairy/hakobe.json`, `decorHakobe.js`, `neige.js`, scène commune avec le bois dans `foret.js`) :
   au nord de Magnolia. **Blizzard** : tous les dégâts de feu −25 %, pour les deux camps (`meteo`, rappelé sous l'ordre des tours).
-  Bêtes : mini-yéti (beaucoup de PV, tape peu), tigre à dents de sabre (très rapide, fragile, griffe et morsure), ours blanc
+  Dans la **grotte**, le froid fait la même chose (`grotte.meteo`, demande d'Emmanuel), combats de l'histoire compris (`meteoDe`).
+  Bêtes : mini-yéti (beaucoup de PV ; force 20 et magie 18 depuis qu'Emmanuel l'a trouvé trop doux, sauf les deux du combat de Lucy et Tauros, `mini_yeti_frele`), tigre à dents de sabre (très rapide, fragile, griffe et morsure), ours blanc
   (gros PV, vitesse normale, trois attaques). Combats ordinaires **au hasard** (règle d'Emmanuel, `groupes.betes` dans `hakobe.json`) :
-  2 bêtes (15 %), 3 (65 %) ou 4 (20 %), dont toujours celle qu'on a touchée sur la carte ; chaque retour sur la carte retire
+  2 bêtes (15 %), 3 (65 %) ou 4 (20 %), l'ours, plus puissant, un peu plus rare (29 %, contre 36 % pour chacune des deux autres), dont toujours celle qu'on a touchée sur la carte ; chaque retour sur la carte retire
   tout au hasard. Les trois combats contre le colosse gardent leur composition. Images d'Emmanuel : les trois bêtes
   (`<id>_combat.png`, `<id>_exploration.png`) et les fonds de combat `fond_hakobe_neige` et `fond_hakobe_grotte`, dont le sol
   peint est repris sur le sol 3D (`tableauEtSol`). Décor en images aussi : `sol_neige`, `sapin_neige`, `sol_roche_grotte`,
@@ -167,13 +168,13 @@ D'autres mondes pourront s'ajouter comme des modules.
   sur la carte aussi) ; ses identifiants restent `colosse_*`.
   Une image nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`…) remplace toujours le dessin en code.
 - **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
-  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (`decorGrotte.js`, sans blizzard, lacryma au fond).
+  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (`decorGrotte.js`, sans blizzard mais avec le froid, lacryma au fond).
   La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
   l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
   Dans ce 3e combat seulement (demande d'Emmanuel), Balkan a deux attaques de plus : **Cri de guerre** (+15 % d'attaque physique
   pour lui et ses ours pendant 3 passages du sablier, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).
-  **Furie** (demande d'Emmanuel : dur, « pas juste un sac à PV ») : sous 60 % de ses 750 PV, il joue deux fois par tour ; sous la moitié, il prépare
+  **Furie** (demande d'Emmanuel : dur, « pas juste un sac à PV ») : sous 60 % de ses 640 PV (750 avant que le froid n'affaiblisse Natsu), il joue deux fois par tour ; sous la moitié, il prépare
   pendant un tour le **Poing de l'avalanche** (énorme sur un héros, un quart sur les autres : il faut se défendre). Il ne peut pas être sonné.
   Visé : infaisable ou presque au niveau 3, très dur au niveau 4 (66 % en jouant bien), difficile mais faisable au niveau 5 (environ 90 %).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses

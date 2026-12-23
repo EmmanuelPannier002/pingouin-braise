@@ -26,7 +26,12 @@ describe('Mont Hakobe', () => {
 
   it('combats ordinaires au hasard : 2 bêtes (15 %), 3 (65 %) ou 4 (20 %), dès la première fois et à chaque retour', () => {
     const groupe = hakobe.groupes.betes;
-    expect(groupe).toEqual({ parmi: ['mini_yeti', 'tigre_sabre', 'ours_blanc'], tailles: { 2: 15, 3: 65, 4: 20 } });
+    expect(groupe.tailles).toEqual({ 2: 15, 3: 65, 4: 20 });
+    // L'ours, plus puissant, sort un tout petit peu moins souvent que les deux autres.
+    const part = (id) => groupe.parmi.filter((x) => x === id).length / groupe.parmi.length;
+    expect(part('mini_yeti')).toBe(part('tigre_sabre'));
+    expect(part('ours_blanc')).toBeGreaterThan(0.25);
+    expect(part('ours_blanc')).toBeLessThan(part('tigre_sabre'));
     const ordinaires = [hakobe, hakobe.hauteurs, hakobe.grotte].flatMap((l) => l.rodeurs).filter((r) => !r.boss);
     expect(ordinaires.every((r) => r.groupe === 'betes' && !r.ennemis)).toBe(true);
 
@@ -45,8 +50,8 @@ describe('Mont Hakobe', () => {
     expect(compte[2] / tours).toBeCloseTo(0.15, 1.5);
     expect(compte[3] / tours).toBeCloseTo(0.65, 1.5);
     expect(compte[4] / tours).toBeCloseTo(0.2, 1.5);
-    // La bête visible sur la carte (la première du groupe) change aussi : les trois sortent aussi souvent.
-    for (const id of groupe.parmi) expect(chefs[id] / tours).toBeCloseTo(1 / 3, 1.5);
+    // La bête visible sur la carte (la première du groupe) change aussi, selon les mêmes chances.
+    for (const id of new Set(groupe.parmi)) expect(chefs[id] / tours).toBeCloseTo(part(id), 1.5);
   });
 
   const LIEUX = {
@@ -89,6 +94,18 @@ describe('Mont Hakobe', () => {
     expect(degats('feu')).toBe(100);
     expect(degats('glace', meteo)).toBe(100);
     expect(degats(undefined, meteo)).toBe(100);
+  });
+
+  it('dans la grotte, le froid retire aussi 25 % aux dégâts de feu, dans les combats de l\'histoire compris', () => {
+    expect(hakobe.grotte.meteo.elements).toEqual(hakobe.meteo.elements);
+    for (const c of Object.values(hakobe.combats)) expect((c.meteoDe ? hakobe[c.meteoDe] : hakobe).meteo.elements.feu).toBe(0.75);
+  });
+
+  it('le combat de Lucy et Tauros garde des mini-yétis plus doux que ceux de la montagne', () => {
+    const [fort, frele] = ['mini_yeti', 'mini_yeti_frele'].map((id) => ennemis.find((e) => e.id === id));
+    expect(hakobe.combats.colosse_2.ennemis).toEqual(['mini_yeti_frele', 'colosse_blesse', 'mini_yeti_frele']);
+    expect(frele).toMatchObject({ nom: fort.nom, sprite: 'mini_yeti', xp: fort.xp });
+    expect(frele.stats.force).toBeLessThan(fort.stats.force);
   });
 
   it('le Bracelet de feu ajoute 30 % aux dégâts magiques de feu de Natsu, pas à Poing de feu (physique)', () => {

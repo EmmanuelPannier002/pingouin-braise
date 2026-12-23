@@ -1052,7 +1052,8 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, ret
     renforts,
     objets: objetsDeCombat,
     intro: { port: hargeon.textes.introPort, hakobe: hakobe.textes.introEnnemis, hauteurs: hakobe.textes.introEnnemis, grotte: hakobe.textes.introEnnemisGrotte }[retour?.nom] ?? R.intro,
-    meteo: ['hakobe', 'hauteurs'].includes(retour?.nom) ? hakobe.meteo : undefined,
+    // Dehors le blizzard, dans la grotte le froid : le feu y est affaibli aussi (demande d'Emmanuel).
+    meteo: { hakobe: hakobe.meteo, hauteurs: hakobe.meteo, grotte: hakobe.grotte.meteo }[retour?.nom],
     textes: textesCombat(T, R.retour),
     sansRecommencer: true,
     // Au port de Hargeon (la nuit), le combat se passe sur les quais ; au mont Hakobe, dans la neige.
@@ -1783,7 +1784,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     textes: { ...textesCombat(T, T.continuer ?? 'Continuer'), fuir: undefined },
     sansRecommencer: true,
     construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere, neige: construireDecorNeige, grotte: construireDecorGrotte }[C.decor],
-    meteo: C.sansMeteo ? undefined : universDuCombat(combat).meteo,
+    meteo: (C.meteoDe ? universDuCombat(combat)[C.meteoDe] : universDuCombat(combat)).meteo,
     ...partagerEsprit(combat, optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis }))),
     surFin: finComplete((issue, etatCombat) => {
       issueFinale = issue;
