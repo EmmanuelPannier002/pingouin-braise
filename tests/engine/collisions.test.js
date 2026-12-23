@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bloque, chemin, glisser, ligneLibre } from '../../src/engine/collisions.js';
+import { bloque, chemin, glisser, ligneLibre, placeLibre } from '../../src/engine/collisions.js';
 
 const carte = {
   zones: [
@@ -63,5 +63,25 @@ describe('recherche de chemin', () => {
     const c = chemin({ x: 0, z: 5 }, { x: 0, z: 0 }, salle);
     const fin = c[c.length - 1];
     expect(fin.z).toBeGreaterThan(1);
+  });
+});
+
+describe('reprendre une partie dans un décor qui a changé', () => {
+  const quai = { zones: [{ x1: -5, z1: -5, x2: 5, z2: 5 }], obstacles: [{ x: 0, z: 0, r: 1 }] };
+
+  it('garde une position praticable telle quelle', () => {
+    expect(placeLibre(3, 3, quai)).toEqual({ x: 3, z: 3 });
+  });
+
+  it('sort le personnage du mur, de la caisse ou de l\'eau, tout près', () => {
+    for (const [x, z] of [[0, 0], [8, 2], [-7, -7]]) {
+      const p = placeLibre(x, z, quai);
+      expect(bloque(p.x, p.z, quai)).toBe(false);
+      expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(4);
+    }
+  });
+
+  it('rend null si tout est bloqué autour', () => {
+    expect(placeLibre(100, 100, quai)).toBe(null);
   });
 });

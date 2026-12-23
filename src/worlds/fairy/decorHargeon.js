@@ -1,6 +1,6 @@
 /**
  * Décors de Hargeon, la ville portuaire : la ville (rue principale, place, restaurant) et le port
- * (quais, entrepôts, caisses, longue jetée et le bateau de Bora). Après le combat sur le bateau,
+ * (quais, entrepôts, caisses, longue jetée et le bateau de Bora). Les bateaux sont bâtis dans navires.js. Après le combat sur le bateau,
  * le port reste intact : seule l'épave, qui fume, remplace le navire.
  *
  * Tout est dessiné en code, avec les briques de la ville de la guilde (decorVille.js).
@@ -13,8 +13,10 @@ import { arbre } from '../../engine/decor.js';
 import { creerLisiere } from './lisiere.js';
 import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
 import { enRelief } from './relief.js';
+import { amarre, barqueEnVolume, navire, sillage } from './navires.js';
+import { bloque } from '../../engine/collisions.js';
 
-const { maison, enseigneEnVolume, creerEffaceur, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, vegetal, pigeons, herbeHaute, avancerTemps } =
+const { maison, enseigneEnVolume, creerEffaceur, etal, banc, reverbere, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, vegetal, pigeons, herbeHaute, avancerTemps } =
   briques;
 
 /**
@@ -59,20 +61,24 @@ export const POINTS_PORT = {
   devantBateau: { x: 0, z: -72 },
   bora: { x: 0, z: -58 }, // après le naufrage, Bora attend au bout du quai
 };
-export const BORNES_PORT = { x1: -26, x2: 26, z1: -76, z2: 30 };
+export const BORNES_PORT = { x1: -21, x2: 21, z1: -76, z2: 30 };
+/** Demi-largeur des quais : resserrés à la demande d'Emmanuel (l'allée entre les entrepôts était trop large). */
+const QUAI = 20;
 const ZONES_PORT = [
-  { x1: -24, z1: -40, x2: 24, z2: 30 }, // les grands quais
+  { x1: -QUAI + 1, z1: -40, x2: QUAI - 1, z2: 30 }, // les grands quais
   { x1: -3, z1: -76, x2: 3, z2: -39 }, // la jetée
-  { x1: -24, z1: -52, x2: -15, z2: -39 }, // ponton ouest
-  { x1: 15, z1: -52, x2: 24, z2: -39 }, // ponton est
+  { x1: -19, z1: -52, x2: -10.5, z2: -39 }, // ponton ouest
+  { x1: 10.5, z1: -52, x2: 19, z2: -39 }, // ponton est
 ];
+/** Les lampadaires du port : deux rangées bien alignées, de part et d'autre de l'allée. */
+export const LAMPADAIRES_PORT = [24, 9, -6, -21, -36].flatMap((z) => [-8.5, 8.5].map((x) => ({ x, z })));
 
 /** Coffres du port (ce qu'ils contiennent est dans content/fairy/hargeon.json). */
 export const COFFRES_PORT = {
-  coffre_entrepot: { x: -20, z: 8 },
-  coffre_caisses: { x: 19, z: -6 },
-  coffre_ponton_ouest: { x: -21, z: -49 },
-  coffre_ponton_est: { x: 21, z: -49 },
+  coffre_entrepot: { x: -16, z: 8 },
+  coffre_caisses: { x: 15.5, z: -6 },
+  coffre_ponton_ouest: { x: -16.5, z: -49 },
+  coffre_ponton_est: { x: 16.5, z: -49 },
   coffre_jetee: { x: 2, z: -66 },
 };
 
@@ -500,18 +506,18 @@ function texturePonton() {
 }
 
 /** Où sont posés le navire (en image) et son épave : la cinématique du naufrage les y retrouve. */
-export const NAVIRE_PORT = { intact: { x: 0, z: -79 }, epave: { x: 14, z: -64 } };
+export const NAVIRE_PORT = { intact: { x: 0, z: -80.4 }, epave: { x: 14, z: -64 } };
+/** Hauteur de l'eau, sous les quais. */
+const MER = -0.35;
 
 /** Le grand bateau de Bora (ou son épave). Les textures sont celles du dernier décor construit. */
 export function navireDeBora({ epave = false, nuit = false } = {}) {
   const g = new THREE.Group();
-  // En image (planche « decors_port ») : le navire vu de côté, la proue à gauche, la coque dans l'eau.
-  const img = panneauImage(epave ? 'epave_bora' : 'bateau_bora', epave ? 15 : 17);
-  if (img) {
-    img.position.y = epave ? -1.6 : -1.8;
-    // La nuit, ses lanternes l'éclairent : sans cela, il est tout noir devant la mer.
-    if (nuit) Object.assign(img.material, { emissiveMap: img.material.map, emissive: new THREE.Color('#8a7f9a') });
-    g.add(img);
+  // En volume, à partir de son dessin (navires.js) : la proue à gauche, la coque dans l'eau.
+  const enVolume = navire(TX, { epave, nuit, largeur: epave ? 16 : 17 });
+  if (enVolume) {
+    enVolume.position.y = epave ? -1.05 : -1.8;
+    g.add(enVolume);
     g.userData.image = true;
     return g;
   }
@@ -561,6 +567,42 @@ export function navireDeBora({ epave = false, nuit = false } = {}) {
   return ombres(g);
 }
 
+/**
+ * Pose les bateaux d'un lieu sur l'eau, chacun avec son écume, et les fait tanguer.
+ * places : [{ type: 'navire'|'peche'|'barque', x, z, cap?, largeur?, ... }] ; cap : rotation (0 = proue vers l'ouest).
+ */
+function flotte(scene, places, nuit) {
+  const bateaux = [];
+  for (const { type, x, z, cap = 0, dessin = 'barque_bleue', ...o } of places) {
+    const grand = type === 'navire';
+    const largeur = o.largeur ?? (grand ? 15 : type === 'peche' ? 7 : 3);
+    const b = grand ? navire(TX, { ...o, largeur, nuit }) : barqueEnVolume(TX, dessin, { largeur, peche: type === 'peche', nuit });
+    if (!b) continue;
+    const g = new THREE.Group();
+    g.add(b);
+    // La coque trempe dans l'eau ; l'écume, elle, reste à plat.
+    b.position.y = MER - largeur * (grand ? 0.085 : 0.05);
+    const ecume = sillage(largeur * (grand ? 0.7 : 0.86), b.userData.demiLargeur * 1.8, nuit);
+    if (grand) ecume.position.x = largeur * 0.05;
+    if (b.userData.versDroite) ecume.rotation.y = Math.PI;
+    ecume.position.y = MER;
+    g.add(ecume);
+    g.position.set(x, 0, z);
+    g.rotation.y = cap;
+    scene.add(g);
+    bateaux.push({ b, y: b.position.y, phase: x * 1.7 + z, ampleur: grand ? 0.012 : type === 'peche' ? 0.025 : 0.05 });
+  }
+  return {
+    mettreAJour(temps) {
+      for (const { b, y, phase, ampleur } of bateaux) {
+        b.position.y = y + Math.sin(temps * 1.4 + phase) * 0.05;
+        b.rotation.z = Math.sin(temps * 1.1 + phase) * ampleur;
+        b.rotation.x = Math.sin(temps * 0.8 + phase * 2) * ampleur;
+      }
+    },
+  };
+}
+
 /** Le ciel de nuit au loin derrière la mer : le haut du tableau de combat du port, prolongé en miroir sur les côtés. */
 function cielDeNuit(scene) {
   const img = TX.fond_port_nuit?.image;
@@ -580,15 +622,20 @@ function cielDeNuit(scene) {
   scene.add(ciel);
 }
 
-function phare() {
+function phare(nuit = false) {
   const g = new THREE.Group();
-  // En image (planche « objets_taverne ») avec un halo sur la lanterne, sinon en volumes.
-  const img = panneauImage('phare', 5);
+  // Tourné d'après son dessin, sur un îlot de pierre, avec un halo sur la lanterne ; sinon en volumes simples.
+  const img = lampadaire('phare', TX.phare, 5);
   if (img) {
     const h = (5 * TX.phare.image.height) / TX.phare.image.width;
     const lueur = halo(3.5);
-    lueur.position.set(0, h * 0.84, 0.2);
-    g.add(ombreAuSol(2.2), img, lueur);
+    lueur.position.set(0, h * 0.76, 2);
+    const pierre = image('sol_paves', 5, 0.5);
+    const ilot = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.7, 1.2, 14), pierre ? matImage(pierre, '#b9b4ac') : plat('#8f8a80'));
+    ilot.position.y = -0.55;
+    const ecume = sillage(7.4, 7.4, nuit);
+    ecume.position.y = MER;
+    g.add(ilot, ecume, img, lueur);
     g.userData.lueur = lueur;
     return g;
   }
@@ -806,17 +853,30 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
     poser(tonneau(), x, z);
     carte.obstacles.push({ x, z, r: 0.45 });
   }
-  const barques = [];
-  for (const [x, z, c] of [
-    [-12, -38, '#c8342c'],
-    [9, -40, '#3f6f8f'],
-    [22, -37, '#e0b850'],
+  // Au mouillage devant le quai : deux voiliers, un bateau de pêche, et des barques.
+  const bateaux = flotte(
+    scene,
+    [
+      { type: 'navire', peinture: 'marchand', x: -14, z: -38.6, largeur: 15 },
+      { type: 'navire', peinture: 'goelette', x: 17, z: -48, largeur: 14 },
+      { type: 'peche', x: 12, z: -37.4, largeur: 7.5 },
+      { type: 'barque', dessin: 'barque_rames', x: 2.4, z: -39, largeur: 3.6 },
+      { type: 'barque', x: 20.5, z: -37.2, largeur: 3 },
+    ],
+    nuit,
+  );
+  // Les amarres, du bord du quai aux bateaux.
+  for (const [x, cible] of [
+    [-21, [-17.9, 1.35, -38]],
+    [-8.4, [-9, 1.6, -36.6]],
+    [8.6, [9.4, 0.9, -37]],
+    [15.4, [15, 0.6, -36.4]],
   ]) {
-    const b = barque(c);
-    poser(b, x, z, -0.3);
-    barques.push(b);
+    poser(bitte(), x, -33.2);
+    carte.obstacles.push({ x, z: -33.2, r: 0.4 });
+    scene.add(amarre([x, 0.4, -33.2], cible, 0.25));
   }
-  const tour = phare();
+  const tour = phare(nuit);
   poser(tour, 30, -48);
   for (const [x, z] of [
     [-20, 22],
@@ -891,10 +951,7 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
       avancerTemps(dt);
       pigeonsPlace.mettreAJour(dt, joueur);
       eau.offset.set((temps * 0.02) % 1, (temps * 0.01) % 1);
-      barques.forEach((b, k) => {
-        b.position.y = -0.3 + Math.sin(temps * 1.6 + k) * 0.05;
-        b.rotation.z = Math.sin(temps * 1.2 + k) * 0.05;
-      });
+      bateaux.mettreAJour(temps);
       if (tour.userData.feu) tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
       tour.userData.lueur?.scale.setScalar(3.3 + Math.sin(temps * 2.5) * 0.4);
       fumee.mettreAJour(dt);
@@ -929,12 +986,12 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   const eau = mer(scene, -120, -140, 120, 60);
   if (nuit) cielDeNuit(scene);
   const quai = image('sol_paves');
-  sol(scene, quai ?? textureSol('pave', 64, 12), -26, -41, 26, 32, quai ? '#ffffff' : '#d8d4cc', 0.01);
+  sol(scene, quai ?? textureSol('pave', 64, 12), -QUAI, -41, QUAI, 32, quai ? '#ffffff' : '#d8d4cc', 0.01);
   // Pontons : un plateau de planches épais (pas une simple feuille posée sur l'eau).
   for (const [x1, z1, x2, z2] of [
     [-3.2, -77, 3.2, -41],
-    [-25, -53, -14.5, -41],
-    [14.5, -53, 25, -41],
+    [-20, -53, -10, -41],
+    [10, -53, 20, -41],
   ]) {
     const tex = texturePonton();
     // Avec la vraie texture, une tuile couvre toute la largeur de la jetée (les clous tombent sur les bords).
@@ -955,17 +1012,18 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     }
   }
   // Bord du quai (mur de pierre dans l'eau, entre les pontons).
-  bordure(scene, carte, -14.5, -41.3, -3.2, -40.9);
-  bordure(scene, carte, 3.2, -41.3, 14.5, -40.9);
+  bordure(scene, carte, -10, -41.3, -3.2, -40.9);
+  bordure(scene, carte, 3.2, -41.3, 10, -40.9);
+  for (const x of [-QUAI, QUAI]) bordure(scene, carte, x - 0.2, -41, x + 0.2, 32);
 
   // Entrepôts sur les côtés.
   let graine = 120;
   for (const [x, z, face] of [
-    [-22, 18, 'est'],
-    [-22, 2, 'est'],
-    [-22, -16, 'est'],
-    [22, 16, 'ouest'],
-    [22, -14, 'ouest'],
+    [-17, 18, 'est'],
+    [-17, 2, 'est'],
+    [-17, -16, 'est'],
+    [17, 16, 'ouest'],
+    [17, -14, 'ouest'],
   ]) {
     const m = maison({ ...styleFacades(textures), ornements: ornementsPort, l: 9, p: 7, etages: 2, face, graine: graine++, colombages: false, couleur: '#c9b79a', toit: '#4f6a8f', cheminee: false });
     poser(m.objet, x, z);
@@ -984,23 +1042,13 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
 
   // Caisses et tonneaux (des allées pour slalomer entre les faux mages).
   const tas = [
-    [-8, 14],
-    [-6.8, 14.4],
-    [7, 18],
-    [9, 6],
-    [10.2, 5.6],
-    [-10, -2],
-    [-11, -3.2],
-    [6, -8],
-    [12, -20],
-    [-7, -24],
-    [-8.2, -24.6],
-    [9, -30],
-    [-14, -32],
-    [16, -33],
+    // le long des entrepôts et des lampadaires
+    [-10.9, 21.5], [-10.7, 13.6], [-11.2, 6.2], [-10.6, -2.2], [-11.2, -3.8], [-10.8, -12], [-13.6, -26], [-13.1, -30.7], [-14, -31.4],
+    [11, 20.5], [10.8, 12.4], [11.3, 5.6], [14.4, 3.8], [13.4, 2.9], [10.9, -9.8], [11.1, -18.6], [12.6, -26], [14.4, -33], [13, -32.4],
+    [-14, 27], [14, 27],
+    // quelques-uns dans l'allée, pour slalomer entre les faux mages
+    [-5, 14.5], [5.4, 17], [5.8, 3], [-5.8, -9.5], [5.6, -13], [-5.4, -26], [5.8, -29],
   ];
-  // Plus de tas pour que les quais ne fassent pas vides.
-  tas.push([-15, 20], [15, 12], [-16, -8], [17, -22], [-12, 8], [12, -2], [-17, 28], [17, 28]);
   for (const [x, z] of tas) {
     const t = 1.0 + hasard() * 0.75;
     const c = caisse(t, '#9a6a3c');
@@ -1008,23 +1056,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     poser(c, x, z);
     carte.obstacles.push({ x, z, r: t > 1.25 ? t * 0.85 : t * 0.72 });
   }
-  for (let k = 0; k < 16; k++) {
-    const x = (hasard() < 0.5 ? -1 : 1) * (6 + hasard() * 12);
-    const z = 24 - hasard() * 58;
-    if (carte.obstacles.some((o) => 'r' in o && Math.hypot(o.x - x, o.z - z) < 2)) continue;
-    poser(tonneau(), x, z);
-    // Souvent un deuxième tonneau à côté.
-    if (hasard() < 0.5) poser(tonneau(1.1), x + 0.95, z + 0.2);
-    carte.obstacles.push({ x: x + 0.4, z, r: 0.95 });
-  }
-  for (const [x, z] of [
-    [-4, 24],
-    [4, 24],
-    [-4, -38],
-    [4, -38],
-    [-4, 0],
-    [4, -16],
-  ]) {
+  for (const { x, z } of LAMPADAIRES_PORT) {
     poser(lampadaireMarin(), x, z);
     carte.obstacles.push({ x, z, r: 0.2 });
     if (nuit) {
@@ -1033,13 +1065,23 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
       scene.add(lampe);
     }
   }
+  for (let k = 0; k < 22; k++) {
+    const x = (hasard() < 0.5 ? -1 : 1) * (6 + hasard() * 9);
+    const z = 24 - hasard() * 58;
+    // Ni dans un entrepôt, ni contre une caisse ou un lampadaire.
+    if (bloque(x + 0.4, z, carte, 1.7)) continue;
+    poser(tonneau(), x, z);
+    // Souvent un deuxième tonneau à côté.
+    if (hasard() < 0.5) poser(tonneau(1.1), x + 0.95, z + 0.2);
+    carte.obstacles.push({ x: x + 0.4, z, r: 0.95 });
+  }
 
   // Le long du quai : bittes d'amarrage, cordages, filets, casiers, bouée, caisse de poissons.
   for (const [x, z] of [
-    [-6, -40.2],
-    [6, -40.2],
-    [-12.8, -40.2],
-    [12.8, -40.2],
+    [-4.6, -40.2],
+    [4.6, -40.2],
+    [-9.2, -40.2],
+    [9.2, -40.2],
   ]) {
     poser(bitte(), x, z);
     carte.obstacles.push({ x, z, r: 0.4 });
@@ -1047,15 +1089,15 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   poser(panneauBois(), 2.5, -40.1);
   carte.obstacles.push({ x: 2.5, z: -40.1, r: 0.3 });
   for (const [nom, largeur, x, z, r] of [
-    ['cordage', 1.3, -7.4, -39.5, 0.5],
-    ['caisse_poissons', 1.4, 8.6, -39.2, 0.6],
-    ['caisse_poissons', 1.3, -19, -36, 0.6],
-    ['casier', 1.5, -10.2, -39.1, 0.6],
-    ['casier', 1.4, 19.5, -35.5, 0.6],
-    ['filet', 2.6, 10.8, -38.9, 0.7],
-    ['bouee', 1.1, 23.3, -24, 0.4],
-    ['cordage', 1.3, -23.2, 24, 0.5],
-    ['casier', 1.5, 23.2, 22, 0.6],
+    ['cordage', 1.3, -5.8, -39.5, 0.5],
+    ['caisse_poissons', 1.4, 6, -39.2, 0.6],
+    ['caisse_poissons', 1.3, -16, -36, 0.6],
+    ['casier', 1.5, -7.6, -39.1, 0.6],
+    ['casier', 1.4, 16.6, -36.5, 0.6],
+    ['filet', 2.4, 7.8, -38.9, 0.7],
+    ['bouee', 1.1, 18.2, -24, 0.4],
+    ['cordage', 1.3, -17.6, 25, 0.5],
+    ['casier', 1.5, 17.6, 23.4, 0.6],
   ]) {
     const o = objetPort(nom, largeur);
     if (!o) continue;
@@ -1066,8 +1108,8 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   // L'ancre, couchée en travers du quai : un cercle pour les bras, un pour le jas et l'anneau.
   const ancre = ancreCouchee(2.2);
   if (ancre) {
-    poser(ancre, -22.7, -30).rotation.y = -1.05;
-    carte.obstacles.push({ x: -23.2, z: -29.7, r: 0.85 }, { x: -22, z: -30.4, r: 0.65 });
+    poser(ancre, -17.4, -28.6).rotation.y = -1.05;
+    carte.obstacles.push({ x: -17.9, z: -28.3, r: 0.85 }, { x: -16.7, z: -29, r: 0.65 });
   }
 
   // Coffres.
@@ -1080,17 +1122,57 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   }
 
   // Le bateau au bout de la jetée (ou son épave, échouée près du quai).
-  const navire = navireDeBora({ epave: ruines, nuit });
-  if (navire.userData.image) {
+  const bateauBora = navireDeBora({ epave: ruines, nuit });
+  if (bateauBora.userData.image) {
     // Le navire en image est amarré de côté au bout de la jetée ; l'épave échoue près du quai.
     const place = ruines ? NAVIRE_PORT.epave : NAVIRE_PORT.intact;
-    poser(navire, place.x, place.z);
+    poser(bateauBora, place.x, place.z);
   } else if (ruines) {
-    poser(navire, 14, -62, -0.6);
-    navire.rotation.y = 0.8;
-  } else poser(navire, P.bateau.x, P.bateau.z);
+    poser(bateauBora, 14, -62, -0.6);
+    bateauBora.rotation.y = 0.8;
+  } else poser(bateauBora, P.bateau.x, P.bateau.z);
   carte.obstacles.push({ x1: -4, z1: -96, x2: 4, z2: -74.5 });
-  const tour = phare();
+  const ecumeBora = sillage(ruines ? 11.4 : 12, ruines ? 4.7 : 4.9, nuit);
+  const placeBora = ruines ? NAVIRE_PORT.epave : NAVIRE_PORT.intact;
+  poser(ecumeBora, placeBora.x + (ruines ? 1.4 : 0.9), placeBora.z, MER);
+  // La passerelle, du bout de la jetée au pont du navire.
+  let passerelle = null;
+  if (!ruines) {
+    passerelle = new THREE.Group();
+    const planche = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 2.6), matImage(texturePonton(), '#ffe2b8'));
+    passerelle.add(planche);
+    for (const z of [-0.95, -0.32, 0.32, 0.95]) {
+      const tasseau = boite(1.5, 0.08, 0.1, '#5a3a22');
+      tasseau.position.set(0, 0.1, z);
+      passerelle.add(tasseau);
+    }
+    // Deux mains courantes en corde sur leurs piquets.
+    for (const x of [-0.66, 0.66]) {
+      for (const z of [-1.15, 1.15]) {
+        const piquet = boite(0.1, 0.8, 0.1, '#8a5a34');
+        piquet.position.set(x, 0.4, z);
+        passerelle.add(piquet);
+      }
+      passerelle.add(amarre([x, 0.76, 1.15], [x, 0.76, -1.15], 0.12));
+    }
+    poser(passerelle, 0, -77.1, 0.55).rotation.x = 0.42;
+  }
+  // Les autres bateaux du port : à quai, le long des pontons et derrière les entrepôts.
+  const bateaux = flotte(
+    scene,
+    [
+      { type: 'navire', peinture: 'marchand', x: -14, z: -57.4, largeur: 15 },
+      { type: 'navire', peinture: 'goelette', x: 24.5, z: 1, largeur: 14, cap: -Math.PI / 2, vent: 1.2 },
+      { type: 'navire', peinture: 'cotre', x: -31, z: -80, largeur: 14 },
+      { type: 'peche', x: -6.6, z: -44, largeur: 6.4 },
+      { type: 'peche', x: 22.6, z: -46, largeur: 7.5, cap: -Math.PI / 2 },
+      { type: 'peche', x: -22.6, z: -31, largeur: 7, cap: -Math.PI / 2 },
+      { type: 'barque', dessin: 'barque_rames', x: 6.6, z: -43.8, largeur: 3.8 },
+    ],
+    nuit,
+  );
+  scene.add(amarre([-4.6, 0.4, -40.2], [-4.3, 0.7, -43], 0.2), amarre([-9.2, 0.4, -40.2], [-9.1, 1, -43.6], 0.2), amarre([4.6, 0.4, -40.2], [5, 0.3, -43.6], 0.2));
+  const tour = phare(nuit);
   poser(tour, -32, -60);
 
   // Après le naufrage, seule l'épave fume : le reste du port est intact (ni flammes, ni débris).
@@ -1100,15 +1182,18 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   let temps = 0;
   return {
     carte,
-    bateau: navire,
+    bateau: bateauBora,
+    /** Ce qui tient au navire amarré : la cinématique du naufrage l'emporte avec lui. */
+    amarrage: [ecumeBora, passerelle].filter(Boolean),
     coffres,
     mettreAJour(dt, joueur, camera) {
       temps += dt;
       effaceur.mettreAJour(dt, joueur, camera);
       eau.offset.set((temps * 0.02) % 1, (temps * 0.01) % 1);
-      if (!ruines) navire.rotation.z = Math.sin(temps * 0.9) * 0.02;
+      if (!ruines) bateauBora.rotation.z = Math.sin(temps * 0.9) * 0.02;
       if (tour.userData.feu) tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
       tour.userData.lueur?.scale.setScalar(3.3 + Math.sin(temps * 2.5) * 0.4);
+      bateaux.mettreAJour(temps);
       fumeeEpave?.mettreAJour(dt);
       if (joueur) {
         soleil.position.set(joueur.x + 14, 30, joueur.z + 12);
