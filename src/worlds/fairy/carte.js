@@ -146,11 +146,20 @@ export async function creerSceneCarte(jeu, options) {
   const eau = construireMer(dessins, uniformes);
   scene.add(eau.mer);
   // Routes : des courbes douces qui passent par les points de monde.json.
-  const traces = monde.routes.map((r) => {
+  const tracer = (r) => {
     const courbe = new THREE.CatmullRomCurve3(r.map(versMonde).map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
     return courbe.getSpacedPoints(Math.ceil(courbe.getLength() / 0.6)).map((q) => [q.x, q.z]);
-  });
-  scene.add(construireRoutes(traces, relief, dessins, hasard));
+  };
+  const traces = monde.routes.map(tracer);
+  // Chemins dessinés : certains continuent en s'effaçant (monde.fondus). Les arbres et les montagnes, eux, sont semés
+  // d'après `traces` : allonger un chemin ne déplace donc rien sur la carte.
+  const chemins = [...traces];
+  const longueursFondus = {};
+  for (const { route, suite, longueur } of monde.fondus ?? []) {
+    chemins[route] = [...traces[route], ...tracer([monde.routes[route].at(-1), ...suite]).slice(1)];
+    longueursFondus[route] = longueur;
+  }
+  scene.add(construireRoutes(chemins, relief, dessins, hasard, longueursFondus));
 
   // Grille de ce qui est praticable (1 case = 0,5 unité) : terre ferme, hors montagnes et villes.
   const PAS = 0.5;
@@ -347,7 +356,7 @@ export async function creerSceneCarte(jeu, options) {
   const nomVille = options.nomVille;
   // L'image de la mini-carte : le relief peint, avec les mêmes dessins que sur la carte.
   function peindreMiniCarte() {
-    const toile = peindreRoyaume(relief, traces, 2000);
+    const toile = peindreRoyaume(relief, chemins, 2000);
     const ctx = toile.getContext('2d');
     const e = toile.width / (emprise.x2 - emprise.x1);
     const dessins2 = [
