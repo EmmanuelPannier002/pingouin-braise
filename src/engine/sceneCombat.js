@@ -1433,9 +1433,14 @@ export function creerSceneCombat(jeu, options) {
     enCours = false;
   }
 
-  /** La tête d'un héros ou d'un esprit, pour l'écran de victoire. */
+  /**
+   * Le buste d'un héros ou la tête d'un esprit, pour l'écran de victoire. Le portrait d'un héros fait 108 px à
+   * l'écran : 36 px dessinés (54 pour une feuille plus fine), agrandis d'un nombre entier de fois.
+   */
   function portraitBilan(id) {
-    const image = options.feuilles?.[`heros:${id}`] ?? options.feuilles?.[`esprit:${id}`];
+    const heros = options.feuilles?.[`heros:${id}`];
+    if (heros) return portrait(heros, heros.width / FEUILLE_COMBAT.colonnes, heros.finesse > 1 ? 54 : 36);
+    const image = options.feuilles?.[`esprit:${id}`];
     return image ? portrait(image, image.width / FEUILLE_COMBAT.colonnes) : visuels[id]?.portrait ?? null;
   }
 
