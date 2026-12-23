@@ -45,6 +45,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   porte et panneau.
 - Déplacer ou redimensionner un objet = mettre à jour **aussi** son rectangle de collision et les PNJ autour
   (positions dans `content/<monde>/*.json`).
+- Aucun mur invisible (retour d'Emmanuel : « il faut qu'on puisse bien s'approcher du décor ») : ce qui arrête le joueur se voit, et on
+  peut aller jusqu'à le toucher. Dans un lieu à sentier, `creerBordure()` (`sentier.js`) : chaque rocher, buisson ou arbre planté déclare son
+  `pied()` ou son `rond()`, puis `fermer()` pose un objet dans chaque trou qui reste. Vérifier en marchant droit sur le décor, de face et de côté.
 - Un objet qui bouge (barque, passant) : suivre tout son trajet, il ne doit traverser aucun décor. Sous un pont, il faut
   une vraie ouverture plus haute que lui (`profilPont.js`), pas un tablier plat posé au ras de l'eau.
 - Sol en relief (pont bombé) : le décrire dans `carte.hauteurSol(x, z)` ; les personnages, leur ombre et le clic suivent.
