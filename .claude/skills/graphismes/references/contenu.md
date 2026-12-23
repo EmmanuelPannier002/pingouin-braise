@@ -37,6 +37,8 @@ y ajouter chaque nouveau nom corrigé.
 **Même style que Natsu et Lucy, toujours** : cases de 64, 24 couleurs au plus par planche, contour presque noir de 1 pixel, tête d'au moins
 un tiers de la hauteur (Natsu : 49 px de haut). `planche.py` mesure les pixels et les couleurs ; le reste se juge en posant la planche
 **à côté de Natsu et Lucy, avant de la montrer**. Kross, Lyra, Cancer et le câlin de Roméo, livrés trop fins, ont été refusés.
+Contour trop épais (retour d'Emmanuel sur Horlogium : « ça fait baveux ») : un trait de 2 ou 3 pixels se voit surtout sur les grands, agrandis en
+combat. `python3 outils/affiner_contour.py <feuille> --case 128` le ramène à 1 pixel. Comparer **toutes** les cases : l'attente était plus épaisse que le reste.
 Trop fine : la retoucher, sans redemander d'image. Réduire tête et corps séparément (tête 1,2 à 1,7 fois plus grande), limiter les couleurs,
 ajouter le contour, puis **redessiner à la main yeux et bouches**, que la réduction efface toujours. Scripts des retouches déjà faites :
 `/mnt/project-files/nouvelles-cles/methode-retouche/` et `/mnt/project-files/hakobe/methode-retouche/`.
