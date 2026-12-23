@@ -426,6 +426,40 @@
     "stats": {
       "pv": 125,
       "pm": 0,
+      "force": 20,
+      "defense": 11,
+      "magie": 18,
+      "esprit": 9,
+      "resistance": 9,
+      "precision": 8,
+      "chance": 5,
+      "vitesse": 10
+    },
+    "actions": [
+      "attaque",
+      "boule_de_neige"
+    ],
+    "ia": {
+      "attaque": 3,
+      "boule_de_neige": 2
+    },
+    "xp": 50,
+    "joyaux": 80,
+    "resistances": {
+      "glace": 50,
+      "feu": -25
+    }
+  },
+  {
+    "id": "mini_yeti_frele",
+    "nom": "Mini-yéti",
+    "couleur": "#b3c7dc",
+    "taille": "normal",
+    "bete": "mini_yeti",
+    "sprite": "mini_yeti",
+    "stats": {
+      "pv": 125,
+      "pm": 0,
       "force": 16,
       "defense": 11,
       "magie": 14,
@@ -459,7 +493,7 @@
     "stats": {
       "pv": 68,
       "pm": 0,
-      "force": 20,
+      "force": 23,
       "defense": 6,
       "magie": 4,
       "esprit": 6,
@@ -606,7 +640,7 @@
     "bete": "grand_yeti",
     "sprite": "balkan",
     "stats": {
-      "pv": 750,
+      "pv": 640,
       "pm": 0,
       "force": 44,
       "defense": 12,
