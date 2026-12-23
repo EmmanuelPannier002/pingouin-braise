@@ -59,16 +59,19 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Regardez, une lacryma ! On peut souffler ici avant de grimper. Et ces empreintes, là… elles ne sont pas humaines."
       }
     ],
     "colosse_1": [
       {
         "qui": "Happy",
+        "a": "Natsu",
         "texte": "Natsu… Le gros rocher, là. Il vient de respirer."
       },
       {
         "qui": "Balkan",
+        "a": ["Natsu", "Happy", "Lucy"],
         "texte": "GRRROUM. Petites choses chaudes. Dans MA neige."
       },
       {
@@ -81,6 +84,7 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Vous avez vu ses yeux ? On aurait dit qu'il avait mal… Attention, il saute !"
       }
     ],
@@ -99,6 +103,7 @@
       },
       {
         "qui": "Natsu",
+        "a": "",
         "texte": "LUCY !"
       },
       {
@@ -113,10 +118,12 @@
     "retrouvailles": [
       {
         "qui": "Happy",
+        "a": "Natsu",
         "texte": "Natsu ! De la lumière, derrière la glace ! C'est Lucy !"
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Vous en avez mis du temps ! Il est parti chercher à manger… et je crois que le repas, c'est moi !"
       },
       {
@@ -137,12 +144,14 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Équipez-la-moi dans le menu, puis revenez me voir. Si vous oubliez, je me débrouillerai !"
       }
     ],
     "colosse_2": [
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Chut… Il revient."
       },
       {
@@ -165,6 +174,7 @@
       },
       {
         "qui": "Natsu",
+        "a": "Lucy",
         "texte": "Désolé du retard ! J'ai trouvé un endroit où taper sans faire tomber le plafond."
       },
       {
@@ -173,6 +183,7 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Regardez ses yeux… Il pleure. Quelque chose le tient de l'intérieur."
       },
       {
@@ -187,6 +198,7 @@
       },
       {
         "qui": "Natsu",
+        "a": ["Lucy", "Happy"],
         "texte": "Ensemble, cette fois. À fond !"
       }
     ],
@@ -200,14 +212,17 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Balkan a disparu ! Et… il y a un homme à sa place ?!"
       },
       {
         "qui": "Happy",
+        "a": "Natsu",
         "texte": "Natsu, regarde son bras ! La marque de la guilde !"
       },
       {
         "qui": "Natsu",
+        "a": "Macao",
         "texte": "Macao ! C'était toi, depuis le début ?!"
       },
       {
@@ -220,6 +235,7 @@
       },
       {
         "qui": "Macao",
+        "a": ["Natsu", "Happy", "Lucy"],
         "texte": "Pour lui, je tiens debout. Et je vous dois une montagne entière : je viens avec vous !"
       },
       {
@@ -253,6 +269,7 @@
       },
       {
         "qui": "Happy",
+        "a": "Natsu",
         "texte": "Natsu… tu pleures ?"
       },
       {
@@ -261,14 +278,17 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "C'est pour ça que je voulais entrer à Fairy Tail."
       },
       {
         "qui": "Roméo",
+        "a": ["Natsu", "Happy", "Lucy"],
         "texte": "Merci, Natsu ! Merci à vous tous ! Vous êtes les plus forts !"
       },
       {
         "qui": "Macao",
+        "a": ["Natsu", "Happy", "Lucy"],
         "texte": "Je vous dois une fière chandelle. Mais pour l'instant, je reste ici, avec mon fils. Le jour où il vous faudra des flammes violettes, venez me chercher."
       },
       {
@@ -488,6 +508,7 @@
   },
   "devantGuilde": {
     "nomEtreinte": "Macao et Roméo",
+    "voixEtreinte": ["Macao", "Roméo"],
     "passantsCaches": [
       "passant_4",
       "ecolier"

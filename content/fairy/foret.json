@@ -23,14 +23,14 @@
     "arrivee": [
       { "qui": "Lucy", "texte": "Ma première quête en tant que mage de Fairy Tail ! …Pourquoi il fait si sombre, ici ?" },
       { "qui": "Happy", "texte": "Aye ! Les bandits ont leur camp tout au fond du bois. Il suffit de suivre le sentier." },
-      { "qui": "Natsu", "texte": "Ça sent le feu de camp… et la viande grillée. On fonce !" }
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Ça sent le feu de camp… et la viande grillée. On fonce !" }
     ],
     "arriveeFond": [
       { "qui": "Lucy", "texte": "Les arbres sont tellement serrés qu'on ne voit presque plus le ciel…" },
       { "qui": "Happy", "texte": "Aye. Et les bandits sont plus nombreux, par ici. Restons groupés !" }
     ],
     "chef_bandits": [
-      { "qui": "Barbak", "texte": "Halte ! Ici, c'est le bois du grand Barbak. Pour passer, c'est mille joyaux par tête. Le chat paie double." },
+      { "qui": "Barbak", "a": ["Natsu", "Happy", "Lucy"], "texte": "Halte ! Ici, c'est le bois du grand Barbak. Pour passer, c'est mille joyaux par tête. Le chat paie double." },
       { "qui": "Happy", "texte": "Pourquoi double ?!" },
       { "qui": "Barbak", "texte": "Il a une tête à avoir des économies." },
       { "qui": "Lucy", "texte": "Rendez ce que vous avez volé aux marchands, et on en reste là !" },
@@ -40,7 +40,7 @@
     "finBandits": [
       { "qui": "Barbak", "texte": "On… on se rend ! Prenez tout ! Même le ragoût !" },
       { "qui": "Natsu", "texte": "Le ragoût d'abord." },
-      { "qui": "Lucy", "texte": "La marchandise des marchands est là. On a réussi… Ma première quête !" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "La marchandise des marchands est là. On a réussi… Ma première quête !" },
       { "qui": "Happy", "texte": "Aye ! Avec ta part, tu pourras t'acheter plein de poisson !" },
       { "qui": "Lucy", "texte": "…Je pensais plutôt à payer mon loyer." }
     ]
@@ -50,7 +50,7 @@
       "arrivee": [
         { "qui": "Jet", "texte": "Premier arrivé ! J'ai déjà fait deux fois le tour du bois en vous attendant." },
         { "qui": "Droy", "texte": "Et tu as marché sur mes graines. Deux fois." },
-        { "qui": "Reby", "texte": "Chut, tous les deux ! Les bandits ont leur camp au bout du sentier. On avance ensemble." }
+        { "qui": "Reby", "a": ["Jet", "Droy"], "texte": "Chut, tous les deux ! Les bandits ont leur camp au bout du sentier. On avance ensemble." }
       ],
       "arriveeFond": [
         { "qui": "Droy", "texte": "Les plantes n'aiment pas cet endroit. Il y a trop de bottes de bandits." },
@@ -58,7 +58,7 @@
         { "qui": "Jet", "texte": "Je passe devant !" }
       ],
       "chef_bandits": [
-        { "qui": "Barbak", "texte": "Halte ! Ici, c'est le bois du grand Barbak. Pour passer, c'est mille joyaux par tête. Le grand chapeau paie double." },
+        { "qui": "Barbak", "a": ["Jet", "Droy", "Reby"], "texte": "Halte ! Ici, c'est le bois du grand Barbak. Pour passer, c'est mille joyaux par tête. Le grand chapeau paie double." },
         { "qui": "Jet", "texte": "Pourquoi double ?!" },
         { "qui": "Barbak", "texte": "Il prend la place de deux." },
         { "qui": "Reby", "texte": "Rendez ce que vous avez volé aux marchands, et on en reste là." },
@@ -69,8 +69,8 @@
         { "qui": "Barbak", "texte": "On… on se rend ! Prenez tout ! Même le ragoût !" },
         { "qui": "Droy", "texte": "Quel genre de ragoût ?" },
         { "qui": "Reby", "texte": "Droy ! …La marchandise des marchands est là. On a réussi !" },
-        { "qui": "Jet", "texte": "Shadow Gear, la meilleure équipe de Fairy Tail ! Le dernier à la guilde paie sa tournée !" },
-        { "qui": "Reby", "texte": "Rentrons. Maître Makarov pourra faire repartir Natsu, Happy et Lucy." }
+        { "qui": "Jet", "a": ["Droy", "Reby"], "texte": "Shadow Gear, la meilleure équipe de Fairy Tail ! Le dernier à la guilde paie sa tournée !" },
+        { "qui": "Reby", "a": ["Jet", "Droy"], "texte": "Rentrons. Maître Makarov pourra faire repartir Natsu, Happy et Lucy." }
       ]
     }
   },

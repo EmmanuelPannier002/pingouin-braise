@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { bloque, chemin, glisser, ligneLibre } from './collisions.js';
 import { flaner } from './flanerie.js';
 import { FEUILLE_EXPLORATION, TAILLES_CASE } from './formatSprites.js';
+import { regards, versDirection } from './regards.js';
 import { SpriteAnime } from './spriteAnime.js';
 
 const VITESSE = 4.5;
@@ -27,8 +28,6 @@ export function el(tag, classe, texte) {
 
 /** Se déplace-t-il ? `balade` : petits tours autour de sa place ; `flane` : dans toute la salle (voir flanerie.js). */
 const mobile = (def) => Boolean(def.balade || def.flane);
-
-const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauche' : 'droite') : dz < 0 ? 'haut' : 'bas');
 
 /**
  * @param {import('./jeu.js').Jeu} jeu
@@ -53,7 +52,8 @@ const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'gauc
  * @param {{ feuille, nom, position: [x, z], direction }} o.joueur  le personnage qu'on dirige
  * @param {{ feuille, nom }[]} [o.compagnons]  ceux qui le suivent (Happy…)
  * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade?, flane?,
- *        assis? (feuille « assise » de assis.js) }
+ *        assis? (feuille « assise » de assis.js), voix? (autres noms dans les dialogues, voir regards.js),
+ *        regarde? (id d'un PNJ : il ne le quitte pas des yeux tant qu'il est là) }
  * @param {object[]} [o.interactifs]        { x, z, portee, invite, objet?, action(api) }
  * @param {object[]} [o.sorties]            { invite, proche(pos), franchie(pos), action() }
  * @param {{ titre, aide, parler, suivant }} o.textes
@@ -311,6 +311,41 @@ export function creerSceneExploration(jeu, o) {
   function orienter(p, dir) {
     p.dir = dir;
     p.sprite.jouer(dir);
+  }
+
+  /** Pendant un dialogue, celui qui parle et celui à qui il s'adresse se regardent (voir regards.js). */
+  function seRegarder() {
+    for (const p of pnj) {
+      const vu = p.def.regarde && !p.cache && api.pnjParId(p.def.regarde);
+      p.captif = Boolean(vu && !vu.cache);
+      if (p.captif && !p.marche) orienter(p, versDirection(vu.x - p.x, vu.z - p.z));
+    }
+    if (!dialogue) return;
+    const place = (sprite, nom, tourner, voix) => ({ nom, voix, x: sprite.objet.position.x, z: sprite.objet.position.z, visible: sprite.objet.visible, tourner });
+    const presents = [
+      place(joueur, joueur.etiquette.textContent, (dir) => {
+        directionJoueur = dir;
+        joueur.jouer(dir);
+      }),
+      ...compagnons.map((c) => place(c.sprite, c.nom, (dir) => !c.bouge && orienter(c, dir))),
+      // Les personnages de l'autre joueur se tournent chez lui : leur direction arrive par le réseau.
+      ...distants.map((d) => place(d.sprite, d.nom)),
+      ...rodeurs.map((r) => place(r.sprite, r.nom, (dir) => r.sprite.jouer(dir))),
+      ...pnj.map((p) =>
+        place(
+          p.sprite,
+          p.def.nom,
+          (dir) => {
+            // Attablé, en marche ou captivé par un autre : il ne se tourne pas.
+            if (p.def.assis || p.marche || p.captif || (lien && p.bouge)) return;
+            p.attente = Math.max(p.attente, 3);
+            orienter(p, dir);
+          },
+          p.def.voix,
+        ),
+      ),
+    ].filter((p) => p.visible);
+    for (const { personnage, direction } of regards(dialogue.lignes, dialogue.index, presents)) personnage.tourner?.(direction);
   }
 
   function recevoir(quoi, d) {
@@ -948,13 +983,15 @@ export function creerSceneExploration(jeu, o) {
           continue;
         }
         p.attente -= dt;
-        // `fixe` : il garde la direction donnée (il regarde quelqu'un pendant une scène).
-        if (p.attente <= 0 && !mobile(p.def) && !p.def.fixe) {
+        // `fixe` : il garde la direction donnée (seul un dialogue de l'histoire le fait se tourner).
+        if (p.attente <= 0 && !mobile(p.def) && !p.def.fixe && !p.def.regarde) {
           p.attente = 3 + Math.random() * 5;
           orienter(p, ['bas', 'bas', 'gauche', 'droite'][Math.floor(Math.random() * 4)]);
         }
         p.sprite.mettreAJour(dt, false);
       }
+
+      seRegarder();
 
       if (carte.hauteurSol) {
         for (const p of [{ sprite: joueur }, ...compagnons, ...distants, ...rodeurs, ...pnj.filter((q) => mobile(q.def))]) poserAuSol(p.sprite);

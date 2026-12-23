@@ -27,11 +27,11 @@
     "histoire": {
       "etape": "acceptee",
       "scene": [
-        { "qui": "Maître Makarov", "texte": "Les bandits du bois ? J'ai déjà promis cette mission à Shadow Gear. Natsu, Happy, Lucy : reposez-vous un peu !" },
-        { "qui": "Jet", "texte": "Enfin une mission rien que pour nous ! Je serai au bois avant que vous ayez fini votre verre." },
+        { "qui": "Maître Makarov", "a": ["Natsu", "Happy", "Lucy"], "texte": "Les bandits du bois ? J'ai déjà promis cette mission à Shadow Gear. Natsu, Happy, Lucy : reposez-vous un peu !" },
+        { "qui": "Jet", "a": ["Natsu", "Happy", "Lucy"], "texte": "Enfin une mission rien que pour nous ! Je serai au bois avant que vous ayez fini votre verre." },
         { "qui": "Droy", "texte": "Et tu nous attendras tout seul devant les bandits, comme la dernière fois…" },
-        { "qui": "Reby", "texte": "On y va tous les trois, ensemble. Le bois est juste à l'est de Magnolia : il y a un panneau à la lisière." },
-        { "qui": "Maître Makarov", "texte": "Si vous voulez changer d'équipe, revenez me voir ici, au bar. Quand vous voulez." }
+        { "qui": "Reby", "a": ["Jet", "Droy"], "texte": "On y va tous les trois, ensemble. Le bois est juste à l'est de Magnolia : il y a un panneau à la lisière." },
+        { "qui": "Maître Makarov", "a": ["Natsu", "Happy", "Lucy"], "texte": "Si vous voulez changer d'équipe, revenez me voir ici, au bar. Quand vous voulez." }
       ]
     }
   },
@@ -67,6 +67,7 @@
         },
         {
           "qui": "Lucy",
+          "a": "Natsu",
           "texte": "Pauvre petit… Hein ? Natsu, pourquoi tu serres les poings comme ça ?"
         },
         {
@@ -75,6 +76,7 @@
         },
         {
           "qui": "Natsu",
+          "a": "Roméo",
           "texte": "Roméo. Arrête de pleurer. Ton père, je vais te le ramener."
         },
         {
@@ -83,10 +85,12 @@
         },
         {
           "qui": "Lucy",
+          "a": ["Natsu", "Happy"],
           "texte": "Attendez-moi ! …Il fait froid, là-haut, non ?"
         },
         {
           "qui": "Mirajane",
+          "a": ["Natsu", "Happy", "Lucy"],
           "texte": "La route du mont Hakobe est ouverte : en sortant de Magnolia, suivez le chemin du nord. Et couvrez-vous, le blizzard ne s'arrête jamais là-haut !"
         }
       ]

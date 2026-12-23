@@ -153,6 +153,8 @@ export async function creerSceneNaufrage(jeu, { hargeon, feuilles, esprit, surFi
       await c.animateur.interpoler(0.5, (t) => (cercle.material.opacity = 1 - t));
       pont.scene.remove(cercle);
       lucy.jouer('attente');
+      // Elles se parlent : Lucy se tourne vers son esprit.
+      lucy.retourner();
     },
     /** Elle verse son urne : un mur d'eau se dresse derrière la rambarde et s'abat sur tout le monde. */
     async vague() {
