@@ -63,7 +63,7 @@
         },
         {
           "qui": "Roméo",
-          "texte": "Alors mon père est parti chasser des Vulcains au mont Hakobe. Pour me montrer qu'il est un héros. C'est ma faute…"
+          "texte": "Alors mon père est parti chasser des Balkans au mont Hakobe. Pour me montrer qu'il est un héros. C'est ma faute…"
         },
         {
           "qui": "Lucy",
@@ -131,15 +131,15 @@
   },
   {
     "id": "vulcain_hakobe",
-    "titre": "Chasse au Vulcain du mont Hakobe",
+    "titre": "Chasse au Balkan du mont Hakobe",
     "rang": "C",
     "lieu": "Mont Hakobe",
     "client": "Village de Hakobe",
-    "description": "Un Vulcain descend de la montagne et vole le bétail. Il craint le feu.",
+    "description": "Un Balkan descend de la montagne et vole le bétail. Il craint le feu.",
     "recompense": 60000,
     "etage": "rez",
     "combat": {
-      "intro": "Un Vulcain énorme surgit de la neige !",
+      "intro": "Un Balkan énorme surgit de la neige !",
       "ennemis": [
         "vulcain"
       ]
@@ -152,11 +152,11 @@
     "rang": "B",
     "lieu": "Forêt de l'Est",
     "client": "Conseil de la magie",
-    "description": "Une guilde noire s'est installée dans la forêt avec un Vulcain apprivoisé. Mission dangereuse.",
+    "description": "Une guilde noire s'est installée dans la forêt avec un Balkan apprivoisé. Mission dangereuse.",
     "recompense": 150000,
     "etage": "rez",
     "combat": {
-      "intro": "Un Vulcain et deux mages noirs barrent la route !",
+      "intro": "Un Balkan et deux mages noirs barrent la route !",
       "ennemis": [
         "mage_noir",
         "vulcain",
