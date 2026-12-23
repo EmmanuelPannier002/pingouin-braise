@@ -16,7 +16,7 @@ const enCache = (cle, faire) => {
   return cache.get(cle);
 };
 
-function lirePixels(image) {
+export function lirePixels(image) {
   const t = document.createElement('canvas');
   t.width = image.width;
   t.height = image.height;
@@ -35,7 +35,7 @@ function lirePixels(image) {
 }
 
 /** Accumule des surfaces (sommets, images, teintes) dans une seule forme. */
-function creerForme(l, h) {
+export function creerForme(l, h) {
   const [positions, uvs, teintes, indices] = [[], [], [], []];
   return {
     /**
@@ -268,6 +268,7 @@ export function formeVegetal(nom, image) {
 const LAMPADAIRES = {
   reverbere_magnolia: { axe: 38, verre: [46, 77], volutes: { lignes: [83, 114], fut: 10, rects: [[0, 84, 30, 32], [46, 84, 32, 32]] } },
   lampadaire_port: { axe: 29.5, verre: [35, 60], clair: 1.5 },
+  phare: { axe: 55, verre: [44, 70], clair: 1.15 },
 };
 
 /** Lampadaire tourné d'après sa silhouette, de cette largeur, posé sur y = 0. */

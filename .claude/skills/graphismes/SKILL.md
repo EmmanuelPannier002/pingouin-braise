@@ -43,6 +43,10 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 
 - Au moins 1,5 unité libre entre deux meubles, bancs compris, là où l'on doit passer ; une allée vers chaque PNJ,
   porte et panneau.
+- Lampadaires d'une allée : deux rangées droites, face à face, sur les côtés (`LAMPADAIRES_PORT`), jamais semés au milieu. Une allée fait une
+  vingtaine d'unités entre les murs, pas plus : au-delà elle paraît vide (retour d'Emmanuel sur le port).
+- Quais ou murs déplacés : une partie en cours peut reprendre à l'ancien endroit. `placeLibre()` (`collisions.js`) pose le joueur à côté ;
+  vérifier aussi que coffres, ennemis et sorties restent accessibles.
 - Déplacer ou redimensionner un objet = mettre à jour **aussi** son rectangle de collision et les PNJ autour
   (positions dans `content/<monde>/*.json`).
 - Un objet qui bouge (barque, passant) : suivre tout son trajet, il ne doit traverser aucun décor. Sous un pont, il faut
@@ -115,6 +119,14 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
 
 **Principe d'Emmanuel, pour tout le jeu : mieux vaut trop de relief que pas assez. Rien de plat dès qu'on peut faire autrement.**
 
+- **Partir du relief, toujours** (demande d'Emmanuel : « pars du principe que tu mets du relief plutôt que mettre en 2D collé »). Dès qu'on
+  ajoute ou retouche un objet, grand ou petit, proche ou au loin, le bâtir en volume du premier coup, sans attendre qu'il le demande. Une
+  image posée debout est une exception, à justifier.
+- Bateaux (`navires.js`) : `navire()` (voilier ; `epave`, `peinture`, `largeur`, `vent`), `barqueEnVolume()` (barque, ou bateau de pêche avec
+  `peche`), posés par `flotte()` dans `decorHargeon.js` avec leur écume (`sillage()`), leurs amarres et leur tangage. Nouveau voilier : une
+  couleur dans `PEINTURES`, sans nouvelle image. La méthode sert pour tout grand objet dessiné de côté : projeter le dessin sur une forme
+  galbée, puis refaire en vrai ce qui dépasse (lisses, balustres, mâts, voiles, toit), le tout placé en pixels du dessin.
+- Volume avec mesure : Emmanuel a trouvé trop chargés des cailloux ajoutés au bord des chemins. Donner du volume à ce qui est là, sans encombrer.
 - Extérieur : un sol vallonné avec un chemin creusé et des talus (`reliefForet.js`, `epouserRelief()`), à déclarer dans `carte.hauteurSol`.
   Assombrir les creux et éclairer les bosses par sommet : vu de haut, le relief seul se devine à peine.
 - Arbres, buissons, étals et lampadaires (retour d'Emmanuel : « collé et en 2D, c'est moyen ») : `volumesVille.js` les bâtit à partir de
@@ -227,6 +239,8 @@ Chaque ligne vient d'une de ses remarques. À passer en revue pour **chaque nouv
 - [ ] **Rien en double** : pas d'étal devant une boutique qui a déjà sa vitrine ; la vitrine montre ce que la boutique vend.
 - [ ] **Relief des boutiques et des maisons** : store qui avance, vitrine creusée, porte et fenêtres en retrait, poutres et appuis en saillie.
 - [ ] **Relief des arbres, des étals et des lampadaires** : pas d'image plate « collée » dans le décor.
+- [ ] **Relief des bateaux et de tout ce qui se voit au loin** (phare, voiliers) : coque creuse, écume à la ligne d'eau, amarres.
+- [ ] **Lampadaires alignés** sur les deux côtés de l'allée, et allée pas trop large.
 - [ ] **Racines** : elles ne dépassent pas sur les pavés.
 - [ ] **Bord entre l'herbe et les pavés** : fondu et irrégulier, jamais une ligne nette.
 - [ ] **Sol stable** : marcher et regarder les pavés bouger ; ils ne doivent ni trembler ni grésiller (aliasing). Une photo ne le montre pas.

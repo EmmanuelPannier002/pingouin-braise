@@ -30,6 +30,20 @@ export function bloque(x, z, { zones = [], obstacles = [], libre }, rayon = RAYO
   return obstacles.some((o) => toucheObstacle(x, z, o, rayon));
 }
 
+/** La place libre la plus proche de (x, z) : ce point s'il est praticable ; null s'il n'y en a pas à moins de `portee`. */
+export function placeLibre(x, z, carte, { portee = 12, rayon = RAYON_PERSONNAGE } = {}) {
+  if (!bloque(x, z, carte, rayon)) return { x, z };
+  for (let r = 0.25; r <= portee; r += 0.25) {
+    const n = Math.ceil(r * 12);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const p = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
+      if (!bloque(p.x, p.z, carte, rayon)) return p;
+    }
+  }
+  return null;
+}
+
 /**
  * Déplace de (dx, dz) en glissant le long des obstacles : on essaie chaque axe séparément.
  * Renvoie la nouvelle position { x, z }.

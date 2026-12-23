@@ -201,6 +201,7 @@ export async function creerSceneNaufrage(jeu, { hargeon, feuilles, esprit, surFi
         }
       };
       cretes(3.3);
+      for (const o of decorPort.amarrage) o.visible = false;
       await c.animateur.interpoler(2.1, (t) => {
         mur.y = -27 + t * 26;
         bouger(place.x, place.y + t * t * 2, place.z, t * 0.1);

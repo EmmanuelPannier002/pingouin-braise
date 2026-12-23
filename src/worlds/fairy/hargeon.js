@@ -11,7 +11,7 @@
  * Textes, dialogues et personnages : content/fairy/hargeon.json.
  */
 import * as THREE from 'three';
-import { bloque } from '../../engine/collisions.js';
+import { bloque, placeLibre } from '../../engine/collisions.js';
 import { creerFlammes } from '../../engine/effets.js';
 import { creerSceneExploration, el } from '../../engine/exploration.js';
 import { chargerTextures } from '../../engine/textures.js';
@@ -322,7 +322,12 @@ export async function creerScenePort(jeu, o) {
     Promise.all(distants.map((d) => feuilleExploration(d))),
     ...pnjDefs.map((d) => feuilleExploration(d)),
   ]);
-  const depart = typeof o.arrivee === 'object' ? [o.arrivee.x, o.arrivee.z] : o.arrivee === 'bateau' ? [P.devantBateau.x, P.devantBateau.z + 2] : P.arrivee;
+  // Une position gardée d'avant un changement du décor peut tomber dans un mur, une caisse ou l'eau : on se pose juste à côté.
+  const reprendre = ({ x, z }) => {
+    const p = placeLibre(x, z, decor.carte);
+    return p ? [p.x, p.z] : P.arrivee;
+  };
+  const depart = typeof o.arrivee === 'object' ? reprendre(o.arrivee) : o.arrivee === 'bateau' ? [P.devantBateau.x, P.devantBateau.z + 2] : P.arrivee;
 
   const interactifs = Object.entries(COFFRES_PORT).map(([id, p]) => ({
     x: p.x,
@@ -365,10 +370,10 @@ export async function creerScenePort(jeu, o) {
     limiteChemin: 40000,
     vitesse: 5,
     decalageCamera: new THREE.Vector3(0, 10.5, 13),
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -16, 16), z: Math.min(pos.z, 24) }),
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -12, 12), z: Math.min(pos.z, 24) }),
     plan: () => plan,
     flou: [0.45, 3],
-    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: 'haut' },
+    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: reprendre({ x: depart[0] + decalage[0], z: depart[1] + decalage[1] }), direction: 'haut' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
     rodeurs: rodeurs?.rodeurs,
