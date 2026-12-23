@@ -148,6 +148,12 @@ Une façade plate ne suffit pas : ajouter des volumes devant (encadrement de por
 tonneaux, lanterne ; voir `ornerMur()`), en plus du `bumpMap`. Si un détail passe en volume, l'enlever de l'image
 pour ne pas le voir deux fois.
 
+Façade peinte à plat (exemple : la guilde, `reliefGuilde.js`) : pas besoin d'une nouvelle image. Une carte de profondeurs dit ce qui avance
+(poutres, arche, appuis, piliers) et ce qui recule (vitres, porte), `geometrieRelief()` en fait un vrai mur, et les ombres sont calculées
+d'après ces profondeurs (il n'y a pas d'ombres portées en ville). Ce qui se détache du mur (lanterne, bannière) est effacé de l'image et refait
+en volume. Un mur voisin reprend une travée de la même façade, jamais des pierres en miroir. Bannière ou drapeau : `ventBanniere()`.
+Des marches se montent : les déclarer dans `carte.hauteurSol`. Un toit proche de la caméra : `devant` avec une petite marge (`poserMaison`).
+
 Carte du royaume (`decorCarte.js`) : un dessin (arbre, montagne, ville) y devient un volume avec `formeVolume()`, qui
 bombe l'image et la penche vers la caméra. Bombement doux au bord, sinon le contour se déchire en dents de scie. Le
 relief du sol vient de `reliefCarte.js` : poser tout objet avec `relief.hauteur(x, z)`, jamais à y = 0, et vérifier qu'il
