@@ -121,6 +121,9 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
 - **Game over** : on perd **10 % des joyaux** et l'équipe se réveille, soignée, à la **dernière auberge où
   l'on a parlé à l'aubergiste** (même sans se faire soigner ; Magnolia par défaut) ou à la dernière lacryma touchée. On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).
+- **Pas d'acharnement** (demande d'Emmanuel) : un ennemi vise au hasard parmi les héros visables, sans chercher à achever
+  le plus faible. Tous ennemis confondus, un héros n'est jamais la cible de plus de 2 attaques ciblées de suite si un autre peut être visé.
+  Un bond ou une charge en préparation compte déjà. Les attaques sur toute l'équipe ne comptent pas.
 - **IA et résistances** : les ennemis ne connaissent pas les résistances des héros. Ils essaient (une boule de
   feu sur Natsu…), voient qu'elle ne marche pas, puis évitent cet élément sur lui et l'attaquent avec ce
   qu'ils ont de plus puissant. La mémoire dure le temps du combat.

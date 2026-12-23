@@ -295,6 +295,8 @@ export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, ren
     // Ce que chaque camp a appris pendant le combat : les éléments auxquels une cible résiste
     // (les ennemis ne savent pas que Natsu ne craint pas le feu… avant d'avoir essayé).
     connaissances: { heros: {}, ennemis: {} },
+    // Dernier héros visé seul par un ennemi, et combien de fois de suite (voir tropVise).
+    derniereVisee: { id: null, fois: 0 },
     apparus: [], // ids des esprits apparus pendant ce combat (ils gagnent de l'expérience)
     actifId: null,
     tour: 0,
@@ -755,6 +757,33 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
   }
 }
 
+/** Combien de fois de suite, tous ennemis confondus, un même héros peut être la cible d'une attaque sur un seul héros. */
+export const VISEES_DE_SUITE_MAX = 2;
+
+/** Retient qu'un ennemi vient de frapper ce héros, et lui seul. */
+function noterVisee(etat, acteur, cibleId) {
+  if (acteur.camp !== 'ennemis') return;
+  const d = etat.derniereVisee;
+  etat.derniereVisee = { id: cibleId, fois: d.id === cibleId ? d.fois + 1 : 1 };
+}
+
+/**
+ * Vrai si les ennemis doivent laisser souffler ce héros. Les attaques en préparation contre lui
+ * (bond, charge) comptent déjà : elles tomberont plus tard, on ne peut plus les détourner.
+ */
+function tropVise(etat, id) {
+  const { derniereVisee: d } = etat;
+  const prevues = camp(etat, 'ennemis').filter((u) => estVivant(u) && (u.envol ?? u.charge)?.cibleId === id).length;
+  return (d.id === id ? d.fois : 0) + prevues >= VISEES_DE_SUITE_MAX;
+}
+
+/** Les cibles qu'un ennemi peut encore viser sans s'acharner ; toutes, s'il n'y a pas d'autre choix. */
+function sansAcharnement(etat, acteur, ids) {
+  if (acteur.camp !== 'ennemis') return ids;
+  const permises = ids.filter((id) => !tropVise(etat, id));
+  return permises.length ? permises : ids;
+}
+
 /** Applique un effet à chaque cible. Un gardien tombé en prenant un coup à la place d'un autre n'en reçoit plus. */
 function appliquerATous(etat, acteur, cibles, effet, evenements) {
   for (const cible of cibles.map((id) => unite(etat, id))) if (estVivant(cible)) appliquerEffet(etat, acteur, cible, effet, evenements);
@@ -779,7 +808,8 @@ export function atterrir(etat, acteurId) {
   const candidats = camp(etat, allies ? acteur.camp : campAdverse(acteur.camp)).filter(estCiblable);
   let cible = candidats.find((u) => u.id === cibleId);
   if (!cible && allies) cible = acteur; // l'allié est tombé : il se soigne lui-même
-  if (!cible) cible = candidats.length ? choisir(etat.hasard, candidats) : null;
+  if (!cible && candidats.length) cible = unite(etat, choisir(etat.hasard, sansAcharnement(etat, acteur, candidats.map((u) => u.id))));
+  if (cible && !allies) noterVisee(etat, acteur, cible.id);
   const evenements = [{ type, acteur: acteur.id, action: actionId, cibles: cible ? [cible.id] : [] }];
   if (cible) appliquerEffet(etat, acteur, cible, effet, evenements);
   replacerApresAction(acteur, 1);
@@ -878,6 +908,8 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   else {
     if (!possibles.includes(cibleId)) throw new Error(`Cible invalide : ${cibleId}`);
     cibles = [cibleId];
+    // Un bond ou une charge compte quand le coup tombe (atterrir).
+    if (action.cible === 'ennemi' && !action.effet.puis) noterVisee(etat, acteur, cibleId);
   }
 
   acteur.pm -= cout;
@@ -979,14 +1011,16 @@ export function frise(etat, n = 8) {
 
 /** Une action sur une cible au hasard parmi celles qu'on peut blesser (ou rien, s'il n'y en a pas). */
 function cibleAuHasard(etat, acteurId, action) {
-  const cibles = ciblesPossibles(etat, acteurId, action.id).filter((id) => !(unite(etat, id).statuts.horloge > 0));
+  const blessables = ciblesPossibles(etat, acteurId, action.id).filter((id) => !(unite(etat, id).statuts.horloge > 0));
+  const cibles = sansAcharnement(etat, unite(etat, acteurId), blessables);
   return cibles.length ? { acteurId, actionId: action.id, cibleId: choisir(etat.hasard, cibles) } : { acteurId, actionId: null };
 }
 
 /**
  * Choix de l'ordinateur (ennemis, et plus tard joueurs absents).
  * Pondération des actions selon `ia` du combattant ; un statut n'est pas relancé
- * sur une cible qui l'a déjà ; les attaques visent au hasard, en achevant parfois une cible très affaiblie.
+ * sur une cible qui l'a déjà ; les attaques visent au hasard, mais les ennemis ne s'acharnent pas :
+ * jamais plus de VISEES_DE_SUITE_MAX fois de suite le même héros, si un autre peut être visé.
  */
 export function choisirActionIA(etat, acteurId) {
   const hasard = etat.hasard;
@@ -1025,6 +1059,19 @@ export function choisirActionIA(etat, acteurId) {
     if (immediates.length) for (const id of Object.keys(options)) if (!immediates.includes(id)) delete options[id];
   }
 
+  // Pas d'acharnement. Une attaque qui ne pourrait viser que le héros à épargner est écartée
+  // si une autre attaque peut viser quelqu'un d'autre.
+  if (acteur.camp === 'ennemis') {
+    const surUnSeul = Object.keys(options).filter((id) => etat.actions[id].cible === 'ennemi');
+    const permises = Object.fromEntries(surUnSeul.map((id) => [id, ciblesParAction[id].filter((c) => !tropVise(etat, c))]));
+    if (surUnSeul.some((id) => permises[id].length)) {
+      for (const id of surUnSeul) {
+        ciblesParAction[id] = permises[id];
+        if (!permises[id].length) delete options[id];
+      }
+    }
+  }
+
   const ids = Object.keys(options);
   // Plus personne à viser (tous envolés…) : on passe son tour.
   if (ids.length === 0) return { acteurId, actionId: null };
@@ -1039,14 +1086,9 @@ export function choisirActionIA(etat, acteurId) {
     // Ralentir la cible la plus rapide.
     cibleId = [...cibles].sort((a, b) => unite(etat, b).stats.vitesse - unite(etat, a).stats.vitesse)[0];
   } else if ((action.effet.puis ?? action.effet).type === 'degats') {
-    // On achève parfois une cible vraiment affaiblie (moins de 35 % de ses PV) ;
-    // sinon on vise au hasard, pour que toute l'équipe soit menacée.
-    // (Avant, on visait souvent la cible qui avait le moins de PV : toujours la même.)
-    const affaiblies = cibles.filter((id) => {
-      const u = unite(etat, id);
-      return u.pv / u.stats.pv < 0.35;
-    });
-    cibleId = affaiblies.length && hasard() < 0.35 ? choisir(hasard, affaiblies) : choisir(hasard, cibles);
+    // Au hasard, pour que toute l'équipe soit menacée. (Avant, on achevait parfois la cible
+    // affaiblie : avec ses petits PV, c'était presque toujours Lucy.)
+    cibleId = choisir(hasard, cibles);
     // Une cible dont on connaît une résistance (Natsu et le feu) : on lui envoie
     // ce qu'on a de plus puissant parmi ce qui marche sur elle.
     // Sauf un combattant aux attaques variées : il garde l'attaque qu'il a tirée, qui marche déjà sur elle.
