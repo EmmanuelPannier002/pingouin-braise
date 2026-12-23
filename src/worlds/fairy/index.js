@@ -22,7 +22,7 @@ import monde from '../../../content/fairy/monde.json';
 import hargeon from '../../../content/fairy/hargeon.json';
 import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
-import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
+import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRodeur, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
 import { creerSceneSentier } from './foret.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
@@ -413,15 +413,6 @@ function joueurs() {
   return j;
 }
 
-/** Nom d'un groupe d'ennemis visible (« Bandits », « Faux mages »…). */
-function nomGroupe(ids, nom) {
-  const premier = E[ids[0]];
-  if (nom && ids.length > 1) return `${nom} ×${ids.length}`;
-  // Groupe mélangé : celui qu'on voit, et combien l'accompagnent (le combat dira qui).
-  if (ids.some((id) => id !== ids[0])) return `${premier.nom} +${ids.length - 1}`;
-  return ids.length > 1 ? `${premier.nom} ×${ids.length}` : premier.nom;
-}
-
 /**
  * Ennemis visibles d'un lieu : ils viennent vers les joueurs ; s'ils touchent l'un des deux, le combat se lance.
  * L'hôte (ou le joueur seul) les fait bouger et envoie leurs positions à l'autre.
@@ -448,7 +439,7 @@ async function optionsRodeurs(lieu, defs) {
   let attente = 0;
   let arreter = null;
   let touche = false;
-  const nomDe = (i, ennemis) => (defs[i]?.boss ? defs[i].nom : nomGroupe(ennemis, defs[i]?.nom));
+  const nomDe = (i, ennemis) => nomRodeur(defs[i], ennemis, E);
   const placer = (api, liste) => liste.forEach((r, i) => api.placerRodeur(i, { ...r, chef: chefDe(i, r.ennemis), nom: nomDe(i, r.ennemis) }));
   return {
     rodeurs: etat.map((r, i) => ({ feuille: feuillesSortes[chefDe(i, r.ennemis)], feuilles: feuillesSortes, chef: chefDe(i, r.ennemis), nom: nomDe(i, r.ennemis) })),

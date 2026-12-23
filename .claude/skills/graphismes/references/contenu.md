@@ -73,6 +73,9 @@ Leçon : une image refusée se corrige sur son défaut précis (ici le visage et
    `CanvasTexture` y passe en `SRGBColorSpace`, sinon elle sort toute pâle.
 3. Le faire apparaître : `rodeurs`, `groupes` ou `combats` du fichier du lieu (`foret.json`, `hakobe.json`, `hargeon.json`), ou
    `rencontres` de `monde.json` pour la carte.
+   **Ne jamais annoncer combien d'ennemis attendent dans un combat** (demande d'Emmanuel : « que ce soit vraiment la surprise à chaque fois ») :
+   ni « ×2 » ni « +2 », au-dessus d'un groupe, sur le tableau des quêtes ou ailleurs avant le combat. Seul le nom s'affiche (`nomRodeur()` dans
+   `rodeurs.js`, qui sert à tous les lieux). Le piège d'avant : « Ours blanc +2 » voulait dire 3 ennemis, et se lisait comme 2.
 4. Équilibrer (plus bas), puis `combat.mjs` avec **le plus gros groupe possible** : personne ne cache une tête ni ne passe sous le menu.
 
 ## Un esprit de Lucy

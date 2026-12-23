@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creerRodeurs, mettreAJourRodeurs, REGLAGES, renvoyerRodeur, repousserRodeur, tirerGroupe, vaincreRodeur } from '../../src/progression/rodeurs.js';
+import { creerRodeurs, mettreAJourRodeurs, nomRodeur, REGLAGES, renvoyerRodeur, repousserRodeur, tirerGroupe, vaincreRodeur } from '../../src/progression/rodeurs.js';
 import { creerHasard } from '../../src/combat/hasard.js';
 
 const hasard = creerHasard(5);
@@ -126,5 +126,16 @@ describe('Rôdeurs', () => {
     const groupe = tirerGroupe(def, creerHasard(3));
     expect(groupe).toHaveLength(3);
     expect(groupe[0]).toBe('bora_furieux');
+  });
+});
+
+describe('Nom affiché au-dessus d\'un groupe', () => {
+  const noms = { ours: { nom: 'Ours blanc' }, tigre: { nom: 'Tigre' } };
+
+  it('ne dit jamais combien ils sont : même nom de 1 à 4 ennemis, mélangés ou non', () => {
+    for (const ids of [['ours'], ['ours', 'ours'], ['ours', 'tigre', 'ours'], ['ours', 'tigre', 'tigre', 'ours']]) {
+      expect(nomRodeur({}, ids, noms)).toBe('Ours blanc');
+      expect(nomRodeur({ nom: 'Bandits' }, ids, noms)).toBe('Bandits');
+    }
   });
 });
