@@ -15,6 +15,7 @@ import {
   executerAction,
   frise,
   passerSablier,
+  pmDuCoup,
   predireTours,
   resistance,
   tourImpose,
@@ -87,7 +88,7 @@ describe('Lucy et ses clés', () => {
     expect(unite(etat, 'lucy').pm).toBe(H.lucy.stats.pm - 40 + (recus.pm ?? 0));
   });
 
-  it('un héros qui prend des dégâts récupère 5 % des dégâts en PM (pas les ennemis)', () => {
+  it('un héros qui prend des dégâts récupère des PM selon la part de vie perdue (pas les ennemis)', () => {
     const etat = combat({ heros: [definitionCombat(H.natsu, creerEtatHeros(H.natsu))], ennemis: [E.bandit] });
     const natsu = unite(etat, 'natsu');
     natsu.pm = 0;
@@ -96,13 +97,23 @@ describe('Lucy et ses clés', () => {
     forcerTour(etat, 'bandit');
     const evts = executerAction(etat, { acteurId: 'bandit', actionId: 'attaque', cibleId: 'natsu' });
     const coup = evts.find((e) => e.type === 'degats' && e.cible === 'natsu');
-    expect(natsu.pm).toBe(Math.round(coup.montant * 0.05));
+    expect(natsu.pm).toBe(Math.max(1, Math.round(natsu.pmMax * (coup.montant / natsu.pvMax) * 0.25)));
     expect(coup.pm ?? 0).toBe(natsu.pm);
     const bandit = unite(etat, 'bandit');
     const pmBandit = bandit.pm;
     forcerTour(etat, 'natsu');
     executerAction(etat, { acteurId: 'natsu', actionId: 'coup_de_poing', cibleId: 'bandit' });
     expect(bandit.pm).toBe(pmBandit);
+  });
+
+  it('perdre 20 % de sa vie rend 5 % du mana total, au moins 1 PM par coup, sans dépasser la jauge', () => {
+    expect(pmDuCoup({ pvMax: 100, pmMax: 100, pm: 0 }, 20)).toBe(5);
+    expect(pmDuCoup({ pvMax: 116, pmMax: 111, pm: 0 }, 23)).toBe(6);
+    expect(pmDuCoup({ pvMax: 200, pmMax: 40, pm: 0 }, 2)).toBe(1);
+    expect(pmDuCoup({ pvMax: 100, pmMax: 100, pm: 98 }, 50)).toBe(2);
+    expect(pmDuCoup({ pvMax: 100, pmMax: 100, pm: 100 }, 50)).toBe(0);
+    expect(pmDuCoup({ pvMax: 100, pmMax: 0, pm: 0 }, 50)).toBe(0);
+    expect(pmDuCoup({ pvMax: 100, pmMax: 100, pm: 0 }, 0)).toBe(0);
   });
 
   it('Plue donne +25 de résistance à tous les éléments pendant 3 passages du sablier', () => {
