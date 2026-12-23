@@ -2,8 +2,8 @@
  * Le bois de Magnolia, en deux zones : la lisière, puis le fond du bois. Un sentier de terre serpente entre les arbres,
  * de clairière en clairière, jusqu'à une lacryma et au camp des bandits (tentes, feu, butin volé).
  *
- * On marche à moins de LARGEUR du sentier et dans les clairières ; au-delà, buissons puis arbres
- * marquent la limite (pas de mur invisible).
+ * On marche à moins de LARGEUR du sentier et dans les clairières, et un peu entre les buissons
+ * qui les bordent (voir creerBordure dans sentier.js).
  *
  * Tout y a du volume : le sentier est creusé entre des talus (reliefForet.js), les arbres et les buissons en image
  * sont bombés, et le reste (sapins, tentes, rochers, souches, troncs, fougères, champignons) est modelé (objetsForet.js).
@@ -17,7 +17,7 @@ import { briques } from './decorVille.js';
 import { lacryma } from './interieursHargeon.js';
 import { champignons, fougere, formeSapin, matCernes, matiere, rocher, souche, tente, textureBranches, tronc } from './objetsForet.js';
 import { epouserRelief, PAS_SOL, reliefForet } from './reliefForet.js';
-import { calqueSentier, creerSentier } from './sentier.js';
+import { calqueSentier, creerBordure, creerSentier } from './sentier.js';
 
 const { creerEffaceur, textureSol, ombres, hasardGraine, image, panneau, herbeHaute, avancerTemps } = briques;
 
@@ -102,7 +102,8 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
 
   const relief = reliefForet({ hors: horsSentier, distance: distanceSentier, plat: camp && { x: 0, z: -43, r: 7.5 } });
   const sol = relief.hauteur;
-  const carte = { zones: [], obstacles: [], hauteurSol: sol, hauteurMax: relief.max, libre: (x, z) => horsSentier(x, z) < 0 && z < points.sortie + 1.5 && z > BORNES.z1 };
+  const bordure = creerBordure({ hors: horsSentier, z1: BORNES.z1, z2: points.sortie + 1.5 });
+  const carte = { zones: [], obstacles: [], hauteurSol: sol, hauteurMax: relief.max, libre: bordure.libre, obstaclesPres: bordure.obstaclesPres };
   const effaceur = creerEffaceur();
   const poser = (objet, x, z, r) => {
     objet.position.x = x;
@@ -238,6 +239,7 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
         couches.push([x, z]);
         const t = poser(tronc(ecorce, cernes), x, z);
         t.rotation.y = semis() * 1.6 - 0.8;
+        bordure.pied(x, z, 2.7, { angle: t.rotation.y });
       } else if (tirage < 0.24) fougeres.push([x, z]);
       else if (tirage < 0.29) poser(champignons(semis), x, z);
     }
@@ -266,8 +268,14 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
       const z = gz + (hasard() - 0.5) * 0.9;
       const d = horsSentier(x, z);
       if (d < 0.45 || d > 1.7 || couches.some((c) => Math.hypot(c[0] - x, c[1] - z) < 1.5)) continue;
-      if (hasard() < 0.13) poser(rocher(0.9 + hasard() * 0.5, pierre, x), x, z);
-      else planter(buissons[Math.floor(hasard() * 4)], 1.7, x, z, sombre ? '#aac8ba' : '#dcecd0');
+      if (hasard() < 0.13) {
+        const taille = 0.9 + hasard() * 0.5;
+        poser(rocher(taille, pierre, x), x, z);
+        bordure.rond(x, z, taille * 0.62);
+      } else {
+        const b = planter(buissons[Math.floor(hasard() * 4)], 1.7, x, z, sombre ? '#aac8ba' : '#dcecd0');
+        if (b) bordure.pied(x, z, 1.6 * b.scale.x, { rayon: 0.18 });
+      }
     }
   }
   const TEINTES = sombre ? ['#cfe0dc', '#a8c8bc', '#90b4ac'] : ['#ffffff', '#d4e6cc', '#b8d4b4'];
@@ -279,6 +287,7 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
       const z = gz + (hasard() - 0.5) * 1.7;
       const d = horsSentier(x, z);
       if (d < 1.9 || d > 24) continue;
+      bordure.rond(x, z, 0.4);
       const tirage = hasard();
       const nom = tirage < 0.62 ? 'sapin' : tirage < 0.92 || d > 6 ? 'arbre_porte_sud' : 'saule_pleureur';
       // Au sud du sentier, un arbre peut cacher le joueur : il s'efface (il lui faut sa propre matière).

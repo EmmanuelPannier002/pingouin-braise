@@ -272,8 +272,55 @@ function textureChemin(image, hasard) {
   return pixels(tex);
 }
 
-/** Routes : des rubans posés sur le relief. `traces` : listes de points [x, z] rapprochés. */
-export function construireRoutes(traces, relief, textures, hasard) {
+/**
+ * Fin de chemin fondue : la terre s'efface par petites taches, d'abord sur les bords, et l'herbe reprend sa place.
+ * L'attribut `fondu` va de 0 (chemin entier) à 1 (quelques taches dans l'herbe).
+ */
+function fondreChemin(materiau) {
+  const m = materiau.clone();
+  m.alphaToCoverage = false;
+  m.transparent = true;
+  m.depthWrite = false;
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float fondu;\nvarying float vFondu;\nvarying vec2 vSolChemin;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFondu = fondu;\nvSolChemin = position.xz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying float vFondu;
+        varying vec2 vSolChemin;
+        float grain(vec2 p) { return fract(sin(dot(mod(p, 512.0), vec2(12.9898, 78.233))) * 43758.5453); }
+        float taches(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(grain(i), grain(i + vec2(1, 0)), f.x), mix(grain(i + vec2(0, 1)), grain(i + vec2(1, 1)), f.x), f.y);
+        }`,
+      )
+      .replace(
+        '#include <alphatest_fragment>',
+        `#include <alphatest_fragment>
+        // Des carrés de la taille des pixels de l'herbe, aux bords lissés : ils ne grésillent pas quand la caméra bouge.
+        vec2 q = vSolChemin * 14.0;
+        vec2 coin = floor(q + 0.5);
+        vec2 pixel = coin + clamp((q - coin) / max(fwidth(q), 0.001), -0.5, 0.5);
+        float bruit = taches(pixel / 6.0) * 0.38 + taches(pixel / 2.6 + 40.0) * 0.36 + taches(pixel - 0.5) * 0.26;
+        float cote = abs(vMapUv.x - 0.5) * 2.0;
+        // À la fin du ruban, au pied de la montagne, il reste encore quelques taches de terre.
+        float seuil = mix(0.14, 0.52, vFondu) + 0.26 * vFondu * cote * cote;
+        diffuseColor.a = mix(1.0, smoothstep(-0.1, 0.1, bruit - seuil), smoothstep(0.0, 0.12, vFondu)) * (1.0 - 0.3 * vFondu);`,
+      );
+  };
+  return m;
+}
+
+/**
+ * Routes : des rubans posés sur le relief. `traces` : listes de points [x, z] rapprochés.
+ * `fondus` : { [numéro de la route]: longueur }, les routes qui s'effacent peu à peu sur leur fin.
+ */
+export function construireRoutes(traces, relief, textures, hasard, fondus = {}) {
   const LARGEUR = 2.6;
   const materiau = new THREE.MeshLambertMaterial({
     map: textureChemin(textures.carte_chemin.image, hasard),
@@ -281,8 +328,11 @@ export function construireRoutes(traces, relief, textures, hasard) {
     alphaToCoverage: true,
     side: THREE.DoubleSide,
   });
+  const materiauFondu = fondreChemin(materiau);
   const groupe = new THREE.Group();
   traces.forEach((points, n) => {
+    const fondu = [];
+    let entier = 0; // nombre d'indices avant le début du fondu
     const positions = [];
     const normales = [];
     const uv = [];
@@ -296,8 +346,9 @@ export function construireRoutes(traces, relief, textures, hasard) {
       const l = Math.hypot(bx - ax, bz - az) || 1;
       const [tx, tz] = [(bx - ax) / l, (bz - az) / l];
       if (k) long += Math.hypot(x - ax, z - az);
-      // Bouts arrondis.
-      const b = Math.min(1, Math.min(long, total - long) / 1.6);
+      const f = fondus[n] ? Math.max(0, 1 - (total - long) / fondus[n]) : 0;
+      // Bouts arrondis (sauf la fin d'un chemin fondu, qui s'efface toute seule).
+      const b = Math.min(1, Math.min(long, fondus[n] ? Infinity : total - long) / 1.6);
       const bout = Math.sqrt(Math.max(0, 1 - (1 - b) ** 2));
       for (let c = 0; c <= COLONNES; c++) {
         const e = (c / COLONNES - 0.5) * LARGEUR * bout;
@@ -305,6 +356,7 @@ export function construireRoutes(traces, relief, textures, hasard) {
         const pz = z + tx * e;
         positions.push(px, relief.hauteur(px, pz) + 0.02 + n * 0.006, pz);
         normale3(normales, relief, px, pz, 0.5);
+        fondu.push(f);
         uv.push(0.5 + (c / COLONNES - 0.5) * bout, long / (LARGEUR * 2));
       }
       if (!k) return;
@@ -313,13 +365,18 @@ export function construireRoutes(traces, relief, textures, hasard) {
         const a = i - COLONNES - 1;
         indices.push(a, a + 1, i, a + 1, i + 1, i);
       }
+      if (!f) entier = indices.length;
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(normales, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('fondu', new THREE.Float32BufferAttribute(fondu, 1));
     g.setIndex(indices);
-    const m = new THREE.Mesh(g, materiau);
+    g.addGroup(0, entier, 0);
+    if (entier < indices.length) g.addGroup(entier, indices.length - entier, 1);
+    const m = new THREE.Mesh(g, [materiau, materiauFondu]);
+    m.renderOrder = -1; // le fondu est transparent : il passe sous les ombres des personnages
     m.receiveShadow = true;
     groupe.add(m);
   });

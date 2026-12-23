@@ -9,6 +9,7 @@ import { lampadaire } from './volumesVille.js';
 import { arbre, boite, eclairage, lanterne, particulesFlottantes, pilier, rocher, sol, tonneau } from '../../engine/decor.js';
 import { creerBlizzard, tableauGrotte, tableauNeige, textureNeige, textureRocherNeige, textureSapinNeige, textureSolGrotte } from './neige.js';
 import { solClairiere } from './solCombat.js';
+import { solGrotte, solNeige } from './solHakobe.js';
 
 const images = Object.fromEntries(
   Object.entries(import.meta.glob('../../../assets/textures/fairy/*.png', { eager: true, query: '?url', import: 'default' })).map(([chemin, url]) => [
@@ -373,6 +374,9 @@ export function construireDecorPontBateau(scene) {
   };
 }
 
+/** Assombrit le tableau enneigé et son sol : une neige presque blanche éblouit. */
+const TEINTE_NEIGE = '#aebad0';
+
 /** Le mont Hakobe : la neige sous le blizzard, les montagnes au fond (image fond_hakobe_neige, sinon dessin). */
 export function construireDecorNeige(scene) {
   const ciel = 0xb8c9de;
@@ -381,7 +385,7 @@ export function construireDecorNeige(scene) {
   eclairage(scene, { soleil: 0xf4f6ff, ciel: 0xdce9ff, solCouleur: 0x8fa3c4, intensiteSoleil: 1.5, position: [-6, 11, 7] }).hemi.intensity = 1.5;
   // Le tableau a déjà ses sapins, ses rochers et sa neige au sol. Il est assombri : une neige presque blanche
   // déclenche le halo lumineux du rendu, qui efface les personnages.
-  if (!tableauEtSol(scene, 'fond_hakobe_neige', { horizon: 676 / 1024, teinte: '#aebad0' })) {
+  if (!tableauEtSol(scene, 'fond_hakobe_neige', { horizon: 676 / 1024, teinte: TEINTE_NEIGE })) {
     const plan = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ map: tableauNeige(), color: '#d4dbe6', fog: false }));
     plan.position.set(0, 2.7, -6);
     scene.add(plan);
@@ -415,6 +419,7 @@ export function construireDecorNeige(scene) {
       scene.add(objet);
     }
   }
+  scene.add(solNeige({ teinte: TEINTE_NEIGE }));
   const blizzard = creerBlizzard({ nombre: 420, boite: [26, 9, 14], taille: 0.12, vent: [-7, -3.6, 1] });
   scene.add(blizzard.objet);
   return { mettreAJour: (dt) => blizzard.mettreAJour(dt, { x: 0, z: 1 }) };
@@ -439,6 +444,7 @@ export function construireDecorGrotte(scene) {
     roche.receiveShadow = true;
     scene.add(roche);
   }
+  scene.add(solGrotte());
   // Plus en retrait des places du fond : trop près, elles brûlent le pelage des ours.
   const lueurs = [[-8.5, -5], [0, -5], [8.5, -5]].map(([x, z]) => {
     const l = new THREE.PointLight(0x8fd0ff, 5, 11, 1.5);

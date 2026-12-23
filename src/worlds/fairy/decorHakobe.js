@@ -9,7 +9,7 @@ import { objetsDecor, coffre } from './decorHargeon.js';
 import { briques } from './decorVille.js';
 import { lacryma } from './interieursHargeon.js';
 import { creerBlizzard, textureNeige, textureRocherNeige, textureSapinNeige } from './neige.js';
-import { calqueSentier, creerSentier } from './sentier.js';
+import { calqueSentier, creerBordure, creerSentier } from './sentier.js';
 
 const { creerEffaceur, hasardGraine, panneau, avancerTemps } = briques;
 
@@ -101,7 +101,8 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
   soleil.shadow.bias = -0.0006;
   scene.add(soleil, soleil.target);
 
-  const carte = { zones: [], obstacles: [], libre: (x, z) => hors(x, z) < 0 && z < points.sortie + 1.5 };
+  const bordure = creerBordure({ hors, z1: bornes.z1 - 4, z2: points.sortie + 1.5 });
+  const carte = { zones: [], obstacles: [], libre: bordure.libre, obstaclesPres: bordure.obstaclesPres };
   const effaceur = creerEffaceur();
   const poser = (objet, x, z, r) => {
     objet.position.x = x;
@@ -138,6 +139,7 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
     poser(cristal, points.lacryma.x, points.lacryma.z, 0.6);
   }
   poser(entreeGrotte(o, ouverte), points.grotte.x, points.grotte.z);
+  for (const recul of [0, 1]) bordure.pied(points.grotte.x, points.grotte.z - recul, 9.4, { rayon: 0.13 });
   const coffres = {};
   for (const [id, p] of Object.entries(places)) coffres[id] = poser(coffre(), p.x, p.z, 0.55);
 
@@ -158,6 +160,8 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
   const formes = {};
   const planter = (nom, x, z, e) => {
     const largeur = LARGEURS[nom] * e;
+    if (nom === 'rocher_neige') bordure.pied(x, z, largeur * 0.94);
+    else bordure.rond(x, z, 0.35);
     let devant = false;
     for (let k = 1; k <= 7 && !devant; k++) devant = [-2, 0, 2].some((dx) => hors(x + dx, z - k) < 0);
     if (!devant) return lointains[nom].push([x, z, e]);

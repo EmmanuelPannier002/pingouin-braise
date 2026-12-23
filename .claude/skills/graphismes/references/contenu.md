@@ -94,7 +94,21 @@ propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de 
    `decorCombat.js`, avec `horizon` = ligne où le sol commence, en pixels / hauteur. Sinon `tableauDeFond()` et un sol à part.
 2. Image très claire (neige) : l'assombrir avec `teinte`, sinon le halo efface les personnages.
 3. Brancher le décor dans `src/worlds/fairy/index.js` : `sceneRencontre` (par lieu) **et** `sceneHistoire` (par `decor`).
-4. `combat.mjs` avec un héros et un ennemi clairs, puis sombres : tous se détachent du fond.
+4. **Un sol en relief, à chaque fond de combat, sans attendre qu'Emmanuel le demande** (sa demande : « que tu me fasses ça vraiment à chaque
+   background de combat »). Un sol peint à plat, même joli, n'est pas fini. Modèles : `solGrotte()` et `solNeige()` (`solHakobe.js`),
+   `solClairiere()` (`solCombat.js`). Pour un nouveau lieu, écrire dans le même esprit :
+   - une fonction `lire(x, z)` qui donne la hauteur et la palette de la matière du lieu (dalles, vagues de neige, sable, planches…), prise dans
+     les couleurs du tableau. `modeler()` en tire la lumière et les ombres du sol, et soulève vraiment les bords ;
+   - le relief est **dans le sol** (fentes, arêtes, creux, plaques). Quelques petits objets seulement : Emmanuel a trouvé trop chargé un
+     bord de chemin plein de cailloux ;
+   - sous les combattants, le sol reste à y = 0 (`autourDuCombat()`) et aucun objet ne les cache, **même tombés à terre**
+     (`cacheQuelquUn()` : une grande aiguille de glace cachait Lucy vaincue ; regarder l'image `ko`) ;
+   - le sol à moins de 0,02 de haut : plus haut, il cache l'ombre ronde des personnages, qui semblent flotter ;
+   - pierres à facettes et au contour brisé (un arrondi ressemble à une stèle), avec un petit tas de neige au pied sur la neige (`enneiger()`) ;
+     pas de brins d'un seul pixel, ils deviennent une tache grise ;
+   - même `teinte` que le tableau, et un bord du fond qui se défait en plaques : aucune ligne nette entre les deux.
+5. `combat.mjs` avec un héros et un ennemi clairs, puis sombres : tous se détachent du fond, et le sol a du relief au milieu aussi, pas
+   seulement sur les bords. Comparer avec la clairière et la grotte.
 
 ## Équilibrer
 

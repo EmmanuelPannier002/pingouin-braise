@@ -867,7 +867,7 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   );
   // Les amarres, du bord du quai aux bateaux.
   for (const [x, cible] of [
-    [-21, [-19.6, 1.6, -37.2]],
+    [-21, [-17.9, 1.35, -38]],
     [-8.4, [-9, 1.6, -36.6]],
     [8.6, [9.4, 0.9, -37]],
     [15.4, [15, 0.6, -36.4]],

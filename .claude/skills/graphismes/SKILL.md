@@ -43,12 +43,16 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 
 - Au moins 1,5 unité libre entre deux meubles, bancs compris, là où l'on doit passer ; une allée vers chaque PNJ,
   porte et panneau.
-- Lampadaires d'une allée : deux rangées droites, face à face, sur les côtés (`LAMPADAIRES_PORT`), jamais semés au milieu. Une allée fait une
-  vingtaine d'unités entre les murs, pas plus : au-delà elle paraît vide (retour d'Emmanuel sur le port).
+- Lampadaires d'une allée : deux rangées droites, face à face, sur les côtés (`LAMPADAIRES_PORT`), jamais semés au milieu. Repère : 17 unités
+  entre les rangées, 27 entre les murs ; plus large, l'allée paraît vide (retour d'Emmanuel sur le port).
 - Quais ou murs déplacés : une partie en cours peut reprendre à l'ancien endroit. `placeLibre()` (`collisions.js`) pose le joueur à côté ;
   vérifier aussi que coffres, ennemis et sorties restent accessibles.
 - Déplacer ou redimensionner un objet = mettre à jour **aussi** son rectangle de collision et les PNJ autour
   (positions dans `content/<monde>/*.json`).
+- Bord d'un lieu à sentier (retour d'Emmanuel : « je veux qu'on puisse un peu aller dans le décor, pas trop ») : `creerBordure()`
+  (`sentier.js`) met le mur invisible au milieu du premier rang du décor, et chaque objet planté déclare son `pied()` ou son `rond()`.
+  Ne jamais ajouter de cailloux ni de buissons pour cacher cette limite : essayé, refusé (« horriblement moche »). Un problème de
+  collision se règle sans toucher au décor.
 - Un objet qui bouge (barque, passant) : suivre tout son trajet, il ne doit traverser aucun décor. Sous un pont, il faut
   une vraie ouverture plus haute que lui (`profilPont.js`), pas un tablier plat posé au ras de l'eau.
 - Sol en relief (pont bombé) : le décrire dans `carte.hauteurSol(x, z)` ; les personnages, leur ombre et le clic suivent.
@@ -59,6 +63,8 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Rues pavées qui se croisent (retour d'Emmanuel : « le sol au milieu tremble ») : chacune à sa hauteur, et la même texture calée
   sur le monde avec `calerAuMonde()`, pour que le croisement ne se voie pas. Aucune capture fixe ne montre ce défaut : après tout
   changement de sol, lancer `node .claude/skills/graphismes/scripts/sols.mjs [lieu …]`, qui liste les sols superposés.
+- Bout de chemin (retour d'Emmanuel : « il s'arrête de manière un peu brute ») : jamais de coupure ni de bout arrondi dans l'herbe. Sur la carte du
+  royaume, ajouter la route à `fondus` (`content/fairy/monde.json`) : elle continue jusqu'au lieu (montagne, bois) en s'effaçant par taches.
 - Herbe contre pavés ou terre (retour d'Emmanuel : « la frontière est trop nette ») : jamais de ligne droite. `creerLisiere()`
   (`src/worlds/fairy/lisiere.js`) fait déborder l'herbe, jusque dans les joints. Une nouvelle rue s'ajoute à ses `sols`, l'eau et les quais à ses `neutres`.
 
@@ -126,7 +132,9 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
   `peche`), posés par `flotte()` dans `decorHargeon.js` avec leur écume (`sillage()`), leurs amarres et leur tangage. Nouveau voilier : une
   couleur dans `PEINTURES`, sans nouvelle image. La méthode sert pour tout grand objet dessiné de côté : projeter le dessin sur une forme
   galbée, puis refaire en vrai ce qui dépasse (lisses, balustres, mâts, voiles, toit), le tout placé en pixels du dessin.
-- Volume avec mesure : Emmanuel a trouvé trop chargés des cailloux ajoutés au bord des chemins. Donner du volume à ce qui est là, sans encombrer.
+- **Fond de combat : toujours un sol en relief, pour chaque nouveau fond** (demande d'Emmanuel). Recette et modèles dans
+  [`references/contenu.md`](references/contenu.md), « Un fond de combat ».
+
 - Extérieur : un sol vallonné avec un chemin creusé et des talus (`reliefForet.js`, `epouserRelief()`), à déclarer dans `carte.hauteurSol`.
   Assombrir les creux et éclairer les bosses par sommet : vu de haut, le relief seul se devine à peine.
 - Arbres, buissons, étals et lampadaires (retour d'Emmanuel : « collé et en 2D, c'est moyen ») : `volumesVille.js` les bâtit à partir de
