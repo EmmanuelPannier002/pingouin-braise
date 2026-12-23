@@ -101,7 +101,7 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
   soleil.shadow.bias = -0.0006;
   scene.add(soleil, soleil.target);
 
-  const bordure = creerBordure({ hors, bornes, z1: bornes.z1 - 4, z2: points.sortie + 1.5 });
+  const bordure = creerBordure({ hors, z1: bornes.z1 - 4, z2: points.sortie + 1.5 });
   const carte = { zones: [], obstacles: [], libre: bordure.libre, obstaclesPres: bordure.obstaclesPres };
   const effaceur = creerEffaceur();
   const poser = (objet, x, z, r) => {
@@ -188,7 +188,6 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
       planter(roche ? 'rocher_neige' : 'sapin_neige', x, z, roche ? 1 + Math.min(1.1, d * 0.09) + hasard() * 0.3 : 0.85 + hasard() * 0.4);
     }
   }
-  bordure.fermer((x, z) => planter('rocher_neige', x, z, 0.4 + hasard() * 0.2));
   const m4 = new THREE.Matrix4();
   for (const [nom, liste] of Object.entries(lointains)) {
     if (!liste.length) continue;

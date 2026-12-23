@@ -2,8 +2,8 @@
  * Le bois de Magnolia, en deux zones : la lisière, puis le fond du bois. Un sentier de terre serpente entre les arbres,
  * de clairière en clairière, jusqu'à une lacryma et au camp des bandits (tentes, feu, butin volé).
  *
- * On marche à moins de LARGEUR du sentier et dans les clairières, puis jusqu'aux buissons et aux arbres :
- * ce sont eux qui arrêtent le joueur (pas de mur invisible, voir creerBordure dans sentier.js).
+ * On marche à moins de LARGEUR du sentier et dans les clairières, et un peu entre les buissons
+ * qui les bordent (voir creerBordure dans sentier.js).
  *
  * Tout y a du volume : le sentier est creusé entre des talus (reliefForet.js), les arbres et les buissons en image
  * sont bombés, et le reste (sapins, tentes, rochers, souches, troncs, fougères, champignons) est modelé (objetsForet.js).
@@ -102,7 +102,7 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
 
   const relief = reliefForet({ hors: horsSentier, distance: distanceSentier, plat: camp && { x: 0, z: -43, r: 7.5 } });
   const sol = relief.hauteur;
-  const bordure = creerBordure({ hors: horsSentier, bornes: BORNES, z1: BORNES.z1, z2: points.sortie + 1.5, seuil: 1.3 });
+  const bordure = creerBordure({ hors: horsSentier, z1: BORNES.z1, z2: points.sortie + 1.5 });
   const carte = { zones: [], obstacles: [], hauteurSol: sol, hauteurMax: relief.max, libre: bordure.libre, obstaclesPres: bordure.obstaclesPres };
   const effaceur = creerEffaceur();
   const poser = (objet, x, z, r) => {
@@ -262,10 +262,6 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
   semer(fougere(sombre), fougeres, 0.85);
   semer(rocher(1, pierre, 3), cailloux, 0.13);
 
-  const planterBuisson = (x, z) => {
-    const b = planter(buissons[Math.floor(hasard() * 4)], 1.7, x, z, sombre ? '#aac8ba' : '#dcecd0');
-    if (b) bordure.pied(x, z, 1.6 * b.scale.x, { rayon: 0.18 });
-  };
   for (let gz = -56; gz < 46; gz += 1.7) {
     for (let gx = -27; gx < 27; gx += 1.7) {
       const x = gx + (hasard() - 0.5) * 0.9;
@@ -276,7 +272,10 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
         const taille = 0.9 + hasard() * 0.5;
         poser(rocher(taille, pierre, x), x, z);
         bordure.rond(x, z, taille * 0.62);
-      } else planterBuisson(x, z);
+      } else {
+        const b = planter(buissons[Math.floor(hasard() * 4)], 1.7, x, z, sombre ? '#aac8ba' : '#dcecd0');
+        if (b) bordure.pied(x, z, 1.6 * b.scale.x, { rayon: 0.18 });
+      }
     }
   }
   const TEINTES = sombre ? ['#cfe0dc', '#a8c8bc', '#90b4ac'] : ['#ffffff', '#d4e6cc', '#b8d4b4'];
@@ -300,7 +299,6 @@ export function construireForet(scene, { textures = {}, zone = 'foret' }) {
       } else lointains[nom].push([x, z]);
     }
   }
-  bordure.fermer(planterBuisson);
   // Les autres arbres, dessinés en une seule fois par image.
   const m4 = new THREE.Matrix4();
   const couleur = new THREE.Color();

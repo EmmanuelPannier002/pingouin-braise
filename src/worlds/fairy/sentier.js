@@ -1,11 +1,10 @@
 /**
  * Un lieu où l'on suit un sentier (bois, montagne) : on marche à moins de `largeur` du sentier et dans les
- * clairières, puis jusqu'au pied du décor qui borde le lieu (`creerBordure`) : jamais de mur invisible. Sert aux collisions, au dessin du sol et à la plantation.
+ * clairières, et un peu dans le décor qui borde le lieu (`creerBordure`). Sert aux collisions, au dessin du sol et à la plantation.
  */
 import * as THREE from 'three';
 import { filtrerDecor } from '../../engine/textures.js';
 import { creerHasard } from '../../combat/hasard.js';
-import { bloque } from '../../engine/collisions.js';
 
 function distanceSegment(x, z, [ax, az], [bx, bz]) {
   const dx = bx - ax;
@@ -32,12 +31,12 @@ export function creerSentier({ lignes, largeur, clairieres }) {
 }
 
 /**
- * La bordure d'un sentier : on s'approche des rochers, des buissons et des arbres jusqu'à les toucher, et ce sont eux
- * qui arrêtent le joueur. `seuil` : jusqu'où l'on peut se glisser entre eux ; `z1`, `z2` : les bouts du lieu.
+ * La bordure d'un sentier : on s'approche des rochers, des buissons et des arbres jusqu'à les toucher, et on entre un
+ * peu entre eux. `seuil` : où se trouve le mur invisible, au milieu du premier rang du décor ; `z1`, `z2` : les bouts du lieu.
  *
  * Aucun pied ne déborde sur le sentier lui-même : une place où l'on tenait avant reste toujours libre.
  */
-export function creerBordure({ hors, bornes: { x1, x2 }, z1, z2, seuil = 1.6 }) {
+export function creerBordure({ hors, z1, z2, seuil = 1.5 }) {
   const CASE = 2;
   const MARGE = 0.5; // plus que le rayon d'un personnage
   const cases = new Map();
@@ -55,9 +54,8 @@ export function creerBordure({ hors, bornes: { x1, x2 }, z1, z2, seuil = 1.6 }) 
     }
   };
   const obstaclesPres = (x, z) => cases.get(cle(x, z)) ?? [];
-  const libre = (x, z) => hors(x, z) < seuil + 0.6 && z > z1 && z < z2;
+  const libre = (x, z) => hors(x, z) < seuil && z > z1 && z < z2;
   return {
-    seuil,
     libre,
     obstaclesPres,
     rond,
@@ -65,40 +63,6 @@ export function creerBordure({ hors, bornes: { x1, x2 }, z1, z2, seuil = 1.6 }) 
     pied(x, z, largeur, { rayon = 0.14, angle = 0 } = {}) {
       const bout = 0.5 - rayon;
       for (const t of [-1, -0.5, 0, 0.5, 1]) rond(x + t * bout * largeur * Math.cos(angle), z - t * bout * largeur * Math.sin(angle), rayon * largeur);
-    },
-    /**
-     * Bouche les trous du décor : partout où l'on pourrait encore dépasser `seuil`, `poser(x, z)` y met un objet
-     * (qui déclare son pied). À appeler une fois tout le reste planté.
-     */
-    fermer(poser, rayon = 0.25) {
-      const PAS = 0.2;
-      const carte = { libre, obstaclesPres };
-      const l = Math.ceil((x2 - x1 + 16) / PAS);
-      const h = Math.ceil((z2 - z1) / PAS);
-      const point = (k) => [x1 - 8 + (k % l) * PAS, z1 + Math.floor(k / l) * PAS];
-      for (let tour = 0; tour < 20; tour++) {
-        const vus = new Uint8Array(l * h);
-        const file = [];
-        for (let k = 0; k < l * h; k++) {
-          if (hors(...point(k)) > -rayon) continue;
-          vus[k] = 1;
-          file.push(k);
-        }
-        const fuites = [];
-        while (file.length) {
-          const k = file.pop();
-          for (const v of [k - 1, k + 1, k - l, k + l]) {
-            if (v < 0 || v >= l * h || vus[v]) continue;
-            vus[v] = 1;
-            const [x, z] = point(v);
-            if (bloque(x, z, carte, rayon)) continue;
-            if (hors(x, z) > seuil) fuites.push([x, z]);
-            else file.push(v);
-          }
-        }
-        if (!fuites.length) return;
-        for (const [x, z] of fuites) if (!bloque(x, z, carte, rayon)) poser(x, z);
-      }
     },
   };
 }

@@ -43,7 +43,7 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
   const clarte = new THREE.DirectionalLight(0xf2f4ff, 1.5);
   scene.add(clarte, clarte.target);
 
-  const bordure = creerBordure({ hors, bornes: BORNES_GROTTE, z1: BORNES_GROTTE.z1 - 4, z2: 25 });
+  const bordure = creerBordure({ hors, z1: BORNES_GROTTE.z1 - 4, z2: 25 });
   const carte = { zones: [], obstacles: [], libre: (x, z) => bordure.libre(x, z) && (!mur || z > POINTS_GROTTE.mur), obstaclesPres: bordure.obstaclesPres };
   const effaceur = creerEffaceur();
   const poser = (objet, x, z, r) => {
@@ -108,7 +108,6 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
       planter(nom, x, z, e);
     }
   }
-  bordure.fermer((x, z) => planter('paroi_grotte', x, z, 0.45 + hasard() * 0.3));
   const m4 = new THREE.Matrix4();
   for (const [nom, liste] of Object.entries(lointaines)) {
     const modele = panneau(nom, LARGEURS[nom]);

@@ -3,7 +3,7 @@ import { bloque, glisser } from '../../src/engine/collisions.js';
 import { creerBordure, creerSentier } from '../../src/worlds/fairy/sentier.js';
 
 const { hors } = creerSentier({ lignes: [[[0, 20], [0, -20]]], largeur: 2.8, clairieres: [{ x: 0, z: 0, r: 5 }] });
-const nouvelle = () => creerBordure({ hors, bornes: { x1: -8, x2: 8 }, z1: -15, z2: 15 });
+const nouvelle = () => creerBordure({ hors, z1: -15, z2: 15 });
 const carteDe = (b) => ({ libre: b.libre, obstaclesPres: b.obstaclesPres });
 
 /** Marche tout droit jusqu'à être arrêté. */
@@ -23,21 +23,10 @@ describe("Bordure d'un sentier", () => {
     expect(6.4 - 0.75 - cote.x).toBeLessThan(0.45);
   });
 
-  it('aucun trou : ce qui arrête le joueur est toujours un objet, jamais le vide', () => {
-    const b = nouvelle();
-    const poses = [];
-    b.fermer((x, z) => {
-      poses.push([x, z]);
-      b.pied(x, z, 1.4);
-    });
-    expect(poses.length).toBeGreaterThan(5);
-    const seulsObjets = { obstaclesPres: b.obstaclesPres };
-    for (let a = 0; a < 48; a++) {
-      const angle = (a / 48) * Math.PI * 2;
-      if (Math.abs(Math.cos(angle)) < 0.5) continue; // les deux bouts du sentier sont des sorties
-      const p = marcher(seulsObjets, 0, 0, Math.cos(angle), Math.sin(angle));
-      expect(hors(p.x, p.z), `${p.x},${p.z}`).toBeLessThan(2);
-    }
+  it("sans rien devant soi, on entre un peu dans le décor, pas plus loin", () => {
+    const p = marcher(carteDe(nouvelle()), 0, 0, 1, 0);
+    expect(hors(p.x, p.z)).toBeGreaterThan(0.9); // avant : arrêté à -0,35
+    expect(hors(p.x, p.z)).toBeLessThan(1.3);
   });
 
   it("une place où l'on tenait avant reste libre, même contre un gros rocher", () => {
