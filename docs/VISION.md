@@ -117,7 +117,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   dans les combats de l'histoire.
 - **Soin** : après chaque combat (fuite comprise), chaque héros de l'équipe récupère **15 % de ses PV max** (demande d'Emmanuel, 25 % avant), sans dépasser le maximum.
 - **Mana** : après chaque combat, chaque héros récupère **35 % de ses PM max** (demande d'Emmanuel, 65 % avant), sans dépasser le maximum ; en combat, un héros
-  qui prend des dégâts récupère **5 % des dégâts en PM** (« +X PM » s'affiche).
+  qui prend des dégâts récupère des PM selon la part de vie perdue (demande d'Emmanuel) : **PM max × part des PV max perdue × 0,25**, au moins 1 par coup
+  (perdre 20 % de sa vie rend 5 % du mana total ; « +X PM » s'affiche).
 - **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
 - **Game over** : on perd **10 % des joyaux** et l'équipe se réveille, soignée, à la **dernière auberge où
   l'on a parlé à l'aubergiste** (même sans se faire soigner ; Magnolia par défaut) ou à la dernière lacryma touchée. On reprend aussi la partie à cette auberge (`histoire.derniere_auberge`).

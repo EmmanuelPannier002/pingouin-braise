@@ -123,8 +123,18 @@ export const BONUS_CHANT_ESQUIVE = 0.15;
 export const NIVEAUX_PAR_TOUR = 10;
 /** Part des PV max récupérée à chaque tour passé dans l'horloge. */
 export const SOIN_HORLOGE = 0.2;
-/** Part des dégâts reçus rendue en PM à un héros (« la douleur recharge la magie »). */
-export const PM_PAR_DEGAT = 0.05;
+/**
+ * « La douleur recharge la magie » : un héros touché regagne ce quart de la part de vie perdue, en part de ses PM max
+ * (perdre 20 % de ses PV max rend 5 % de ses PM max).
+ */
+export const PM_PAR_PART_PERDUE = 0.25;
+
+/** PM rendus à un héros qui vient de perdre `perdus` PV : au moins 1 par coup, sans dépasser sa jauge. */
+export function pmDuCoup(heros, perdus) {
+  if (perdus <= 0) return 0;
+  const gain = Math.round(heros.pmMax * (perdus / heros.pvMax) * PM_PAR_PART_PERDUE);
+  return Math.min(heros.pmMax - heros.pm, Math.max(1, gain));
+}
 
 /** Valeurs par défaut des statistiques (et conversion des anciens noms). */
 const STATS_DEFAUT = { pv: 1, pm: 0, force: 5, defense: 5, magie: 5, esprit: 5, resistance: 5, precision: 5, chance: 5, vitesse: 10 };
@@ -626,8 +636,8 @@ function infliger(etat, cible, montant, details, evenements) {
   const fatal = cible.pv - montant <= 0;
   const perdus = Math.min(cible.pv, montant);
   cible.pv = Math.max(0, cible.pv - montant);
-  // Un héros qui encaisse recharge un tout petit peu ses PM (5 % des dégâts reçus).
-  const pm = cible.camp === 'heros' && cible.pv > 0 ? Math.min(cible.pmMax - cible.pm, Math.round(perdus * PM_PAR_DEGAT)) : 0;
+  // Un héros qui encaisse recharge un peu ses PM, selon la part de vie perdue.
+  const pm = cible.camp === 'heros' && cible.pv > 0 ? pmDuCoup(cible, perdus) : 0;
   if (pm > 0) cible.pm += pm;
   evenements.push({ type: 'degats', cible: cible.id, montant, ...details, ...(pm > 0 ? { pm } : {}) });
   if (fatal && sauverParHorloge(etat, cible, evenements)) return;
