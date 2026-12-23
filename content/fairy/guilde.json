@@ -41,14 +41,17 @@
     "dialogue": [
       {
         "qui": "Mirajane",
+        "a": ["Natsu", "Happy"],
         "texte": "Natsu, Happy ! Vous tombez bien, il y a de nouvelles demandes au tableau des quêtes."
       },
       {
         "qui": "Mirajane",
+        "a": ["Natsu", "Happy"],
         "texte": "Le tableau est au fond, à côté du bar. Choisissez une mission qui vous plaît, et soyez prudents."
       },
       {
         "qui": "Mirajane",
+        "a": ["Natsu", "Happy"],
         "texte": "Par contre, l'étage est réservé aux mages de rang S. Pas question d'y monter pour l'instant !"
       }
     ]

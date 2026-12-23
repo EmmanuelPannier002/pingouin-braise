@@ -88,6 +88,11 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 
 - Cinématique (`src/engine/cinematique.js`, exemple `naufrage.js`) : viser bas, car les répliques couvrent le bas de l'image ; éclairer les
   personnages de face (lampe basse, au sud) ; vérifier avec des captures toutes les 0,5 s, et à 2 (chacun la voit, l'hôte attend l'autre).
+- **Quand un personnage s'adresse à un autre, ils se regardent, sauf si Emmanuel dit le contraire** (sa demande). `src/engine/regards.js` s'en
+  charge à chaque réplique : on répond à celui qui vient de parler. Quand ce n'est pas lui, préciser `"a"` dans la réplique (`"a": "Lucy"`,
+  `"a": ["Natsu", "Happy"]`, ou `"a": ""` pour une pensée). Relire chaque nouvelle scène en se demandant à qui parle chacun. Un groupe qui
+  parle d'une seule voix : `voix` dans sa fiche. Un public captivé (les admiratrices de Bora) : `regarde: '<id>'`, il ne quitte pas l'autre des
+  yeux ; sans cela, un PNJ immobile tourne la tête au hasard. Cinématique (feuilles de combat, d'un seul côté) : `sprite.retourner()`.
 - Scène entre personnages dans un lieu normal (exemple `retrouvailles` dans `index.js`) : sans mise en place, l'équipe et la bulle cachent
   tout. Faire un court fondu, poser chacun autour (`placerJoueur`, `placerCompagnon(…, true)`), serrer le cadre avec `plan`, et cacher les
   passants entre la caméra et la scène.

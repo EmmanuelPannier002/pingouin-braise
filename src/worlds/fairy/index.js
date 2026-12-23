@@ -1026,7 +1026,7 @@ function retrouvailles() {
       { ...fiche('romeo'), ...D.romeo, action: parler },
       { ...fiche('mirajane'), ...D.mirajane, cache: true },
       { ...H.mauvefeu, position: D.departMacao, direction: 'gauche', cache: true, fixe: true, portee: 0 },
-      { id: 'etreinte', nom: D.nomEtreinte, position: D.etreinte, etreinte: true, cache: true, fixe: true, portee: 0 },
+      { id: 'etreinte', nom: D.nomEtreinte, voix: D.voixEtreinte, position: D.etreinte, etreinte: true, cache: true, fixe: true, portee: 0 },
     ],
   };
 }

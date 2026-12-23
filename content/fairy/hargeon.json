@@ -170,14 +170,17 @@
       },
       {
         "qui": "Filles",
+        "a": "Salamandre ?",
         "texte": "Ooooh ! Des flammes violettes ! C'est le grand Salamandre de Fairy Tail !"
       },
       {
         "qui": "Lucy",
+        "a": "",
         "texte": "(Le Salamandre… de Fairy Tail ? Mon cœur bat drôlement vite… Pourquoi je n'arrive pas à détourner les yeux ?)"
       },
       {
         "qui": "Natsu",
+        "a": "Salamandre ?",
         "texte": "Salamandre ! …Hein ? C'est qui, ce type ?"
       },
       {
@@ -186,10 +189,12 @@
       },
       {
         "qui": "Filles",
+        "a": "Natsu",
         "texte": "Quel malpoli ! Dégage, le paysan !"
       },
       {
         "qui": "Filles",
+        "a": ["Natsu", "Happy"],
         "texte": "Et le chat, là, qui parle ? Retournez à la ferme, tous les deux !"
       },
       {
@@ -198,6 +203,7 @@
       },
       {
         "qui": "Salamandre ?",
+        "a": "Lucy",
         "texte": "Toi, la blonde… toi tout particulièrement. Une constellationniste aurait sa place à Fairy Tail, tu sais ? À ce soir !"
       },
       {
@@ -205,18 +211,22 @@
       },
       {
         "qui": "Natsu",
+        "a": "Happy",
         "texte": "Ils ont tous disparu dans les flammes ! Ce feu-là… il pue."
       },
       {
         "qui": "Lucy",
+        "a": "",
         "texte": "…Ouf. Qu'est-ce qui m'a pris ? On aurait dit un sort de charme…"
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Hé, vous deux ! Merci, en fait : quand vous l'avez bousculé, j'ai repris mes esprits."
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Vous avez l'air un peu perdus… Venez, je vous invite au restaurant ! Moi, c'est Lucy."
       },
       {
@@ -225,16 +235,19 @@
       },
       {
         "qui": "Happy",
+        "a": "Lucy",
         "texte": "Aye ! Du poisson !"
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Le restaurant, c'est le Goéland Doré, sur la place. Je vous attends devant !"
       }
     ],
     "restaurant": [
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Commandez ce que vous voulez, c'est moi qui invite !"
       },
       {
@@ -243,6 +256,7 @@
       },
       {
         "qui": "Happy",
+        "a": "Lucy",
         "texte": "Aye ! Et du poisson ! Beaucoup de poisson !"
       },
       {
@@ -254,14 +268,17 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "D-doucement ! …Bon. Moi, je suis constellationniste. J'invoque des esprits célestes avec des clés."
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Regardez : la clé d'or d'Aquarius. Elle est très forte… mais elle n'obéit qu'à moitié. Et elle mouille tout le monde."
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Et voici Plue, mon petit chien d'argent. Il ne se bat pas, mais il protège toute l'équipe des éléments."
       },
       {
@@ -270,6 +287,7 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Mon rêve, c'est d'entrer à Fairy Tail. La guilde la plus célèbre du royaume ! Les mages les plus forts, les plus fous…"
       },
       {
@@ -278,14 +296,17 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Ce Salamandre a dit qu'il pourrait me faire entrer dans la guilde… si je venais à sa fête ce soir. C'est peut-être ma chance !"
       },
       {
         "qui": "Natsu",
+        "a": "",
         "texte": "(Il est pas de Fairy Tail, ce type…)"
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Bon, je file me préparer ! Merci de m'avoir tenu compagnie, vous deux !"
       },
       {
@@ -293,16 +314,19 @@
       },
       {
         "qui": "Natsu",
+        "a": "Lucy",
         "texte": "Merci pour le repas, Lucy !"
       },
       {
         "qui": "Happy",
+        "a": "Lucy",
         "texte": "Aye ! Merchi !"
       }
     ],
     "enlevement": [
       {
         "qui": "Vieille dame",
+        "a": ["Natsu", "Happy"],
         "texte": "Réveillez-vous ! Réveillez-vous, vous deux !"
       },
       {
@@ -311,18 +335,22 @@
       },
       {
         "qui": "Vieille dame",
+        "a": ["Natsu", "Happy"],
         "texte": "Vous étiez avec la jeune fille blonde, cet après-midi ? On l'a vue monter sur le bateau du Salamandre !"
       },
       {
         "qui": "Vieille dame",
+        "a": ["Natsu", "Happy"],
         "texte": "Toutes les filles avaient l'air ensorcelées… droguées, même !"
       },
       {
         "qui": "Vieille dame",
+        "a": ["Natsu", "Happy"],
         "texte": "On dit que ce n'est pas un mage de Fairy Tail : c'est Bora de Prominens, un mage chassé de sa guilde. Un trafiquant !"
       },
       {
         "qui": "Vieille dame",
+        "a": ["Natsu", "Happy"],
         "texte": "Il va les emmener loin d'ici pour les vendre comme esclaves !"
       },
       {
@@ -331,6 +359,7 @@
       },
       {
         "qui": "Natsu",
+        "a": "Happy",
         "texte": "Happy ! On va au port !"
       },
       {
@@ -359,6 +388,7 @@
       },
       {
         "qui": "Bora",
+        "a": ["Natsu", "Happy"],
         "texte": "Tiens, tiens. Des invités surprise ?"
       },
       {
@@ -371,6 +401,7 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Happy", "Natsu"],
         "texte": "Jamais ! Happy, on se bat ensemble ! Natsu… euh… reste couché, d'accord ?"
       },
       {
@@ -441,18 +472,22 @@
       },
       {
         "qui": "Bora",
+        "a": ["Natsu", "Happy", "Lucy"],
         "texte": "Sales gamins… Vous avez détruit mon bateau ! Vous me le paierez !"
       },
       {
         "qui": "Happy",
+        "a": ["Natsu", "Lucy"],
         "texte": "Il s'est sauvé sur le port ! Il rôde avec ses faux mages, il faut le trouver !"
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Les filles sont sauves, les gens du port nous ont soignés. Je viens avec vous : finissons-en avec lui !"
       },
       {
         "qui": "Natsu",
+        "a": ["Lucy", "Happy"],
         "texte": "Ouais ! On est trois, maintenant. Ses faux mages traînent partout sur le port : on fonce !"
       },
       {
@@ -483,6 +518,7 @@
       },
       {
         "qui": "Bora",
+        "a": "Natsu",
         "texte": "Impossible ! …Mes mages, à moi ! Et prends ça : Douche écarlate !"
       },
       {
@@ -490,6 +526,7 @@
       },
       {
         "qui": "Natsu",
+        "a": "Bora",
         "texte": "Beurk. Ton feu a un goût de vieille chaussette. Mais merci pour le repas : maintenant, je suis tout feu tout flamme !"
       }
     ],
@@ -500,6 +537,7 @@
       },
       {
         "qui": "Natsu",
+        "a": ["Happy", "Lucy"],
         "texte": "Et voilà ! Le faux Salamandre est cuit."
       },
       {
@@ -508,6 +546,7 @@
       },
       {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Vous avez sauvé toutes les filles… Merci, Natsu. Merci, Happy."
       },
       {
@@ -562,6 +601,7 @@
     "lucyGuilde": [
       {
         "qui": "Maître Makarov",
+        "a": ["Natsu", "Happy", "Lucy"],
         "texte": "Hé hé ! Alors c'est vous qui avez démasqué ce faux Salamandre ? Bon travail… même si le bateau a pris cher."
       },
       {
@@ -570,6 +610,7 @@
       },
       {
         "qui": "Lucy",
+        "a": "Maître Makarov",
         "texte": "Bon… bonjour, Maître ! Je suis une constellationniste. Je… je peux rejoindre la guilde ?"
       },
       {
@@ -754,6 +795,7 @@
       {
         "id": "fan_1",
         "nom": "Admiratrice",
+        "voix": "Filles",
         "sprite": "fleuriste",
         "teinte": {
           "rotation": 300,
@@ -764,6 +806,7 @@
       {
         "id": "fan_2",
         "nom": "Admiratrice",
+        "voix": "Filles",
         "sprite": "villageoise_chale",
         "teinte": {
           "rotation": 90,
@@ -774,6 +817,7 @@
       {
         "id": "fan_3",
         "nom": "Admiratrice",
+        "voix": "Filles",
         "sprite": "fleuriste",
         "teinte": {
           "rotation": 160,
@@ -784,6 +828,7 @@
       {
         "id": "fan_4",
         "nom": "Admiratrice",
+        "voix": "Filles",
         "sprite": "habitante_pommes",
         "teinte": {
           "rotation": 30,

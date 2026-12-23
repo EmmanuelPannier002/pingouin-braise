@@ -716,6 +716,7 @@
           },
           {
             "qui": "Lucy",
+            "a": "Happy",
             "texte": "On ne touche pas à celui-là. Happy, je te vois."
           }
         ]
@@ -755,6 +756,7 @@
         },
         {
           "qui": "Lucy",
+          "a": ["Natsu", "Happy"],
           "texte": "Zéro ! Et quand la porte est fermée, on FRAPPE. Compris, vous deux ?"
         }
       ]
@@ -763,6 +765,7 @@
       "annonce": [
         {
           "qui": "Lucy",
+          "a": ["Natsu", "Happy"],
           "texte": "Au fait ! Avec ma part de la récompense, j'ai trouvé un appartement ! C'est la maison rose, sur la place de la fontaine, à côté de l'apothicaire."
         },
         {
@@ -777,6 +780,7 @@
       "arrivee": [
         {
           "qui": "Lucy",
+          "a": "",
           "texte": "Enfin chez moi ! Une cheminée, un vrai parquet… Le loyer va avaler toute ma récompense, mais c'est parfait. Il ne reste plus qu'à défaire les cartons."
         },
         {
@@ -785,6 +789,7 @@
         },
         {
           "qui": "Lucy",
+          "a": ["Natsu", "Happy"],
           "texte": "NATSU ?! HAPPY ?! Qu'est-ce que vous faites chez MOI ?!"
         },
         {
@@ -825,6 +830,7 @@
         },
         {
           "qui": "Lucy",
+          "a": ["Natsu", "Happy"],
           "texte": "Un chat qui aide à défaire les cartons. Allez, au travail, tous les deux ! Demain, on retourne à la guilde trouver une nouvelle quête."
         },
         {

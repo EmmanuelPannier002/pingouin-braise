@@ -111,7 +111,14 @@ export class SpriteAnime {
 
   appliquerImage() {
     const ligne = this.lignes.indexOf(this.animation);
-    this.texture.offset.set(this.image / this.colonnes, 1 - (ligne + 1) / this.lignes.length);
+    this.texture.repeat.x = (this.miroir ? -1 : 1) / this.colonnes;
+    this.texture.offset.set((this.image + (this.miroir ? 1 : 0)) / this.colonnes, 1 - (ligne + 1) / this.lignes.length);
+  }
+
+  /** Tourne le personnage dans l'autre sens (feuilles de combat, dessinées d'un seul côté). */
+  retourner(miroir = true) {
+    this.miroir = miroir;
+    this.appliquerImage();
   }
 
   /** Couche l'ombre dans la pente du sol (pente vers le sud : 0 = sol plat). */

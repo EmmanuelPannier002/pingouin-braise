@@ -42,13 +42,13 @@ export function raconter(api, lignes) {
 
 /** Les lignes de dialogue d'une scène (sans ses effets ni ses fondus). */
 function lignes(H, cle) {
-  return H.scenes[cle].filter((l) => l.qui).map((l) => ({ qui: l.qui, texte: l.texte }));
+  return H.scenes[cle].filter((l) => l.qui);
 }
 
 /**
  * Joue une scène de l'histoire (content/fairy/hargeon.json) : des répliques, des fondus au noir
  * ({ fondu: texte ou clé de textes, duree }) et des effets ({ effet: nom }, joués par la scène).
- * Les répliques qui se suivent s'affichent dans une seule boîte de dialogue.
+ * Les répliques qui se suivent s'affichent dans une seule boîte de dialogue. `a` : à qui elle s'adresse (engine/regards.js).
  * @param {{ raconter?, fondu?, effet?(nom) → Promise|void, textes }} o
  */
 export async function jouerScene(api, H, cle, o = {}) {
@@ -63,7 +63,7 @@ export async function jouerScene(api, H, cle, o = {}) {
   };
   for (const l of H.scenes[cle]) {
     if (l.qui) {
-      paquet.push({ qui: l.qui, texte: l.texte });
+      paquet.push(l);
       continue;
     }
     await vider();
@@ -142,12 +142,14 @@ export async function creerSceneHargeon(jeu, o) {
   // Les personnages présents selon l'étape.
   const histoire = [];
   if (etape === 'acceptee') {
-    histoire.push({ ...H.personnages.salamandre, position: [P.foule.x, P.foule.z - 1.4], direction: 'bas', action: voirFoule });
+    histoire.push({ ...H.personnages.salamandre, position: [P.foule.x, P.foule.z - 1.4], direction: 'bas', fixe: true, action: voirFoule });
+    // Admiratrices et Lucy ne quittent pas le faux Salamandre des yeux tant qu'il est là.
     H.personnages.fans.forEach((f, i) => {
       const a = (i / H.personnages.fans.length) * Math.PI * 1.2 + Math.PI * 0.9;
-      histoire.push({ ...f, position: [P.foule.x + Math.cos(a) * 2.2, P.foule.z - 1.4 - Math.sin(a) * 1.8], direction: 'haut', action: voirFoule });
+      histoire.push({ ...f, position: [P.foule.x + Math.cos(a) * 2.2, P.foule.z - 1.4 - Math.sin(a) * 1.8], direction: 'haut', regarde: 'bora', action: voirFoule });
     });
-    histoire.push({ ...H.personnages.lucy, position: [P.foule.x + 2.6, P.foule.z + 1], direction: 'haut', action: voirFoule });
+    // Lucy est serrée au milieu des admiratrices, entre les deux de droite, face au faux Salamandre.
+    histoire.push({ ...H.personnages.lucy, position: [P.foule.x + 0.95, P.foule.z + 0.25], direction: 'haut', regarde: 'bora', action: voirFoule });
   } else if (etape === 'rencontre') {
     histoire.push({ ...H.personnages.lucy, position: [P.porteRestaurant.x - 1.8, P.porteRestaurant.z + 0.6], direction: 'droite', action: entrerRestaurant });
   }
