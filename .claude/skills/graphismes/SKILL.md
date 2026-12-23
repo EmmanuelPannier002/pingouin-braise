@@ -132,6 +132,11 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
   en morceaux détourés à part. Meuble contre un mur de côté : on n'en voit que la tranche, tourner vers la caméra ce qu'il porte.
 - Objet lourd posé dehors (ancre) : **couché**, jamais debout tout seul sur les pavés. `enRelief()` avec `bombe` arrondit l'image comme une
   barre de métal ; la coucher (`rotation.x = -π/2`) avec une ombre à sa forme. Exemple : `ancreCouchee()` dans `decorHargeon.js`.
+- Boutique (retour d'Emmanuel : « ça fait vide, et ça manque de relief ») : aucune image d'étal collée dans un cadre ni couchée sur une table. Détourer
+  chaque objet (`arme_*.png`), puis `arme()`, `bouclier()`, `tourner()` (heaume, cuirasse : l'image enroulée sur une forme ronde). Mobilier déjà prêt dans
+  `armurerie.js` : `presentoir()` incliné, `ratelierMural()`, `armure()`, `etagere()`, `coussin()`, `forge()`, `enclume()`, `meule()`. Garnir comptoirs, angles et murs de
+  côté ; sur un mur de côté, tourner les objets vers la caméra. Grands meubles contre les murs : au milieu, ils cachent le joueur.
+- Tapis d'allée (plus long que large) : dessiner `tapis()` en largeur puis le tourner, sinon son motif se casse ; `enLong` met les franges aux bons bouts.
 - Tapis : `tapis()` (motif tissé, 32 px par unité) posé avec `poserTapisEpais()` (`interieursHargeon.js`) : tranche, franges, et le sol relevé
   dans `carte.hauteurSol` pour que les ombres restent dessus. Jamais de grands aplats de couleur.
 - Meuble dessiné avec son dessus (bureau, carton) : le découper et rebâtir plateau, face et pieds. Une seule image debout met les pieds
@@ -151,7 +156,7 @@ découper bâtiment par bâtiment (`content/fairy/villesCarte.json`, `construire
 autour de pavés au bord irrégulier, avec de l'espace entre les maisons. Regarder le résultat du nord, du sud, de l'est et de l'ouest.
 Un bâtiment caché en partie sur le dessin se complète avec `ajouts` (bas de mur, porte, trait de contour) ; un quai se bâtit en vrai
 (`pontons`), et un bateau porte `flotte`.
-Les ombres portées (`shadowMap`) ne sont allumées que sur cette carte et chez Lucy.
+Les ombres portées (`shadowMap`) ne sont allumées que sur cette carte, chez Lucy et à l'armurerie.
 Un sol ou une mer qui disparaît d'un coup = une erreur de shader : lire la console du navigateur, pas seulement `pageerror`.
 
 ## 7. Sens des sprites

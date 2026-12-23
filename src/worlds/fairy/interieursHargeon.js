@@ -273,7 +273,7 @@ export function comptoir(scene, carte, x, largeur, couleurs, o = null, murZ = SA
 }
 
 /** Lanterne murale (volume) qui brille, avec son halo et sa lumière. */
-function lanterneMurale(scene, o, x, y, z, { lumiere = true } = {}) {
+export function lanterneMurale(scene, o, x, y, z, { lumiere = true } = {}) {
   const g = new THREE.Group();
   const fonte = plat('#2a2420');
   const bras = boite(0.08, 0.08, 0.4, '#2a2420');
@@ -393,19 +393,21 @@ export function tapis(l, p, couleur, bord, { fil = '#c99a4e', accent = '#2f4a5c'
 const EPAISSEUR_TAPIS = 0.045;
 /**
  * Pose un tapis épais, avec sa tranche et ses franges aux deux bouts. Les personnages montent dessus
- * (carte.hauteurSol), sinon leur ombre passerait dessous.
+ * (carte.hauteurSol), sinon leur ombre passerait dessous. `enLong` : franges au nord et au sud (tapis d'allée).
  */
-function poserTapisEpais(scene, carte, dessus, l, p, bord, franges, x, z) {
+export function poserTapisEpais(scene, carte, dessus, l, p, bord, franges, x, z, { enLong = false } = {}) {
   poser(scene, boite(l, EPAISSEUR_TAPIS, p, bord), x, z, EPAISSEUR_TAPIS / 2);
   poser(scene, dessus, x, z, EPAISSEUR_TAPIS + 0.002);
-  const n = Math.round(p / 0.09);
+  const [long, bout] = enLong ? [l, p] : [p, l];
+  const n = Math.round(long / 0.09);
   const brins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.02, 0.045), plat(franges), n * 2);
   const m = new THREE.Matrix4();
   for (let k = 0; k < n * 2; k++) {
     const cote = k < n ? -1 : 1;
     const i = k % n;
-    m.makeRotationY(Math.sin(i * 5.3 + cote) * 0.18);
-    m.setPosition(x + cote * (l / 2 + 0.06), 0.014, z - p / 2 + ((i + 0.5) * p) / n);
+    m.makeRotationY(Math.sin(i * 5.3 + cote) * 0.18 + (enLong ? Math.PI / 2 : 0));
+    const [loin, rang] = [cote * (bout / 2 + 0.06), ((i + 0.5) * long) / n - long / 2];
+    m.setPosition(x + (enLong ? rang : loin), 0.014, z + (enLong ? loin : rang));
     brins.setMatrixAt(k, m);
   }
   scene.add(brins);
@@ -943,7 +945,7 @@ export async function creerSceneInterieur(jeu, o) {
       synchro.surQuitter?.();
     },
     surDemarrer: (api) => {
-      // Ombres portées : seulement là où l'éclairage est réglé pour (appartement de Lucy).
+      // Ombres portées : seulement là où l'éclairage est réglé pour (appartement de Lucy, armurerie).
       if (o.ombres) jeu.rendu.renderer.shadowMap.enabled = true;
       synchro.surDemarrer?.(api);
       o.surDemarrer?.(api);
