@@ -15,7 +15,10 @@ import { creerVolee } from '../../engine/volee.js';
 import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/decor.js';
 import { repeter, calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { creerLisiere } from './lisiere.js';
 import { construirePont } from './pontBombe.js';
+import { volumeImage } from './decorCarte.js';
+import { etalEnVolume, formeVegetal, lampadaire, ombreDouce, piedArbre } from './volumesVille.js';
 import { hauteurSolVille, PONT, PONTS_X } from './profilPont.js';
 
 /**
@@ -175,6 +178,37 @@ function panneau(nom, largeur, { balance = 0, eau = false, ombre = true } = {}) 
   }
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = ombre;
+  return m;
+}
+
+const formesVegetaux = new Map();
+
+/**
+ * Arbre ou buisson en volume (bouquets bombés, tronc rond, racines tout autour) qui se balance, avec son ombre au sol.
+ * `loin` : simple dessin bombé, trente fois plus léger, pour l'horizon. Renvoie null si l'image n'existe pas.
+ */
+function vegetal(nom, largeur, { balance = largeur * (nom.startsWith('buisson') ? 0.02 : 0.035), ombre = true, loin = false } = {}) {
+  const m = panneau(nom, largeur, { balance });
+  if (m && loin) {
+    const { image: dessin } = T[nom];
+    if (!formesVegetaux.has(nom)) formesVegetaux.set(nom, volumeImage(dessin, [0, 0, dessin.width, dessin.height], { grille: 14, epaisseur: 0.42, penche: 0.2, nuance: 0.4 }));
+    m.geometry.dispose();
+    m.geometry = formesVegetaux.get(nom).clone().scale(largeur, largeur, largeur);
+    return m;
+  }
+  const forme = m && formeVegetal(nom, T[nom].image);
+  if (!forme) return m;
+  const cle = `${nom}|${largeur}`;
+  if (!formesVegetaux.has(cle)) formesVegetaux.set(cle, forme.clone().scale(largeur, largeur, largeur));
+  m.geometry.dispose();
+  m.geometry = formesVegetaux.get(cle);
+  m.material.vertexColors = true;
+  if (ombre) {
+    const pied = piedArbre(nom, largeur);
+    const o = ombreDouce(largeur * 1.05, largeur * (pied ? 0.62 : 0.75), 0.5);
+    o.position.x = largeur * 0.05;
+    m.add(o);
+  }
   return m;
 }
 
@@ -730,12 +764,13 @@ function textureBrins() {
   return texBrins;
 }
 
-function herbeHaute({ zone, exclure = [], densite = 1.4, graine = 9, taille = 0.6, hauteur = () => 0 }) {
+/** Touffes d'herbe au hasard dans `zone`, ou aux endroits donnés par `points` ([[x, z], …]). */
+function herbeHaute({ zone, points: endroits, exclure = [], densite = 1.4, graine = 9, taille = 0.6, hauteur = () => 0 }) {
   const hasard = hasardGraine(graine);
   const dedans = (x, z) =>
     exclure.some((e) => ('r' in e ? Math.hypot(e.x - x, e.z - z) < e.r : x > e.x1 && x < e.x2 && z > e.z1 && z < e.z2));
-  const points = [];
-  const total = Math.round((zone.x2 - zone.x1) * (zone.z2 - zone.z1) * densite);
+  const points = (endroits ?? []).filter(([x, z]) => !dedans(x, z));
+  const total = endroits ? 0 : Math.round((zone.x2 - zone.x1) * (zone.z2 - zone.z1) * densite);
   for (let k = 0; k < total; k++) {
     const x = zone.x1 + hasard() * (zone.x2 - zone.x1);
     const z = zone.z1 + hasard() * (zone.z2 - zone.z1);
@@ -1258,9 +1293,12 @@ function banc() {
 
 function reverbere() {
   // En image (planche « objets_guilde ») si elle existe, sinon en volumes.
-  const img = panneau('reverbere_magnolia', 1.05);
-  if (img) return img;
+  const tourne = lampadaire('reverbere_magnolia', T.reverbere_magnolia, 1.05);
   const g = new THREE.Group();
+  if (tourne) {
+    g.add(tourne, ombreDouce(1.7, 1.2, 0.55));
+    return g;
+  }
   const poteau = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 3, 6), plat('#2f3a3a'));
   poteau.position.y = 1.5;
   const tete = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe2a0).multiplyScalar(1.3) }));
@@ -1512,13 +1550,49 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     if (objet.userData.cheminee) cheminees.push(objet.localToWorld(objet.userData.cheminee.clone()));
   }
 
-  /** Arbre ou buisson en image (qui se balance), sinon l'arbre en volumes ; avec son obstacle. */
+  /** Arbre ou buisson en volume (qui se balance), sinon l'arbre dessiné en code ; avec son obstacle. */
   function planter(nom, x, z, largeur, rayon = 0.5) {
-    const p = panneau(nom, largeur, { balance: largeur * (nom.startsWith('buisson') ? 0.02 : 0.035) });
-    const objet = p ?? (nom.startsWith('buisson') ? null : arbre(largeur / 3, '#4a8a40'));
+    const objet = vegetal(nom, largeur) ?? (nom.startsWith('buisson') ? null : arbre(largeur / 3, '#4a8a40'));
     if (objet) poser(objet, x, z);
     if (rayon) carte.obstacles.push({ x, z, r: rayon });
+    // Un grand arbre du quartier sud, plein et large, cacherait le joueur juste derrière lui : il s'efface.
+    if (objet?.material && z > 24 && !nom.startsWith('buisson')) {
+      const d = largeur * 0.3;
+      masquables.push({ objet, materiaux: [objet.material], devant: true, marge: 0.6, portee: 5, x1: x - d, x2: x + d, z1: z, z2: z, opacite: 1 });
+    }
     return objet;
+  }
+
+  /**
+   * Arbre planté au milieu des pavés : un carré de terre herbue bordé de pierre, assez grand pour toutes ses racines
+   * (demande d'Emmanuel : aucune racine sur les pavés).
+   */
+  function planterEnBac(nom, x, z, largeur) {
+    const pied = piedArbre(nom, largeur);
+    const [dl, dp] = [pied.x + 0.3, pied.z + 0.32];
+    const bac = new THREE.Group();
+    const [e, h] = [0.24, 0.34];
+    for (const [longueur, tour, bx, bz] of [
+      [dl * 2 + e, 0, 0, dp],
+      [dl * 2 + e, 0, 0, -dp],
+      [dp * 2 - e, Math.PI / 2, dl, 0],
+      [dp * 2 - e, Math.PI / 2, -dl, 0],
+    ]) {
+      const bord = boite(longueur, h, e, matPierre(longueur, h, '#a59f92'));
+      bord.rotation.y = tour;
+      bord.position.set(bx, h / 2, bz);
+      bac.add(bord);
+    }
+    const herbe = image('sol_herbe', dl / 3, dp / 3) ?? textureSol('herbe', 64, 5);
+    const terre = new THREE.Mesh(new THREE.PlaneGeometry(dl * 2, dp * 2), new THREE.MeshLambertMaterial({ map: herbe }));
+    terre.rotation.x = -Math.PI / 2;
+    terre.position.y = h - 0.08;
+    const ombre = ombreDouce(dl * 2 + 1.1, dp * 2 + 1.1, 0.5);
+    bac.add(terre, ombre);
+    poser(bac, x, z);
+    const objet = planter(nom, x - pied.decalage, z, largeur, 0);
+    if (objet) objet.position.y = h - 0.08;
+    carte.obstacles.push({ x1: x - dl - e / 2, z1: z - dp - e / 2, x2: x + dl + e / 2, z2: z + dp + e / 2 });
   }
 
   function poserMaison(def, x, z, devant = false) {
@@ -1530,13 +1604,14 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   }
 
   // ---------- Sols ----------
+  const PAS_HERBE = 6; // une image d'herbe couvre 6 unités
   // L'herbe partout, sauf dans le lit du canal.
   for (const [z1, z2] of [
     [-90, CANAL.z1],
     [CANAL.z2, 80],
   ]) {
-    const herbe = image('sol_herbe', 160 / 6, (z2 - z1) / 6) ?? textureSol('herbe', 64, 5);
-    if (!T.sol_herbe) herbe.repeat.set(160 / 4, (z2 - z1) / 4);
+    // Calée sur le monde : la lisière (plus bas) prolonge exactement le même dessin.
+    const herbe = calerAuMonde(image('sol_herbe') ?? textureSol('herbe', 64, 5), -80, z1, 80, z2, PAS_HERBE);
     const pelouse = new THREE.Mesh(new THREE.PlaneGeometry(160, z2 - z1), new THREE.MeshLambertMaterial({ map: herbe }));
     pelouse.rotation.x = -Math.PI / 2;
     pelouse.position.set(0, -0.02, (z1 + z2) / 2);
@@ -1545,8 +1620,10 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   }
 
   const rectsPaves = [];
+  const rues = [];
   const pave = (x1, z1, x2, z2, graine = 3) => {
     rectsPaves.push({ x1: x1 - 0.3, z1: z1 - 0.3, x2: x2 + 0.3, z2: z2 + 0.3 });
+    rues.push({ x1, z1, x2, z2 });
     const tex = calerAuMonde(image('sol_paves') ?? textureSol('pave', 64, graine), x1, z1, x2, z2);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: T.sol_paves ? '#ffffff' : '#efe6d8' }));
     m.rotation.x = -Math.PI / 2;
@@ -1808,8 +1885,8 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     poser(indicateur, -4.2, 8.7);
     carte.obstacles.push({ x: -4.2, z: 8.7, r: 0.3 });
   }
-  planter('cerisier', -15.6, -5, 4.2);
-  planter('cerisier', 15.6, -5, 4.2);
+  planterEnBac('cerisier', -15.2, -5, 4.2);
+  planterEnBac('cerisier', 15.6, -5, 4.2);
   planter('buisson_baies', -16.3, 6.6, 2.2, 0.7);
   planter('buisson_fleuri', 17.6, 6.4, 2.2, 0.7);
   // Massifs fleuris au sud de la place (le passage vers le canal se fait par la Grand-Rue).
@@ -1842,7 +1919,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     [9, -8.7, 'etal_armes'],
   ];
   for (const [x, z, nom, c1, c2, marchandise] of etals) {
-    let e = panneau(nom, 3.6, { ombre: true });
+    let e = etalEnVolume(nom, T[nom], 3.6);
     if (!e && c1) {
       e = etal(c1, c2, marchandise);
       if (z > 0) e.rotation.y = Math.PI;
@@ -1885,7 +1962,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   // Son parvis, entre deux buissons et deux cerisiers.
   planter('buisson_rond', 21.2, 4.2, 1.6, 0.6);
   planter('buisson_rond', 32.6, 4.2, 1.6, 0.6);
-  planter('cerisier', 19.6, -2.5, 4.4, 0.5);
+  planter('cerisier', 20.5, -2.5, 4, 0.5);
   planter('cerisier', 34.5, -1.5, 4.6, 0.5);
 
   // ---------- Au sud du canal ----------
@@ -1907,13 +1984,13 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   // Le parc : arbres, bancs, massifs, kiosque.
   // Les grands arbres sur les bords du parc (au nord, ils cacheraient le quai), des buissons ailleurs.
   for (const [x, z, e, nom] of [
-    [29.4, 25.5, 1.2, 'saule_pleureur'],
+    [29.4, 24.9, 1.2, 'saule_pleureur'],
     [28.6, 30.8, 1.2, 'cerisier'],
-    [8.2, 31.2, 1.1, 'arbre_porte_sud'],
+    [8.2, 30.4, 1.1, 'arbre_porte_sud'],
   ])
     planter(nom, x, z, e * 3.6, 0.5 * e);
   for (const [x, z, nom, l] of [
-    [8, 29.5, 'buisson_fleuri', 2.2],
+    [6.9, 28.7, 'buisson_fleuri', 2.2],
     [27.5, 30.4, 'buisson_baies', 2.2],
     [11.5, 31.4, 'buisson_rond', 1.6],
     [10, 24.4, 'buisson_fleuri', 2.2],
@@ -1924,11 +2001,11 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   ])
     planter(nom, x, z, l, 0.6);
   // Saules au bord du canal, aux deux bouts des quais.
-  planter('saule_pleureur', -29.6, 12.9, 5, 0.6);
-  planter('saule_pleureur', 29.8, 21.9, 5, 0.6);
+  planterEnBac('saule_pleureur', -29.6, 12.5, 5);
+  planterEnBac('saule_pleureur', 29.8, 21.6, 5);
   // Les deux grands arbres qui accueillent les voyageurs à la porte sud.
-  planter('arbre_porte_sud', -6.4, 24.9, 4.6, 0.6);
-  planter('arbre_porte_sud', 6.1, 25.6, 4.6, 0.6);
+  planterEnBac('arbre_porte_sud', -7.2, 25, 4.6);
+  planter('arbre_porte_sud', 7.2, 24.7, 4.6, 0.6);
   for (const [x, z] of [
     [13, 25],
     [24, 29.5],
@@ -1989,8 +2066,21 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     const z = Math.sin(angle) * r * 0.9 - 6;
     const x = Math.cos(angle) * r;
     if (z > -46 && Math.abs(x) < 38) continue; // dans la ville (ou devant la caméra), ils cacheraient les rues
-    const loin = panneau(nom, taille * 3.4, { balance: taille * 0.08, ombre: false }) ?? arbre(taille, teinte);
+    const loin = vegetal(nom, taille * 3.4, { balance: taille * 0.08, ombre: false, loin: true }) ?? arbre(taille, teinte);
     poser(loin, x, z);
+  }
+
+  // L'herbe déborde sur les pavés et la terre, au lieu de s'arrêter en ligne droite.
+  if (T.sol_herbe && T.sol_paves) {
+    const { voile, touffes } = creerLisiere({
+      zone: { x1: -40, z1: -50, x2: 40, z2: 42 },
+      sols: [...rues, { x1: 7, z1: 26, x2: 30, z2: 28, terre: true }],
+      neutres: [{ x1: -40, z1: CANAL.z1 - 1, x2: 40, z2: CANAL.z2 + 1 }],
+      herbe: image('sol_herbe'),
+      paves: image('sol_paves'),
+      pasHerbe: PAS_HERBE,
+    });
+    scene.add(voile, herbeHaute({ points: touffes, exclure: carte.obstacles, taille: 0.3, graine: 23 }));
   }
 
   // Herbe haute en volume sur les pelouses : ni sur les pavés, les parvis, le canal et les allées,
@@ -2038,7 +2128,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
       for (const m of masquables) {
         if (!m.devant) continue;
         // (jusqu'à 17 unités devant : la caméra, 12,5 à 16,5 derrière le joueur, finirait dans le toit)
-        const cache = joueur.z < m.z1 && joueur.z > m.z1 - 17 && joueur.x > m.x1 - 4 && joueur.x < m.x2 + 4;
+        const cache = joueur.z < m.z1 && joueur.z > m.z1 - (m.portee ?? 17) && joueur.x > m.x1 - (m.marge ?? 4) && joueur.x < m.x2 + (m.marge ?? 4);
         const cible = cache ? 0.22 : 1;
         if (m.opacite === cible) continue;
         m.opacite = cible > m.opacite ? Math.min(cible, m.opacite + dt * 3) : Math.max(cible, m.opacite - dt * 3);
@@ -2071,6 +2161,7 @@ export const briques = {
   hasardGraine,
   image,
   panneau,
+  vegetal,
   pigeons,
   herbeHaute,
   /** À appeler à chaque image : fait avancer les animations des panneaux (balancement, eau). */

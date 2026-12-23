@@ -3,6 +3,7 @@
  * rochers ; tout au bout, la grande congère où attend le colosse, devant l'entrée d'une grotte.
  * Blizzard partout (la neige suit le joueur). Images et dessins de neige : neige.js.
  */
+import { volumeImage } from './decorCarte.js';
 import * as THREE from 'three';
 import { objetsDecor, coffre } from './decorHargeon.js';
 import { briques } from './decorVille.js';
@@ -145,12 +146,22 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
   const LARGEURS = { sapin_neige: 3.6, rocher_neige: 3.2 };
   const lointains = { sapin_neige: [], rocher_neige: [] };
   const grotte = (x, z) => Math.abs(x - points.grotte.x) < 5 && Math.abs(z - points.grotte.z) < 3;
+  /** Sapin ou rocher bombé d'après son image : ni l'un ni l'autre ne doit paraître collé sur la neige. */
+  const enVolume = (nom, largeur, options) => {
+    const p = panneau(nom, largeur, options);
+    p.geometry.dispose();
+    const { image } = p.material.map;
+    formes[nom] ??= volumeImage(image, [0, 0, image.width, image.height], { grille: 16, epaisseur: 0.42, penche: 0.2, nuance: 0.45 });
+    p.geometry = formes[nom].clone().scale(largeur, largeur, largeur);
+    return p;
+  };
+  const formes = {};
   const planter = (nom, x, z, e) => {
     const largeur = LARGEURS[nom] * e;
     let devant = false;
     for (let k = 1; k <= 7 && !devant; k++) devant = [-2, 0, 2].some((dx) => hors(x + dx, z - k) < 0);
     if (!devant) return lointains[nom].push([x, z, e]);
-    const p = poser(panneau(nom, largeur, { balance: nom === 'sapin_neige' ? 0.09 : 0 }), x, z);
+    const p = poser(enVolume(nom, largeur, { balance: nom === 'sapin_neige' ? 0.09 : 0 }), x, z);
     effaceur.ajouter([p], { x1: x - largeur * 0.32, x2: x + largeur * 0.32, z1: z, z2: z, hauteur: nom === 'sapin_neige' ? 6 : 2.7 * e });
   };
   for (let gz = bornes.z1 - 2; gz < 50; gz += 1.6) {
@@ -176,7 +187,7 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
   const m4 = new THREE.Matrix4();
   for (const [nom, liste] of Object.entries(lointains)) {
     if (!liste.length) continue;
-    const modele = panneau(nom, LARGEURS[nom]);
+    const modele = enVolume(nom, LARGEURS[nom]);
     const foule = new THREE.InstancedMesh(modele.geometry, modele.material, liste.length);
     liste.forEach(([x, z, e], i) => foule.setMatrixAt(i, m4.makeScale(e, e, e).setPosition(x, 0, z)));
     foule.castShadow = true;

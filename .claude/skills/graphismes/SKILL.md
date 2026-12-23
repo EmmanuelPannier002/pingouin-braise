@@ -16,7 +16,7 @@ dans la scène 3D pour que ce soit beau **vu par le joueur**, et comment le vér
 La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle voit le **dessus** des objets.
 
 - **Panneau plat** (`panneau()` dans `decorVille.js`, `image()` dans `decorGuilde.js`) : seulement pour ce qui est
-  haut et peu profond, ou sans dessus visible : arbre, buisson, étal, affiche.
+  très mince ou lointain : affiche, poteau indicateur. Arbre, buisson, étal et lampadaire ont leur volume (section 6).
 - **Volume habillé de l'image** : tout ce qui a un dessus ou une profondeur : table, banc, lit, comptoir, caisse,
   tonneau, bateau, maison. On découpe l'image (dessus, tranche, pied) et on met chaque morceau sur la bonne face.
   Exemples : `matieresTable()` dans `decorGuilde.js`, `morceau()` et `matImage()` dans `decorHargeon.js`, `composerFacade()` dans `decorVille.js`.
@@ -55,6 +55,8 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Rues pavées qui se croisent (retour d'Emmanuel : « le sol au milieu tremble ») : chacune à sa hauteur, et la même texture calée
   sur le monde avec `calerAuMonde()`, pour que le croisement ne se voie pas. Aucune capture fixe ne montre ce défaut : après tout
   changement de sol, lancer `node .claude/skills/graphismes/scripts/sols.mjs [lieu …]`, qui liste les sols superposés.
+- Herbe contre pavés ou terre (retour d'Emmanuel : « la frontière est trop nette ») : jamais de ligne droite. `creerLisiere()`
+  (`src/worlds/fairy/lisiere.js`) fait déborder l'herbe, jusque dans les joints. Une nouvelle rue s'ajoute à ses `sols`, l'eau et les quais à ses `neutres`.
 
 ## 4. Personnages toujours visibles
 
@@ -107,7 +109,13 @@ Autres pièges déjà rencontrés :
 
 - Extérieur : un sol vallonné avec un chemin creusé et des talus (`reliefForet.js`, `epouserRelief()`), à déclarer dans `carte.hauteurSol`.
   Assombrir les creux et éclairer les bosses par sommet : vu de haut, le relief seul se devine à peine.
-- Arbre ou buisson en image : `volumeImage()` (`decorCarte.js`) le bombe. Sapin, rocher, souche, tronc, tente, fougère, champignons :
+- Arbres, buissons, étals et lampadaires (retour d'Emmanuel : « collé et en 2D, c'est moyen ») : `volumesVille.js` les bâtit à partir de
+  leur image. `vegetal()` (`decorVille.js`) pour un arbre ou un buisson, `etalEnVolume()`, `lampadaire()` ; nouvelle image = une entrée
+  dans `VEGETAUX`, `LIGNES_ETAL` ou `LAMPADAIRES`. Toujours une `ombreDouce()` dessous : la ville n'a pas d'ombres portées.
+- Aucune racine sur les pavés (demande d'Emmanuel) : arbre assez loin dans l'herbe (`piedArbre()` donne la place prise), sinon
+  `planterEnBac()`, un carré d'herbe bordé de pierre.
+- Forme bâtie en code avec `side: DoubleSide` : si les triangles tournent à l'envers, la face devient toute noire. Inverser leur sens.
+- Arbre lointain ou forêt entière : `volumeImage()` (`decorCarte.js`) bombe le dessin, bien plus léger. Sapin, rocher, souche, tronc, tente, fougère, champignons :
   déjà modelés dans `objetsForet.js`, à réutiliser.
 - Un arbre en volume posé sur un talus cache bien plus loin qu'un panneau : l'effacer jusqu'à 13 unités au sud du joueur.
 - Intérieur, rideaux et tapis compris : une image de face prend de l'épaisseur avec `enRelief()` (`src/worlds/fairy/relief.js`), et se compose en couches plus ou moins avancées

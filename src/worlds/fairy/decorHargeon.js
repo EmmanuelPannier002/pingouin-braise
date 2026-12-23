@@ -8,11 +8,13 @@
  */
 import * as THREE from 'three';
 import { calerAuMonde, filtrerDecor } from '../../engine/textures.js';
+import { etalEnVolume, lampadaire, ombreDouce } from './volumesVille.js';
 import { arbre } from '../../engine/decor.js';
+import { creerLisiere } from './lisiere.js';
 import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
 import { enRelief } from './relief.js';
 
-const { maison, creerEffaceur, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, pigeons, herbeHaute, avancerTemps } =
+const { maison, creerEffaceur, etal, banc, reverbere, barque, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, vegetal, pigeons, herbeHaute, avancerTemps } =
   briques;
 
 /**
@@ -375,6 +377,13 @@ function halo(taille, couleur = 0xffc878) {
 /** Lampadaire de port en fonte (volume) : socle, fût, lanterne vitrée qui brille, et son halo. */
 function lampadaireMarin() {
   const g = new THREE.Group();
+  const tourne = lampadaire('lampadaire_port', TX.lampadaire_port, 1.22);
+  if (tourne) {
+    const lueur = halo(1.6);
+    lueur.position.y = 2.98;
+    g.add(tourne, lueur, ombreDouce(1.7, 1.2, 0.55));
+    return g;
+  }
   const fonte = new THREE.MeshLambertMaterial({ color: '#23262e' });
   const socle = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.45, 8), fonte);
   socle.position.y = 0.22;
@@ -753,7 +762,7 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   poser(ombres(ancre), -6, 3.5);
   carte.obstacles.push({ x: -6, z: 3.5, r: 2.1 });
 
-  const boutique = panneauImage('etal_armes', 3.6) ?? etal('#3f6f8f', '#f4efe2', ['#f0c850', '#c8342c', '#9fe3ff', '#7a3fb0']);
+  const boutique = etalEnVolume('etal_armes', TX.etal_armes, 3.6) ?? etal('#3f6f8f', '#f4efe2', ['#f0c850', '#c8342c', '#9fe3ff', '#7a3fb0']);
   poser(boutique, P.boutique.x, P.boutique.z - 1.2);
   carte.obstacles.push({ x1: P.boutique.x - 1.7, z1: P.boutique.z - 2, x2: P.boutique.x + 1.7, z2: P.boutique.z - 0.4 });
   // Deux bancs devant la fontaine-ancre (pas de banc isolé au milieu de la rue).
@@ -816,7 +825,7 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
     [24, -2],
   ]) {
     const nom = x < 0 ? 'saule_pleureur' : 'cerisier';
-    const a = panneauImage(nom, 4.4, { balance: 0.15 }) ?? arbre?.(1.2);
+    const a = vegetal(nom, 4.4) ?? arbre?.(1.2);
     if (a) {
       poser(a, x, z);
       carte.obstacles.push({ x, z, r: 0.6 });
@@ -831,13 +840,24 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
     [-17.2, 6.2, 'buisson_fleuri', 2],
     [17.2, 6.2, 'buisson_rond', 1.4],
   ]) {
-    const b = panneauImage(nom, l, { balance: l * 0.02 });
+    const b = vegetal(nom, l);
     if (!b) continue;
     poser(b, x, z);
     carte.obstacles.push({ x, z, r: 0.55 });
   }
   const pigeonsPlace = pigeons(7, [2.5, 1], 2);
   scene.add(pigeonsPlace.objet);
+
+  // L'herbe déborde sur les pavés, au lieu de s'arrêter en ligne droite.
+  if (image('sol_herbe') && image('sol_paves')) {
+    const { voile, touffes } = creerLisiere({
+      zone: { x1: -30, z1: -34, x2: 30, z2: 34 },
+      sols: [[-5, -32, 5, 30], [-18, -10, 18, 7], [5, -13, 18, -7], [-26, -34, 26, -24.5]].map(([x1, z1, x2, z2]) => ({ x1, z1, x2, z2 })),
+      herbe: image('sol_herbe'),
+      paves: image('sol_paves'),
+    });
+    scene.add(voile, herbeHaute({ points: touffes, exclure: carte.obstacles, taille: 0.3, graine: 23 }));
+  }
 
   // Herbe haute en volume sur les pelouses (pas sur les pavés, ni sous les maisons et les objets).
   const marge = (r) => ({ x1: r[0] - 0.3, z1: r[1] - 0.3, x2: r[2] + 0.3, z2: r[3] + 0.3 });
