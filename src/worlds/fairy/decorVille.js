@@ -17,6 +17,7 @@ import { repeter, calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creerLisiere } from './lisiere.js';
 import { construirePont } from './pontBombe.js';
+import { construireFacade, facadeEnRelief } from './facadesVille.js';
 import { volumeImage } from './decorCarte.js';
 import { etalEnVolume, formeVegetal, lampadaire, ombreDouce, piedArbre } from './volumesVille.js';
 import { hauteurSolVille, PONT, PONTS_X } from './profilPont.js';
@@ -102,6 +103,35 @@ export function enseigne(texte, couleur = '#f4e7c8') {
   tex.magFilter = THREE.LinearFilter;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: tex }));
   return m;
+}
+
+/** La même enseigne, sur une vraie planche épaisse tenue par deux tasseaux. */
+function enseigneEnVolume(texte, couleur) {
+  const g = new THREE.Group();
+  const planche = boite(3.3, 0.9, 0.12, '#4a2c18');
+  const nom = enseigne(texte, couleur);
+  nom.position.z = 0.07;
+  g.add(planche, nom);
+  for (const [l, h, x, y] of [[3.4, 0.08, 0, 0.44], [3.4, 0.08, 0, -0.44], [0.08, 0.96, -1.66, 0], [0.08, 0.96, 1.66, 0]]) {
+    const baguette = boite(l, h, 0.2, '#6b4226');
+    baguette.position.set(x, y, 0.02);
+    g.add(baguette);
+  }
+  return g;
+}
+
+/** Un morceau d'une image du décor, en texture à part (motif répétable). */
+const morceaux = new Map();
+function morceauImage(nom, [x, y, l, h]) {
+  const cle = `${nom}|${x}|${y}|${l}|${h}`;
+  if (!morceaux.has(cle)) {
+    const toile = document.createElement('canvas');
+    toile.width = l;
+    toile.height = h;
+    toile.getContext('2d').drawImage(T[nom].image, x, y, l, h, 0, 0, l, h);
+    morceaux.set(cle, textureToile(toile));
+  }
+  return morceaux.get(cle);
 }
 
 /** Goutte d'eau : un disque à bord doux (un point sans image serait un carré blanc). */
@@ -818,7 +848,7 @@ const VOLETS = ['#3f6f8f', '#6b8f3f', '#8f3f3f', '#3f8f7a', '#7a5a9a', '#b08a3a'
  * Une maison posée par le centre de sa base. `face` : côté de la porte ('sud', 'nord', 'est', 'ouest').
  * Renvoie { objet, largeurX, profondeurZ }.
  */
-function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true, facades = FACADES_MAISONS, teinteFacade, ornements }) {
+function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true, facades = FACADES_MAISONS, teinteFacade, ornements, etalage, nomEnseigne, rayures }) {
   const hasard = hasardGraine(graine * 97 + 13);
   const choisir = (liste) => liste[Math.floor(hasard() * liste.length)];
   const mur = couleur ?? choisir(MURS);
@@ -841,16 +871,45 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const compo = nomFacade && COMPOSITIONS[nomFacade];
   const facade = nomFacade && !compo ? image(nomFacade) : null;
   const teinte = teinteFacade ?? '#ffffff';
+  // Façade de Magnolia : les quatre murs bâtis en volume (facadesVille.js), porte à la taille des personnages.
+  // Au port, seulement les boutiques (celles qui ont un store) : leur devanture remplace le mur de devant.
+  const devanture = Boolean(compo && rayures) && facadeEnRelief(T, nomFacade);
+  const enVolume = Boolean(facade) && facadeEnRelief(T, nomFacade);
   let mats;
   // Les quatre murs recomposés, et où poser leurs ornements en volume : [compo, face].
   const mursCompo = [];
-  if (compo) {
+  if (enVolume) {
+    for (const [lMur, avance, angle, devant] of [
+      [l, p / 2, 0, true],
+      [l, p / 2, Math.PI, false],
+      [p, l / 2, Math.PI / 2, false],
+      [p, l / 2, -Math.PI / 2, false],
+    ]) {
+      // La caméra regarde toujours vers le nord : un mur tourné au nord ne se voit jamais, il reste plat.
+      const orientation = angle + { sud: 0, nord: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];
+      const dos = Math.cos(orientation) < -0.5 && murAvecFenetres(nomFacade, lMur, h, etages);
+      const murV = dos
+        ? new THREE.Mesh(new THREE.PlaneGeometry(lMur, h).translate(0, h / 2, 0), materiauMur(dos, teinte))
+        : construireFacade({ T, nom: nomFacade, l: lMur, h, etages, devant, etalage, materiauMur: (map) => materiauMur(map, teinte) });
+      murV.position.set(Math.sin(angle) * avance, 0, Math.cos(angle) * avance);
+      murV.rotation.y = angle;
+      g.add(murV);
+    }
+  } else if (compo) {
     const cote = composerFacade(nomFacade, p, h, false);
     const avantC = composerFacade(nomFacade, l, h, true);
     const arriereC = composerFacade(nomFacade, l, h, false);
     const murCote = materiauMur(cote.tex, teinte);
     mats = [murCote, murCote, plat(couleurToit), plat(mur), materiauMur(avantC.tex, teinte), materiauMur(arriereC.tex, teinte)];
-    mursCompo.push([avantC, 'avant'], [arriereC, 'arriere'], [cote, 'est'], [cote, 'ouest']);
+    if (devanture) {
+      mats[4] = new THREE.MeshBasicMaterial({ visible: false });
+      const murV = construireFacade({ T, nom: nomFacade, l, h, etages, devant: true, etalage, rayures, materiauMur });
+      murV.position.z = p / 2;
+      g.add(murV);
+      // Au restaurant, les tonneaux et la lanterne à côté de la porte.
+      if (!etalage) ornerMur(g, { ...avantC.ornements, fenetres: [], porte: null }, 'avant', l, p, { ornements: (placer, o) => ornements?.(placer, { ...o, porte: avantC.ornements.porte }), hasard });
+    } else mursCompo.push([avantC, 'avant']);
+    mursCompo.push([arriereC, 'arriere'], [cote, 'est'], [cote, 'ouest']);
   } else {
     const matFacade = facade ? materiauMur(facade, teinte) : m(avant);
     // Les autres murs dans le style de la façade en image (sinon, dessinés en code).
@@ -859,14 +918,17 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
     const matCote = murC ? materiauMur(murC, teinte) : m(cote);
     mats = [matCote, matCote, plat(couleurToit), plat(mur), matFacade, murA ? materiauMur(murA, teinte) : m(arriere)];
   }
-  const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mats);
-  corps.position.y = h / 2;
-  g.add(corps);
+  if (!enVolume) {
+    const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mats);
+    corps.position.y = h / 2;
+    g.add(corps);
+  }
   // Du relief : poteaux d'angle, soubassement de pierre et corniche sous le toit.
   const teinteBois = compo ? '#3e2a1c' : bois;
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const poteau = boite(0.26, h, 0.26, teinteBois);
+      if (enVolume && nomFacade === 'facade_maison_c') continue; // chaînes de pierre aux angles
+      const poteau = boite(0.26, h, 0.26, enVolume ? materiauMur(morceauImage(nomFacade, [1, 218, 12, 120])) : teinteBois);
       poteau.position.set(sx * (l / 2), h / 2, sz * (p / 2));
       g.add(poteau);
     }
@@ -876,7 +938,25 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   socle.position.y = 0.275;
   const corniche = boite(l + 0.3, 0.18, p + 0.3, teinteBois);
   corniche.position.y = h - 0.09;
-  g.add(socle, corniche);
+  // (une façade en volume a son propre soubassement, qui laisse passer la porte)
+  g.add(corniche);
+  if (devanture) {
+    // Le soubassement s'arrête à la porte : devant, deux morceaux de part et d'autre ; derrière, il ne doit pas se voir par l'ouverture.
+    socle.scale.z = (p - 0.42) / (p + 0.16);
+    socle.position.z = -0.29;
+    const long = l / 2 + 0.08 - 0.85;
+    for (const s of [-1, 1]) {
+      const bout = new THREE.Mesh(new THREE.BoxGeometry(long, 0.55, 0.58), T.bord_canal ? materiauMur(image('bord_canal', long / 1.6, 0.2)) : pierre);
+      bout.position.set(s * (0.85 + long / 2), 0.275, p / 2 - 0.21);
+      g.add(bout);
+    }
+  }
+  if (!enVolume) g.add(socle);
+  if (nomEnseigne) {
+    const panneauNom = enseigneEnVolume(nomEnseigne);
+    panneauNom.position.set(-0.9, 3.75, p / 2 + 0.2);
+    g.add(panneauNom);
+  }
   for (const [c, face] of mursCompo) ornerMur(g, c.ornements, face, l, p, { ornements, hasard });
 
   // Toit.
@@ -909,12 +989,12 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   marche.position.set(0, 0.07, p / 2 + 0.25);
   // Une façade en image a déjà sa porte.
   if (!facade && !compo) g.add(porte, poignee, auvent);
-  if (!compo) g.add(marche);
+  if (!compo && !enVolume) g.add(marche);
 
   g.rotation.y = { sud: 0, nord: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];
   ombres(g);
   const tourne = face === 'est' || face === 'ouest';
-  return { objet: g, largeurX: tourne ? p : l, profondeurZ: tourne ? l : p, hauteur: h + hToit };
+  return { objet: g, largeurX: tourne ? p : l, profondeurZ: tourne ? l : p, hauteur: h + hToit, porte: new THREE.Vector3(enVolume && nomFacade === 'facade_maison_a' ? l / 2 - 1.3 : 0, 0, p / 2 + 0.35) };
 }
 
 /**
@@ -1563,6 +1643,8 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     return objet;
   }
 
+  // Devant chaque porte : ni herbe ni fleurs sur la marche.
+  const seuils = [];
   /**
    * Arbre planté au milieu des pavés : un carré de terre herbue bordé de pierre, assez grand pour toutes ses racines
    * (demande d'Emmanuel : aucune racine sur les pavés).
@@ -1600,6 +1682,8 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     m.objet.updateMatrixWorld();
     ajouterBatiment(m.objet, x, z, m.largeurX, m.profondeurZ, devant);
     m.objet.updateMatrixWorld(true);
+    const s = m.objet.localToWorld(m.porte);
+    seuils.push({ x: s.x, z: s.z, r: 1.15 });
     if (m.objet.userData.cheminee) cheminees[cheminees.length - 1] = m.objet.localToWorld(m.objet.userData.cheminee.clone());
   }
 
@@ -1761,9 +1845,8 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   rangee(9.5, 'ouest', [-24.5, -16.5], 7, 8, [3, 2]);
   // Au nord de la place, de part et d'autre de la Grand-Rue.
   poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: graine++ }, -10, -12.5);
-  poserMaison({ l: 8, p: 6, etages: 3, face: 'sud', graine: graine++ }, 10, -12.5);
-  // C'est le magasin d'équipement : son enseigne au-dessus de la vitrine, et ses armes en étal devant.
-  if (textes.enseigneEquipement) poser(enseigne(textes.enseigneEquipement), 9, -9.42, 4.45);
+  // C'est le magasin d'équipement : son enseigne au-dessus du store, et ses armes dans la vitrine (pas d'étal devant).
+  poserMaison({ l: 8, p: 6, etages: 3, face: 'sud', graine: graine++, etalage: 'vitrine_armes', nomEnseigne: textes.enseigneEquipement }, 10, -12.5);
   // Rangée derrière (décor lointain).
   rangee(-21, 'sud', [-21, -13], 8, 7, [2, 3]);
   rangee(21, 'sud', [-21], 8, 7, 3);
@@ -1915,8 +1998,6 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     // Deux étals de plus sur la place, de part et d'autre de la fontaine.
     [-11.8, 4.6, 'etal_legumes'],
     [11.8, 3.2, 'etal_goodies'],
-    // Devant le magasin d'équipement.
-    [9, -8.7, 'etal_armes'],
   ];
   for (const [x, z, nom, c1, c2, marchandise] of etals) {
     let e = etalEnVolume(nom, T[nom], 3.6);
@@ -2090,6 +2171,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
       zone: { x1: -40, z1: -56, x2: 40, z2: 44 },
       exclure: [
         ...rectsPaves,
+        ...seuils,
         // Parvis de la guilde, de la gare et de la cathédrale (dallés).
         { x1: -13.3, z1: -43.3, x2: 13.3, z2: -28.7 },
         { x1: -25.3, z1: 22.2, x2: -6.7, z2: 27.3 },
@@ -2145,6 +2227,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
 
 /** Briques de décor réutilisées par les autres lieux du monde (Hargeon…). */
 export const briques = {
+  enseigneEnVolume,
   maison,
   creerEffaceur,
   etal,
