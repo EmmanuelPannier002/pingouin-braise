@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { choisir, choisirPondere, creerHasard } from '../../combat/hasard.js';
 import { filtrerDecor } from '../../engine/textures.js';
 
-const PX = 32; // pixels par unité, comme les sprites
-const PX_PROFONDEUR = 16; // moins en profondeur : le sol est vu de biais, les pixels paraissent ainsi carrés
+export const PX = 32; // pixels par unité, comme les sprites
+export const PX_PROFONDEUR = 16; // moins en profondeur : le sol est vu de biais, les pixels paraissent ainsi carrés
 const LARGEUR = 24;
 const PROFONDEUR = 11.5;
 const CENTRE_Z = 0.25;
@@ -29,7 +29,7 @@ const PLACES = [
   [-2.7, -1.8], [-3.2, 0.1], [-2.7, 2.0], [-2.7, 1.2], [-3.2, 2.2], [-4.6, -0.4], [-4, 1.1],
 ]; // prettier-ignore
 
-function toile(l, h) {
+export function toile(l, h) {
   const c = document.createElement('canvas');
   c.width = l;
   c.height = h;
@@ -37,14 +37,14 @@ function toile(l, h) {
   return { c, ctx, point: (x, y, couleur, w = 1, k = 1) => ((ctx.fillStyle = couleur), ctx.fillRect(Math.round(x), Math.round(y), w, k)) };
 }
 
-function texture(c) {
+export function texture(c) {
   const t = filtrerDecor(new THREE.CanvasTexture(c));
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
 /** Bruit doux entre 0 et 1 : de grandes taches irrégulières. */
-function creerBruit(hasard) {
+export function creerBruit(hasard) {
   const n = 64;
   const grille = Array.from({ length: n * n }, hasard);
   const lire = (x, y) => grille[(((y % n) + n) % n) * n + (((x % n) + n) % n)];
@@ -130,7 +130,7 @@ function peindreChemin(hasard, bruit, mousse, objets) {
 // ---------- Petites images debout ----------
 
 /** Entoure le dessin d'un contour sombre d'un pixel, sauf dessous (il est posé au sol). */
-function cerner({ c, ctx, point }, contour) {
+export function cerner({ c, ctx, point }, contour) {
   const { data } = ctx.getImageData(0, 0, c.width, c.height);
   const plein = (x, y) => x >= 0 && y >= 0 && x < c.width && y < c.height && data[(y * c.width + x) * 4 + 3] > 0;
   for (let y = 0; y < c.height; y++) {
@@ -251,7 +251,7 @@ function semer(hasard, mousse, dessins) {
 }
 
 /** Toutes les petites images réunies en un seul maillage (un seul dessin pour la carte graphique). */
-function planterObjets(dessins, objets) {
+export function planterObjets(dessins, objets, Matiere = THREE.MeshLambertMaterial, couleur = '#ffffff') {
   const marge = 2;
   const liste = Object.values(dessins);
   const l = liste.reduce((s, d) => s + d.image.width + marge, 0);
@@ -267,12 +267,12 @@ function planterObjets(dessins, objets) {
   const uvs = [];
   const normales = [];
   const indices = [];
-  objets.forEach(({ x, z, dessin, miroir }, k) => {
+  objets.forEach(({ x, y = 0, z, dessin, miroir }, k) => {
     const demi = dessin.image.width / PX / 2;
     const haut = dessin.image.height / PX;
     let [u0, u1] = dessin.uv;
     if (miroir) [u0, u1] = [u1, u0];
-    positions.push(x - demi, 0, z, x + demi, 0, z, x + demi, haut, z, x - demi, haut, z);
+    positions.push(x - demi, y, z, x + demi, y, z, x + demi, y + haut, z, x - demi, y + haut, z);
     uvs.push(u0, 0, u1, 0, u1, dessin.uv[2], u0, dessin.uv[2]);
     for (let n = 0; n < 4; n++) normales.push(0, 1, 0); // éclairés comme le sol, pour s'y fondre
     indices.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3);
@@ -282,7 +282,7 @@ function planterObjets(dessins, objets) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normales, 3));
   geo.setIndex(indices);
-  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texture(c), alphaTest: 0.5, alphaToCoverage: true }));
+  return new THREE.Mesh(geo, new Matiere({ map: texture(c), color: couleur, alphaTest: 0.5, alphaToCoverage: true }));
 }
 
 /** Le chemin de terre et tout ce qui pousse dessus, à ajouter sur l'herbe du décor. */

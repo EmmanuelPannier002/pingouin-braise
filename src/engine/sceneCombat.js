@@ -108,6 +108,12 @@ const PLACES_GROUPE = {
   '4/4': [[-5.5, -0.8], [-4.4, -1.8], [-2.9, -2.8], [-1.2, -3.8]],
 };
 
+/** Toutes les places [x, z] où un combattant peut se tenir : un sol de combat n'y met ni bosse ni objet. */
+export function placesDeCombat() {
+  const ennemis = [1, 2, 3].flatMap((n) => ['normal', 'grand'].flatMap((taille) => positionsEnnemis(Array(n).fill({ taille }))));
+  return [...POSITIONS_HEROS, ...POSITIONS_HEROS_4, POSITION_RENFORT, ...Object.values(PLACES_GROUPE).flat(), ...ennemis];
+}
+
 function positionsEnnemis(defs) {
   // Les grands au fond au centre, les autres devant, répartis.
   const normaux = defs.map((d, i) => ({ d, i })).filter(({ d }) => d.taille !== 'grand');
