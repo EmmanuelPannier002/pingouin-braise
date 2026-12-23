@@ -64,7 +64,8 @@ import {
   exporterDonnees,
   finDeCombat,
   menuPartie,
-  nouvellesDonnees,
+  debutAJouer,
+  donneesPartieCreee,
   objetsDeCombat,
   ouvrirBoutique,
   perteGameOver,
@@ -173,7 +174,7 @@ function ecranParties(jeu, retourHub, local) {
     retour: retourHub,
     nouvelle: (mode, nom) => {
       const n = listerParties(MONDE).length + 1;
-      const p = creerPartie({ monde: MONDE, mode, nom: nom || (mode === 'duo' ? `Partie à 2 n° ${n}` : `Partie n° ${n}`), donnees: nouvellesDonnees() });
+      const p = creerPartie({ monde: MONDE, mode, nom: nom || (mode === 'duo' ? `Partie à 2 n° ${n}` : `Partie n° ${n}`), donnees: donneesPartieCreee() });
       lancerPartie(jeu, retourHub, p, local);
     },
     reprendre: (p) => lancerPartie(jeu, retourHub, chargerPartie(p.id), local),
@@ -707,9 +708,11 @@ const FIN_DU_SORT = { arrivee: { x: 0, z: -28 }, recit: 'malediction' };
 
 /**
  * Aller à la dernière auberge où l'on a dormi (reprise d'une partie, game over).
- * Sans auberge encore (nouvelle partie) : à l'entrée de Magnolia au début, à l'auberge de Magnolia sinon.
+ * Sans auberge encore : devant la guilde pour une partie toute neuve, à l'entrée de Magnolia quand on la reprend, à l'auberge après un game over.
  */
 function allerAuberge({ debut = false } = {}) {
+  // Partie toute neuve : Natsu et Happy rentrent à la guilde.
+  if (debutAJouer()) return aller('ville', { arrivee: 'debut' });
   // Le 3e combat du mont Hakobe est gagné, mais la partie s'est arrêtée avant que Macao rejoigne l'équipe : on reprend là.
   if (macaoEnRetour() && !partie.equipe.includes('mauvefeu')) return aller('grotte', FIN_DU_SORT);
   // Point de sauvegarde de la lacryma, dans le bateau de Bora (tant que le bateau existe).
@@ -768,12 +771,14 @@ function retenir(nom, params) {
 
 function sceneVille(jeu, { arrivee }) {
   retenir('ville', { arrivee });
-  const retour = macaoEnRetour() ? retrouvailles() : null;
+  const debut = arrivee === 'debut' && debutAJouer() ? sceneDebut() : null;
+  const retour = !debut && macaoEnRetour() ? retrouvailles() : null;
   return creerSceneVille(jeu, {
     ville,
     guilde,
     pnj: retour?.pnj,
-    plan: retour?.plan,
+    plan: (debut ?? retour)?.plan,
+    occupe: debut?.occupe,
     joueurs: joueurs(),
     arrivee,
     menu: menuPartie,
@@ -782,9 +787,56 @@ function sceneVille(jeu, { arrivee }) {
     entrerEquipement: () => aller('equipement', {}),
     entrerAppartement: partie.histoire.mage_rentre ? () => aller('appartement') : undefined,
     chezLucyFerme: amisPresents() ? null : ville.appartement.textes.ferme,
-    surDemarrer: annoncerAppartement,
+    surDemarrer: debut?.surDemarrer ?? annoncerAppartement,
     quitterVille: () => aller('carte', { arrivee: 'magnolia' }),
   });
+}
+
+/**
+ * Tout début d'une nouvelle partie : Natsu et Happy sont devant la guilde et parlent, puis on joue.
+ * À 2, l'hôte mène la scène et chacun la voit chez soi.
+ */
+function sceneDebut() {
+  const D = ville.debut;
+  const histoire = optionsHistoire();
+  let plan = { position: new THREE.Vector3(...D.plan.position), cible: new THREE.Vector3(...D.plan.cible) };
+
+  /** Chacun pose les siens (à 2, l'ami suit par le réseau). `fige` : les compagnons restent à leur place. */
+  const placer = (api, places, fige) => {
+    const { meneur, suite } = session.joueurs;
+    [meneur, ...suite].forEach((d, i) => {
+      const place = places[d.id];
+      if (!place) return;
+      if (i === 0) api.placerJoueur(...place);
+      else api.placerCompagnon(i - 1, ...place, fige);
+    });
+  };
+  const cacherPassants = (api, cache) => D.passantsCaches.forEach((id) => api.cacherPnj(id, cache));
+
+  histoire.enregistrerEffets({
+    faceAFace: () => session.apiPromenade && placer(session.apiPromenade, D.faceAFace, true),
+    finDebut: () => {
+      plan = null;
+      const api = session.apiPromenade;
+      if (!api) return;
+      placer(api, D.faceAFace, false);
+      cacherPassants(api, false);
+    },
+  });
+  return {
+    plan: () => plan,
+    occupe: () => Boolean(plan),
+    surDemarrer: async (api) => {
+      placer(api, D.places, true);
+      cacherPassants(api, true); // ils passeraient devant la caméra
+      if (!histoire.meneurDeScene) return;
+      await attendreAmi();
+      await attendre(1.2); // le temps de voir la guilde
+      if (session?.apiPromenade !== api) return;
+      await jouerScene(api, D, 'debut', { raconter: raconterPartage, effet: effetPartage });
+      avancerHistoire('debut', 'vu');
+    },
+  };
 }
 
 /** Le bois : avec l'équipe imposée tant que Barbak n'est pas battu, puis avec n'importe qui. */

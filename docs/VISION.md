@@ -129,6 +129,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
   de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
   équipement, attribution des personnages.
+- **Début du jeu** : une nouvelle partie s'ouvre devant la guilde ; Natsu et Happy sont contents d'être rentrés et vont
+  voir le tableau (`debut` dans `ville.json`, `sceneDebut()`). `histoire.debut` n'existe que dans les parties créées depuis : les anciennes ne la jouent pas.
 - **Tableau des quêtes** : au début, une seule mission, l'imposteur de Hargeon (5 000 J). Quand Lucy est entrée dans la
   guilde (`"si": "lucy_membre"`), deux autres apparaissent : la chasse aux bandits (2 500 J) et l'avis de recherche de Macao.
   Récompenses volontairement modestes : de quoi s'équiper un peu, pas devenir riche (demande d'Emmanuel).

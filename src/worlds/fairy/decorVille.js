@@ -36,6 +36,7 @@ const image = (nom, rx = 1, ry = 1) => repeter(T, nom, rx, ry);
 export const POINTS_VILLE = {
   porteGuilde: { x: 0, z: -42 },
   devantGuilde: [0, -40.2],
+  debut: [-0.8, -36.6], // début d'une nouvelle partie : face à la guilde
   porteVille: 36.2, // au-delà de ce z, on quitte la ville
   arriveePorte: [0, 34.5],
   devantAuberge: [-2.2, -20], // reprise de la partie, game over : devant l'aubergiste
