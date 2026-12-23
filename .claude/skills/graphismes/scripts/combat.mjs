@@ -6,6 +6,7 @@
  *   node .claude/skills/graphismes/scripts/combat.mjs --sortie /tmp/combat --combat colosse_3 --equipe natsu,happy,lucy --niveau 4
  *
  *   --combat <id>   combat de l'histoire, ou --ennemis a,b avec --lieu (port, hakobe, hauteurs, grotte ; sinon la clairière)
+ *   --ecran 1920x540  taille de la fenêtre (1280x720) ; à essayer en large pour tout fond de combat
  *   --equipe a,b    (natsu,happy,lucy)   --niveau n (5)   --cles cle_tonnecorne,cle_plue (clés de Lucy)
  *
  * Images : menu, attaque, magie, degats, affaibli, ko.
@@ -14,16 +15,17 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { accelerateur, ADRESSE, lancerNavigateur, lireOptions, ouvrirPage, preparerEquipe } from './commun.mjs';
 
-const o = lireOptions(['sortie', 'combat', 'ennemis', 'lieu', 'equipe', 'niveau', 'cles']);
+const o = lireOptions(['sortie', 'combat', 'ennemis', 'lieu', 'equipe', 'niveau', 'cles', 'ecran']);
 if (!o.sortie || (!o.combat && !o.ennemis)) {
   console.error('Usage : combat.mjs --sortie <dossier> --combat <id> | --ennemis a,b [--lieu hakobe] [--equipe …] [--niveau n] [--cles …]');
   process.exit(1);
 }
 mkdirSync(o.sortie, { recursive: true });
 const navigateur = await lancerNavigateur();
+const [width, height] = (o.ecran ?? '1280x720').split('x').map(Number);
 const erreurs = [];
 try {
-  const contexte = await navigateur.newContext({ viewport: { width: 1280, height: 720 } });
+  const contexte = await navigateur.newContext({ viewport: { width, height } });
   await contexte.addInitScript(accelerateur);
   const page = await ouvrirPage(contexte, 'combat', erreurs);
   await page.goto(`${ADRESSE}?monde=fairy&lieu=guilde&debug`);

@@ -12,7 +12,7 @@ import { choisirPondere, creerHasard } from '../../combat/hasard.js';
 import { placesDeCombat } from '../../engine/sceneCombat.js';
 import { PX, PX_PROFONDEUR, cerner, creerBruit, planterObjets, texture, toile } from './solCombat.js';
 
-const LARGEUR = 40; // plus large que le tableau : rien ne manque sur un écran très large
+const LARGEUR = 48; // plus large que le tableau : rien ne manque sur un écran très large
 const Z0 = -6; // au pied du tableau
 const Z1 = 8;
 const PAS = 1 / 16; // un « pixel » du sol, en unités

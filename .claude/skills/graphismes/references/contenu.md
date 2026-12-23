@@ -107,7 +107,10 @@ propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de 
    - pierres à facettes et au contour brisé (un arrondi ressemble à une stèle), avec un petit tas de neige au pied sur la neige (`enneiger()`) ;
      pas de brins d'un seul pixel, ils deviennent une tache grise ;
    - même `teinte` que le tableau, et un bord du fond qui se défait en plaques : aucune ligne nette entre les deux.
-5. `combat.mjs` avec un héros et un ennemi clairs, puis sombres : tous se détachent du fond, et le sol a du relief au milieu aussi, pas
+5. **Le décor remplit tout l'écran, des deux côtés** (retour d'Emmanuel : « sur les côtés, il y a du blanc »). La fenêtre d'un navigateur est
+   souvent plus large que 16:9 : une capture en 1280 × 720 ne montre pas ce défaut. `tableauDeFond()` continue l'image en miroir de chaque
+   côté ; le sol et l'eau font au moins 48 de large. Vérifier avec `combat.mjs … --ecran 1680x720` puis `--ecran 1920x540`.
+6. `combat.mjs` avec un héros et un ennemi clairs, puis sombres : tous se détachent du fond, et le sol a du relief au milieu aussi, pas
    seulement sur les bords. Comparer avec la clairière et la grotte.
 
 ## Équilibrer
