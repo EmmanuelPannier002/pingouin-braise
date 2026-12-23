@@ -507,6 +507,20 @@ html, body {
 .interface-images :is(.victoire-carte, .menu, .panneau-ennemi) .jauge.pv .jauge-barre { border-image-source: var(--ui-barre-pv); }
 .interface-images :is(.victoire-carte, .menu, .panneau-ennemi) .jauge.pm .jauge-barre { border-image-source: var(--ui-barre-pm); }
 .interface-images .xp-lignes { margin-top: 0; line-height: 14px; }
+/* Écran de victoire et annonce : les mêmes éléments, sans escaliers (assets/interface/net/, 2 fois plus grands qu'à
+   l'écran, 4 fois plus pour les cadres à étirer). Seules les têtes et les icônes gardent leurs pixels. */
+.interface-nette .victoire :is(.victoire-ecran, .annonce-boite, .victoire-bouton.commande, .jauge-barre, .xp-barre) { image-rendering: auto; }
+.interface-nette .victoire-banniere { background-image: var(--net-banniere); }
+.interface-nette .victoire-carte:not(.esprit) { height: 195px; min-height: 0; background-image: var(--net-carte); }
+.interface-nette .victoire-carte:not(.esprit) .carte-tete { left: 42px; top: 42px; width: 108px; }
+.interface-nette .victoire-carte:not(.esprit) .carte-corps { top: 27px; bottom: 35px; }
+.interface-nette .victoire :is(.victoire-carte.esprit, .annonce-boite) { border-image: var(--net-cadre) 72 fill / 36px; }
+.interface-nette .victoire .victoire-recompense { border-image: var(--net-cadre-joyau) 72 fill / 36px; }
+.interface-nette .victoire .victoire-bouton.commande { border-image: var(--net-bouton) 0 68 fill / 0 34px; }
+.interface-nette .victoire .annonce-ruban { background-image: var(--net-ruban); }
+.interface-nette .victoire .victoire-carte :is(.jauge-barre, .xp-barre) { border-image: var(--net-barre-xp) 0 28 fill / 0 14px; }
+.interface-nette .victoire .victoire-carte .jauge.pv .jauge-barre { border-image-source: var(--net-barre-pv); }
+.interface-nette .victoire .victoire-carte .jauge.pm .jauge-barre { border-image-source: var(--net-barre-pm); }
 
 @keyframes monteeNiveau {
   0% { opacity: 0; transform: scale(0.7); }
@@ -537,6 +551,8 @@ html, body {
   .interface-images .victoire-carte:not(.esprit) .carte-corps { position: static; flex: 1; min-width: 0; gap: 4px; }
   .interface-images .victoire-carte:not(.esprit) .carte-ruban { left: auto; right: 12px; top: -8px; bottom: auto; }
   .interface-images .annonce-boite { padding: 34px 28px 26px; }
+  .interface-nette .victoire .victoire-carte:not(.esprit) { height: auto; background: none; border-image: var(--net-cadre) 72 fill / 36px; }
+  .interface-nette .victoire .victoire-carte:not(.esprit) .carte-tete { width: 72px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .victoire-banniere, .victoire-carte, .victoire-carte.monte::after, .carte-ruban, .annonce-boite, .recompense-total.monte { animation: none; }

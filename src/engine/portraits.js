@@ -9,9 +9,12 @@ const cache = new WeakMap();
  * Renvoie l'adresse (data:) d'un portrait carré, ou null si la feuille est vide.
  * @param {HTMLImageElement|HTMLCanvasElement} image feuille de combat
  * @param {number} taille taille d'une case dans l'image (largeur de l'image / nombre de colonnes)
+ * @param {number} [coteVoulu] côté du portrait en pixels de l'image (sinon la tête seule, selon la taille du personnage)
  */
-export function portrait(image, taille) {
-  if (cache.has(image)) return cache.get(image);
+export function portrait(image, taille, coteVoulu) {
+  if (!cache.has(image)) cache.set(image, new Map());
+  const connus = cache.get(image);
+  if (connus.has(coteVoulu)) return connus.get(coteVoulu);
   let adresse = null;
   try {
     taille = Math.round(taille);
@@ -37,10 +40,11 @@ export function portrait(image, taille) {
     if (haut >= 0) {
       const hauteur = bas - haut + 1;
       // La tête : le haut du personnage (environ la moitié, plus pour les petits, à grosse tête), centrée sur ses pixels.
-      const cote = Math.max(8, Math.round(hauteur * (hauteur < taille * 0.6 ? 0.75 : 0.5)));
+      const tete = Math.max(8, Math.round(hauteur * (hauteur < taille * 0.6 ? 0.75 : 0.5)));
+      const cote = Math.min(taille, coteVoulu ?? tete);
       let somme = 0;
       let n = 0;
-      for (let y = haut; y < haut + cote; y++) {
+      for (let y = haut; y < haut + tete; y++) {
         for (let x = 0; x < taille; x++) {
           if (opaque(x, y)) {
             somme += x;
@@ -62,6 +66,6 @@ export function portrait(image, taille) {
   } catch (erreur) {
     console.warn(erreur);
   }
-  cache.set(image, adresse);
+  connus.set(coteVoulu, adresse);
   return adresse;
 }

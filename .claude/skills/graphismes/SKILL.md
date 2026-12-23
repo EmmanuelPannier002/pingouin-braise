@@ -215,6 +215,10 @@ Même palette, même taille de pixels, même lumière (d'en haut à gauche) et m
 Pas de volume lisse et uni à côté de pixel art : l'habiller d'un morceau d'image. S'il manque une image, le dire à
 Emmanuel avec le message prêt pour ChatGPT, plutôt que de livrer un bloc de couleur sans prévenir.
 
+Interface de l'écran de victoire (choix d'Emmanuel : « plus net et moins pixelisé ») : cadres lissés de `assets/interface/net/`, faits par
+`outils/lisser_interface.py`. Les têtes gardent leurs pixels (lissées, elles perdent leurs yeux), agrandies d'un nombre **entier** de fois :
+choisir d'abord la taille à l'écran, puis le cadrage dans la feuille. Une carte habillée d'une image a une hauteur fixe : un `min-height` oublié l'étire.
+
 ## 9. Vérifier depuis la caméra du joueur (obligatoire)
 
 La caméra ne tourne pas : c'est en déplaçant le joueur qu'on change d'angle. Photographier **au moins 4 endroits** :

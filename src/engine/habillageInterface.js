@@ -11,6 +11,8 @@
  *   --ui-portrait                                cadre carré du portrait, vide au milieu (45 × 45)
  *   --ui-bouton                                  plaque dorée à deux gemmes, à étirer en largeur (border-image, bouts de 17 px)
  *   --ui-gemme                                   gemme bleue, sur le bord droit d'un cadre (12 × 12)
+ * L'écran de victoire et l'annonce de niveau utilisent les mêmes éléments sans escaliers (assets/interface/net/, faits
+ * par outils/lisser_interface.py) : variables --net-*, et classe interface-nette quand toutes les images sont là.
  * Sans l'image, le style garde des cadres simples (voir « Écran de victoire » dans style.css).
  */
 import { chargerImage } from './feuilles.js';
@@ -25,6 +27,10 @@ const BOUT = 17;
 const BORD = 24;
 
 const fichier = Object.values(import.meta.glob('../../assets/interface/interface_victoire.png', { eager: true, query: '?url', import: 'default' }))[0];
+/** Éléments lissés : { banniere: adresse, carte: adresse… }. */
+const nets = Object.fromEntries(
+  Object.entries(import.meta.glob('../../assets/interface/net/*.png', { eager: true, query: '?url', import: 'default' })).map(([chemin, url]) => [chemin.match(/([^/]+)\.png$/)[1], url]),
+);
 let prete = null;
 
 function toileVide(l, h) {
@@ -93,6 +99,13 @@ function extrait(source, x, y, l, h) {
   return toile;
 }
 
+/** Les éléments lissés, une fois tous chargés : l'écran de victoire ne s'affiche jamais à moitié habillé. */
+async function habillerNet(racine) {
+  await Promise.all(Object.values(nets).map(chargerImage));
+  for (const [nom, url] of Object.entries(nets)) racine.style.setProperty(`--net-${nom}`, `url("${new URL(url, document.baseURI).href}")`);
+  racine.classList.add('interface-nette');
+}
+
 /** À appeler au démarrage du jeu : applique l'habillage une seule fois, si l'image existe. */
 export function habillerInterface() {
   if (!fichier || prete) return prete;
@@ -128,6 +141,7 @@ export function habillerInterface() {
       const racine = document.documentElement;
       for (const [nom, t] of Object.entries(variables)) racine.style.setProperty(`--ui-${nom}`, `url("${t.toDataURL()}")`);
       racine.classList.add('interface-images');
+      return habillerNet(racine);
     })
     .catch((erreur) => console.warn(erreur));
   return prete;
