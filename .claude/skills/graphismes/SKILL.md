@@ -115,6 +115,9 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
 
 **Principe d'Emmanuel, pour tout le jeu : mieux vaut trop de relief que pas assez. Rien de plat dès qu'on peut faire autrement.**
 
+- **Fond de combat : toujours un sol en relief, pour chaque nouveau fond** (demande d'Emmanuel). Recette et modèles dans
+  [`references/contenu.md`](references/contenu.md), « Un fond de combat ».
+
 - Extérieur : un sol vallonné avec un chemin creusé et des talus (`reliefForet.js`, `epouserRelief()`), à déclarer dans `carte.hauteurSol`.
   Assombrir les creux et éclairer les bosses par sommet : vu de haut, le relief seul se devine à peine.
 - Arbres, buissons, étals et lampadaires (retour d'Emmanuel : « collé et en 2D, c'est moyen ») : `volumesVille.js` les bâtit à partir de
