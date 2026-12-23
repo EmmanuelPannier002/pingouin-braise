@@ -414,6 +414,9 @@
       ]
     ]
   ],
+  "fondus": [
+    { "route": 4, "suite": [[644.6, 695], [644.2, 688.5]], "longueur": 9 }
+  ],
   "lieux": [
     {
       "id": "magnolia",

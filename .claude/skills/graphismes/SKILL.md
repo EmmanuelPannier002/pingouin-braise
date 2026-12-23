@@ -55,6 +55,8 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Rues pavées qui se croisent (retour d'Emmanuel : « le sol au milieu tremble ») : chacune à sa hauteur, et la même texture calée
   sur le monde avec `calerAuMonde()`, pour que le croisement ne se voie pas. Aucune capture fixe ne montre ce défaut : après tout
   changement de sol, lancer `node .claude/skills/graphismes/scripts/sols.mjs [lieu …]`, qui liste les sols superposés.
+- Bout de chemin (retour d'Emmanuel : « il s'arrête de manière un peu brute ») : jamais de coupure ni de bout arrondi dans l'herbe. Sur la carte du
+  royaume, ajouter la route à `fondus` (`content/fairy/monde.json`) : elle continue jusqu'au lieu (montagne, bois) en s'effaçant par taches.
 - Herbe contre pavés ou terre (retour d'Emmanuel : « la frontière est trop nette ») : jamais de ligne droite. `creerLisiere()`
   (`src/worlds/fairy/lisiere.js`) fait déborder l'herbe, jusque dans les joints. Une nouvelle rue s'ajoute à ses `sols`, l'eau et les quais à ses `neutres`.
 
