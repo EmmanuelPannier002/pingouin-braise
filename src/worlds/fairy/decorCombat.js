@@ -53,13 +53,17 @@ function lampadaireImage(nom, largeur) {
 /**
  * Le tableau du fond, debout face à la caméra (sans brouillard ni lumière : il garde ses couleurs).
  * `bas` : hauteur de son bord inférieur ; `z` : distance. Renvoie null s'il n'existe pas.
+ * Il continue en miroir à gauche et à droite : sur un écran large, la caméra voit bien plus loin que l'image.
  */
 function tableauDeFond(scene, nom, { largeur = 54, z = -16, bas = -6 } = {}) {
   const url = images[nom];
   if (!url) return null;
   const texture = chargerTexture(url);
+  texture.wrapS = THREE.MirroredRepeatWrapping;
+  texture.repeat.x = 3;
+  texture.offset.x = -1; // l'image à l'endroit au milieu
   const hauteur = (largeur * 2) / 3; // images en 3:2
-  const plan = new THREE.Mesh(new THREE.PlaneGeometry(largeur, hauteur), new THREE.MeshBasicMaterial({ map: texture, fog: false }));
+  const plan = new THREE.Mesh(new THREE.PlaneGeometry(largeur * 3, hauteur), new THREE.MeshBasicMaterial({ map: texture, fog: false }));
   plan.position.set(0, bas + hauteur / 2, z);
   scene.add(plan);
   return plan;
