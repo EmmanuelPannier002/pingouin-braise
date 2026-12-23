@@ -1,6 +1,7 @@
 /**
  * La neige du mont Hakobe, dessinée en code : sols, sapins et rochers enneigés, montagnes au loin, blizzard.
- * Une image du même nom dans assets/textures/fairy (sol_neige, sapin_neige, rocher_neige) remplace le dessin.
+ * Une image du même nom dans assets/textures/fairy (sol_neige, sapin_neige, rocher_neige) remplace le dessin ;
+ * le tronc couché et le buisson à baies (tronc_neige, buisson_neige) n'existent qu'en images.
  */
 import * as THREE from 'three';
 import { creerHasard } from '../../combat/hasard.js';
@@ -77,12 +78,12 @@ export function textureSapinNeige() {
   );
 }
 
-/** Rocher anguleux coiffé de neige. */
-export function textureRocherNeige() {
+/** Rocher anguleux coiffé de neige. `congere` : son pied s'enfonce dans la neige du sol. */
+export function textureRocherNeige({ congere = true } = {}) {
   const hasard = creerHasard(23);
   const haut = (x) => 14 + Math.abs(x - 44) * 0.32 + Math.sin(x * 0.16) * 6 + (x > 74 ? (x - 74) * 1.1 : 0) + (x < 16 ? (16 - x) * 1.6 : 0);
   return texture(
-    toile(96, 80, (p) => {
+    toile(96, 80, (p, ctx) => {
       for (let x = 3; x < 93; x++) {
         const h = Math.round(haut(x));
         for (let y = h; y < 78; y++) {
@@ -94,6 +95,15 @@ export function textureRocherNeige() {
           const n = Math.max(0, Math.min(3, Math.round(3 - x / 46 - (y - h) / 14 + hasard() * 0.8)));
           p(x, y, contour ? '#28304a' : neige ? NEIGES[n] : pierre);
         }
+      }
+      // Le pied disparaît dans une congère au bord irrégulier : pas de base coupée droit, posée sur la neige.
+      for (let x = 0; x < 96 && congere; x++) {
+        const u = (x - 47.5) / 48;
+        const bas = Math.round(79 - (1 - Math.sqrt(1 - u * u)) * 9 + Math.sin(x * 0.5) * 0.8);
+        const crete = Math.round(bas - 5 - (1 - u * u) * 3 - Math.sin(x * 0.23 + 1) * 2.5 - Math.sin(x * 0.61) * 1.2);
+        ctx.clearRect(x, bas, 1, 80);
+        if (x < 3 || x > 92) ctx.clearRect(x, 0, 1, crete);
+        for (let y = crete; y < bas; y++) p(x, y, y === crete ? '#ffffff' : y < crete + 3 ? '#e8f0f9' : y < bas - 2 ? '#d3e0f0' : '#bccde4');
       }
     }),
   );

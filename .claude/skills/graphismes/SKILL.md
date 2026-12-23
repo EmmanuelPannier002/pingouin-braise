@@ -53,6 +53,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   (`sentier.js`) met le mur invisible au milieu du premier rang du décor, et chaque objet planté déclare son `pied()` ou son `rond()`.
   Ne jamais ajouter de cailloux ni de buissons pour cacher cette limite : essayé, refusé (« horriblement moche »). Un problème de
   collision se règle sans toucher au décor.
+- Décor répété (retour d'Emmanuel : « les cailloux, c'est un peu toujours les mêmes ») : **remplacer** une partie des objets par d'autres images, jamais en
+  ajouter. Modèle : `semerHakobe()` (`decorHakobe.js`), avec son propre hasard pour que le reste ne bouge pas. Pied d'un objet posé dans la neige : une
+  congère au bord irrégulier (`textureRocherNeige`), jamais une base coupée droit ni un trait sombre dessous.
 - Un objet qui bouge (barque, passant) : suivre tout son trajet, il ne doit traverser aucun décor. Sous un pont, il faut
   une vraie ouverture plus haute que lui (`profilPont.js`), pas un tablier plat posé au ras de l'eau.
 - Sol en relief (pont bombé) : le décrire dans `carte.hauteurSol(x, z)` ; les personnages, leur ombre et le clic suivent.
@@ -148,7 +151,8 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
 - Aucune racine sur les pavés (demande d'Emmanuel) : arbre assez loin dans l'herbe (`piedArbre()` donne la place prise), sinon
   `planterEnBac()`, un carré d'herbe bordé de pierre.
 - Forme bâtie en code avec `side: DoubleSide` : si les triangles tournent à l'envers, la face devient toute noire. Inverser leur sens.
-- Arbre lointain ou forêt entière : `volumeImage()` (`decorCarte.js`) bombe le dessin, bien plus léger. Sapin, rocher, souche, tronc, tente, fougère, champignons :
+- Arbre lointain ou forêt entière : `volumeImage()` (`decorCarte.js`) bombe le dessin, bien plus léger. Trop bombée (`epaisseur` au-delà de 0,3), une image à
+  petits détails ronds (baies, bout d'un tronc) s'étire. Sapin, rocher, souche, tronc, tente, fougère, champignons :
   déjà modelés dans `objetsForet.js`, à réutiliser.
 - Un arbre en volume posé sur un talus cache bien plus loin qu'un panneau : l'effacer jusqu'à 13 unités au sud du joueur.
 - Intérieur, rideaux et tapis compris : une image de face prend de l'épaisseur avec `enRelief()` (`src/worlds/fairy/relief.js`), et se compose en couches plus ou moins avancées
