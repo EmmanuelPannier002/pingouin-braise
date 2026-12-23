@@ -15,8 +15,8 @@ const decaler = ([x, z], [dx, dz]) => [x + dx, z + dz];
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * `pnj` : personnages en plus selon l'histoire (Roméo devant la guilde) ; `etreinte: true` : l'image de Macao et Roméo enlacés.
- * @param {{ ville, guilde, pnj?: object[], joueurs, arrivee: 'porte'|'guilde'|'auberge'|'equipement'|'appartement', entrerGuilde(), entrerEquipement(),
- *   entrerAppartement?(), quitterVille(), surDemarrer?(api) }} options  `entrerAppartement` : absent tant que Lucy n'a pas emménagé ;
+ * @param {{ ville, guilde, pnj?: object[], joueurs, arrivee: 'porte'|'debut'|'guilde'|'auberge'|'equipement'|'appartement', entrerGuilde(), entrerEquipement(),
+ *   occupe?() → bool, entrerAppartement?(), quitterVille(), surDemarrer?(api) }} options  `entrerAppartement` : absent tant que Lucy n'a pas emménagé ;
  *   `chezLucyFerme` : texte de la porte fermée, si Lucy n'est pas avec nous
  */
 export async function creerSceneVille(jeu, options) {
@@ -50,6 +50,7 @@ export async function creerSceneVille(jeu, options) {
   const P = POINTS_VILLE;
   const [depart, directionDepart] = {
     guilde: [P.devantGuilde, 'bas'],
+    debut: [P.debut, 'haut'],
     auberge: [P.devantAuberge, 'gauche'],
     equipement: [[P.equipement.x, P.equipement.z + 0.7], 'bas'],
     appartement: [[P.appartement.x, P.appartement.z + 0.7], 'bas'],
@@ -59,6 +60,7 @@ export async function creerSceneVille(jeu, options) {
     menu: options.menu,
     surPnj: options.surPnj,
     plan: options.plan,
+    occupe: options.occupe,
     carte: decor.carte,
     mettreAJourDecor: (dt, pos) => decor.mettreAJour(dt, pos),
     bornes: BORNES_VILLE,
@@ -121,7 +123,8 @@ export async function creerSceneVille(jeu, options) {
       {
         invite: T.entrerGuilde,
         proche: (pos) => pos.z < P.porteGuilde.z + 2.2 && Math.abs(pos.x) < 2.2,
-        franchie: (pos) => pos.z < P.porteGuilde.z + 0.15 && Math.abs(pos.x) < 1.8,
+        // Marge plus grande qu'un pas (0,225 au plus) : sur un ordinateur lent, on butait contre la porte sans entrer.
+        franchie: (pos) => pos.z < P.porteGuilde.z + 0.4 && Math.abs(pos.x) < 1.8,
         action: entrerGuilde,
       },
       {

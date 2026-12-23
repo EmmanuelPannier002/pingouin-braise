@@ -8,6 +8,26 @@
     "marche": "Marché du Canal",
     "fontaine": "Fontaine aux Lys"
   },
+  "debut": {
+    "passantsCaches": ["passant_1", "passant_4", "ecolier"],
+    "places": {
+      "natsu": [-0.8, -36.6, "haut"],
+      "happy": [0.8, -36.4, "haut"]
+    },
+    "faceAFace": {
+      "natsu": [-0.8, -36.6, "droite"],
+      "happy": [0.8, -36.4, "gauche"]
+    },
+    "plan": { "position": [0, 5.5, -21], "cible": [0, 1.6, -38] },
+    "scenes": {
+      "debut": [
+        { "qui": "Natsu", "texte": "Ah, cool ! Enfin rentrés à la guilde !" },
+        { "effet": "faceAFace" },
+        { "qui": "Happy", "texte": "Aye, sir ! Allons voir le tableau des annonces : il y a peut-être de nouvelles missions pour nous !" },
+        { "effet": "finDebut" }
+      ]
+    }
+  },
   "textes": {
     "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser : Entrée ou toucher.",
     "parler": "Parler à {nom} (Entrée)",

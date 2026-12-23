@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ville from '../../content/fairy/ville.json';
-import { appliquerAction, chargerDonnees, derniereAuberge, etalage, nouvellesDonnees, partie, seReposer, subirGameOver } from '../../src/worlds/fairy/partie.js';
+import { appliquerAction, chargerDonnees, debutAJouer, derniereAuberge, donneesPartieCreee, etalage, exporterDonnees, nouvellesDonnees, partie, seReposer, subirGameOver } from '../../src/worlds/fairy/partie.js';
 
 const textes = { repose: 'Reposés ({prix})', pasAssez: 'Pas assez ({prix})', enForme: 'En forme' };
 
@@ -273,5 +273,26 @@ describe('arrivage de clés après le mont Hakobe', () => {
     expect(partie.esprits.cancer).toBeUndefined();
     expect(appliquerAction({ type: 'acheter', objet: 'cle_cancer' }).ok).toBe(true);
     expect(partie.esprits.cancer.niveau).toBe(5);
+  });
+});
+
+describe('Partie : scène du début, devant la guilde', () => {
+  it('se joue dans une partie qui vient d’être créée, une seule fois', () => {
+    chargerDonnees(donneesPartieCreee());
+    expect(debutAJouer()).toBe(true);
+    // Page rechargée avant la fin de la scène : elle se rejoue.
+    chargerDonnees(exporterDonnees());
+    expect(debutAJouer()).toBe(true);
+    appliquerAction({ type: 'histoire', cle: 'debut', valeur: 'vu' });
+    chargerDonnees(exporterDonnees());
+    expect(debutAJouer()).toBe(false);
+  });
+
+  it('ne se joue jamais dans une partie déjà commencée, même juste après sa création', () => {
+    chargerDonnees(nouvellesDonnees());
+    expect(debutAJouer()).toBe(false);
+    const { histoire: _, ...sansHistoire } = nouvellesDonnees();
+    chargerDonnees(sansHistoire);
+    expect(debutAJouer()).toBe(false);
   });
 });

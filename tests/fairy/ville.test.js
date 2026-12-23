@@ -33,6 +33,13 @@ describe('plan de la ville', () => {
     for (const id of articles) expect(equipements.find((e) => e.id === id).prix).toBeGreaterThan(0);
   });
 
+  it('Natsu et Happy commencent sur le parvis, avec un chemin jusqu’à la guilde', () => {
+    for (const [x, z] of [POINTS_VILLE.debut, ...Object.values(ville.debut.places)]) {
+      expect(bloque(x, z, carte)).toBe(false);
+      expect(chemin(point([x, z]), point(POINTS_VILLE.devantGuilde), carte)).not.toBeNull();
+    }
+  });
+
   it('on ne marche pas sur l’eau du canal', () => {
     expect(bloque(10, 16.5, carte)).toBe(true);
     expect(bloque(0, 16.5, carte)).toBe(false); // le pont

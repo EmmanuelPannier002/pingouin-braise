@@ -73,6 +73,18 @@ export function nouvellesDonnees() {
   };
 }
 
+/**
+ * Une partie qu'on vient de créer : elle s'ouvre sur la scène du début, devant la guilde (`histoire.debut`).
+ * Ce drapeau n'est pas dans nouvellesDonnees(), qui complète aussi les anciennes sauvegardes : elles joueraient la scène.
+ */
+export function donneesPartieCreee() {
+  const d = nouvellesDonnees();
+  return { ...d, histoire: { ...d.histoire, debut: 'a_jouer' } };
+}
+
+/** La scène du début n'a pas encore été vue (jamais vrai pour une partie commencée avant qu'elle existe). */
+export const debutAJouer = () => partie.histoire.debut === 'a_jouer';
+
 /** Les héros de l'équipe (ids). */
 export function equipe() {
   return partie.equipe;
