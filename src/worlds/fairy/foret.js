@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
-import { bloque } from '../../engine/collisions.js';
+import { bloque, placeLibre } from '../../engine/collisions.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { construireForet, PLANS_FORET } from './decorForet.js';
 import { BORNES_GROTTE, COFFRES_GROTTE, construireGrotte, POINTS_GROTTE } from './decorGrotte.js';
@@ -49,6 +49,9 @@ export async function creerSceneSentier(jeu, o) {
   const pnj = o.pnj ?? [];
   const feuillesPnj = await Promise.all(pnj.map((d) => (d.pose === 'affaibli' ? feuilleExplorationAffaiblie(d) : feuilleExploration(d))));
   const depart = typeof o.arrivee === 'object' ? [o.arrivee.x, o.arrivee.z] : D.points.arrivee;
+  // Une partie en cours peut reprendre là où se trouve maintenant un tronc ou un buisson : on se pose juste à côté.
+  const voulue = { x: depart[0] + decalage[0], z: depart[1] + decalage[1] };
+  const place = placeLibre(voulue.x, voulue.z, decor.carte) ?? voulue;
 
   return creerSceneExploration(jeu, {
     scene,
@@ -61,7 +64,7 @@ export async function creerSceneSentier(jeu, o) {
     decalageCamera: new THREE.Vector3(0, 10, 12.5),
     cadrer: (pos) => ({ x: pos.x, z: Math.min(pos.z, D.camera) }),
     flou: [0.45, 3],
-    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: 'haut' },
+    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [place.x, place.z], direction: 'haut' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
     rodeurs: rodeurs.rodeurs,

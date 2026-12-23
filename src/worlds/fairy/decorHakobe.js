@@ -75,21 +75,102 @@ function entreeGrotte(o, ouverte) {
   noir.position.z = -0.3;
   g.add(noir);
   for (const [x, y, z, l] of [[-3.1, 0, 0, 3.4], [3.1, 0, 0, 3.4], [-2.2, 1.9, -0.1, 2.9], [2.2, 1.9, -0.1, 2.9], [0, 2.9, -0.05, 3.6], ...(ouverte ? [] : [[-1.3, 0, 0.5, 1.9], [1, 0, 0.6, 2.3]])]) {
-    const r = o.panneau('rocher_neige', l, { ombre: false });
+    const r = o.panneau(y ? 'rocher_arche' : 'rocher_neige', l, { ombre: false });
     r.position.set(x, y, z);
     g.add(r);
   }
   return g;
 }
 
+/** Largeur de chaque image à l'échelle 1 : tous ont ainsi des pixels de la même taille que le sapin. */
+const LARGEURS = { sapin_neige: 3.6, rocher_neige: 3.2, tronc_neige: 3.5, buisson_neige: 2.5 };
+/** Bombés moins fort que le sapin : au-delà, les baies s'étirent et la neige cache l'écorce. */
+const VOLUMES = { tronc_neige: { grille: 26, epaisseur: 0.32 }, buisson_neige: { epaisseur: 0.2 } };
+
+/** Image vue dans un miroir, sans échelle négative (elle rendrait la face éclairée toute noire). */
+function retourner(g) {
+  for (const nom of ['position', 'normal']) {
+    const a = g.getAttribute(nom);
+    for (let k = 0; k < a.count; k++) a.setX(k, -a.getX(k));
+  }
+  const i = g.getIndex();
+  for (let k = 0; k < i.count; k += 3) {
+    const [b, c] = [i.getX(k + 1), i.getX(k + 2)];
+    i.setX(k + 1, c);
+    i.setX(k + 2, b);
+  }
+}
+
+/**
+ * Tout ce qui pousse autour du sentier : [{ nom, x, z, e (échelle), angle?, miroir? }].
+ * `varier` : quelques cailloux du premier rang laissent la place à un tronc couché ou à un buisson à baies. Jamais
+ * d'objet en plus : chacun remplace au moins un caillou, et le reste du décor ne bouge pas.
+ */
+export function semerHakobe({ hors, defile, points, bornes, coffres }, { varier = true } = {}) {
+  const hasard = hasardGraine(271);
+  const grotte = (x, z) => Math.abs(x - points.grotte.x) < 5 && Math.abs(z - points.grotte.z) < 3;
+  const pierres = [];
+  const fond = [];
+  for (let gz = bornes.z1 - 2; gz < 50; gz += 1.6) {
+    for (let gx = -27; gx < 27; gx += 1.6) {
+      const x = gx + (hasard() - 0.5) * 0.8;
+      const z = gz + (hasard() - 0.5) * 0.8;
+      const d = hors(x, z);
+      if (d < 0.55 || d > 1.9 || grotte(x, z)) continue;
+      pierres.push({ nom: 'rocher_neige', x, z, e: z < defile ? 0.62 + hasard() * 0.3 : 0.36 + hasard() * 0.2 });
+    }
+  }
+  for (let gz = bornes.z1 - 24; gz < 62; gz += 2.6) {
+    for (let gx = -44; gx < 44; gx += 2.6) {
+      const x = gx + (hasard() - 0.5) * 1.6;
+      const z = gz + (hasard() - 0.5) * 1.6;
+      const d = hors(x, z);
+      if (d < 2.1 || d > 24 || grotte(x, z)) continue;
+      const roche = z < defile ? hasard() < 0.8 : hasard() < 0.08;
+      // Plus on s'éloigne du défilé, plus les rochers sont hauts : on marche entre deux parois.
+      fond.push({ nom: roche ? 'rocher_neige' : 'sapin_neige', x, z, e: roche ? 1 + Math.min(1.1, d * 0.09) + hasard() * 0.3 : 0.85 + hasard() * 0.4 });
+    }
+  }
+  if (!varier) return [...pierres, ...fond];
+
+  const sort = hasardGraine(88); // son propre hasard : le reste du décor garde sa place
+  const demi = (o) => (LARGEURS[o.nom] * o.e) / 2;
+  const nouveaux = [];
+  let restent = pierres;
+  const libre = (o) => {
+    const l = demi(o);
+    const bouts = [-1, 1].map((s) => [o.x + s * l * Math.cos(o.angle), o.z - s * l * Math.sin(o.angle)]);
+    if (o.nom === 'tronc_neige' && bouts.some(([x, z]) => hors(x, z) < 0.35 || grotte(x, z))) return false;
+    if (Object.values(coffres).some((c) => Math.hypot(c.x - o.x, c.z - o.z) < l + 1)) return false;
+    return fond.every((f) => {
+      const [dx, dz] = [Math.abs(f.x - o.x), f.z - o.z];
+      const pied = f.nom === 'sapin_neige' ? 0.4 : demi(f);
+      // Ni planté dans un voisin, ni caché derrière lui.
+      return dz < -0.7 || dz > 1.2 + demi(f) || dx > (dz < 0.8 ? pied + l : demi(f) * 0.8 + l * 0.5);
+    });
+  };
+  for (const [nom, ecart, taille] of [['tronc_neige', 11, 0.8], ['buisson_neige', 6.5, 0.68]]) {
+    const ordre = pierres.map((p) => [sort(), p]).sort((a, b) => a[0] - b[0]);
+    for (const [, p] of ordre) {
+      const o = { nom, x: p.x, z: p.z, e: taille + sort() * 0.16, angle: nom === 'tronc_neige' ? (sort() - 0.5) * 0.5 : 0, miroir: sort() < 0.5 };
+      if (!restent.includes(p) || !libre(o)) continue;
+      if (nouveaux.some((n) => Math.hypot(n.x - o.x, n.z - o.z) < (n.nom === nom ? ecart : 3.6))) continue;
+      nouveaux.push(o);
+      restent = restent.filter((q) => q !== p && (q.z < o.z - 0.9 || q.z > o.z + 1.7 || Math.abs(q.x - o.x) > demi(o) + demi(q) * 0.8));
+    }
+  }
+  return [...restent, ...nouveaux, ...fond];
+}
+
 /** `etage` : 'hakobe' (du pied à l'éboulis) ou 'hauteurs'. @returns {{ carte, coffres, lacryma, mettreAJour(dt, joueur, camera) }} */
 export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
-  const { hors, distance, rond, defile, points, bornes, coffres: places, ouverte } = PLANS[etage];
+  const { hors, distance, rond, points, bornes, coffres: places, ouverte } = PLANS[etage];
   const tx = { ...textures };
   tx.sapin_neige ??= textureSapinNeige();
+  // Les pierres de l'arche sont empilées : pas de congère au pied de celles du haut, elle flotterait.
+  tx.rocher_arche = tx.rocher_neige ?? textureRocherNeige({ congere: false });
   tx.rocher_neige ??= textureRocherNeige();
   const o = objetsDecor(tx);
-  const hasard = hasardGraine(271);
   const ciel = 0xb4c6dc;
   scene.background = new THREE.Color(ciel);
   scene.fog = new THREE.Fog(ciel, 17, 44);
@@ -145,55 +226,38 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
 
   // La lisière et les hauteurs. Au sud du sentier, ce qui peut cacher le joueur s'efface (matière à soi) ;
   // le reste est dessiné en une fois par image.
-  const LARGEURS = { sapin_neige: 3.6, rocher_neige: 3.2 };
-  const lointains = { sapin_neige: [], rocher_neige: [] };
-  const grotte = (x, z) => Math.abs(x - points.grotte.x) < 5 && Math.abs(z - points.grotte.z) < 3;
-  /** Sapin ou rocher bombé d'après son image : ni l'un ni l'autre ne doit paraître collé sur la neige. */
-  const enVolume = (nom, largeur, options) => {
+  const lointains = {};
+  const formes = {};
+  /** Objet bombé d'après son image : rien ne doit paraître collé sur la neige. */
+  const enVolume = (nom, largeur, { miroir, ...options } = {}) => {
     const p = panneau(nom, largeur, options);
     p.geometry.dispose();
     const { image } = p.material.map;
-    formes[nom] ??= volumeImage(image, [0, 0, image.width, image.height], { grille: 16, epaisseur: 0.42, penche: 0.2, nuance: 0.45 });
+    formes[nom] ??= volumeImage(image, [0, 0, image.width, image.height], { grille: 16, epaisseur: 0.42, penche: 0.2, nuance: 0.45, ...VOLUMES[nom] });
     p.geometry = formes[nom].clone().scale(largeur, largeur, largeur);
+    if (miroir) retourner(p.geometry);
     return p;
   };
-  const formes = {};
-  const planter = (nom, x, z, e) => {
+  const planter = ({ nom, x, z, e, angle = 0, miroir = false }) => {
     const largeur = LARGEURS[nom] * e;
     if (nom === 'rocher_neige') bordure.pied(x, z, largeur * 0.94);
-    else bordure.rond(x, z, 0.35);
+    else if (nom === 'tronc_neige') bordure.pied(x, z, largeur * 0.94, { rayon: 0.1, angle });
+    else bordure.rond(x, z, nom === 'buisson_neige' ? largeur * 0.36 : 0.35);
     let devant = false;
     for (let k = 1; k <= 7 && !devant; k++) devant = [-2, 0, 2].some((dx) => hors(x + dx, z - k) < 0);
-    if (!devant) return lointains[nom].push([x, z, e]);
-    const p = poser(enVolume(nom, largeur, { balance: nom === 'sapin_neige' ? 0.09 : 0 }), x, z);
-    effaceur.ajouter([p], { x1: x - largeur * 0.32, x2: x + largeur * 0.32, z1: z, z2: z, hauteur: nom === 'sapin_neige' ? 6 : 2.7 * e });
+    if (!devant) return (lointains[`${nom}|${miroir}`] ??= []).push([x, z, e, angle]);
+    const p = poser(enVolume(nom, largeur, { miroir, balance: nom === 'sapin_neige' ? 0.09 : 0 }), x, z);
+    p.rotation.y = angle;
+    const hauteur = { sapin_neige: 6, rocher_neige: 2.7 * e, tronc_neige: 1.4 * e, buisson_neige: 2 * e }[nom];
+    effaceur.ajouter([p], { x1: x - largeur * 0.32, x2: x + largeur * 0.32, z1: z, z2: z, hauteur });
   };
-  for (let gz = bornes.z1 - 2; gz < 50; gz += 1.6) {
-    for (let gx = -27; gx < 27; gx += 1.6) {
-      const x = gx + (hasard() - 0.5) * 0.8;
-      const z = gz + (hasard() - 0.5) * 0.8;
-      const d = hors(x, z);
-      if (d < 0.55 || d > 1.9 || grotte(x, z)) continue;
-      planter('rocher_neige', x, z, z < defile ? 0.62 + hasard() * 0.3 : 0.36 + hasard() * 0.2);
-    }
-  }
-  for (let gz = bornes.z1 - 24; gz < 62; gz += 2.6) {
-    for (let gx = -44; gx < 44; gx += 2.6) {
-      const x = gx + (hasard() - 0.5) * 1.6;
-      const z = gz + (hasard() - 0.5) * 1.6;
-      const d = hors(x, z);
-      if (d < 2.1 || d > 24 || grotte(x, z)) continue;
-      const roche = z < defile ? hasard() < 0.8 : hasard() < 0.08;
-      // Plus on s'éloigne du défilé, plus les rochers sont hauts : on marche entre deux parois.
-      planter(roche ? 'rocher_neige' : 'sapin_neige', x, z, roche ? 1 + Math.min(1.1, d * 0.09) + hasard() * 0.3 : 0.85 + hasard() * 0.4);
-    }
-  }
+  semerHakobe(PLANS[etage], { varier: Boolean(tx.tronc_neige && tx.buisson_neige) }).forEach(planter);
   const m4 = new THREE.Matrix4();
-  for (const [nom, liste] of Object.entries(lointains)) {
-    if (!liste.length) continue;
-    const modele = enVolume(nom, LARGEURS[nom]);
+  for (const [cle, liste] of Object.entries(lointains)) {
+    const [nom, miroir] = cle.split('|');
+    const modele = enVolume(nom, LARGEURS[nom], { miroir: miroir === 'true' });
     const foule = new THREE.InstancedMesh(modele.geometry, modele.material, liste.length);
-    liste.forEach(([x, z, e], i) => foule.setMatrixAt(i, m4.makeScale(e, e, e).setPosition(x, 0, z)));
+    liste.forEach(([x, z, e, angle], i) => foule.setMatrixAt(i, m4.makeRotationY(angle).scale(new THREE.Vector3(e, e, e)).setPosition(x, 0, z)));
     foule.castShadow = true;
     foule.frustumCulled = false;
     scene.add(foule);
