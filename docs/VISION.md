@@ -115,8 +115,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
   l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite
   dans les combats de l'histoire.
-- **Soin** : après chaque combat (fuite comprise), chaque héros de l'équipe récupère **18 % de ses PV max** (demande d'Emmanuel, 25 % avant), sans dépasser le maximum.
-- **Mana** : après chaque combat, chaque héros récupère **50 % de ses PM max** (demande d'Emmanuel, 65 % avant), sans dépasser le maximum ; en combat, un héros
+- **Soin** : après chaque combat (fuite comprise), chaque héros de l'équipe récupère **15 % de ses PV max** (demande d'Emmanuel, 25 % avant), sans dépasser le maximum.
+- **Mana** : après chaque combat, chaque héros récupère **35 % de ses PM max** (demande d'Emmanuel, 65 % avant), sans dépasser le maximum ; en combat, un héros
   qui prend des dégâts récupère **5 % des dégâts en PM** (« +X PM » s'affiche).
 - **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
 - **Game over** : on perd **10 % des joyaux** et l'équipe se réveille, soignée, à la **dernière auberge où
