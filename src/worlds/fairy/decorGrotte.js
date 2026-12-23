@@ -8,7 +8,7 @@ import { coffre, objetsDecor } from './decorHargeon.js';
 import { briques } from './decorVille.js';
 import { lacryma } from './interieursHargeon.js';
 import { textureCristaux, textureMurGlace, textureParoi, textureSolGrotte } from './neige.js';
-import { calqueSentier, creerSentier } from './sentier.js';
+import { calqueSentier, creerBordure, creerSentier } from './sentier.js';
 
 const { creerEffaceur, hasardGraine, panneau } = briques;
 
@@ -43,7 +43,8 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
   const clarte = new THREE.DirectionalLight(0xf2f4ff, 1.5);
   scene.add(clarte, clarte.target);
 
-  const carte = { zones: [], obstacles: [], libre: (x, z) => hors(x, z) < 0 && z < 25 && (!mur || z > POINTS_GROTTE.mur) };
+  const bordure = creerBordure({ hors, z1: BORNES_GROTTE.z1 - 4, z2: 25 });
+  const carte = { zones: [], obstacles: [], libre: (x, z) => bordure.libre(x, z) && (!mur || z > POINTS_GROTTE.mur), obstaclesPres: bordure.obstaclesPres };
   const effaceur = creerEffaceur();
   const poser = (objet, x, z, r) => {
     objet.position.x = x;
@@ -88,6 +89,14 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
   const LARGEURS = { paroi_grotte: 2.4, ...(tx.stalagmite_glace && { stalagmite_glace: 1.5 }) };
   const lointaines = Object.fromEntries(Object.keys(LARGEURS).map((nom) => [nom, []]));
   const glace = hasardGraine(29); // à part, pour ne pas déplacer les aiguilles
+  const planter = (nom, x, z, e) => {
+    bordure.pied(x, z, LARGEURS[nom] * e * 0.9);
+    let devant = false;
+    for (let k = 1; k <= 7 && !devant; k++) devant = [-1.5, 0, 1.5].some((dx) => hors(x + dx, z - k) < 0);
+    if (!devant) return lointaines[nom].push([x, z, e]);
+    const p = poser(panneau(nom, LARGEURS[nom] * e), x, z);
+    effaceur.ajouter([p], { x1: x - e, x2: x + e, z1: z, z2: z, hauteur: 4 * e });
+  };
   for (let gz = BORNES_GROTTE.z1 - 8; gz < 38; gz += 1.7) {
     for (let gx = -26; gx < 28; gx += 1.7) {
       const x = gx + (hasard() - 0.5) * 0.9;
@@ -96,14 +105,7 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
       if (d < 0.6 || d > 9) continue;
       const e = d < 1.8 ? 0.45 + hasard() * 0.3 : 0.9 + Math.min(0.9, d * 0.14) + hasard() * 0.3;
       const nom = LARGEURS.stalagmite_glace && glace() < 0.35 ? 'stalagmite_glace' : 'paroi_grotte';
-      let devant = false;
-      for (let k = 1; k <= 7 && !devant; k++) devant = [-1.5, 0, 1.5].some((dx) => hors(x + dx, z - k) < 0);
-      if (!devant) {
-        lointaines[nom].push([x, z, e]);
-        continue;
-      }
-      const p = poser(panneau(nom, LARGEURS[nom] * e), x, z);
-      effaceur.ajouter([p], { x1: x - e, x2: x + e, z1: z, z2: z, hauteur: 4 * e });
+      planter(nom, x, z, e);
     }
   }
   const m4 = new THREE.Matrix4();

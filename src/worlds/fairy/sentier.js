@@ -1,6 +1,6 @@
 /**
  * Un lieu où l'on suit un sentier (bois, montagne) : on marche à moins de `largeur` du sentier et dans les
- * clairières ; au-delà, le décor marque la limite. Sert aux collisions, au dessin du sol et à la plantation.
+ * clairières, et un peu dans le décor qui borde le lieu (`creerBordure`). Sert aux collisions, au dessin du sol et à la plantation.
  */
 import * as THREE from 'three';
 import { filtrerDecor } from '../../engine/textures.js';
@@ -28,6 +28,43 @@ export function creerSentier({ lignes, largeur, clairieres }) {
     return d;
   };
   return { distance, hors };
+}
+
+/**
+ * La bordure d'un sentier : on s'approche des rochers, des buissons et des arbres jusqu'à les toucher, et on entre un
+ * peu entre eux. `seuil` : où se trouve le mur invisible, au milieu du premier rang du décor ; `z1`, `z2` : les bouts du lieu.
+ *
+ * Aucun pied ne déborde sur le sentier lui-même : une place où l'on tenait avant reste toujours libre.
+ */
+export function creerBordure({ hors, z1, z2, seuil = 1.5 }) {
+  const CASE = 2;
+  const MARGE = 0.5; // plus que le rayon d'un personnage
+  const cases = new Map();
+  const cle = (x, z) => `${Math.floor(x / CASE)},${Math.floor(z / CASE)}`;
+  const rond = (x, z, r) => {
+    const o = { x, z, r: Math.min(r, hors(x, z) - 0.2) };
+    if (o.r < 0.05) return;
+    const m = o.r + MARGE;
+    for (let i = Math.floor((x - m) / CASE); i <= Math.floor((x + m) / CASE); i++) {
+      for (let j = Math.floor((z - m) / CASE); j <= Math.floor((z + m) / CASE); j++) {
+        const c = `${i},${j}`;
+        if (!cases.has(c)) cases.set(c, []);
+        cases.get(c).push(o);
+      }
+    }
+  };
+  const obstaclesPres = (x, z) => cases.get(cle(x, z)) ?? [];
+  const libre = (x, z) => hors(x, z) < seuil && z > z1 && z < z2;
+  return {
+    libre,
+    obstaclesPres,
+    rond,
+    /** Le pied d'un objet large de `largeur` (rocher, buisson, tronc couché) : une rangée de ronds, tournée de `angle`. */
+    pied(x, z, largeur, { rayon = 0.14, angle = 0 } = {}) {
+      const bout = 0.5 - rayon;
+      for (const t of [-1, -0.5, 0, 0.5, 1]) rond(x + t * bout * largeur * Math.cos(angle), z - t * bout * largeur * Math.sin(angle), rayon * largeur);
+    },
+  };
 }
 
 /**

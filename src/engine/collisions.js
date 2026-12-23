@@ -6,7 +6,8 @@
  *   dans au moins une zone) ;
  * - `obstacles` : cercles { x, z, r } ou rectangles { x1, z1, x2, z2 } infranchissables ;
  * - `libre(x, z)` (facultatif) : fonction qui dit si un point est praticable (grandes cartes, comme
- *   la carte du monde : terre ferme, hors montagnes). Le personnage doit l'être sur ses quatre côtés.
+ *   la carte du monde : terre ferme, hors montagnes). Le personnage doit l'être sur ses quatre côtés ;
+ * - `obstaclesPres(x, z)` (facultatif) : les obstacles proches de ce point, quand il y en a des centaines (lisière d'un bois).
  */
 
 export const RAYON_PERSONNAGE = 0.35;
@@ -24,10 +25,11 @@ function toucheObstacle(x, z, o, rayon) {
 }
 
 /** Vrai si le personnage ne peut pas se tenir en (x, z). */
-export function bloque(x, z, { zones = [], obstacles = [], libre }, rayon = RAYON_PERSONNAGE) {
+export function bloque(x, z, { zones = [], obstacles = [], libre, obstaclesPres }, rayon = RAYON_PERSONNAGE) {
   if (libre && !(libre(x - rayon, z) && libre(x + rayon, z) && libre(x, z - rayon) && libre(x, z + rayon))) return true;
   if (zones.length && !zones.some((zone) => dansRectangle(x, z, zone, rayon))) return true;
-  return obstacles.some((o) => toucheObstacle(x, z, o, rayon));
+  const touche = (o) => toucheObstacle(x, z, o, rayon);
+  return obstacles.some(touche) || Boolean(obstaclesPres?.(x, z).some(touche));
 }
 
 /**
