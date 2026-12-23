@@ -147,7 +147,8 @@ export async function creerSceneHargeon(jeu, o) {
       const a = (i / H.personnages.fans.length) * Math.PI * 1.2 + Math.PI * 0.9;
       histoire.push({ ...f, position: [P.foule.x + Math.cos(a) * 2.2, P.foule.z - 1.4 - Math.sin(a) * 1.8], direction: 'haut', action: voirFoule });
     });
-    histoire.push({ ...H.personnages.lucy, position: [P.foule.x + 2.6, P.foule.z + 1], direction: 'haut', action: voirFoule });
+    // Lucy est serrée au milieu des admiratrices, entre les deux de droite, face au faux Salamandre.
+    histoire.push({ ...H.personnages.lucy, position: [P.foule.x + 0.95, P.foule.z + 0.25], direction: 'haut', action: voirFoule });
   } else if (etape === 'rencontre') {
     histoire.push({ ...H.personnages.lucy, position: [P.porteRestaurant.x - 1.8, P.porteRestaurant.z + 0.6], direction: 'droite', action: entrerRestaurant });
   }
