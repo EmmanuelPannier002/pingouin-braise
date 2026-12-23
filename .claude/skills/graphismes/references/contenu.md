@@ -31,6 +31,8 @@ Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'
 
 **Noms affichés : ceux qu'Emmanuel donne**, écrits comme lui. Un nom se change dans tous les textes de `content/fairy/`
 (`grep -rn "Ancien nom" content docs/VISION.md`), jamais dans les `id` : les sauvegardes s'en servent.
+Noms déjà donnés : **Balkan(s)** (jamais « Vulcain »), **Tauros**, **Macao**, **Reby**. Un test (`tests/fairy/noms.test.js`) refuse les anciens noms :
+y ajouter chaque nouveau nom corrigé.
 
 **Même style que Natsu et Lucy, toujours** : cases de 64, 24 couleurs au plus par planche, contour presque noir de 1 pixel, tête d'au moins
 un tiers de la hauteur (Natsu : 49 px de haut). `planche.py` mesure les pixels et les couleurs ; le reste se juge en posant la planche

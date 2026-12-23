@@ -59,7 +59,7 @@ Un personnage sur le dos avec la tête à gauche meurt tourné du mauvais côté
 - personnage ou ennemi normal : **256 × 320 px** (4 × 64 de large, 5 × 64 de haut) ;
 - personnage **détaillé** de taille normale (ex. : Reby) : **512 × 640 px** en combat et **512 × 512** en exploration, cases de 128 × 128,
   avec `"finesse": 2` dans ses données : il garde la même taille à l'écran, avec deux fois plus de détails. À recaler avec `--case 128` ;
-- grand ennemi (ex. : Vulcain) : **512 × 640 px** (cases de 128 × 128, pieds sur y = 124).
+- grand ennemi (ex. : Balkan) : **512 × 640 px** (cases de 128 × 128, pieds sur y = 124).
 
 ```
             image 1   image 2   image 3   image 4
