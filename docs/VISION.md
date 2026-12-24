@@ -235,13 +235,22 @@ D'autres mondes pourront s'ajouter comme des modules.
   tonneau. Mirajane, Makarov et Roméo restent à leur place. À deux, c'est l'hôte qui les fait bouger.
 - **Carte du royaume** façon JRPG : en sortant de la ville, on marche « en grand » entre maquettes de villes,
   forêts et montagnes (`content/fairy/monde.json`, coordonnées de la carte de référence). Pour l'instant :
-  Magnolia, Hargeon au sud et le bois de Magnolia à l'est (ouverts une fois leur mission acceptée), et un portail vers le hub.
+  Magnolia, Shirotsume au nord-ouest, Hargeon au sud et le bois de Magnolia à l'est (ces deux-là ouverts une fois leur mission
+  acceptée), et un portail vers le hub.
   Les dessins (`carte_*.png`) sont ceux d'Emmanuel. Le terrain a un vrai relief : collines, plages, rivières que l'on
   traverse à gué (`reliefCarte.js`), arbres, montagnes et villes en volume avec leur ombre, mer animée (`decorCarte.js`).
   Magnolia et Hargeon y sont posées bâtiment par bâtiment (`content/fairy/villesCarte.json`) ; on y entre en touchant leur place pavée.
   **Mini-carte** en bas à droite (clic ou touche C pour l'agrandir) : villes en rouge, bois en vert, montagnes en gris-bleu,
   étoile sur l'objectif. Tout lieu de `monde.json` (`lieux`) y apparaît ; l'étoile suit la liste `objectifs`
   du même fichier (le premier dont les conditions `si` sont remplies, voir `src/worlds/fairy/objectifs.js`).
+- **Shirotsume** (`content/fairy/shirotsume.json`, `planShirotsume.js`, `decorShirotsume.js`, `manoir.js`, scène `shirotsume.js`) :
+  petite ville du sud, à l'ouest du mont Hakobe (le chemin part de celui de la montagne), ouverte à tous. Une place à fontaine,
+  une vigne, un jardin, et le **manoir du comte Ebar** en haut du grand escalier : la caméra lève les yeux à mesure qu'on monte
+  (option `vue` de `exploration.js`). Sa grille reste fermée : la quête du comte s'y jouera plus tard. Une **auberge** où l'on
+  mange et dort (100 J, point de sauvegarde) et un **magasin de vêtements** (rien à vendre pour l'instant)
+  (`interieursShirotsume.js`). Les maisons reprennent des façades de Magnolia repeintes (`repeindre.js`) ; une vraie image du même
+  nom (`facade_sud_ocre`, `facade_auberge`, `facade_manoir`…) les remplace dès qu'elle est dans `assets/textures/fairy/`.
+- **Ajouter un lieu à la carte** : le noter dans `recents` de `monde.json` ; les arbres et montagnes déjà semés ne bougent pas.
 - **Hargeon, 1re mission de l'histoire** (`content/fairy/hargeon.json`, scènes dans `src/worlds/fairy/hargeon.js`) :
   sur la place, Lucy et des admiratrices autour du faux Salamandre (ses flammes violettes, puis tout le monde
   disparaît dans les flammes, sauf Lucy) ; Lucy invite Natsu et Happy au Goéland Doré (le port est fermé :

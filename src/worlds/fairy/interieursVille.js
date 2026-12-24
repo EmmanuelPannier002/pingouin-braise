@@ -29,7 +29,7 @@ const COUCHES_COMPTOIR = [
   [[2, 56, 234, 18], 0.7, 0.18],
 ];
 
-function comptoirSculpte(o, textures, l) {
+export function comptoirSculpte(o, textures, l) {
   const g = new THREE.Group();
   const corps = meubleEnCouches(o, 'comptoir', textures.comptoir, l, COUCHES_COMPTOIR);
   if (corps) g.add(corps);
@@ -41,8 +41,7 @@ function comptoirSculpte(o, textures, l) {
 }
 
 /** Plinthe, cimaise, corniche, lattes et poteaux : les trois murs ne sont plus de simples images. */
-function boiseries(scene, o) {
-  const S = SALLE;
+export function boiseries(scene, o, S = SALLE, poteaux = [-1.9, 1.9]) {
   const [l, p] = [S.x2 - S.x1, S.z2 - S.z1 + 2];
   const zc = (S.z1 + S.z2) / 2 + 1;
   for (const [y, h, e, teinte] of [[0.11, 0.22, 0.12, '#a87860'], [1.26, 0.13, 0.17, '#e0ac88'], [HAUTEUR - 0.14, 0.28, 0.3, '#c89878']]) {
@@ -62,7 +61,7 @@ function boiseries(scene, o) {
   m.receiveShadow = true;
   scene.add(m);
   // Poteaux aux angles et entre les râteliers.
-  for (const x of [S.x1 + 0.14, -1.9, 1.9, S.x2 - 0.14]) poser(scene, planche(o, 0.26, HAUTEUR, 0.26, '#c89878'), x, S.z1 + 0.13, HAUTEUR / 2);
+  for (const x of [S.x1 + 0.14, ...poteaux, S.x2 - 0.14]) poser(scene, planche(o, 0.26, HAUTEUR, 0.26, '#c89878'), x, S.z1 + 0.13, HAUTEUR / 2);
   for (const cote of [-1, 1]) for (const z of [-1.9, 2.1]) poser(scene, planche(o, 0.24, HAUTEUR, 0.26, '#c89878'), cote * (S.x2 - 0.12), z, HAUTEUR / 2);
 }
 

@@ -269,6 +269,10 @@ Chaque ligne vient d'une de ses remarques. À passer en revue pour **chaque nouv
 - [ ] **Objets tenus ou posés** (chopes, plats) : aussi détaillés que le reste, et ils ne traversent pas la table.
 - [ ] **Tapis et tissus** : une vraie matière, dans le style du lieu, pas un aplat de couleur.
 - [ ] **Pas d'herbe à travers une marche, un seuil ou un quai.**
+- [ ] **Escalier lisible** : de longues dalles claires au nez brillant et des contremarches sombres. Une texture de petites pierres sur
+      chaque marche donne un quadrillage plat (vu à Shirotsume).
+- [ ] **Un bâtiment qui domine la ville se voit dès l'entrée** : régler `vue` (la caméra lève les yeux) et la brume, qui l'effaçait.
+- [ ] **Maison d'une autre ville reprise** : la repeindre (`repeindre.js`), sinon on croit être dans la même ville.
 
 ## 11. Livrer
 

@@ -412,8 +412,10 @@
         646,
         700
       ]
-    ]
+    ],
+    [[658, 724], [640, 727], [616, 726], [598, 722], [589, 713]]
   ],
+  "recents": { "note": "Ajoutés après coup : le décor déjà semé autour ne bouge pas, on enlève seulement ce qui gênerait.", "lieux": ["shirotsume"], "routes": [5] },
   "fondus": [
     { "route": 4, "suite": [[644.6, 695], [644.2, 688.5]], "longueur": 9 }
   ],
@@ -473,7 +475,8 @@
         646,
         700
       ]
-    }
+    },
+    { "id": "shirotsume", "type": "ville", "nom": "Shirotsume", "degagement": 11, "nomCote": "gauche", "position": [588, 702], "arrivee": [592, 720] }
   ],
   "objectifs": [
     {

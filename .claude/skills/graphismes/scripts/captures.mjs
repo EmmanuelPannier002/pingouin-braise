@@ -6,7 +6,7 @@
  *
  *   node .claude/skills/graphismes/scripts/captures.mjs tour <dossier>     tous les lieux, aux points de TOUR
  *
- * lieu : ville, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, foret_fond, hakobe, hauteurs, carte. On peut y ajouter des paramètres : "port&etape=fin".
+ * lieu : ville, shirotsume, auberge, vetements, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, foret_fond, hakobe, hauteurs, carte. On peut y ajouter des paramètres : "port&etape=fin".
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,7 +19,10 @@ const TOUR = {
   port: ['0,24', '-8,6', '8,1', '-11,-8', '0,-20', '0,-36', '-15,-46', '0,-68'],
   'port&etape=ruines': ['0,-35', '-2,-46', '2,-58', '15,-49', '-9,-7', '-6,-21'],
   'port&etape=terminee&jour': ['0,-35', '-9,-7'],
-  carte: ['0,14', '0.9,20', '-9,24', '-5,18', '12,12', '30,12', '-10,-46', '10,-8', '-15,-46.5', '-85,8', '-60,-70', '-60,56'],
+  carte: ['0,14', '0.9,20', '-9,24', '-5,18', '12,12', '30,12', '-10,-46', '10,-8', '-15,-46.5', '-85,8', '-60,-70', '-60,56', '-35,-40', '-16,-38'],
+  'shirotsume&drapeaux=shirotsume_vue': ['0,25', '0,8', '-9,-3', '9,-3', '14,9', '14,17', '0,-9', '0,-22', '-16,-22'],
+  auberge: ['0,3', '-4,2', '4,-2'],
+  vetements: ['0,3.5', '-3,1', '3.8,2.5'],
   guilde: ['0,12', '-9,3', '0,3', '4,-9'],
   restaurant: ['-6,0', '6,0'],
   magie: ['0,4', '-4,0', '4,0'],
