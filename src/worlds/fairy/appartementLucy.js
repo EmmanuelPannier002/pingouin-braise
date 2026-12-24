@@ -102,7 +102,7 @@ function papierPeint() {
 }
 
 /** Le parquet de la guilde, éclairci en bois de miel : ses veines et ses joints restent, seule la couleur change. */
-function parquetClair(texture) {
+export function parquetClair(texture) {
   const image = texture?.image;
   if (!image) return null;
   return toile(image.width, image.height, (ctx, l, h) => {
@@ -135,7 +135,7 @@ const lambrisClair = () =>
   }).map;
 
 /** La tache de soleil d'une fenêtre sur le parquet, avec l'ombre des croisillons. */
-function tacheDeSoleil() {
+export function tacheDeSoleil() {
   const { map } = toile(40, 48, (ctx) => {
     ctx.fillStyle = 'rgba(255, 226, 140, 0.6)';
     for (const [x, y, w, h] of [[4, 4, 14, 17], [21, 4, 14, 17], [4, 24, 14, 20], [21, 24, 14, 20]]) {
@@ -152,7 +152,7 @@ function tacheDeSoleil() {
  * La fenêtre d'Emmanuel. Une seule donne sur la cathédrale ; les autres ont la même vue sans elle (ciel et toits),
  * sinon on verrait plusieurs cathédrales (retour d'Emmanuel).
  */
-function fenetre(o, textures, cathedrale) {
+export function fenetre(o, textures, cathedrale) {
   const g = new THREE.Group();
   const l = 2.6;
   // Trois épaisseurs : la vue au fond, le cadre ajouré devant, les rideaux et la tringle encore devant.
@@ -172,7 +172,7 @@ function fenetre(o, textures, cathedrale) {
 }
 
 /** La cheminée : le foyer en retrait entre ses piliers, le manteau et le socle qui avancent. */
-const COUCHES_CHEMINEE = [
+export const COUCHES_CHEMINEE = [
   [[0, 0, 232, 210], 0, 0.34],
   [[14, 56, 42, 126], 0.3, 0.14],
   [[176, 56, 42, 126], 0.3, 0.14],
@@ -192,7 +192,7 @@ const COUCHES_BIBLIOTHEQUE = [
 ];
 
 /** Le buffet : un vrai caisson, avec ses portes, ses colonnes et son plateau qui débordent. */
-function buffet(o, textures) {
+export function buffet(o, textures) {
   const l = 2;
   const g = meubleEnCouches(o, 'buffet', textures.buffet, l, [
     [[4, 22, 228, 140], 0, 0.68],

@@ -1,5 +1,5 @@
 {
-  "note": "Villes de la carte du royaume, bâtiment par bâtiment. contour : pixels du dessin (planche) ; x, z : pied du bâtiment autour du centre de la ville, en unités du jeu ; effacer : restes des voisins à enlever ; ajouts : morceaux recopiés ou peints ; copies et objets : [nom, x, z, taille ou hauteur] ; bloquer : disques infranchissables [x, z, rayon] en plus des maisons ; pontons : quais de bois [x1, z1, x2, z2] ; flotte : posé sur l'eau ; lueur : lanterne allumée (pixel du dessin) ; porte : où l'on propose d'entrer ; entree : ellipses [x, z, rayon x, rayon z] où l'on entre dans la ville.",
+  "note": "Villes de la carte du royaume, bâtiment par bâtiment. contour : pixels du dessin (planche) ; x, z : pied du bâtiment autour du centre de la ville, en unités du jeu ; effacer : restes des voisins à enlever ; ajouts : morceaux recopiés ou peints ; copies et objets : [nom, x, z, taille ou hauteur] ; bloquer : disques infranchissables [x, z, rayon] en plus des maisons ; pontons : quais de bois [x1, z1, x2, z2] ; flotte : posé sur l'eau ; lueur : lanterne allumée (pixel du dessin) ; porte : où l'on propose d'entrer ; reprend : [ville, bâtiment] dont on reprend le dessin ; repeindre : couleurs à changer (repeindre.js) ; entree : ellipses [x, z, rayon x, rayon z] où l'on entre dans la ville.",
   "magnolia": {
     "planche": "carte_magnolia",
     "unitesParPixel": 0.0575,
@@ -88,5 +88,23 @@
     "bloquer": [[0.2, 0.5, 1.1], [2, 0.5, 1.1], [-6.5, -0.3, 1.0], [-3.8, -2.4, 0.7], [-4.8, 0.8, 1.6]],
     "porte": [-1.9, -2],
     "entree": [[-0.8, 2.6, 4.8, 1.9]]
+  },
+  "shirotsume": {
+    "planche": "carte_shirotsume",
+    "unitesParPixel": 0.056,
+    "batiments": {
+      "manoir": {"epaisseur": 0.1, "x": 0, "z": -2.0, "taille": 0.86, "contour": [[0, 0], [256, 0], [256, 256], [0, 256]]},
+      "grande": {"reprend": ["hargeon", "grande"], "x": -4.7, "z": 1.4, "taille": 0.95, "repeindre": [{"quand": {"teinte": [190, 240], "s": [0.35, 1]}, "vers": {"t": 145, "s": 0.75, "l": 0.9}}]},
+      "haute": {"reprend": ["hargeon", "rougeHaute"], "x": 4.7, "z": 0.7, "taille": 1.05, "repeindre": [{"quand": {"teinte": [190, 240], "s": [0.35, 1]}, "vers": {"t": 145, "s": 0.75, "l": 0.9}}]},
+      "basse": {"reprend": ["hargeon", "bleueDroite"], "x": 5.3, "z": 4.2, "taille": 1.0, "repeindre": [{"quand": {"teinte": [190, 240], "s": [0.35, 1]}, "vers": {"t": 10, "s": 0.95, "l": 1}}]},
+      "coin": {"reprend": ["hargeon", "bleueGauche"], "x": -5.2, "z": 5.2, "taille": 1.0, "repeindre": [{"quand": {"teinte": [190, 240], "s": [0.35, 1]}, "vers": {"t": 14, "s": 0.95, "l": 1.02}}]}
+    },
+    "copies": [["haute", -7.9, 3.0, 0.9], ["coin", 8.0, 2.2, 0.9], ["grande", 8.3, -1.0, 0.8]],
+    "objets": [["fontaine", 0, 2.6, 1.4], ["reverbere_magnolia", -1.5, 5.4, 1.4], ["reverbere_magnolia", 1.5, 5.4, 1.4], ["etal_legumes", 3.1, 2.5, 1.2], ["etal_marche", -2.6, 3.1, 1.2]],
+    "arbres": [["arbreClair", -5.8, -2.4, 1.6], ["arbreSombre", -7.4, -0.6, 1.7], ["sapin", -7.6, -3.1, 1.6], ["arbreClair", 5.8, -2.7, 1.5], ["sapins", 7.6, -3.4, 1.8], ["arbreClair", 8.6, 5.0, 1.4], ["arbreClair", -8.4, 5.4, 1.5], ["arbreClair", -2.6, 6.3, 1.1]],
+    "paves": {"image": "sol_paves", "place": [0, 2.3, 4.6, 2.5], "rues": [[-1.2, 2, 1.2, 6.8], [-1.0, -1.9, 1.0, 1], [-6.4, 1.6, 6.6, 3.0]]},
+    "buttes": [[0, -3.6, 6.4, 1.3]],
+    "bloquer": [[-3, -2.8, 1.8], [-1, -2.8, 1.8], [1, -2.8, 1.8], [3, -2.8, 1.8]],
+    "entree": [[0, 2.3, 4.6, 2.5]]
   }
 }

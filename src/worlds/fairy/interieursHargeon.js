@@ -47,7 +47,7 @@ export const TABLES_TAVERNE = [
 ];
 const RAYON_TABLE = 0.75;
 /** Côtés d'une table : où est le siège, et où regarde celui qui s'y assoit. */
-const COTES_TABLE = {
+export const COTES_TABLE = {
   nord: { dx: 0, dz: -1.05, direction: 'bas' },
   sud: { dx: 0, dz: 1.05, direction: 'haut' },
   ouest: { dx: -1.15, dz: 0, direction: 'droite' },
@@ -63,8 +63,8 @@ const COUVERTS = {
 };
 
 /** Un client de la taverne ({ table, cote }) → un PNJ assis à sa place. */
-export function asseoirClient(client) {
-  const t = TABLES_TAVERNE[client.table];
+export function asseoirClient(client, tables = TABLES_TAVERNE) {
+  const t = tables[client.table];
   const c = COTES_TABLE[client.cote];
   return { ...client, assis: true, fixe: true, position: [t.x + c.dx, t.z + c.dz], direction: c.direction };
 }

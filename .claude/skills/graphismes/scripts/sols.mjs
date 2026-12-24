@@ -8,7 +8,7 @@
 import { ADRESSE, lancerNavigateur } from './commun.mjs';
 
 const LIEUX = [
-  'ville', 'hargeon', 'port', 'port&etape=ruines', 'carte', 'guilde', 'restaurant', 'magie', 'equipement',
+  'ville', 'shirotsume', 'auberge', 'vetements', 'hargeon', 'port', 'port&etape=ruines', 'carte', 'guilde', 'restaurant', 'magie', 'equipement',
   'appartement&drapeaux=mage_rentre,appartement_lucy&equipe=natsu,happy,lucy', 'bateau', 'hakobe', 'foret', 'foret_fond',
 ];
 

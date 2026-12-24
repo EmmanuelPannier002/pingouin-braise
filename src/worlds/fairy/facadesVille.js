@@ -144,6 +144,13 @@ PLANS.facade_port_b = {
   },
 };
 
+PLANS.facade_port_b.port = true;
+
+/** Une façade qui reprend le découpage d'une autre, avec une image repeinte (voir repeindre.js) et quelques `reglages`. */
+export function declarerPlan(nom, modele, reglages = {}) {
+  PLANS[nom] = { ...PLANS[modele], ...reglages };
+}
+
 /** Les images qu'il faut pour bâtir cette façade sont-elles là ? */
 export const facadeEnRelief = (T, nom) => Boolean(PLANS[nom] && T[nom] && T.facade_maison_a && T.vitrine_potions && T.vitrine_armes);
 
@@ -439,6 +446,7 @@ function marchandises(T, nom, cases, debut) {
 const ETALAGES = {
   vitrine_potions: { etageres: [1 / 3, 2 / 3], haut: 111 },
   vitrine_armes: { etageres: [68 / 178], haut: 178 },
+  vitrine_vetements: { etageres: [122 / 178], haut: 178 },
 };
 
 /**
@@ -636,7 +644,14 @@ function murPerce(l, h, trous, materiau) {
 export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayures, materiauMur }) {
   const P = PLANS[nom];
   const A = atelier(T[nom], P.ech, P.fer);
-  const port = nom === 'facade_port_b';
+  const port = Boolean(P.port);
+  // Grand bâtiment (manoir) : une travée tous les 2,6 au lieu de deux fenêtres par étage.
+  const large = devant && !port && l > 9;
+  const travees = (demi) => {
+    const n = Math.max(1, Math.floor((l / 2 - demi - 0.2) / 2.5));
+    const pas = (l / 2 - demi - 0.2) / n;
+    return Array.from({ length: n }, (_, i) => demi + pas * (i + 0.5)).flatMap((x) => [-x, x]).sort((a, b) => a - b);
+  };
   // Les vitrines du port sont en bois de Magnolia : une autre image, donc un autre atelier.
   const V = port && etalage ? atelier(T.facade_maison_a) : null;
   const g = new THREE.Group();
@@ -654,7 +669,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
   };
   const rangee = (y1, hauteur) => {
     const n = devant && port ? 3 : devant ? 2 : Math.max(1, Math.floor(l / 2.5));
-    const xs = devant && !port ? [-(l / 4 + 0.3), l / 4 + 0.3] : Array.from({ length: n }, (_, i) => (l / n) * (i + 0.5 - n / 2));
+    const xs = large ? [...travees(1.3), 0].sort((a, b) => a - b) : devant && !port ? [-(l / 4 + 0.3), l / 4 + 0.3] : Array.from({ length: n }, (_, i) => (l / n) * (i + 0.5 - n / 2));
     const y = y1 + (hauteur - hFenetre) / 2 + (port ? 0.34 : F.bac ? 0.16 : 0.08);
     for (const x of xs) placerFenetre(x, y);
     return xs;
@@ -679,7 +694,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     }
   } else if (devant) {
     passage = porte(A, P, trous, 0);
-    for (const s of [-1, 1]) placerFenetre(s * (l / 4 + 0.45), 1.2);
+    for (const x of large ? travees(1.5) : [-(l / 4 + 0.45), l / 4 + 0.45]) placerFenetre(x, 1.2);
     if (P.poteau) for (const s of [-1, 1]) A.poutre(P.poteau, [s * 0.98, 0.4], [s * 0.98, RDC], { larg: 0.18, ep: 0.1, debout: true });
   } else {
     const xs = rangee(0.35, RDC - 0.4);
@@ -690,6 +705,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     const y1 = RDC + (e - 1) * hEtage;
     if (devant && P.balcon && e === 1) {
       const { demi, avance } = balcon(A, P, trous, l, y1);
+      if (large) for (const x of travees(demi)) placerFenetre(x, y1 + 0.1 + (hEtage - 0.15 - hFenetre) / 2 + 0.08);
       if (T.panier_fleuri) objets.push(fleurir(T, 'panier_fleuri', [-1, 1].map((s) => bouquet(T, 'panier_fleuri', 0.95, s * (demi - 0.6), y1 + 0.42, avance + 0.02, s > 0))));
       continue;
     }
@@ -710,7 +726,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     A.poutre(marche, [passage.x1 - 0.12, 0.04], [passage.x2 + 0.12, 0.04], { larg: 0.09, ep: 0.68, ombre: 0 });
   }
   // Chaînes de pierre aux angles de la maison rose.
-  if (P.balcon && devant) {
+  if ((P.balcon || P.chaines) && devant) {
     for (let y = 0, k = 0; y < h - 0.3; y += 0.29, k++) {
       const large = k % 2 ? 0.2 : 0.3;
       for (const s of [-1, 1]) A.piece(rect(0, k % 2 ? 58 : 38, 12 + (k % 2 ? 0 : 6), 17), { ref: [0, k % 2 ? 75 : 55], x: s * (l / 2), y, miroir: s > 0, ep: large / 3 + 0.04, ombre: 0.05 });
@@ -724,7 +740,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     ])));
   }
 
-  const texture = peindreMur(T, nom, l, h, [...A.ombres, ...(V?.ombres ?? [])], { pierreJusqua: !P.pierre ? 0 : devant && !port ? 2.75 : h });
+  const texture = peindreMur(T, nom, l, h, [...A.ombres, ...(V?.ombres ?? [])], { pierreJusqua: !P.pierre ? 0 : (P.pierreJusqua ?? (devant && !port ? 2.75 : h)) });
   const mur = materiauMur(texture);
   mur.bumpScale = 2; // un enduit presque lisse : le relief vient des pièces
   g.add(murPerce(l, h, trous, mur));
