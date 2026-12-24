@@ -1,0 +1,68 @@
+{
+  "nom": "Shirotsume",
+  "note": "Petite ville du sud, au pied des montagnes, surplombée par le manoir du comte Ebar (« Everlue » n'est que le nom anglais). La quête du comte (missions.json, id comte_ebar) n'est pas encore écrite : la grille du manoir reste fermée.",
+  "textes": {
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser / sortir : Entrée ou toucher.",
+    "parler": "Parler à {nom} (Entrée)",
+    "suivant": "Suivant",
+    "enseigneAuberge": "Auberge",
+    "enseigneVetements": "Vêtements",
+    "sortieCarte": "Quitter Shirotsume, vers la carte du royaume (Entrée)",
+    "auberge": "Entrer à l'auberge (Entrée)",
+    "vetements": "Entrer au magasin de vêtements (Entrée)",
+    "fontaine": "Regarder la fontaine (Entrée)",
+    "fontaineQui": "Fontaine de la place",
+    "fontaineTexte": "L'eau descend tout droit de la montagne : elle est glacée, même en plein été.",
+    "vigne": "Regarder la vigne (Entrée)",
+    "vigneQui": "La vigne",
+    "vigneTexte": "Des rangs bien droits, des grappes bien mûres. Quelqu'un en prend grand soin.",
+    "grille": "Regarder la grille du manoir (Entrée)",
+    "grilleQui": "Manoir du comte Ebar",
+    "grilleFermee": ["La grille du manoir est fermée à double tour.", "Derrière, un jardin impeccable et une façade immense. On n'entre pas ici sans être invité."],
+    "grilleAttendus": ["Le manoir du comte Ebar… C'est bien ici, la mission du tableau !", "La grille est encore fermée. On reviendra quand le comte sera prêt à nous recevoir."],
+    "titreAuberge": "Auberge de Shirotsume",
+    "sortieAuberge": "Sortir (Entrée)",
+    "titreVetements": "Magasin de vêtements",
+    "sortieVetements": "Sortir (Entrée)",
+    "miroir": "Se regarder dans le miroir (Entrée)",
+    "miroirQui": "Miroir",
+    "miroirTexte": "Pas mal du tout. Un coup de peigne, et on serait presque présentable.",
+    "cabine": "Regarder la cabine d'essayage (Entrée)",
+    "cabineQui": "Cabine d'essayage",
+    "cabineTexte": "« Une personne à la fois. » Le rideau est tout doux."
+  },
+  "pnj": [
+    { "id": "vigneron_shirotsume", "nom": "Vigneron", "sprite": "pecheur", "teinte": { "rotation": 25, "saturation": 0.9, "luminosite": 1 }, "position": [-12, 17.9], "direction": "gauche", "dialogue": ["Ici, le soleil fait tout le travail. Enfin… presque tout.", "La récolte sera belle cette année, si les oiseaux m'en laissent."] },
+    { "id": "maraichere_shirotsume", "nom": "Marchande de fruits", "sprite": "habitante_pommes", "position": [-10.6, 6.6], "direction": "bas", "dialogue": ["Des pêches, des abricots, des figues ! Cueillis ce matin !", "Goûte, c'est gratuit. La deuxième, par contre, elle est payante."] },
+    { "id": "marchand_shirotsume", "nom": "Marchand de légumes", "sprite": "poissonnier", "teinte": { "rotation": 60, "saturation": 0.8, "luminosite": 1.05 }, "position": [10.8, 6.4], "direction": "bas", "dialogue": ["Mes tomates sont les plus rouges de la région. Vas-y, compare !", "Tout ce qui est servi à l'auberge vient de mon étal."] },
+    { "id": "garde_shirotsume", "nom": "Garde du manoir", "sprite": "garde", "position": [2.9, -24.2], "direction": "bas", "dialogue": ["C'est la propriété du comte Ebar. On regarde, mais on ne touche pas.", "La grille ? Fermée. Et moi, je reste debout devant. C'est tout le métier."] },
+    { "id": "vieille_shirotsume", "nom": "Vieille dame", "sprite": "villageoise_chale", "teinte": { "rotation": 20, "saturation": 0.9, "luminosite": 1.05 }, "position": [3.4, -1.2], "direction": "bas", "dialogue": ["Assieds-toi un moment, mon petit. Ici, personne n'est pressé.", "Du manoir, là-haut, on voit toute la ville. Et de la ville, on ne voit que lui !"] }
+  ],
+  "passants": [
+    { "id": "enfant_shirotsume_1", "nom": "Petite fille", "sprite": "fillette_poupee", "position": [-2.6, 5.4], "balade": 5, "dialogue": ["Le premier arrivé en haut de l'escalier a gagné !", "Ma poupée veut la même robe que dans la vitrine."] },
+    { "id": "enfant_shirotsume_2", "nom": "Petit garçon", "sprite": "garcon_baton", "teinte": { "rotation": 20, "saturation": 1, "luminosite": 1 }, "position": [2.6, 5.8], "balade": 5, "dialogue": ["J'ai compté les fenêtres du manoir. Je me suis trompé, je recommence.", "Tu viens de Magnolia ? C'est loin ? C'est grand ?"] },
+    { "id": "passante_shirotsume", "nom": "Passante", "sprite": "passante_2", "position": [1.6, 14], "balade": 7, "dialogue": ["Bienvenue à Shirotsume ! L'auberge est sur la place, à gauche.", "Je vais au magasin de vêtements. Juste pour regarder. Comme hier."] },
+    { "id": "passant_shirotsume", "nom": "Colporteur", "sprite": "colporteur", "position": [-1.6, 21], "balade": 6, "dialogue": ["Pas de gare ici : on vient à pied, ou on ne vient pas.", "Le chemin longe la montagne, à l'ouest du mont Hakobe. Une belle balade, si on évite les bandits."] },
+    { "id": "promeneur_shirotsume", "nom": "Promeneur", "sprite": "passant_3", "teinte": { "rotation": 15, "saturation": 0.9, "luminosite": 1 }, "position": [-7, -21.4], "balade": 5, "dialogue": ["Je monte ici tous les soirs. La vue vaut bien quelques marches.", "Le comte ? On le voit rarement. On voit surtout sa grille."] }
+  ],
+  "auberge": {
+    "aubergiste": { "id": "aubergiste_shirotsume", "nom": "Aubergiste (se reposer)", "sprite": "habitante_pommes", "teinte": { "rotation": -20, "saturation": 0.9, "luminosite": 1 }, "position": [0, -3.7], "direction": "bas", "service": "auberge", "dialogue": ["Bienvenue !"] },
+    "prix": 100,
+    "repose": "Voilà les clés, les chambres sont à l'étage… Bien dormi ? Toute l'équipe est en pleine forme. Ça fera {prix} joyaux. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
+    "pasAssez": "Une chambre, c'est {prix} joyaux… Reviens quand tu auras de quoi payer ! (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
+    "enForme": "Vous avez une mine superbe ! Installez-vous donc, la soupe est chaude. (Point de sauvegarde : en cas de défaite, vous reviendrez ici.)",
+    "clients": [
+      { "id": "voyageuse_shirotsume", "nom": "Voyageuse", "sprite": "fleuriste", "table": 0, "cote": "nord", "plat": "plat_salade", "dialogue": ["Je voulais dormir une nuit. Ça fait une semaine.", "Demande une chambre côté vigne : on se réveille avec les oiseaux."] },
+      { "id": "marchand_attable_shirotsume", "nom": "Marchand ambulant", "sprite": "jeune_sacoche", "table": 0, "cote": "est", "plat": "plat_poulet", "dialogue": ["Le poulet d'ici, c'est la vraie raison de ma tournée.", "J'ai fini mes livraisons. Enfin, il m'en reste trois. Demain."] },
+      { "id": "habitue_shirotsume", "nom": "Habitué", "sprite": "passant_3", "teinte": { "rotation": -15, "saturation": 0.9, "luminosite": 1.1 }, "table": 1, "cote": "ouest", "plat": "plat_spaghettis", "dialogue": ["C'est ma table. Depuis vingt ans. Mais tu peux t'asseoir en face.", "Le secret de la sauce ? Personne ne le connaît. Même pas la cuisinière."] },
+      { "id": "habituee_shirotsume", "nom": "Habituée", "sprite": "passante_3", "table": 1, "cote": "nord", "plat": "plat_omelette", "dialogue": ["Il commande toujours la même chose. Moi aussi, remarque.", "Le soir, on entend les grillons jusque dans la salle."] },
+      { "id": "apprenti_shirotsume", "nom": "Apprenti tailleur", "sprite": "apprenti_mage", "teinte": { "rotation": 20, "saturation": 0.8, "luminosite": 1 }, "table": 2, "cote": "est", "plat": "assiette_vide", "dialogue": ["J'ai cousu huit manches aujourd'hui. Il en fallait six.", "La patronne du magasin est gentille, mais elle voit tous les faux plis."] }
+    ]
+  },
+  "magasinVetements": {
+    "personnages": [
+      { "id": "couturiere_shirotsume", "nom": "Couturière", "sprite": "passante_2", "teinte": { "rotation": 15, "saturation": 1, "luminosite": 1.05 }, "position": [0, -4.4], "direction": "bas", "dialogue": ["Bienvenue ! Regardez tout ce que vous voulez, touchez même les étoffes !", "Je suis encore en train de coudre la nouvelle collection : rien n'est à vendre pour l'instant. Repassez me voir !"] },
+      { "id": "cliente_shirotsume", "nom": "Cliente indécise", "sprite": "villageoise_chale", "position": [-1.8, 0.8], "flane": {}, "dialogue": ["La verte ou la rouge ? La rouge ou la verte ?", "Je crois que je vais demander à voir la bleue."] }
+    ]
+  }
+}

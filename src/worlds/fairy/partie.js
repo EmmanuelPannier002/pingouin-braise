@@ -826,7 +826,7 @@ export function seReposer(prix, textes, lieu) {
   return faire({ type: 'reposer', prix, textes, lieu });
 }
 
-/** La dernière auberge où l'on a parlé à l'aubergiste : 'magnolia' (par défaut) ou 'hargeon'. */
+/** La dernière auberge où l'on a parlé à l'aubergiste : 'magnolia' (par défaut), 'hargeon' ou 'shirotsume'. */
 export function derniereAuberge() {
   return partie.histoire.derniere_auberge ?? null;
 }

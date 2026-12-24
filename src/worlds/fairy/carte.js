@@ -12,9 +12,10 @@ import { creerSceneExploration } from '../../engine/exploration.js';
 import { creerMiniCarte } from '../../engine/minicarte.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { avancer, creerCompteurRencontres } from '../../progression/rencontres.js';
-import villes from '../../../content/fairy/villesCarte.json';
+import plansVilles from '../../../content/fairy/villesCarte.json';
 import {
   IMAGES_CARTE,
+  cleBatiment,
   construireMer,
   construireRoutes,
   construireSol,
@@ -24,6 +25,7 @@ import {
   halo,
   matiereVolume,
   peindreRoyaume,
+  planDeVille,
   planterVolumes,
   poserVolume,
   preparerCarte,
@@ -31,8 +33,11 @@ import {
 import { creerRelief } from './reliefCarte.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
 
+/** Les villes de villesCarte.json, avec leurs maisons empruntées à d'autres villes. */
+const villes = Object.fromEntries(Object.keys(plansVilles).filter((id) => plansVilles[id].planche).map((id) => [id, planDeVille(plansVilles, id)]));
+
 /** Images dont les villes ont besoin en plus des planches de la carte. */
-const imagesVilles = Object.values(villes).flatMap((v) => (v.planche ? [v.paves.image, ...(v.pontons ? ['sol_ponton'] : []), ...v.objets.map(([nom]) => nom)] : []));
+const imagesVilles = Object.values(villes).flatMap((v) => [v.paves.image, ...(v.pontons ? ['sol_ponton'] : []), ...v.objets.map(([nom]) => nom)]);
 
 /** Vrai si (x, z) est dans une des ellipses [cx, cz, rx, rz], posées autour de `centre` et agrandies de `marge`. */
 const dansEllipses = (x, z, [ox, oz], ellipses, marge = 0) =>
@@ -87,7 +92,7 @@ function construirePortail() {
 
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
- * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|'foret'|{ x, z }, menu?, entrerVille(), retourHub(),
+ * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|'foret'|'shirotsume'|{ x, z }, menu?, entrerVille(), entrerShirotsume(), retourHub(),
  *           rencontre?(ennemis, position), rodeurs?(defs) => Promise<{ rodeurs, surDemarrer, chaqueImage, surQuitter }>,
  *           hargeonOuvert?: boolean, entrerHargeon?(), foretOuverte?: boolean, foretFermee?: [textes], hakobeFerme?: [textes], entrerForet?(),
  *           objectif?() => { lieu, texte } | null }} options
@@ -136,6 +141,7 @@ export async function creerSceneCarte(jeu, options) {
     rivieres: monde.rivieres.map((r) => r.map(versMonde)),
     plats: [...Object.values(lieux).map((l) => ({ x: l.pos[0], z: l.pos[1], r: l.degagement ?? 8 })), { x: portail[0], z: portail[1], r: 3 }],
     etangs: Object.values(lieux).flatMap((l) => (villes[l.id]?.etangs ?? []).map(([x, z, r]) => ({ x: l.pos[0] + x, z: l.pos[1] + z, r }))),
+    buttes: Object.values(lieux).flatMap((l) => (villes[l.id]?.buttes ?? []).map(([x, z, r, h]) => ({ x: l.pos[0] + x, z: l.pos[1] + z, r, h }))),
     montagnes: groupes(monde.montagnes),
     forets: groupes(monde.forets),
     emprise,
@@ -204,10 +210,19 @@ export async function creerSceneCarte(jeu, options) {
     return i >= 0 && j >= 0 && i < gx && j < gz && praticable[j * gx + i] === 1;
   };
 
-  const pointsRoutes = traces.flat();
+  // Un lieu ou une route ajoutés après coup (monde.recents) ne changent pas le tirage au hasard : les montagnes et les
+  // arbres que le joueur connaît restent où ils étaient, on enlève à la fin ceux qui gênent.
+  const recents = { lieux: monde.recents?.lieux ?? [], routes: monde.recents?.routes ?? [] };
+  const lieuxAnciens = Object.values(lieux).filter((l) => !recents.lieux.includes(l.id));
+  const lieuxRecents = recents.lieux.map((id) => lieux[id]);
+  const pointsRoutes = traces.filter((_, k) => !recents.routes.includes(k)).flat();
+  const pointsRecents = recents.routes.flatMap((k) => traces[k]);
+  const gene = (x, z, marge) =>
+    lieuxRecents.some((l) => Math.hypot(x - l.pos[0], z - l.pos[1]) < (l.degagement ?? 9) + marge) ||
+    pointsRecents.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 1.8 + marge);
   const departsRodeurs = (monde.rodeurs ?? []).map((r) => versMonde(r.position));
   const reserve = (x, z, marge) =>
-    Object.values(lieux).some((l) => Math.hypot(x - l.pos[0], z - l.pos[1]) < (l.degagement ?? 9) + marge) ||
+    lieuxAnciens.some((l) => Math.hypot(x - l.pos[0], z - l.pos[1]) < (l.degagement ?? 9) + marge) ||
     Math.hypot(x - portail[0], z - portail[1]) < 4 + marge ||
     pointsRoutes.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 1.8 + marge) ||
     departsRodeurs.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 1 + marge) ||
@@ -231,6 +246,7 @@ export async function creerSceneCarte(jeu, options) {
   };
 
   // Montagnes : grands pics enneigés, crêtes, rochers au pied.
+  const terreNue = praticable.slice();
   const sommets = [];
   for (const m of monde.montagnes) {
     semer(m, m.n, m.n * 12, (x, z) => {
@@ -239,7 +255,6 @@ export async function creerSceneCarte(jeu, options) {
       if (reserve(x, z, r) || relief.hauteur(x, z + r + 2) < 0.45 || sommets.some((s) => Math.hypot(x - s.x, (z - s.z) * 1.3) < (r + s.r) * 0.62)) return false;
       const nom = r > 3.5 ? (hasard() < 0.5 ? 'pic' : 'doublePic') : ['colline', 'rocher', 'doublePic'][Math.floor(hasard() * 3)];
       sommets.push({ x, z, r, nom });
-      poser(nom, x, z + r * 0.55, r * (nom === 'rocher' ? 1.5 : 2.3));
       bloquerDisque(x, z, r * 0.85);
       return true;
     });
@@ -252,7 +267,6 @@ export async function creerSceneCarte(jeu, options) {
     const l = 2 + hasard() * 0.9;
     const nom = noms[Math.floor(hasard() * noms.length)];
     arbres.push({ x, z, l, nom });
-    poser(nom, x, z + 0.1, nom === 'sapin' ? l * 0.8 : l);
     bloquerDisque(x, z, 0.45);
     return true;
   };
@@ -262,6 +276,20 @@ export async function creerSceneCarte(jeu, options) {
   });
   const prairie = { x: (monde.jouable.x1 + monde.jouable.x2) / 2, y: (monde.jouable.y1 + monde.jouable.y2) / 2, r: monde.jouable.x2 - monde.jouable.x1 };
   semer(prairie, 170, 2600, (x, z) => planter(x, z, ['arbreClair', 'arbreClair', 'arbreSombre', 'sapin']));
+
+  // Tout est tiré : on pose ce qui ne gêne pas les lieux récents.
+  praticable.set(terreNue);
+  const garder = (liste, marge) => liste.splice(0, liste.length, ...liste.filter((q) => !gene(q.x, q.z, marge(q))));
+  garder(sommets, (s) => s.r);
+  garder(arbres, () => 0.4);
+  for (const { x, z, r, nom } of sommets) {
+    poser(nom, x, z + r * 0.55, r * (nom === 'rocher' ? 1.5 : 2.3));
+    bloquerDisque(x, z, r * 0.85);
+  }
+  for (const { x, z, l, nom } of arbres) {
+    poser(nom, x, z + 0.1, nom === 'sapin' ? l * 0.8 : l);
+    bloquerDisque(x, z, 0.45);
+  }
 
   /** Une ville découpée en bâtiments (villesCarte.json) : ses maisons, ses arbres et ce qu'on ne traverse pas. */
   const batir = (id) => {
@@ -286,6 +314,9 @@ export async function creerSceneCarte(jeu, options) {
   const hargeon = lieux.hargeon;
   const { groupe: port, lueurs: [lueur] } = batir('hargeon');
   const surPlaceHargeon = (pos) => dansEllipses(pos.x, pos.z, hargeon.pos, villes.hargeon.entree, 0.9);
+
+  const shirotsume = lieux.shirotsume;
+  batir('shirotsume');
 
   const anneau = construirePortail();
   anneau.groupe.position.set(portail[0], relief.hauteur(...portail), portail[1]);
@@ -365,6 +396,10 @@ export async function creerSceneCarte(jeu, options) {
       { nom: 'pic', x: hakobe.pos[0], z: hakobe.pos[1], l: 12 },
       { nom: 'magnolia', x: magnolia.pos[0], z: magnolia.pos[1] + 5, l: 15 },
       { nom: 'hargeon', x: hargeon.pos[0], z: hargeon.pos[1] + 5, l: 13 },
+      // Le manoir et deux maisons, en grand : la ville se reconnaît même en tout petit.
+      { nom: 'shirotsume', x: shirotsume.pos[0], z: shirotsume.pos[1] + 0.5, l: 14 },
+      { nom: cleBatiment(villes.shirotsume, 'grande'), x: shirotsume.pos[0] - 3.4, z: shirotsume.pos[1] + 5, l: 17 },
+      { nom: cleBatiment(villes.shirotsume, 'basse'), x: shirotsume.pos[0] + 1.5, z: shirotsume.pos[1] + 5.1, l: 17 },
     ];
     for (const d of dessins2.sort((a, b) => a.z - b.z)) dessinerSur(ctx, dessins, d.nom, (d.x - emprise.x1) * e, (d.z - emprise.z1) * e, d.l * e);
     return toile;
@@ -501,6 +536,12 @@ export async function creerSceneCarte(jeu, options) {
         proche: (pos) => dansEllipses(pos.x, pos.z, magnolia.pos, villes.magnolia.entree, 1.9),
         franchie: (pos) => dansEllipses(pos.x, pos.z, magnolia.pos, villes.magnolia.entree, 0.9),
         action: options.entrerVille,
+      },
+      {
+        invite: T.entrerVille.replace('{nom}', shirotsume.nom),
+        proche: (pos) => dansEllipses(pos.x, pos.z, shirotsume.pos, villes.shirotsume.entree, 1.9),
+        franchie: (pos) => dansEllipses(pos.x, pos.z, shirotsume.pos, villes.shirotsume.entree, 0.9),
+        action: options.entrerShirotsume,
       },
       // L'invite vient de l'objet ci-dessus ; une fois la ville ouverte, toucher sa place suffit.
       ...(options.hargeonOuvert

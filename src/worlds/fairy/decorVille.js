@@ -17,7 +17,7 @@ import { repeter, calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creerLisiere } from './lisiere.js';
 import { construirePont } from './pontBombe.js';
-import { construireFacade, facadeEnRelief } from './facadesVille.js';
+import { construireFacade, declarerPlan, facadeEnRelief } from './facadesVille.js';
 import { volumeImage } from './decorCarte.js';
 import { etalEnVolume, formeVegetal, lampadaire, ombreDouce, piedArbre } from './volumesVille.js';
 import { hauteurSolVille, PONT, PONTS_X } from './profilPont.js';
@@ -604,6 +604,22 @@ const MURS_IMAGE = {
   facade_port_b: { ech: 113, mur: ['facade_port_b', COMPOSITIONS.facade_port_b.mur], entier: true },
 };
 
+/** Façades aux angles de pierre : pas de poteau de bois aux coins de la maison. */
+const SANS_POTEAUX = new Set(['facade_maison_c']);
+
+/**
+ * Déclare une façade qui reprend le découpage d'une autre (`modele`) avec sa propre image `nom` (souvent repeinte, voir repeindre.js).
+ * `plan` : réglages de facadesVille.js ; `mur` : réglages des murs sans porte (MURS_IMAGE).
+ */
+export function declarerFacade(nom, modele, { plan, mur } = {}) {
+  declarerPlan(nom, modele, plan);
+  if (COMPOSITIONS[modele]) COMPOSITIONS[nom] = COMPOSITIONS[modele];
+  const M = { ...MURS_IMAGE[modele], ...mur };
+  for (const k of ['mur', 'fenetre', 'socle', 'poutre']) if (M[k]) M[k] = [M[k][0] === modele ? nom : M[k][0], M[k][1]];
+  MURS_IMAGE[nom] = M;
+  if (SANS_POTEAUX.has(modele)) SANS_POTEAUX.add(nom);
+}
+
 /** Texture nette tirée d'une toile (à utiliser aussi en motif répété). */
 function textureToile(toile) {
   const tex = new THREE.CanvasTexture(toile);
@@ -929,7 +945,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const teinteBois = compo ? '#3e2a1c' : bois;
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      if (enVolume && nomFacade === 'facade_maison_c') continue; // chaînes de pierre aux angles
+      if (enVolume && SANS_POTEAUX.has(nomFacade)) continue; // chaînes de pierre aux angles
       const poteau = boite(0.26, h, 0.26, enVolume ? materiauMur(morceauImage(nomFacade, [1, 218, 12, 120])) : teinteBois);
       poteau.position.set(sx * (l / 2), h / 2, sz * (p / 2));
       g.add(poteau);
@@ -2319,6 +2335,9 @@ export const briques = {
   vegetal,
   pigeons,
   herbeHaute,
+  geometrieToit,
+  matPierre,
+  materiauMur,
   /** À appeler à chaque image : fait avancer les animations des panneaux (balancement, eau). */
   avancerTemps: (dt) => {
     temps.value += dt;

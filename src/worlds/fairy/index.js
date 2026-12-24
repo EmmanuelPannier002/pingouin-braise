@@ -20,11 +20,14 @@ import missions from '../../../content/fairy/missions.json';
 import ville from '../../../content/fairy/ville.json';
 import monde from '../../../content/fairy/monde.json';
 import hargeon from '../../../content/fairy/hargeon.json';
+import shirotsume from '../../../content/fairy/shirotsume.json';
 import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRodeur, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
 import { creerSceneSentier } from './foret.js';
+import { creerSceneShirotsume } from './shirotsume.js';
+import { construireAuberge, construireMagasinVetements, POINTS_VETEMENTS, TABLES_AUBERGE } from './interieursShirotsume.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { construireMagasinEquipement } from './interieursVille.js';
 import { construireAppartement, PLAN_APPARTEMENT } from './appartementLucy.js';
@@ -120,7 +123,7 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'shirotsume', 'auberge', 'vetements', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.has('jour')) partie.histoire.hargeon_jour = true; // …&etape=terminee&jour : Hargeon de jour, une fois Bora vaincu
@@ -128,7 +131,7 @@ export async function creerScene(jeu, { retourHub }) {
     // &drapeaux=lucy_membre,disparition_macao : moments de l'histoire déjà passés.
     for (const cle of params.get('drapeaux')?.split(',') ?? []) partie.histoire[cle] = true;
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
-    if (['restaurant', 'magie', 'equipement', 'appartement', 'bateau'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
+    if (['auberge', 'vetements', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     if (params.get('lieu') === 'guilde') return fabriquer('guilde', { arrivee: params.get('arrivee') ?? 'porte' });
     return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') });
   }
@@ -263,6 +266,9 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'mission') return sceneMission(jeu, params);
   if (nom === 'rencontre') return sceneRencontre(jeu, params);
   if (nom === 'hargeon') return sceneHargeon(jeu, params);
+  if (nom === 'shirotsume') return sceneShirotsume(jeu, params);
+  if (nom === 'auberge') return sceneAuberge(jeu);
+  if (nom === 'vetements') return sceneVetements(jeu);
   if (nom === 'port') return scenePort(jeu, params);
   if (nom === 'foret') return sceneForet(jeu, params);
   if (nom === 'foret_fond') return sceneFondForet(jeu, params);
@@ -723,6 +729,7 @@ function allerAuberge({ debut = false } = {}) {
   if (partie.histoire.point_controle === 'foret_fond' && foretPermise()) return aller('foret_fond', { arrivee: { x: 7.4, z: -26 } });
   const lieu = derniereAuberge();
   if (lieu === 'hargeon') return aller('restaurant', {});
+  if (lieu === 'shirotsume') return aller('auberge', {});
   if (lieu === 'magnolia' || !debut) return aller('ville', { arrivee: 'auberge' });
   return aller('ville', { arrivee: 'porte' });
 }
@@ -860,6 +867,7 @@ function sceneCarte(jeu, { arrivee }) {
     rodeurs: (defs) => optionsRodeurs('carte', defs),
     hargeonOuvert: Boolean(partie.histoire[hargeon.mission]),
     entrerHargeon: () => aller('hargeon', { arrivee: 'carte' }),
+    entrerShirotsume: () => aller('shirotsume', { arrivee: 'carte' }),
     foretOuverte: Boolean(partie.histoire[foret.mission]) && foretPermise(),
     foretFermee: foretPermise() ? undefined : monde.textes.foretEquipe,
     entrerForet: () => aller('foret', {}),
@@ -1235,6 +1243,76 @@ function sceneHargeon(jeu, { arrivee, recit }) {
   });
 }
 
+// ---------- Shirotsume (la ville du comte Ebar) ----------
+
+function sceneShirotsume(jeu, { arrivee }) {
+  retenir('shirotsume', { arrivee });
+  // La vue d'ensemble, une seule fois ; seul l'hôte la note (l'invité reçoit la partie de l'hôte).
+  const decouverte = arrivee === 'carte' && !partie.histoire.shirotsume_vue;
+  if (decouverte && session.role !== 'invite') avancerHistoire('shirotsume_vue', true);
+  return creerSceneShirotsume(jeu, {
+    shirotsume,
+    joueurs: joueurs(),
+    arrivee,
+    decouverte,
+    attendus: Boolean(partie.histoire.comte_ebar),
+    menu: menuPartie,
+    allerCarte: () => aller('carte', { arrivee: 'shirotsume' }),
+    entrerAuberge: () => aller('auberge', {}),
+    entrerVetements: () => aller('vetements', {}),
+  });
+}
+
+/** L'auberge de Shirotsume : on y mange et on y dort (point de sauvegarde). */
+async function sceneAuberge(jeu) {
+  retenir('auberge', {});
+  const A = shirotsume.auberge;
+  const T = shirotsume.textes;
+  const scene = new THREE.Scene();
+  const decor = construireAuberge(scene, { textures: await chargerTextures(adressesTextures), clients: A.clients });
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: T.titreAuberge,
+    ombres: true,
+    joueurs: joueurs(),
+    pnj: [A.aubergiste, ...A.clients.map((c) => asseoirClient(c, TABLES_AUBERGE))],
+    menu: menuPartie,
+    surPnj: (def, api) => {
+      if (def.service !== 'auberge') return false;
+      reposerALAuberge(api, def.nom, A.prix, A, 'shirotsume');
+      return true;
+    },
+    sortir: () => aller('shirotsume', { arrivee: 'auberge' }),
+    textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortieAuberge },
+  });
+}
+
+/** Le magasin de vêtements de Shirotsume : on regarde, rien n'est encore à vendre. */
+async function sceneVetements(jeu) {
+  retenir('vetements', {});
+  const T = shirotsume.textes;
+  const P = POINTS_VETEMENTS;
+  const scene = new THREE.Scene();
+  const decor = construireMagasinVetements(scene, { textures: await chargerTextures(adressesTextures) });
+  const dire = (qui, texte) => (api) => api.ouvrirDialogue([{ qui, texte }]);
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: T.titreVetements,
+    ombres: true,
+    joueurs: joueurs(),
+    pnj: shirotsume.magasinVetements.personnages,
+    menu: menuPartie,
+    interactifs: [
+      { ...P.miroir, portee: 1.3, invite: T.miroir, objet: decor.miroir, regard: 'droite', action: dire(T.miroirQui, T.miroirTexte) },
+      { ...P.cabine, portee: 1.4, invite: T.cabine, objet: decor.cabine, regard: 'haut', action: dire(T.cabineQui, T.cabineTexte) },
+    ],
+    sortir: () => aller('shirotsume', { arrivee: 'vetements' }),
+    textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortieVetements },
+  });
+}
+
 const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 /**
@@ -1252,7 +1330,7 @@ async function sceneRestaurant(jeu, { arrivee } = {}) {
   const nuit = etape === 'enlevement' || etape === 'ruines' || (etape === 'terminee' && !partie.histoire.hargeon_jour);
   const scene = new THREE.Scene();
   // Les clients attablés : la salle se vide la nuit. Ils viennent de content/ : à 2, chacun voit les mêmes.
-  const clients = hargeon.taverne.clients.filter((c) => !nuit || c.nuit).map(asseoirClient);
+  const clients = hargeon.taverne.clients.filter((c) => !nuit || c.nuit).map((c) => asseoirClient(c));
   const decor = construireRestaurant(scene, { nuit, clients, textures: await chargerTextures(adressesTextures) });
   // La nuit, les assiettes vides du repas sont encore sur la table.
   if (etape === 'enlevement') {

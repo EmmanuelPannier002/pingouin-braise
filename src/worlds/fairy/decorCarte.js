@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { dansPolygone } from '../../engine/collisions.js';
+import { repeindrePixel } from './repeindre.js';
 import { filtrerDecor } from '../../engine/textures.js';
 import { bruit } from './reliefCarte.js';
 
@@ -12,7 +13,7 @@ const PENTES = 3; // exagération des pentes pour la lumière : vues de haut, le
 const PIXEL = 256 / TUILE; // pixels de ces images par unité : l'écume et les ombres suivent la même trame
 
 export const IMAGES_CARTE = [
-  'carte_prairie', 'carte_mer', 'carte_sable', 'carte_chemin', 'carte_arbres', 'carte_montagnes', 'carte_magnolia', 'carte_hargeon',
+  'carte_prairie', 'carte_mer', 'carte_sable', 'carte_chemin', 'carte_arbres', 'carte_montagnes', 'carte_magnolia', 'carte_hargeon', 'carte_shirotsume',
 ];
 
 /** Où se trouve chaque dessin dans les planches de 2 × 2 cases (en pixels de l'image). */
@@ -27,6 +28,7 @@ const CASES = {
   rocher: ['carte_montagnes', 128, 128, 128, 120],
   magnolia: ['carte_magnolia', 0, 0, 256, 248],
   hargeon: ['carte_hargeon', 0, 0, 256, 248],
+  shirotsume: ['carte_shirotsume', 40, 144, 176, 104],
 };
 
 /** Bruit GLSL et uniformes communs au sol et à la mer. */
@@ -560,8 +562,27 @@ export function halo(couleur, taille) {
 
 // ---------- Les villes, bâtiment par bâtiment (content/fairy/villesCarte.json) ----------
 
+/**
+ * Le plan d'une ville, ses maisons empruntées comprises : « reprend » : [autre ville, bâtiment] recopie le dessin de ce
+ * bâtiment (planche et découpe), chacune garde sa place, sa taille et ses couleurs.
+ */
+export function planDeVille(villes, id) {
+  const plan = villes[id];
+  const batiments = Object.fromEntries(
+    Object.entries(plan.batiments).map(([nom, { reprend, ...b }]) => {
+      if (!reprend) return [nom, b];
+      const [ville, modele] = reprend;
+      return [nom, { ...villes[ville].batiments[modele], planche: villes[ville].planche, ...b }];
+    }),
+  );
+  return { ...plan, batiments };
+}
+
+/** Nom du dessin découpé d'un bâtiment, dans les textures. */
+export const cleBatiment = (plan, nom) => `${plan.planche}_${nom}`;
+
 /** Découpe un bâtiment dans le dessin de la ville : le reste devient transparent. */
-function decouper(textures, nom, planche, { contour, effacer = [], ajouts = [] }) {
+function decouper(textures, nom, planche, { contour, effacer = [], ajouts = [], repeindre }) {
   const { image } = textures[planche];
   const toile = document.createElement('canvas');
   toile.width = image.width;
@@ -594,6 +615,12 @@ function decouper(textures, nom, planche, { contour, effacer = [], ajouts = [] }
       ctx.fillStyle = couleur;
       ctx.fillRect(...plein);
     }
+  }
+  // La même maison dans d'autres couleurs (volets, toit…).
+  if (repeindre) {
+    const e = ctx.getImageData(0, 0, toile.width, toile.height);
+    for (let k = 0; k < e.data.length; k += 4) if (e.data[k + 3]) e.data.set(repeindrePixel([e.data[k], e.data[k + 1], e.data[k + 2]], repeindre), k);
+    ctx.putImageData(e, 0, 0);
   }
   const tex = new THREE.CanvasTexture(toile);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -700,8 +727,8 @@ export function construireVille(plan, textures, uniformes, relief, [cx, cz]) {
   };
   const modeles = {};
   for (const [nom, b] of Object.entries(plan.batiments)) {
-    const cle = `${plan.planche}_${nom}`;
-    if (!textures[cle]) decouper(textures, cle, plan.planche, b);
+    const cle = cleBatiment(plan, nom);
+    if (!textures[cle]) decouper(textures, cle, b.planche ?? plan.planche, b);
     modeles[nom] = [formeVolume(cle, textures, { grille: 28, epaisseur: b.epaisseur ?? 0.16, penche: 0.42 }), matiereVolume(cle, textures, uniformes)];
   }
   const maisons = [];

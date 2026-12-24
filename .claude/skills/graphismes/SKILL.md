@@ -261,7 +261,7 @@ Chaque ligne vient d'une de ses remarques. À passer en revue pour **chaque nouv
 - [ ] **Relief des boutiques et des maisons** : store qui avance, vitrine creusée, porte et fenêtres en retrait, poutres et appuis en saillie.
 - [ ] **Relief des arbres, des étals et des lampadaires** : pas d'image plate « collée » dans le décor.
 - [ ] **Relief des bateaux et de tout ce qui se voit au loin** (phare, voiliers) : coque creuse, écume à la ligne d'eau, amarres.
-- [ ] **Lampadaires alignés** sur les deux côtés de l'allée, et allée pas trop large.
+- [ ] **Lampadaires alignés** sur les deux côtés de l'allée, et allée pas trop large. Peu nombreux : une paire au milieu d'une rue suffit (Emmanuel en a fait retirer à Shirotsume).
 - [ ] **Racines** : elles ne dépassent pas sur les pavés.
 - [ ] **Bord entre l'herbe et les pavés** : fondu et irrégulier, jamais une ligne nette.
 - [ ] **Sol stable** : marcher et regarder les pavés bouger ; ils ne doivent ni trembler ni grésiller (aliasing). Une photo ne le montre pas.
@@ -269,6 +269,11 @@ Chaque ligne vient d'une de ses remarques. À passer en revue pour **chaque nouv
 - [ ] **Objets tenus ou posés** (chopes, plats) : aussi détaillés que le reste, et ils ne traversent pas la table.
 - [ ] **Tapis et tissus** : une vraie matière, dans le style du lieu, pas un aplat de couleur.
 - [ ] **Pas d'herbe à travers une marche, un seuil ou un quai.**
+- [ ] **Bacs et pots de fleurs en volume** : vraie cuve ronde avec son rebord, et plusieurs touffes bombées du fond vers l'avant (`bacFleuri`), jamais l'image seule.
+- [ ] **Escalier lisible** : de longues dalles claires au nez brillant et des contremarches sombres. Une texture de petites pierres sur
+      chaque marche donne un quadrillage plat (vu à Shirotsume).
+- [ ] **Un bâtiment qui domine la ville se voit dès l'entrée** : régler `vue` (la caméra lève les yeux) et la brume, qui l'effaçait.
+- [ ] **Maison d'une autre ville reprise** : la repeindre (`repeindre.js`), sinon on croit être dans la même ville.
 
 ## 11. Livrer
 

@@ -40,6 +40,8 @@ const mobile = (def) => Boolean(def.balade || def.flane);
  * @param {THREE.Vector3} o.decalageCamera  position de la caméra par rapport au joueur
  * @param {() => { position, cible } | null} [o.plan]  cadrage fixe (Vector3) tant qu'une scène de l'histoire le demande ;
  *        ensuite, la caméra revient en douceur sur le joueur
+ * @param {(pos) => { decalage: THREE.Vector3, hauteur: number }} [o.vue]  caméra qui change selon l'endroit : sa position par
+ *        rapport au joueur (à la place de decalageCamera) et la hauteur du point visé (pour montrer un bâtiment tout en haut d'une colline)
  * @param {(pos) => {x, z}} [o.cadrer]      point que la caméra suit (pour ne pas montrer l'envers du décor)
  * @param {[number, number]} [o.flou]       réglage du flou de profondeur
  * @param {number} [o.limiteChemin]         taille maximale de la recherche de chemin
@@ -75,7 +77,12 @@ const mobile = (def) => Boolean(def.balade || def.flane);
 export function creerSceneExploration(jeu, o) {
   const { scene, carte, textes: T } = o;
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 260);
-  const decalage = o.decalageCamera;
+  let decalage = o.decalageCamera;
+  let hauteurVisee = 1.5;
+  /** Le cadrage de l'endroit où l'on est (o.vue). */
+  const reglerVue = (pos) => {
+    if (o.vue) ({ decalage, hauteur: hauteurVisee } = o.vue(pos));
+  };
   const hauteurSol = carte.hauteurSol ?? (() => 0);
   const cadrer = o.cadrer ?? ((p) => p);
   const solCamera = (c) => (o.cameraCentree ? hauteurSol(c.x, c.z) : 0);
@@ -84,7 +91,7 @@ export function creerSceneExploration(jeu, o) {
   /** Où regarde la caméra : devant le joueur, ou vers le sujet du plan. */
   function regarder() {
     const sol = o.cameraCentree ? camera.position.y - decalage.y : 0;
-    const cible = new THREE.Vector3(camera.position.x, sol + 1.5, camera.position.z - decalage.z - avanceCamera);
+    const cible = new THREE.Vector3(camera.position.x, sol + hauteurVisee, camera.position.z - decalage.z - avanceCamera);
     camera.lookAt(dernierPlan ? cible.lerp(dernierPlan.cible, partPlan) : cible);
   }
   const vitesseMarche = o.vitesse ?? VITESSE;
@@ -856,6 +863,7 @@ export function creerSceneExploration(jeu, o) {
       jeu.ui.append(ui);
 
       const c = cadrer(joueur.objet.position);
+      reglerVue(joueur.objet.position);
       camera.position.set(c.x, solCamera(c), c.z).add(decalage);
       dernierPlan = o.plan?.() ?? null;
       if (dernierPlan) {
@@ -999,6 +1007,7 @@ export function creerSceneExploration(jeu, o) {
 
       // Caméra qui suit en douceur.
       const c = cadrer(pos);
+      reglerVue(pos);
       recul += ((descend ? reculMax(c, pos) : 0) - recul) * (1 - Math.exp(-dt * 2));
       const vise = new THREE.Vector3(c.x, solCamera(c), c.z + recul).add(decalage);
       const plan = o.plan?.();
