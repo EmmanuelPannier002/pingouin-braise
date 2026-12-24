@@ -283,7 +283,7 @@ const cadrerPort = (x) => THREE.MathUtils.clamp(x < 12 ? x : Math.max(12, Math.m
 /**
  * Le port de Hargeon (après le bateau, le même avec l'épave qui fume).
  * @param {{ hargeon, joueurs, arrivee: 'ville'|{x,z}, etape(), recit?: string, drapeau, marquer, coffreOuvert(id), ouvrirCoffre(id) → texte,
- *           rodeurs?(defs) → Promise<hooks>, menu, allerVille(), entrerBateau(api), affronterBora(api), apresRecit?(api) }} o
+ *           cabane: { textes, entrer() }, rodeurs?(defs) → Promise<hooks>, menu, allerVille(), entrerBateau(api), affronterBora(api), apresRecit?(api) }} o
  */
 export async function creerScenePort(jeu, o) {
   const H = o.hargeon;
@@ -347,6 +347,16 @@ export async function creerScenePort(jeu, o) {
       api.ouvrirDialogue([{ qui: T.coffreQui, texte: o.ouvrirCoffre(id) }]);
     },
   }));
+  interactifs.push({
+    x: P.cabane.x,
+    z: P.cabane.z,
+    portee: 1.7,
+    invite: o.cabane.textes.entrer,
+    objet: decor.cabane,
+    regard: 'haut',
+    // La nuit, le pêcheur dort.
+    action: (api) => (nuit ? api.ouvrirDialogue([{ qui: o.cabane.textes.fermeeQui, texte: o.cabane.textes.fermee }]) : api.partir(o.cabane.entrer)),
+  });
   if (etape === 'enlevement') {
     interactifs.push({
       x: P.devantBateau.x,

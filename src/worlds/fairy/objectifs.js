@@ -2,7 +2,7 @@
  * L'objectif en cours, montré par l'étoile de la mini-carte : règles pures (sans rendu ni DOM), testées dans Node.
  *
  * Les objectifs sont dans content/fairy/monde.json (`objectifs`), du plus prioritaire au moins prioritaire :
- * { lieu: id d'un lieu de la carte, texte, si: { clé de partie.histoire: valeur attendue } }
+ * { lieu?: id d'un lieu de la carte (sans lui : pas d'étoile, il faut chercher), texte, si: { clé de partie.histoire: valeur attendue } }
  * Valeur attendue : true (la clé est là, quelle que soit sa valeur), false (elle n'y est pas),
  * un texte (exactement cette étape) ou une liste (l'une de ces étapes).
  */

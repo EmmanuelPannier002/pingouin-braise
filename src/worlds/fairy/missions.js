@@ -9,6 +9,7 @@
  *   avec?: [ids de héros]   (exactement ces héros, ni plus ni moins ; écrit sur l'affiche)
  *   auMoins?: [ids de héros] (ces héros sont dans l'équipe, les autres places sont libres ; écrit sur l'affiche)
  *   equipe?: id de guilde.equipes (elle part dès l'acceptation)
+ *   bonus?: { objets?: { id: nombre }, techniques?: { héros: [actions] } }   donné en plus des joyaux quand on rend la mission
  *   histoire?: { etape, depart, scene? }   mission de l'histoire : pas de combat tout de suite, on part
  *                           en voyage (l'avancée est dans partie.histoire[id]) ;
  *                           scene : répliques jouées à l'acceptation, à la place de « depart » }

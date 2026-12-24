@@ -1,0 +1,109 @@
+{
+  "note": "Quête « Let's Fishing » (rang C). Avancée : partie.histoire.lets_fishing = acceptee, indice (le client a parlé), poissons (combat gagné), terminee.",
+  "mission": "lets_fishing",
+  "nom": "Cascade des poissons volants",
+  "rodeurs": [],
+  "client": {
+    "id": "papi_goujon",
+    "nom": "Papi Goujon",
+    "sprite": "pecheur",
+    "teinte": { "rotation": 175, "saturation": 0.8, "luminosite": 1 },
+    "position": [0.3, -3],
+    "portee": 2.7,
+    "direction": "bas",
+    "dialogue": ["…"]
+  },
+  "textes": {
+    "titreCabane": "La Pêche au Large",
+    "entrer": "Entrer dans la cabane de pêcheurs (Entrée)",
+    "fermeeQui": "Cabane de pêcheurs",
+    "fermee": "La porte est fermée et tout est éteint. Le pêcheur est rentré se coucher : il se lève avant le soleil.",
+    "sortieCabane": "Retourner au port",
+    "cadre": "Regarder le cadre (Entrée)",
+    "cadreQui": "Cadre",
+    "cadreVide": "Deux clous et une plaque dorée : « Poisson volant, pêché par Goujon ». Le cadre est vide.",
+    "cadrePlein": "« Poisson volant, pêché par Goujon ». Le nom a été rayé. Dessous, au couteau : « et par mes amis de Fairy Tail ».",
+    "barque": "Regarder la barque (Entrée)",
+    "barqueQui": "Barque en réparation",
+    "barqueTexte": "Il lui manque deux planches et beaucoup de courage. Elle s'appelle « Presque Neuve ».",
+    "recompenseQui": "Récompense",
+    "recompense": "{joyaux} joyaux et 5 potions ! Et ici, vous mangerez à volonté, pour toujours.",
+    "sortQui": "Happy",
+    "sort": "Happy apprend un nouveau sort : Poisson volant ! Il s'envole, lance un poisson qui soigne sans redescendre, puis un deuxième en se posant.",
+    "fondu": "La soupe de Papi Goujon…",
+    "invite": "Se glisser entre les rochers (Entrée)",
+    "passageQui": "Entre les rochers",
+    "passageSansHappy": ["On entend gronder de l'eau, tout près. Mais une faille coupe le passage, bien trop large pour sauter.", "Il faudrait quelqu'un qui sache voler. Happy, par exemple."],
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser / sortir : Entrée ou toucher.",
+    "parler": "Parler à {nom} (Entrée)",
+    "suivant": "Suivant",
+    "sortie": "Repasser entre les rochers",
+    "bassin": "S'approcher de l'eau (Entrée)",
+    "bassinQui": "Bassin",
+    "bassinCalme": "Les poissons volants vous reconnaissent. Ils sautent un peu plus loin, par prudence.",
+    "bassinEquipe": "Les poissons filent au-dessus de l'eau, hors de portée. Sans Happy pour les suivre en l'air, inutile d'essayer.",
+    "introPoissons": "Les poissons volants jaillissent du bassin !",
+    "victoire": "Le banc est vaincu ! Le panier de Happy est plein de poissons volants."
+  },
+  "repas": {
+    "repose": "Asseyez-vous, la soupe est chaude ! …Et voilà, toute l'équipe est en pleine forme. Chez moi, c'est à volonté.",
+    "pasAssez": "",
+    "enForme": "Vous avez déjà le ventre bien rond ! Revenez quand vous aurez faim, la marmite ne bouge pas."
+  },
+  "scenes": {
+    "avantQuete": [
+      { "qui": "Papi Goujon", "texte": "Tiens, de la visite ! Attention à la barque, elle tient debout par politesse." },
+      { "qui": "Papi Goujon", "texte": "Soixante ans que je pêche, et il me manque un seul poisson. Un jour, j'écrirai à une guilde…" }
+    ],
+    "sansHappy": [
+      { "qui": "Papi Goujon", "texte": "Vous venez pour l'annonce ? Hum. Il me faut quelqu'un qui aime le poisson plus que tout. Et qui vole." },
+      { "qui": "Papi Goujon", "texte": "On m'a parlé d'un chat bleu, à Fairy Tail. Revenez avec lui !" }
+    ],
+    "indice": [
+      { "qui": "Papi Goujon", "a": "Happy", "texte": "Fairy Tail ! Et vous avez amené le chat bleu ! Alors c'est du sérieux." },
+      { "qui": "Happy", "a": "Papi Goujon", "texte": "Aye ! C'est vrai qu'il y a de la nourriture à volonté ?" },
+      { "qui": "Papi Goujon", "a": "Happy", "texte": "À volonté. Mais d'abord, regarde ce cadre, au mur. Il est vide depuis soixante ans. Je veux un poisson volant." },
+      { "qui": "Happy", "a": "Papi Goujon", "texte": "Un poisson… qui vole ? Comme moi ?!" },
+      { "qui": "Papi Goujon", "a": "Happy", "texte": "Comme toi, mais en moins bavard. Ils vivent en banc, au pied d'une cascade. Aucune carte ne la montre, et moi, je n'ai plus les jambes pour y aller." },
+      { "qui": "Papi Goujon", "a": "", "texte": "Mon grand-père me chantait le chemin : « Trouve la rivière du couchant et remonte-la, le dos à la mer, jusqu'à l'endroit où elle naît. »" },
+      { "qui": "Papi Goujon", "a": "", "texte": "« Là où elle sort de terre, trois pierres montent la garde. Glisse-toi au milieu : derrière, l'eau tombe et les poissons s'envolent. »" },
+      { "qui": "Papi Goujon", "a": "Happy", "texte": "Et méfiez-vous : ils s'envolent, et ils retombent sur ceux qui les embêtent. La magie de la terre ne les touche même pas." },
+      { "qui": "Happy", "a": "Papi Goujon", "texte": "Aye, sir ! Je vais goûter… euh, attraper tout ça !" }
+    ],
+    "rappel": [
+      { "qui": "Papi Goujon", "a": "", "texte": "« Trouve la rivière du couchant et remonte-la, le dos à la mer, jusqu'à l'endroit où elle naît. »" },
+      { "qui": "Papi Goujon", "a": "", "texte": "« Trois pierres montent la garde. Glisse-toi au milieu : derrière, l'eau tombe et les poissons s'envolent. »" },
+      { "qui": "Papi Goujon", "texte": "C'est tout ce que je sais. Mon grand-père chantait faux, mais il ne mentait jamais." }
+    ],
+    "attenteHappy": [
+      { "qui": "Papi Goujon", "texte": "Ça sent le poisson volant jusqu'ici ! Mais c'est le chat bleu qui a le panier. Revenez avec lui !" }
+    ],
+    "arrivee": [
+      { "qui": "Happy", "a": "", "texte": "Waouh… Une cascade, cachée derrière trois cailloux !" },
+      { "qui": "Happy", "a": "", "texte": "Et là, au-dessus de l'eau ! Des poissons ! Ils volent ! Ils volent vraiment !" }
+    ],
+    "avantCombat": [
+      { "qui": "Happy", "a": "", "texte": "Bonjour les poissons ! Je suis un ami. Un ami qui a très faim." },
+      { "qui": "Happy", "a": "", "texte": "…Pourquoi ils prennent tous de l'élan ?" }
+    ],
+    "capture": [
+      { "qui": "Happy", "a": "", "texte": "Le panier est plein ! J'en ai compté huit. Bon, sept. Il y en avait un petit." },
+      { "qui": "Happy", "a": "", "texte": "Et j'ai bien regardé comment ils font : ils restent en l'air, tout simplement. Vite, on rapporte ça à Papi Goujon !" }
+    ],
+    "retour": [
+      { "qui": "Happy", "a": "Papi Goujon", "texte": "Papi Goujon ! Livraison de poissons volants !" },
+      { "qui": "Papi Goujon", "a": "Happy", "texte": "Par ma barbe… Regardez-moi ces nageoires ! Soixante ans que j'attends ça." },
+      { "effet": "trophee" },
+      { "qui": "Papi Goujon", "a": "Happy", "texte": "Voilà. Le cadre n'est plus vide. Une promesse est une promesse : votre argent, des potions, et la marmite est à vous." },
+      { "qui": "Happy", "a": "Papi Goujon", "texte": "Regarde ce que j'ai appris là-bas ! Je vole, je lance un poisson, et je ne redescends même pas !" },
+      { "qui": "Papi Goujon", "a": "Happy", "texte": "Un chat qui pêche en volant… Cette fois, j'ai vraiment tout vu. Allez, à table !" }
+    ]
+  },
+  "combats": {
+    "poissons_volants": {
+      "ennemis": ["poisson_volant", "poisson_volant", "poisson_volant", "poisson_volant", "poisson_volant", "poisson_volant", "poisson_volant", "poisson_volant"],
+      "decor": "cascade",
+      "intro": "introPoissons"
+    }
+  }
+}

@@ -76,7 +76,7 @@ describe('missions de guilde', () => {
     expect(missionsDuTableau(missions, 'rez', { lucy_membre: true }).map((m) => m.id)).toEqual(['bandits_foret', 'imposteur_hargeon', 'disparition_macao']);
     // La quête du comte arrive une fois Macao rentré, aussi dans les parties où le mont Hakobe était déjà fini.
     const apres = missionsDuTableau(missions, 'rez', { lucy_membre: true, mage_rentre: true });
-    expect(apres.map((m) => m.id)).toEqual(['bandits_foret', 'imposteur_hargeon', 'disparition_macao', 'comte_ebar']);
+    expect(apres.map((m) => m.id)).toEqual(['bandits_foret', 'imposteur_hargeon', 'lets_fishing', 'disparition_macao', 'comte_ebar']);
     const comte = apres.at(-1);
     expect(comte.recompense).toBe(200000);
     expect(comte.avec).toEqual(['natsu', 'lucy', 'happy']);

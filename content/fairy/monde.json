@@ -478,6 +478,11 @@
     },
     { "id": "shirotsume", "type": "ville", "nom": "Shirotsume", "degagement": 11, "nomCote": "gauche", "position": [588, 702], "arrivee": [592, 720] }
   ],
+  "secrets": {
+    "note": "Lieux cachés : jamais sur la mini-carte, ni nom, ni étoile. On doit s'approcher tout près.",
+    "cascade": { "position": [421, 807], "portee": 1.15, "rochers": [[-1.5, -0.5, 1.5], [1.45, -0.7, 1.35], [0.1, -1.9, 1.8]] },
+    "leurre": { "note": "Trois rochers pareils, à la source de l'autre rivière : il ne s'y passe rien.", "position": [736, 494], "rochers": [[-1.4, -0.6, 1.4], [1.5, -0.4, 1.5], [0, -1.8, 1.7]] }
+  },
   "objectifs": [
     {
       "lieu": "magnolia",
@@ -518,6 +523,20 @@
       "lieu": "magnolia",
       "texte": "Rejoindre Lucy dans son nouvel appartement, sur la place de la fontaine",
       "si": { "mage_rentre": true, "appartement_lucy": false, "equipe_active": false }
+    },
+    {
+      "lieu": "hargeon",
+      "texte": "Let's Fishing : trouver le client dans sa cabane, à l'est du port de Hargeon",
+      "si": { "lets_fishing": "acceptee", "avec:happy": true }
+    },
+    {
+      "texte": "Let's Fishing : trouver la cascade avec l'indice de Papi Goujon",
+      "si": { "lets_fishing": "indice", "avec:happy": true }
+    },
+    {
+      "lieu": "hargeon",
+      "texte": "Let's Fishing : rapporter les poissons volants à Papi Goujon, au port de Hargeon",
+      "si": { "lets_fishing": "poissons", "avec:happy": true }
     },
     {
       "lieu": "magnolia",

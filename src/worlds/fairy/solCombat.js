@@ -214,7 +214,7 @@ const BRANCHE = [
 ];
 
 /** Les dessins : `poids` = fréquence, `pied` = largeur de l'ombre, `partout` = peut pousser hors de la mousse. */
-function dessiner(hasard) {
+export function dessinerPlantes(hasard) {
   const d = (t, poids, pied, partout = false, contour = CONTOUR) => ({ image: cerner(t, contour), poids, pied, partout });
   const v = (t, poids, pied, partout = false) => d(t, poids, pied, partout, CONTOUR_HERBE);
   return {
@@ -290,7 +290,7 @@ export function solClairiere(graine = 11) {
   const hasard = creerHasard(graine);
   const bruit = creerBruit(hasard);
   const mousse = creerMousse(bruit);
-  const dessins = dessiner(hasard);
+  const dessins = dessinerPlantes(hasard);
   const objets = semer(hasard, mousse, dessins);
 
   const chemin = new THREE.Mesh(

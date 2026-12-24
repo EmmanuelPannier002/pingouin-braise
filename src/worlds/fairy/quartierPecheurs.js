@@ -54,7 +54,7 @@ function sechoir(o, largeur, nombre) {
 }
 
 /** Deux cannes à pêche appuyées contre un mur. */
-function cannes(o) {
+export function cannes() {
   const g = new THREE.Group();
   for (const [x, penche, h] of [[0, 0.1, 2.7], [0.3, 0.17, 2.4]]) {
     const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.035, h, 6), new THREE.MeshLambertMaterial({ color: '#b98a4a' }));
@@ -118,7 +118,7 @@ export function construireQuartierPecheurs(scene, carte, outils) {
   const cabane = poserMaison({ l: CABANE.l, p: CABANE.p, graine: 130, toit: '#4f6a8f' }, CABANE.x, CABANE.z, [nom]);
 
   // Devant les maisons : ce qui sert à la pêche, rangé contre les murs.
-  poser(cannes(outils), 27.4, -3.1);
+  poser(cannes(), 27.4, -3.1);
   gener(27.5, -3, 0.35);
   for (const [nomObjet, l, x, z, r] of [
     ['casier', 1.3, 41, 1.4, 0.55],

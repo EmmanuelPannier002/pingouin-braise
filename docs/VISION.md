@@ -159,6 +159,15 @@ D'autres mondes pourront s'ajouter comme des modules.
   Une mission peut exiger son équipe (`equipeConvient`, `missions.js`) : `avec` = ces héros et personne d'autre (le comte Ebar, à l'acceptation et
   devant la grille), `auMoins` = ceux-là et qui on veut. Les bandits demandent Shadow Gear. Répliques et objectifs selon l'équipe :
   drapeaux `avec:<héros>` et `en_route:<équipe>` (`drapeauxPartie`). Le mont Hakobe, une fois fini, se revisite avec n'importe qui.
+- **« Let's Fishing »** (demande d'Emmanuel, `content/fairy/peche.json`) : quête secondaire au tableau dès que Macao est rentré (`mage_rentre`),
+  dans les anciennes parties aussi. 3 000 joyaux, 5 potions, repas à volonté et un sort pour Happy. Happy est obligatoire (`auMoins`), les autres places sont libres.
+  - **Client** : Papi Goujon, dans la cabane de pêcheurs du quartier ajouté à droite du port de Hargeon (`quartierPecheurs.js`). La nuit de Bora, elle est fermée.
+  - **Lieu secret** : le client ne donne qu'un indice. La Cascade des poissons volants est sur la carte du monde (`monde.secrets`), entre trois rochers, à la source
+    de la rivière de l'ouest : ni nom, ni marqueur, ni étoile, et des rochers pareils à la source de l'est pour tromper. On ne peut y entrer qu'après l'indice.
+  - **Combat** : 8 poissons volants, qui s'envolent puis frappent ; la terre ne leur fait rien. Mesuré avec Natsu, Happy, Lucy et Reby :
+    perdu au niveau 3, environ 1 chance sur 3 au niveau 6, 8 à 9 sur 10 au niveau 7, presque sûr au niveau 8.
+  - **Poisson volant** (Happy, 16 PM, le double de Poisson) : il s'envole, lâche un poisson à son tour suivant en restant en l'air, puis un second en redescendant.
+    Il ne s'apprend que par cette quête (`techniques` dans la fiche du héros, gardé dans la sauvegarde).
 - **Disparition de Macao** : accepter l'avis joue la scène de Roméo et de Maître Makarov à la guilde, puis la quête reste
   « En cours » et ouvre le mont Hakobe.
 - **Quête du comte Ebar** (`comte_ebar`, 200 000 J) : l'affiche apparaît une fois Macao rentré (`mage_rentre`), aussi dans les parties où

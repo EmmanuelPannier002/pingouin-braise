@@ -8,7 +8,8 @@ const lieu = (histoire) => objectifActuel(monde.objectifs, histoire)?.lieu ?? nu
 describe('objectif de la mini-carte', () => {
   it('chaque objectif montre un lieu qui existe sur la carte', () => {
     const ids = monde.lieux.map((l) => l.id);
-    for (const o of monde.objectifs) expect(ids).toContain(o.lieu);
+    // Sans lieu : pas d'étoile sur la carte (on cherche un endroit caché).
+    for (const o of monde.objectifs) if (o.lieu) expect(ids).toContain(o.lieu);
   });
 
   it('suit l\'histoire : guilde, Hargeon, guilde, bois, guilde', () => {

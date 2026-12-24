@@ -95,7 +95,8 @@ function construirePortail() {
  * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|'foret'|'shirotsume'|{ x, z }, menu?, entrerVille(), entrerShirotsume(), retourHub(),
  *           rencontre?(ennemis, position), rodeurs?(defs) => Promise<{ rodeurs, surDemarrer, chaqueImage, surQuitter }>,
  *           hargeonOuvert?: boolean, entrerHargeon?(), foretOuverte?: boolean, foretFermee?: [textes], hakobeFerme?: [textes], entrerForet?(),
- *           objectif?() => { lieu, texte } | null }} options
+ *           secrets?, objectif?() => { lieu, texte } | null }} options
+ *   secrets : { id de monde.secrets: { invite, action(api) } }, seulement ceux que le joueur a le droit de trouver.
  *   objectif : le lieu où aller (étoile de la mini-carte), relu en continu.
  *   rencontre : si elle est donnée, on tombe parfois sur des bandits en marchant (combat aléatoire).
  *   rodeurs : ennemis visibles (monde.rodeurs, convertis en coordonnées du monde) qui viennent vers nous.
@@ -217,7 +218,10 @@ export async function creerSceneCarte(jeu, options) {
   const lieuxRecents = recents.lieux.map((id) => lieux[id]);
   const pointsRoutes = traces.filter((_, k) => !recents.routes.includes(k)).flat();
   const pointsRecents = recents.routes.flatMap((k) => traces[k]);
+  // Les passages secrets : rien ne les signale, trois rochers parmi d'autres.
+  const secrets = Object.entries(monde.secrets ?? {}).filter(([, s]) => s.position).map(([id, s]) => ({ id, ...s, pos: versMonde(s.position) }));
   const gene = (x, z, marge) =>
+    secrets.some((s) => Math.hypot(x - s.pos[0], z - s.pos[1]) < 3 + marge) ||
     lieuxRecents.some((l) => Math.hypot(x - l.pos[0], z - l.pos[1]) < (l.degagement ?? 9) + marge) ||
     pointsRecents.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 1.8 + marge);
   const departsRodeurs = (monde.rodeurs ?? []).map((r) => versMonde(r.position));
@@ -289,6 +293,13 @@ export async function creerSceneCarte(jeu, options) {
   for (const { x, z, l, nom } of arbres) {
     poser(nom, x, z + 0.1, nom === 'sapin' ? l * 0.8 : l);
     bloquerDisque(x, z, 0.45);
+  }
+
+  for (const { pos: [x, z], rochers } of secrets) {
+    for (const [dx, dz, l] of rochers) {
+      poser('rocher', x + dx, z + dz, l);
+      bloquerDisque(x + dx, z + dz - 0.2, l * 0.42);
+    }
   }
 
   /** Une ville découpée en bâtiments (villesCarte.json) : ses maisons, ses arbres et ce qu'on ne traverse pas. */
@@ -520,6 +531,15 @@ export async function creerSceneCarte(jeu, options) {
         action: (api) =>
           options.hakobeOuvert ? api.partir(options.entrerHakobe) : api.ouvrirDialogue((options.hakobeFerme ?? T.hakobeTexte).map((texte) => ({ qui: T.hakobeQui, texte }))),
       },
+      // Un passage secret ne s'offre qu'à qui sait qu'il existe, et seulement de tout près.
+      ...secrets.filter((s) => options.secrets?.[s.id]).map(({ id, pos, portee }) => ({
+        x: pos[0],
+        z: pos[1],
+        portee,
+        invite: options.secrets[id].invite,
+        regard: 'haut',
+        action: options.secrets[id].action,
+      })),
       {
         x: portail[0],
         z: portail[1] + 1.6,

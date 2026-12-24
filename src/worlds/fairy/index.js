@@ -23,14 +23,18 @@ import hargeon from '../../../content/fairy/hargeon.json';
 import shirotsume from '../../../content/fairy/shirotsume.json';
 import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
+import peche from '../../../content/fairy/peche.json';
 import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRodeur, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
+import { construireCabane, POINTS_CABANE } from './cabanePecheurs.js';
+import { construireDecorCascade } from './cascadeCombat.js';
 import { creerSceneSentier } from './foret.js';
 import { creerSceneShirotsume } from './shirotsume.js';
 import { construireAuberge, construireMagasinVetements, POINTS_VETEMENTS, TABLES_AUBERGE } from './interieursShirotsume.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { construireMagasinEquipement } from './interieursVille.js';
 import { construireAppartement, PLAN_APPARTEMENT } from './appartementLucy.js';
+import { POINTS_PORT } from './decorHargeon.js';
 import { creerSceneNaufrage } from './naufrage.js';
 import { asseoirClient, construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
@@ -128,15 +132,17 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'shirotsume', 'auberge', 'vetements', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'shirotsume', 'auberge', 'vetements', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte', 'cabane', 'cascade'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.has('jour')) partie.histoire.hargeon_jour = true; // …&etape=terminee&jour : Hargeon de jour, une fois Bora vaincu
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
     // &drapeaux=lucy_membre,disparition_macao : moments de l'histoire déjà passés.
+    // &peche=indice : où en est la quête « Let's Fishing ».
+    if (params.get('peche')) partie.histoire[peche.mission] = params.get('peche');
     for (const cle of params.get('drapeaux')?.split(',') ?? []) partie.histoire[cle] = true;
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
-    if (['auberge', 'vetements', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
+    if (['auberge', 'vetements', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'cabane', 'cascade'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     if (params.get('lieu') === 'guilde') return fabriquer('guilde', { arrivee: params.get('arrivee') ?? 'porte' });
     return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') });
   }
@@ -275,6 +281,8 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'auberge') return sceneAuberge(jeu);
   if (nom === 'vetements') return sceneVetements(jeu);
   if (nom === 'port') return scenePort(jeu, params);
+  if (nom === 'cabane') return sceneCabane(jeu);
+  if (nom === 'cascade') return sceneCascade(jeu, params);
   if (nom === 'foret') return sceneForet(jeu, params);
   if (nom === 'foret_fond') return sceneFondForet(jeu, params);
   if (nom === 'hakobe') return sceneHakobe(jeu, params);
@@ -886,6 +894,7 @@ function sceneCarte(jeu, { arrivee }) {
     hakobeOuvert: Boolean(partie.histoire[hakobe.mission]) && hakobePermis(),
     hakobeFerme: hakobePermis() ? undefined : monde.textes.hakobeEquipe,
     entrerHakobe: () => aller('hakobe', {}),
+    secrets: { ...(etapePeche() && etapePeche() !== 'acceptee' && { cascade: { invite: peche.textes.invite, action: passerLesRochers } }) },
     objectif: () => objectifActuel(monde.objectifs, drapeauxPartie()),
     ami: () => (session?.reseau?.connecte && session.posAmi?.lieu === 'carte' ? session.posAmi : null),
   });
@@ -1759,6 +1768,120 @@ function scenePort(jeu, { arrivee, recit }) {
     // Lucy est soignée AVANT de partir : l'autre joueur reçoit les mêmes données avec le changement de lieu
     // (sinon les deux navigateurs ne jouent plus le même combat, et le jeu se bloque au tour de Lucy).
     entrerBateau: () => aller('bateau', {}),
+    cabane: { textes: peche.textes, entrer: () => aller('cabane', {}) },
+  });
+}
+
+// ---------- « Let's Fishing » : la cabane de pêcheurs et la Cascade des poissons volants ----------
+
+const missionPeche = missions.find((m) => m.id === peche.mission);
+/** Où en est la quête : undefined, 'acceptee', 'indice' (le client a parlé), 'poissons' (ils sont pêchés) ou 'terminee'. */
+const etapePeche = () => partie.histoire[peche.mission];
+/** Il faut Happy : pour le client, pour passer la faille et pour attraper des poissons qui volent. */
+const equipeDePeche = () => equipeConvient(missionPeche, partie.equipe);
+
+/** La cabane de pêcheurs, au port de Hargeon : le client donne son indice, puis paie ; ensuite, on y mange à volonté. */
+async function sceneCabane(jeu) {
+  retenir('cabane', {});
+  const T = peche.textes;
+  const P = POINTS_CABANE;
+  const scene = new THREE.Scene();
+  const finie = () => estAccomplie(missionPeche, partie.guilde);
+  const decor = construireCabane(scene, { textures: await chargerTextures(adressesTextures), rapporte: finie() });
+  const histoire = optionsHistoire();
+  histoire.enregistrerEffets({ trophee: () => decor.accrocher() });
+  let enCours = false;
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: T.titreCabane,
+    ombres: true,
+    joueurs: joueurs(),
+    pnj: [peche.client],
+    menu: menuPartie,
+    surPnj: (def, api) => {
+      if (def.id !== peche.client.id) return false;
+      if (enCours) return true;
+      enCours = true;
+      parlerAuPecheur(api).finally(() => (enCours = false));
+      return true;
+    },
+    interactifs: [
+      { ...P.cadre, portee: 1.3, invite: T.cadre, objet: decor.cadre, regard: 'haut', action: (api) => api.ouvrirDialogue([{ qui: T.cadreQui, texte: finie() ? T.cadrePlein : T.cadreVide }]) },
+      { ...P.barque, portee: 1.2, invite: T.barque, objet: decor.barque, regard: 'bas', action: (api) => api.ouvrirDialogue([{ qui: T.barqueQui, texte: T.barqueTexte }]) },
+    ],
+    sortir: () => aller('port', { arrivee: { x: POINTS_PORT.cabane.x, z: POINTS_PORT.cabane.z + 0.6 } }),
+    textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortieCabane },
+  });
+}
+
+async function parlerAuPecheur(api) {
+  const etape = etapePeche();
+  const jouer = (cle) => jouerScene(api, peche, cle, { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage });
+  // La marmite reste ouverte à toute l'équipe (sans changer l'auberge où l'on se réveille après une défaite).
+  if (estAccomplie(missionPeche, partie.guilde)) return reposerALAuberge(api, peche.client.nom, 0, peche.repas);
+  if (!etape) return jouer('avantQuete');
+  if (!equipeDePeche()) return jouer(etape === 'poissons' ? 'attenteHappy' : 'sansHappy');
+  if (etape === 'acceptee') {
+    await jouer('indice');
+    return avancerHistoire(peche.mission, 'indice');
+  }
+  if (etape === 'indice') return jouer('rappel');
+  await jouer('retour');
+  rendreMission(peche.mission);
+  avancerHistoire(peche.mission, 'terminee');
+  await fonduPartage(api, peche.textes.fondu, 1.4);
+  soignerTous(partie.equipe);
+  const T = peche.textes;
+  await raconterPartage(api, [
+    { qui: T.recompenseQui, texte: T.recompense.replace('{joyaux}', formaterJoyaux(missionPeche.recompense)) },
+    { qui: T.sortQui, texte: T.sort },
+  ]);
+}
+
+/** Entre les trois rochers de la carte : le passage de la cascade, qu'on ne franchit qu'avec Happy. */
+function passerLesRochers(api) {
+  const T = peche.textes;
+  if (!equipeDePeche()) return api.ouvrirDialogue(T.passageSansHappy.map((texte) => ({ qui: T.passageQui, texte })));
+  return api.partir(() => aller('cascade', {}));
+}
+
+/** La Cascade des poissons volants : le combat se lance au bord du bassin. */
+function sceneCascade(jeu, { arrivee, recit }) {
+  retenir('cascade', { arrivee, recit });
+  const T = peche.textes;
+  const histoire = optionsHistoire();
+  let enCours = false;
+  return creerSceneSentier(jeu, {
+    ...histoire,
+    decor: 'cascade',
+    lieu: peche,
+    joueurs: joueurs(),
+    arrivee,
+    recit,
+    rodeurs: (defs) => optionsRodeurs('cascade', defs),
+    coffreOuvert,
+    interactifs: (decor, P) => [
+      {
+        ...P.bassin,
+        portee: 2.4,
+        invite: T.bassin,
+        regard: 'haut',
+        action: async (api) => {
+          if (etapePeche() !== 'indice') return api.ouvrirDialogue([{ qui: T.bassinQui, texte: T.bassinCalme }]);
+          if (!equipeDePeche()) return api.ouvrirDialogue([{ qui: T.bassinQui, texte: T.bassinEquipe }]);
+          if (enCours) return undefined;
+          enCours = true;
+          await jouerScene(api, peche, 'avantCombat', { raconter: raconterPartage });
+          enCours = false;
+          return preparerCombatHistoire('poissons_volants');
+        },
+      },
+    ],
+    sortir: () => {
+      const [px, py] = monde.secrets.cascade.position;
+      return aller('carte', { arrivee: { x: (px - monde.origine[0]) * monde.echelle, z: (py - monde.origine[1]) * monde.echelle + 1.8 } });
+    },
   });
 }
 
@@ -1959,6 +2082,7 @@ function sceneGrotte(jeu, params) {
 function texteFinHistoire(issue, combat) {
   if (issue !== 'victoire') return gameOver();
   if (combat === 'bateau') return null;
+  if (peche.combats[combat]) return peche.textes.victoire;
   if (hakobe.combats[combat]) return hakobe.textes[{ colosse_2: 'victoireColosse2', colosse_3: 'victoireColosse3' }[combat] ?? 'victoireColosse'];
   if (combat !== 'chef_bandits') return hargeon.textes.victoireFinale;
   const mission = missions.find((m) => m.id === foret.mission);
@@ -1966,7 +2090,7 @@ function texteFinHistoire(issue, combat) {
 }
 
 /** Les textes, scènes et combats d'un combat de l'histoire : ceux du bois ou ceux de Hargeon. */
-const universDuCombat = (combat) => [boisActuel(), hakobe].find((l) => l.combats[combat]) ?? hargeon;
+const universDuCombat = (combat) => [boisActuel(), hakobe, peche].find((l) => l.combats[combat]) ?? hargeon;
 
 /**
  * Combats de l'histoire (on ne peut pas fuir) : sur le pont du bateau (Lucy et Happy, Natsu est
@@ -1993,7 +2117,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     intro: universDuCombat(combat).textes[C.intro],
     textes: { ...textesCombat(T, T.continuer ?? 'Continuer'), fuir: undefined },
     sansRecommencer: true,
-    construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere, neige: construireDecorNeige, grotte: construireDecorGrotte }[C.decor],
+    construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere, neige: construireDecorNeige, grotte: construireDecorGrotte, cascade: construireDecorCascade }[C.decor],
     meteo: (C.meteoDe ? universDuCombat(combat)[C.meteoDe] : universDuCombat(combat)).meteo,
     ...partagerEsprit(combat, optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis }))),
     surFin: finComplete((issue, etatCombat) => {
@@ -2008,6 +2132,11 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
         avancerHistoire(foret.drapeauChef, true);
         // La quête est finie : après une défaite, on se réveille de nouveau à l'auberge.
         avancerHistoire('point_controle', null);
+        sauvegarder();
+        return { texte: texteFinHistoire(issue, combat), bilan };
+      }
+      if (issue === 'victoire' && peche.combats[combat]) {
+        avancerHistoire(peche.mission, 'poissons');
         sauvegarder();
         return { texte: texteFinHistoire(issue, combat), bilan };
       }
@@ -2054,6 +2183,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
       // Game over : on se réveille à la dernière auberge (Bora attend toujours au port).
       if (issueFinale !== 'victoire') return allerAuberge();
       if (combat === 'chef_bandits') return aller('foret_fond', { arrivee: { x: 0, z: -38 }, recit: 'finBandits' });
+      if (peche.combats[combat]) return aller('cascade', { arrivee: { x: 0, z: 0 }, recit: 'capture' });
       if (combat === 'colosse_1') return aller('hakobe', { arrivee: { x: 0, z: -43 }, recit: 'enlevement' });
       if (combat === 'colosse_2') return aller('grotte', { arrivee: { x: 0, z: -19 }, recit: 'arriveeNatsu' });
       if (combat === 'colosse_3') return aller('grotte', FIN_DU_SORT);

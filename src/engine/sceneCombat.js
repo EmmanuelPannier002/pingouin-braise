@@ -108,15 +108,15 @@ const PLACES_GROUPE = {
   '4/1': COINS,
   '4/2': COINS,
   '4/3': [[-6, -1], [-4, -2.2], [-1.4, -3.4], [-2, 0.6]],
-  // Un banc de huit : trois rangées en quinconce.
-  '8/0': [[-7.1, -3.9], [-5, -4.1], [-2.9, -4.2], [-6, -2.3], [-3.9, -2.5], [-1.7, -2.5], [-5, -0.8], [-2.5, -0.7]],
+  // Un banc de huit poissons volants : trois rangées en quinconce, de plus en plus haut dans l'air (3e nombre).
+  '8/0': [[-7.3, -4, 1.7], [-4.6, -4.1, 1.85], [-1.9, -4.2, 1.7], [-6.1, -2.6, 0.85], [-3.4, -2.7, 0.95], [-0.9, -2.8, 0.85], [-5, -0.9, 0.12], [-2.3, -0.8, 0.16]],
   '4/4': [[-5.5, -0.8], [-4.4, -1.8], [-2.9, -2.8], [-1.2, -3.8]],
 };
 
-/** Toutes les places [x, z] où un combattant peut se tenir : un sol de combat n'y met ni bosse ni objet. */
+/** Toutes les places [x, z] où un combattant peut se tenir au sol (pas celles des poissons, en l'air) : un sol de combat n'y met ni bosse ni objet. */
 export function placesDeCombat() {
   const ennemis = [1, 2, 3].flatMap((n) => ['normal', 'grand'].flatMap((taille) => positionsEnnemis(Array(n).fill({ taille }))));
-  return [...POSITIONS_HEROS, ...POSITIONS_HEROS_4, POSITION_RENFORT, ...Object.values(PLACES_GROUPE).flat(), ...ennemis];
+  return [...POSITIONS_HEROS, ...POSITIONS_HEROS_4, POSITION_RENFORT, ...Object.values(PLACES_GROUPE).flat().filter(([, , altitude]) => !altitude), ...ennemis];
 }
 
 function positionsEnnemis(defs) {
@@ -210,14 +210,14 @@ export function creerSceneCombat(jeu, options) {
   }
 
   /** Le sprite d'une unité, posé à sa place. */
-  function creerVisuel(u, def, [x, z]) {
+  function creerVisuel(u, def, [x, z, altitude = 0]) {
     const taille = TAILLES_CASE[def.taille ?? 'normal'];
     // Vraie feuille fournie par le monde (options.feuilles), sinon sprite provisoire.
     const image = options.feuilles?.[`${u.camp}:${def.id}`] ?? feuilleCombatProvisoire(def, u.camp);
     // Les vraies feuilles ont une 6e ligne « affaibli » (voir formatSprites.js).
     const lignes = image.height / (taille * (image.finesse ?? 1)) > FEUILLE_COMBAT.lignes.length ? [...FEUILLE_COMBAT.lignes, LIGNE_AFFAIBLI] : FEUILLE_COMBAT.lignes;
     const sprite = new SpriteAnime(image, { taille, colonnes: FEUILLE_COMBAT.colonnes, lignes });
-    sprite.objet.position.set(x, 0, z);
+    sprite.objet.position.set(x, altitude, z);
     sprite.image = Math.floor(Math.random() * 4); // pour qu'ils ne respirent pas tous en même temps
     sprite.maillage.userData.idUnite = u.id;
     scene.add(sprite.objet);
@@ -1162,6 +1162,9 @@ export function creerSceneCombat(jeu, options) {
       kos.map(async (evt) => {
         const v = visuels[evt.cible];
         v.sprite.objet.visible = true;
+        // Celui qui flottait tombe au sol en même temps.
+        const { y } = v.sprite.objet.position;
+        if (v.base.y) animateur.interpoler(0.3, (t) => (v.sprite.objet.position.y = y * (1 - t * t)));
         await v.sprite.jouer('ko', { redemarrer: true });
         if (unite(etat, evt.cible).invocateur) return repartir(evt.cible);
         if (unite(etat, evt.cible).camp === 'ennemis') {
@@ -1566,7 +1569,9 @@ export function creerSceneCombat(jeu, options) {
       for (const [id, v] of Object.entries(visuels)) {
         v.sprite.mettreAJour(dt);
         // En lévitation, il flotte doucement au-dessus de son ombre.
-        const haut = unite(etat, id).statuts.levitation > 0 ? 0.35 + Math.sin(temps * 2.5) * 0.08 : 0;
+        const flotte = v.base.y > 0 && unite(etat, id).pv > 0; // un poisson volant : il ondule sur place, son ombre reste au sol
+        if (v.base.y) v.sprite.ombre.position.y = 0.02 - v.sprite.objet.position.y;
+        const haut = unite(etat, id).statuts.levitation > 0 ? 0.35 + Math.sin(temps * 2.5) * 0.08 : flotte ? Math.sin(temps * 2.8 + v.base.x * 2) * 0.09 : 0;
         v.sprite.maillage.position.y += (haut - v.sprite.maillage.position.y) * Math.min(1, dt * 6);
       }
       for (const e of esprits) e.mettreAJour(dt);

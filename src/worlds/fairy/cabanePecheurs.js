@@ -6,13 +6,15 @@
  */
 import * as THREE from 'three';
 import { boite, particulesFlottantes } from '../../engine/decor.js';
-import { COUCHES_CHEMINEE, tacheDeSoleil } from './appartementLucy.js';
+import { COUCHES_CHEMINEE, parquetClair, tacheDeSoleil } from './appartementLucy.js';
 import { etagere, ombrer, placer, planche, toile } from './armurerie.js';
 import { objetsDecor } from './decorHargeon.js';
 import { chemineeImage, COTES_TABLE, lanterneMurale, piece, poser, poserTapisEpais, tableRonde, tabouret, tapis } from './interieursHargeon.js';
+import { poissonVolantEnVolume } from './falaise.js';
 import { eclairer } from './interieursShirotsume.js';
 import { boiseries } from './interieursVille.js';
 import { barqueEnVolume } from './navires.js';
+import { cannes } from './quartierPecheurs.js';
 import { enRelief, meubleEnCouches } from './relief.js';
 import { ombreDouce } from './volumesVille.js';
 
@@ -47,37 +49,6 @@ function fenetreMarine(o) {
   placer(g, new THREE.Mesh(new THREE.PlaneGeometry(l, h), new THREE.MeshBasicMaterial({ map: vue.map })), 0, h / 2, 0.02);
   for (const [L, H, x, y, p] of [[l + 0.36, 0.18, 0, h + 0.05, 0.22], [l + 0.5, 0.14, 0, -0.05, 0.4], [0.16, h, -l / 2, h / 2, 0.2], [0.16, h, l / 2, h / 2, 0.2], [0.08, h, 0, h / 2, 0.1], [l, 0.08, 0, h * 0.55, 0.1]]) {
     placer(g, planche(o, L, H, p, '#d8a888'), x, y, p / 2);
-  }
-  return ombrer(g);
-}
-
-/** Un poisson volant empaillé, tout en volume : corps fuselé, grandes nageoires déployées. */
-function trophee() {
-  const g = new THREE.Group();
-  const dos = new THREE.MeshLambertMaterial({ color: '#2f78c0' });
-  const ventre = new THREE.MeshLambertMaterial({ color: '#e6f2f6' });
-  const aile = new THREE.MeshLambertMaterial({ color: '#7fd0ea', side: THREE.DoubleSide });
-  const boule = new THREE.SphereGeometry(0.5, 16, 12);
-  const corps = new THREE.Mesh(boule, dos);
-  corps.scale.set(1.15, 0.34, 0.26);
-  const sous = new THREE.Mesh(boule, ventre);
-  sous.scale.set(1, 0.26, 0.25);
-  sous.position.set(-0.02, -0.05, 0.015);
-  g.add(corps, sous);
-  const nageoire = (points, x, y, z, ry, rx) => {
-    const f = new THREE.Shape(points.map(([a, b]) => new THREE.Vector2(a, b)));
-    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: 0.025, bevelEnabled: false }), aile);
-    m.position.set(x, y, z);
-    m.rotation.set(rx, ry, 0);
-    g.add(m);
-  };
-  nageoire([[0, 0], [0.18, 0.62], [0.42, 0.55], [0.55, 0.3], [0.3, 0.02]], -0.12, 0.05, 0.1, -0.2, 0.5);
-  nageoire([[0, 0], [0.12, -0.3], [0.32, -0.26], [0.26, 0]], -0.05, -0.08, 0.1, -0.2, -0.4);
-  nageoire([[0, 0], [0.34, 0.3], [0.24, 0], [0.34, -0.26]], 0.52, 0, -0.01, 0, 0);
-  for (const [r, couleur, z] of [[0.045, '#ffffff', 0.09], [0.026, '#10202c', 0.125]]) {
-    const oeil = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshLambertMaterial({ color: couleur }));
-    oeil.position.set(-0.43, 0.04, z);
-    g.add(oeil);
   }
   return ombrer(g);
 }
@@ -119,19 +90,19 @@ function chaudron() {
   return ombrer(g);
 }
 
-/** @param {{ textures?: object, trophee?: boolean }} o `trophee` : le poisson volant a été rapporté, il est dans le cadre. */
-export function construireCabane(scene, { textures = {}, trophee: rapporte = false } = {}) {
+/** @param {{ textures?: object, rapporte?: boolean }} o `rapporte` : le poisson volant est dans son cadre. */
+export function construireCabane(scene, { textures = {}, rapporte = false } = {}) {
   const o = objetsDecor(textures);
   const S = SALLE_CABANE;
   const carte = piece(scene, {
     salle: S,
     murImage: textures.sol_ponton,
-    solImage: textures.parquet_taverne,
-    teinteSol: '#b8a084',
+    solImage: parquetClair(textures.parquet_taverne),
+    teinteSol: '#d2a880',
     tuile: 4.4,
-    jour: { ciel: 0xfff2dc, sol: 0xa88a68, force: 1.4, lampes: 5 },
+    jour: { ciel: 0xfff2dc, sol: 0xa88a68, force: 2.1, lampes: 7 },
   });
-  eclairer(scene, { force: 1.8 });
+  eclairer(scene, { force: 2 });
   boiseries(scene, o, S, [-1.6, 1.9]);
   carte.obstacles.push({ x1: S.x1, z1: S.z1, x2: S.x2, z2: S.z1 + 0.6 });
 
@@ -170,11 +141,16 @@ export function construireCabane(scene, { textures = {}, trophee: rapporte = fal
   for (const [L, H, x, y] of [[2.1, 0.14, 0, 1.22], [2.1, 0.14, 0, 0], [0.14, 1.3, -1, 0.6], [0.14, 1.3, 1, 0.6]]) placer(cadre, planche(o, L, H, 0.16, '#e0ac84'), x, y, 0.1);
   for (const x of [-1, 1]) for (const y of [0, 1.22]) placer(cadre, new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshLambertMaterial({ color: '#d9a336' })), x, y, 0.2);
   placer(cadre, boite(0.8, 0.16, 0.05, '#d9a336'), 0, 0.2, 0.1);
-  if (rapporte) placer(cadre, trophee(), 0, 0.72, 0.22);
-  else {
-    // Deux clous qui attendent, et l'ombre pâle de ce qui devrait être là.
-    for (const x of [-0.35, 0.35]) placer(cadre, new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshLambertMaterial({ color: '#c8d2da' })), x, 0.72, 0.1);
-  }
+  // La place du poisson, dessinée d'avance en creux sur le fond.
+  const empreinte = poissonVolantEnVolume();
+  const creux = new THREE.MeshLambertMaterial({ color: '#223a44' });
+  empreinte.traverse((m) => m.isMesh && (m.material = creux));
+  empreinte.scale.z = 0.12;
+  placer(cadre, empreinte, 0, 0.72, 0.075);
+  const poisson = poissonVolantEnVolume();
+  placer(cadre, poisson, 0, 0.72, 0.24);
+  poisson.visible = rapporte;
+  empreinte.visible = !rapporte;
   poser(scene, ombrer(cadre), 3.8, S.z1 + 0.03, 1.75);
   poser(scene, etagere(o, 2.2, []), 3.8, S.z1 + 0.02, 3.3);
   for (const [nom, l, x] of [['bouee', 0.75, 3.1], ['gouvernail', 0.85, 4.4]]) {
@@ -182,12 +158,7 @@ export function construireCabane(scene, { textures = {}, trophee: rapporte = fal
     if (objet) poser(scene, objet, x, S.z1 + 0.16, 3.36);
   }
 
-  // Le filet pend du mur, derrière les caisses.
-  const filet = enRelief(textures.filet, { largeur: 2, profondeur: 0.12, bombe: 0.4 });
-  if (filet) {
-    filet.rotation.y = Math.PI / 2;
-    poser(scene, filet, S.x1 + 0.15, 3.4, 1.5);
-  }
+  poser(scene, cannes(), 5.15, -4.45);
   for (const [x, z, t] of [[3, -4, 0.85], [4.9, -3.95, 0.95]]) {
     poser(scene, o.caisse(t), x, z).rotation.y = x * 0.1;
     carte.obstacles.push({ x, z, r: t * 0.7 });
@@ -237,6 +208,11 @@ export function construireCabane(scene, { textures = {}, trophee: rapporte = fal
     salle: S,
     cadre,
     barque,
+    /** Le pêcheur accroche enfin son poisson. */
+    accrocher() {
+      poisson.visible = true;
+      empreinte.visible = false;
+    },
     mettreAJour(dt) {
       temps += dt;
       feu?.userData.animer(temps);
