@@ -234,7 +234,7 @@
       "vitesse": 11
     },
     "croissance": {
-      "pv": 12,
+      "pv": [12, 12, 24, 24, 18, 18, 18],
       "pm": 13,
       "force": 1,
       "defense": 1,

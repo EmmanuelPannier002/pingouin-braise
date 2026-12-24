@@ -27,6 +27,32 @@ function jauge(libelle, classe, valeur, max) {
   return j;
 }
 
+const DUREE_SOIN = 1100; // la jauge monte (ms)
+const PAUSE_SOIN = 450; // un double clic ne doit pas consommer deux objets (ms)
+
+/**
+ * La jauge d'un héros qu'on peut soigner. `apport` : ce que l'objet rendra (partie claire au bout de la jauge).
+ * `soin` : { avant, ecoule } juste après l'usage, la jauge monte depuis `avant`. Si la fenêtre est redessinée
+ * pendant ce temps (jeu à 2), l'animation reprend où elle en était.
+ */
+function jaugeSoin(libelle, classe, valeur, max, apport, soin) {
+  const j = jauge(libelle, classe, valeur, max);
+  const rempli = j.querySelector('.jauge-rempli');
+  const part = (n) => `${max ? (100 * n) / max : 0}%`;
+  if (apport > 0) {
+    const promis = el('div', 'jauge-promis');
+    promis.style.width = part(valeur + apport);
+    rempli.before(promis);
+  }
+  if (soin && valeur > soin.avant) {
+    rempli.animate([{ width: part(soin.avant) }, { width: part(valeur) }], { duration: DUREE_SOIN, delay: -soin.ecoule, easing: 'ease-out', fill: 'backwards' });
+    const gain = el('b', `soin-gain ${classe}`, `+${valeur - soin.avant} ${libelle}`);
+    gain.style.animationDelay = `${-soin.ecoule}ms`;
+    j.append(gain);
+  }
+  return j;
+}
+
 /** Barre d'expérience, remplie de 0 à 1. */
 function barreXp(part) {
   const barre = el('div', 'xp-barre');
@@ -133,6 +159,8 @@ export function creerMenu(o, fermer) {
   let affiche = null; // dernier onglet dessiné
   let note = '';
   let choix = null; // emplacement ouvert dans l'onglet Équipement : { heros, type, i }
+  let objetChoisi = null; // onglet Objets : celui qu'on va donner (on choisit alors le personnage)
+  let soin = null; // dernier objet donné : { heros, pv, pm (avant), debut }
   let heros = null; // personnage montré dans les onglets Compétences et Équipement
 
   function dessiner() {
@@ -149,6 +177,7 @@ export function creerMenu(o, fermer) {
         onglet = cle;
         note = '';
         choix = null;
+        objetChoisi = null;
         dessiner();
       });
       return b;
@@ -234,30 +263,79 @@ export function creerMenu(o, fermer) {
     return page;
   }
 
+  /** Le sac ; toucher un objet ouvre le choix du personnage. */
   function pageObjets() {
+    if (objetChoisi) return pageDonner();
     const page = el('div', 'liste-objets');
     const objets = o.objets().filter((x) => x.quantite > 0);
     if (!objets.length) page.append(el('p', '', 'Le sac est vide.'));
-    const equipe = o.equipe();
     for (const objet of objets) {
-      const ligne = el('div', 'ligne-objet');
-      const nom = el('div', '', objet.nom);
+      const ligne = el('button', 'ligne-objet objet-choix');
+      const nom = el('span', '', objet.nom);
       nom.append(el('small', '', objet.description));
-      const cibles = el('div', 'menu-cibles');
-      for (const h of equipe) {
-        const b = el('button', 'menu-action', h.nom);
-        const plein = (!objet.effet.pv || h.pv >= h.pvMax) && (!objet.effet.pm || h.pm >= h.pmMax);
-        b.disabled = plein;
-        b.title = plein ? `${h.nom} n'en a pas besoin` : `Utiliser sur ${h.nom}`;
-        b.addEventListener('click', () => {
-          note = o.utiliserObjet(objet.id, h.id).texte;
-          dessiner();
-        });
-        cibles.append(b);
-      }
-      ligne.append(nom, el('span', 'qte', `× ${objet.quantite}`), cibles);
+      ligne.append(nom, el('span', 'qte', `× ${objet.quantite}`), el('span', 'objet-utiliser', 'Utiliser'));
+      ligne.addEventListener('click', () => {
+        objetChoisi = objet.id;
+        soin = null;
+        note = '';
+        dessiner();
+      });
       page.append(ligne);
     }
+    return page;
+  }
+
+  /** À qui donner l'objet choisi ? Un cadre par personnage, avec ses PV et ses PM ; on reste ici pour en donner d'autres. */
+  function pageDonner() {
+    const objet = o.objets().find((x) => x.id === objetChoisi);
+    const page = el('div', 'donner');
+    const tete = el('div', 'donner-tete');
+    const retour = el('button', 'menu-action', '← Retour au sac');
+    retour.addEventListener('click', () => {
+      objetChoisi = null;
+      note = '';
+      dessiner();
+    });
+    const nom = el('div', 'donner-objet', objet.nom);
+    nom.append(el('span', 'qte', `× ${objet.quantite}`), el('small', '', objet.description));
+    tete.append(retour, nom);
+    page.append(tete, el('p', 'donner-question', objet.quantite ? 'À qui donner cet objet ?' : "Il n'y en a plus dans le sac."));
+
+    const grille = el('div', 'donner-heros');
+    const ecoule = soin ? performance.now() - soin.debut : Infinity;
+    for (const h of o.equipe()) {
+      const apport = (cle) => (objet.quantite ? Math.max(0, Math.min(objet.effet[cle] ?? 0, h[`${cle}Max`] - h[cle])) : 0);
+      const pv = apport('pv');
+      const pm = apport('pm');
+      const utile = pv > 0 || pm > 0;
+      const recu = soin?.heros === h.id && ecoule < DUREE_SOIN;
+      const avant = (cle) => (recu ? { avant: soin[cle], ecoule } : null);
+      const carte = el('button', `donner-carte${recu ? ' soigne' : ''}`);
+      carte.dataset.heros = h.id;
+      if (recu) carte.style.setProperty('--ecoule', `${-ecoule}ms`);
+      carte.disabled = !utile;
+      const titre = el('div', 'fiche-nom', h.nom);
+      titre.append(el('span', '', `Niveau ${h.niveau}`));
+      const infos = el('div', 'donner-infos');
+      const rendu = [pv && `${pv} PV`, pm && `${pm} PM`].filter(Boolean).join(' et ');
+      infos.append(
+        titre,
+        jaugeSoin('PV', 'pv', h.pv, h.pvMax, pv, avant('pv')),
+        jaugeSoin('PM', 'pm', h.pm, h.pmMax, pm, avant('pm')),
+        el('small', 'donner-effet', utile ? `Lui rendra ${rendu}` : objet.quantite ? "N'en a pas besoin" : ''),
+      );
+      carte.append(portraitHeros(h), infos);
+      carte.addEventListener('click', () => {
+        if (soin && performance.now() - soin.debut < PAUSE_SOIN) return;
+        const r = o.utiliserObjet(objet.id, h.id);
+        note = r.texte;
+        soin = r.ok ? { heros: h.id, pv: h.pv, pm: h.pm, debut: performance.now() } : null;
+        dessiner();
+        document.querySelector(`.donner-carte[data-heros="${h.id}"]`)?.focus({ preventScroll: true });
+      });
+      grille.append(carte);
+    }
+    page.append(grille);
     return page;
   }
 

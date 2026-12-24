@@ -63,6 +63,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **PM par niveau** (un peu moins qu'avant) : Natsu +5, Happy +4, Lucy +13, Macao +8. Une sauvegarde garde tout ;
   seuls les PM au-dessus du nouveau maximum sont ramenés à ce maximum au chargement.
 - **Lucy** (rejoint l'équipe à la fin de Hargeon) : peu de PV (plus que Happy), beaucoup de PM, Coup de fouet.
+  À partir du niveau 4, elle gagne plus de PV (+24 aux niveaux 4 et 5, puis +18 ; +12 avant), demande d'Emmanuel : dès le niveau 5,
+  elle dépasse un Happy qui porte deux Pins d'endurance. Happy reste très fragile : son but est de ne pas se faire toucher.
   Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3, +1 d'or au niveau 5. L'esprit apparaît
   derrière elle le temps de l'action. Aquarius (or, de départ, 40 PM) : raz-de-marée d'eau sur **tout le monde**,
   alliés et Lucy compris. Plue (argent, Lucy l'a dès le départ) : +25 à tous les éléments (eau comprise) pour l'équipe, 3 passages du sablier.
@@ -129,7 +131,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (50 PM), Éther plus (150), Éther X (200),
   vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
   de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
-  équipement, attribution des personnages.
+  équipement, attribution des personnages. Donner un objet : on le choisit dans le sac, puis on touche le cadre du personnage
+  (ses PV et PM, et ce que l'objet lui rendrait) ; la jauge monte, et on peut en donner un autre à la suite.
 - **Début du jeu** : une nouvelle partie s'ouvre devant la guilde ; Natsu et Happy sont contents d'être rentrés et vont
   voir le tableau (`debut` dans `ville.json`, `sceneDebut()`). `histoire.debut` n'existe que dans les parties créées depuis : les anciennes ne la jouent pas.
 - **Filtres du tableau** (demande d'Emmanuel) : on ouvre sur « En cours » (tout ce qui n'est pas terminé, accepté ou non), avec deux autres onglets, « Terminées » et « Toutes ».
