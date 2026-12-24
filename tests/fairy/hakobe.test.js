@@ -54,6 +54,22 @@ describe('Mont Hakobe', () => {
     for (const id of new Set(groupe.parmi)) expect(chefs[id] / tours).toBeCloseTo(part(id), 1.5);
   });
 
+  it('hauteurs et grotte, Natsu et Happy seuls : 2 bêtes (60 %) ou 3 (40 %), jamais 4', () => {
+    expect(hakobe.grotte.groupeSansLucy).toBe(hakobe.hauteurs.groupeSansLucy);
+    const groupe = hakobe.groupes[hakobe.hauteurs.groupeSansLucy];
+    expect(groupe.parmi).toEqual(hakobe.groupes.betes.parmi);
+    const hasard = creerHasard(5);
+    const tours = 20000;
+    const compte = {};
+    let g = [];
+    for (let i = 0; i < tours; i++) {
+      g = retirerGroupe({ groupe }, g, hasard);
+      compte[g.length] = (compte[g.length] ?? 0) + 1;
+    }
+    expect(Object.keys(compte)).toEqual(['2', '3']);
+    expect(compte[2] / tours).toBeCloseTo(0.6, 1.5);
+  });
+
   const LIEUX = {
     hakobe: { ...PLANS_HAKOBE.hakobe, donnees: hakobe },
     hauteurs: { ...PLANS_HAKOBE.hauteurs, donnees: hakobe.hauteurs },
