@@ -3,6 +3,7 @@ import missions from '../../content/fairy/missions.json';
 import ennemis from '../../content/fairy/ennemis.json';
 import {
   creerEtatGuilde,
+  equipeConvient,
   estAccomplie,
   FILTRES,
   filtrerMissions,
@@ -82,5 +83,25 @@ describe('missions de guilde', () => {
     // L'affiche ne dit rien du caractère du comte : c'est Lucy qui réagit en acceptant.
     expect(`${comte.titre} ${comte.description}`).not.toMatch(/pervers|obsédé/);
     expect(comte.histoire.scene.some((l) => l.qui === 'Lucy' && /pervers obsédé/.test(l.texte))).toBe(true);
+  });
+});
+
+describe("l'équipe exigée par une mission", () => {
+  it('« avec » : exactement ces héros, dans n\'importe quel ordre', () => {
+    const mission = { avec: ['natsu', 'lucy', 'happy'] };
+    expect(equipeConvient(mission, ['happy', 'natsu', 'lucy'])).toBe(true);
+    expect(equipeConvient(mission, ['natsu', 'lucy'])).toBe(false);
+    expect(equipeConvient(mission, ['natsu', 'lucy', 'happy', 'jet'])).toBe(false);
+    expect(equipeConvient(mission, ['natsu', 'lucy', 'jet'])).toBe(false);
+  });
+
+  it('« auMoins » : ces héros, et qui on veut avec eux', () => {
+    const mission = { auMoins: ['happy'] };
+    expect(equipeConvient(mission, ['jet', 'happy', 'droy', 'levy'])).toBe(true);
+    expect(equipeConvient(mission, ['natsu', 'lucy'])).toBe(false);
+  });
+
+  it('sans exigence, toutes les équipes conviennent', () => {
+    expect(equipeConvient({}, ['jet'])).toBe(true);
   });
 });
