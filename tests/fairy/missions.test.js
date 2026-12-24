@@ -4,6 +4,8 @@ import ennemis from '../../content/fairy/ennemis.json';
 import {
   creerEtatGuilde,
   estAccomplie,
+  FILTRES,
+  filtrerMissions,
   formaterJoyaux,
   missionsDuTableau,
   peutAccepter,
@@ -43,6 +45,16 @@ describe('missions de guilde', () => {
   it('formate les joyaux par milliers', () => {
     expect(formaterJoyaux(150000)).toBe('150\u202f000');
     expect(formaterJoyaux(500)).toBe('500');
+  });
+
+  it('le tableau montre d\'abord ce qui n\'est pas terminé, puis les terminées ou toutes', () => {
+    const liste = [m('a', 'D', 1), m('b', 'D', 2), m('c', 'C', 3)];
+    const etat = { ...creerEtatGuilde(), accomplies: ['b'] };
+    const ids = (filtre) => filtrerMissions(liste, filtre, etat).map((x) => x.id);
+    expect(FILTRES[0]).toBe('en_cours');
+    expect(ids('en_cours')).toEqual(['a', 'c']);
+    expect(ids('terminees')).toEqual(['b']);
+    expect(ids('toutes')).toEqual(['a', 'b', 'c']);
   });
 
   it('les missions du contenu sont valides', () => {

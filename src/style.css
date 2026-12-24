@@ -315,7 +315,18 @@ html, body {
 .tableau-entete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .tableau-entete h2 { margin: 0; font-size: 26px; color: #3a1f0a; text-shadow: 1px 1px 0 #e8c890; }
 .tableau-entete .aide { font-size: 13px; }
-.affiches { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 12px; }
+.tableau-onglets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tableau-onglet {
+  min-height: 36px; padding: 5px 14px; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer;
+  color: #fbf5e6; background: linear-gradient(#7a5230, #5a3a20); border: 2px solid #3a1f0a; border-radius: 5px;
+  box-shadow: inset 0 1px 0 rgba(255, 225, 170, 0.35), 2px 3px 0 rgba(0, 0, 0, 0.3);
+}
+.tableau-onglet:is(:hover, :focus-visible):not(.actif) { background: linear-gradient(#96683e, #7a4a24); }
+.tableau-onglet:focus-visible { outline: 2px solid #ffdf82; outline-offset: 1px; }
+.tableau-onglet.actif { color: #3a1f06; background: linear-gradient(#ffdf82, #f0ac3a); }
+.affiches-vide { grid-column: 1 / -1; align-self: center; margin: 0; text-align: center; font-size: 16px; }
+/* Hauteur gardée d'un onglet à l'autre : le cadre ne saute pas. */
+.affiches { min-height: 335px; align-content: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 12px; }
 .affiche {
   position: relative; padding: 14px 12px 10px; display: flex; flex-direction: column; gap: 6px;
   background: #f4ead2; border: 1px solid #c8b48a; box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.25);
