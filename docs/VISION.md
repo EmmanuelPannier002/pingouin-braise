@@ -117,8 +117,9 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
   l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite
   dans les combats de l'histoire.
-- **Soin** : après chaque combat (fuite comprise), chaque héros de l'équipe récupère **15 % de ses PV max** (demande d'Emmanuel, 25 % avant), sans dépasser le maximum.
-- **Mana** : après chaque combat, chaque héros récupère **35 % de ses PM max** (demande d'Emmanuel, 65 % avant), sans dépasser le maximum ; en combat, un héros
+- **Soin** : après chaque combat **gagné**, chaque héros de l'équipe récupère **15 % de ses PV max** (demande d'Emmanuel, 25 % avant), sans dépasser le maximum.
+  Fuir ne rend ni PV ni PM (demande d'Emmanuel) : on garde l'état du combat, et un héros K.O. se relève avec 1 PV.
+- **Mana** : après chaque combat **gagné**, chaque héros récupère **35 % de ses PM max** (demande d'Emmanuel, 65 % avant), sans dépasser le maximum ; en combat, un héros
   qui prend des dégâts récupère des PM selon la part de vie perdue (demande d'Emmanuel) : **PM max × part des PV max perdue × 0,25**, au moins 1 par coup
   (perdre 20 % de sa vie rend 5 % du mana total ; « +X PM » s'affiche).
 - **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
@@ -200,7 +201,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   sur la carte aussi) ; ses identifiants restent `colosse_*`.
   Une image nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`…) remplace toujours le dessin en code.
 - **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
-  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (`decorGrotte.js`, sans blizzard mais avec le froid, lacryma au fond).
+  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls : tant que Lucy est prisonnière, groupes de 2 (60 %) ou 3 (40 %) ici et dans la grotte, puis les groupes de base partout,
+  `groupeSansLucy`, demande d'Emmanuel), puis la **grotte** (`decorGrotte.js`, sans blizzard mais avec le froid, lacryma au fond).
   La **clé de Tauros** n'est plus dans un coffre (demande d'Emmanuel) : quand on retrouve Lucy, Balkan est avec elle, la clé tombe de ses poils et
   Lucy la ramasse (`cleTombee.js`, `grotte.sceneCle`). Les parties qui l'avaient prise dans l'ancien coffre la rendent jusqu'à cette scène ;
   celles qui l'ont déjà passée la gardent (`corrigerCleGrotte`). Lucy l'équipe elle-même si on a oublié de le faire (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),

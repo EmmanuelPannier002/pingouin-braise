@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creerRodeurs, mettreAJourRodeurs, nomRodeur, REGLAGES, renvoyerRodeur, repousserRodeur, tirerGroupe, vaincreRodeur } from '../../src/progression/rodeurs.js';
+import { actualiserGroupes, creerRodeurs, mettreAJourRodeurs, nomRodeur, REGLAGES, renvoyerRodeur, repousserRodeur, tirerGroupe, vaincreRodeur } from '../../src/progression/rodeurs.js';
 import { creerHasard } from '../../src/combat/hasard.js';
 
 const hasard = creerHasard(5);
@@ -126,6 +126,25 @@ describe('Rôdeurs', () => {
     const groupe = tirerGroupe(def, creerHasard(3));
     expect(groupe).toHaveLength(3);
     expect(groupe[0]).toBe('bora_furieux');
+  });
+});
+
+describe('Groupes changés par l\'histoire', () => {
+  it('un lieu déjà visité retire ses groupes, sans ranimer les vaincus ni toucher aux autres', () => {
+    const [petit, grand] = [{ parmi: ['ours'], min: 2 }, { parmi: ['tigre'], min: 4 }];
+    const defs = [{ id: 'a', x: 0, z: 0, groupe: grand }, { id: 'b', x: 9, z: 0, groupe: grand }, { id: 'c', x: 20, z: 0, ennemis: ['boss'] }];
+    const r = creerRodeurs(defs);
+    vaincreRodeur(r, 'b', 5);
+    r[0].x = 2;
+    const avant = r.map((x) => x.ennemis);
+    actualiserGroupes(r, defs.map((d) => ({ ...d })));
+    expect(r.map((x) => x.ennemis)).toEqual(avant);
+    actualiserGroupes(r, defs.map((d) => (d.groupe ? { ...d, groupe: petit } : d)));
+    expect(r.map((x) => x.ennemis)).toEqual([['ours', 'ours'], ['ours', 'ours'], ['boss']]);
+    expect([r[0].x, r[0].vivant, r[1].vivant, r[1].mortA]).toEqual([2, true, false, 5]);
+    // Les tirages suivants (fuite, retour) suivent aussi le nouveau groupe.
+    renvoyerRodeur(r, 'a');
+    expect(r[0].ennemis).toHaveLength(2);
   });
 });
 
