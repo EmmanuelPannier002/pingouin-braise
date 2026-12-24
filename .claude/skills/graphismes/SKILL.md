@@ -157,6 +157,9 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
 - Arbre lointain ou forêt entière : `volumeImage()` (`decorCarte.js`) bombe le dessin, bien plus léger. Trop bombée (`epaisseur` au-delà de 0,3), une image à
   petits détails ronds (baies, bout d'un tronc) s'étire. Sapin, rocher, souche, tronc, tente, fougère, champignons :
   déjà modelés dans `objetsForet.js`, à réutiliser.
+- Dessins bombés serrés (retour d'Emmanuel : « le sapin est un peu fondu dans les cailloux ») : un gros rocher bombé avance de plus de deux unités et
+  traverse ses voisins. `trierParPied()` (`profondeur.js`) garde le relief mais range chaque objet selon son pied, avec `solAuFond()` pour un sol plat et la
+  même `penche` pour tous. Et ne pas planter un tronc dans la pierre : `degagerSapins()` (`decorHakobe.js`).
 - Un arbre en volume posé sur un talus cache bien plus loin qu'un panneau : l'effacer jusqu'à 13 unités au sud du joueur.
 - Intérieur, rideaux et tapis compris : une image de face prend de l'épaisseur avec `enRelief()` (`src/worlds/fairy/relief.js`), et se compose en couches plus ou moins avancées
   avec `meubleEnCouches()` (cheminée, bibliothèque, buffet). `bosses` fait onduler les plis d'un rideau ou d'un coussin.

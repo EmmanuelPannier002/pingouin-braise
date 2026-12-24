@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLANS_HAKOBE, semerHakobe } from '../../src/worlds/fairy/decorHakobe.js';
+import { PLANS_HAKOBE, prise, semerHakobe } from '../../src/worlds/fairy/decorHakobe.js';
 
 describe.each(Object.keys(PLANS_HAKOBE))('Décor du mont Hakobe : %s', (etage) => {
   const plan = PLANS_HAKOBE[etage];
@@ -19,6 +19,14 @@ describe.each(Object.keys(PLANS_HAKOBE))('Décor du mont Hakobe : %s', (etage) =
 
   it('aucun ne déborde sur le chemin', () => {
     for (const o of apres.filter((p) => /tronc|buisson/.test(p.nom))) expect(plan.hors(o.x, o.z)).toBeGreaterThan(0.5);
+  });
+
+  it('presque aucun sapin ne sort d’un rocher, et aucun ne s’avance vers le chemin', () => {
+    const rochers = apres.filter((o) => o.nom === 'rocher_neige');
+    const sapins = apres.filter((o) => o.nom === 'sapin_neige');
+    const pris = sapins.filter((s) => rochers.some((r) => prise(r, s) === 2));
+    expect(pris.length).toBeLessThanOrEqual(sapins.length * 0.03);
+    for (const s of sapins) expect(plan.hors(s.x, s.z)).toBeGreaterThanOrEqual(2.1);
   });
 
   it('le décor est le même à chaque visite', () => expect(semerHakobe(plan)).toEqual(apres));
