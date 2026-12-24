@@ -97,6 +97,33 @@
     }
   },
   {
+    "id": "comte_ebar",
+    "titre": "Le comte Ebar cherche une servante",
+    "rang": "B",
+    "lieu": "Shirotsume",
+    "client": "Le comte Ebar",
+    "description": "Le comte Ebar recherche une servante pour son grand manoir de Shirotsume. Condition indispensable : elle doit être blonde.",
+    "recompense": 200000,
+    "etage": "rez",
+    "si": "mage_rentre",
+    "avec": ["natsu", "lucy", "happy"],
+    "histoire": {
+      "etape": "acceptee",
+      "scene": [
+        { "qui": "Natsu", "a": ["Happy", "Lucy"], "texte": "200 000 joyaux ! Celle-là, elle est pour nous trois !" },
+        { "qui": "Happy", "a": "Natsu", "texte": "Aye ! « Le comte Ebar recherche une servante… Elle doit être blonde. »" },
+        { "qui": "Natsu", "a": "Happy", "texte": "Blonde… Dis, Happy, on n'en connaîtrait pas une, nous ?" },
+        { "qui": "Happy", "a": "Lucy", "texte": "Aye. Et elle est juste là." },
+        { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Pourquoi vous me regardez comme ça, tous les deux ?!" },
+        { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Une servante, et forcément blonde ? Mais c'est un pervers, votre comte ! Un pervers obsédé !" },
+        { "qui": "Natsu", "a": "Lucy", "texte": "Trop tard, j'ai décroché l'affiche. Et 200 000 joyaux, ça fait combien de loyers ?" },
+        { "qui": "Lucy", "a": "", "texte": "…Beaucoup. Ça fait beaucoup de loyers." },
+        { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Bon, je viens ! Mais s'il s'approche de moi, je lui envoie Tauros !" },
+        { "qui": "Mirajane", "a": ["Natsu", "Happy", "Lucy"], "texte": "Le manoir du comte domine la ville de Shirotsume : vous la trouverez sur la carte du royaume. Bon voyage, tous les trois !" }
+      ]
+    }
+  },
+  {
     "id": "bandits_route",
     "titre": "Des bandits sur la route de Magnolia",
     "rang": "D",

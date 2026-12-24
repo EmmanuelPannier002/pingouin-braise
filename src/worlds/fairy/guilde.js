@@ -76,6 +76,7 @@ export async function creerSceneGuilde(jeu, options) {
       const listeEnnemis = [...new Set((m.combat?.ennemis ?? []).map((id) => options.ennemisParId[id]?.nom ?? id))].join(', ');
       if (listeEnnemis) a.append(el('div', 'affiche-ligne', `${T.ennemis} : ${listeEnnemis}`));
       if (m.equipe && !estAccomplie(m, etat)) a.append(el('div', 'affiche-ligne', options.texteEquipe(m)));
+      if (m.avec) a.append(el('div', 'affiche-ligne', options.texteEquipe(m)));
       a.append(el('div', 'affiche-prix', `${T.recompense} : ${formaterJoyaux(m.recompense)} ${T.joyaux}`));
       const enCours = m.histoire && options.histoire?.(m.id) && !estAccomplie(m, etat);
       const finie = m.histoire && estAccomplie(m, etat);

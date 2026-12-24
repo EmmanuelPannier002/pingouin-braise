@@ -73,5 +73,14 @@ describe('missions de guilde', () => {
     // Au début, un seul avis au tableau : l'imposteur de Hargeon. Deux autres quand Lucy est dans la guilde.
     expect(missionsDuTableau(missions, 'rez').map((m) => m.id)).toEqual(['imposteur_hargeon']);
     expect(missionsDuTableau(missions, 'rez', { lucy_membre: true }).map((m) => m.id)).toEqual(['bandits_foret', 'imposteur_hargeon', 'disparition_macao']);
+    // La quête du comte arrive une fois Macao rentré, aussi dans les parties où le mont Hakobe était déjà fini.
+    const apres = missionsDuTableau(missions, 'rez', { lucy_membre: true, mage_rentre: true });
+    expect(apres.map((m) => m.id)).toEqual(['bandits_foret', 'imposteur_hargeon', 'disparition_macao', 'comte_ebar']);
+    const comte = apres.at(-1);
+    expect(comte.recompense).toBe(200000);
+    expect(comte.avec).toEqual(['natsu', 'lucy', 'happy']);
+    // L'affiche ne dit rien du caractère du comte : c'est Lucy qui réagit en acceptant.
+    expect(`${comte.titre} ${comte.description}`).not.toMatch(/pervers|obsédé/);
+    expect(comte.histoire.scene.some((l) => l.qui === 'Lucy' && /pervers obsédé/.test(l.texte))).toBe(true);
   });
 });

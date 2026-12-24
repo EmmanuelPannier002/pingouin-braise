@@ -897,6 +897,7 @@ function sceneGuilde(jeu, { arrivee, equipe }) {
     pnj: equipeEnAttente(),
     equipe: partie.equipe,
     texteEquipe: (mission) => {
+      if (mission.avec) return guilde.textes.equipeHistoire.replace('{membres}', nomsHeros(mission.avec));
       const { nom, membres } = guilde.equipes[mission.equipe];
       return guilde.textes.equipeMission.replace('{nom}', nom).replace('{membres}', nomsHeros(membres));
     },

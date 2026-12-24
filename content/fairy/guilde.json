@@ -80,9 +80,16 @@
           ]
         },
         {
+          "si": "comte_ebar",
+          "dialogue": [
+            "Le comte Ebar habite le grand manoir de Shirotsume. Prenez soin de Lucy, d'accord ?"
+          ]
+        },
+        {
           "si": "mage_rentre",
           "dialogue": [
-            "Regardez Roméo : il n'a pas lâché son père depuis son retour. Bravo à vous trois."
+            "Regardez Roméo : il n'a pas lâché son père depuis son retour. Bravo à vous trois.",
+            "Une nouvelle demande vient d'arriver au tableau. La récompense est très belle… mais le client a des goûts bien précis."
           ]
         },
         {
@@ -125,6 +132,12 @@
       ],
       "dialogueSi": [
         {
+          "si": "comte_ebar",
+          "dialogue": [
+            "Un comte, c'est un client important. Alors, pour une fois… essayez de ne rien casser."
+          ]
+        },
+        {
           "si": "mage_rentre",
           "dialogue": [
             "Du beau travail, les enfants. Cette malédiction ne me plaît pas, mais ce soir, on fête un retour."
@@ -166,6 +179,12 @@
         "Hein ? Où sont passés mes vêtements ?!"
       ],
       "dialogueSi": [
+        {
+          "si": "comte_ebar",
+          "dialogue": [
+            "Une servante blonde ? Bon courage, Lucy. …Quoi, ma chemise ? Quelle chemise ?"
+          ]
+        },
         {
           "si": "mage_rentre",
           "dialogue": [
@@ -330,6 +349,12 @@
       ],
       "dialogueSi": [
         {
+          "si": "comte_ebar",
+          "dialogue": [
+            "Lucy, en servante chez ce comte ? S'il te manque de respect, préviens-moi. De loin."
+          ]
+        },
+        {
           "si": "mage_rentre",
           "dialogue": [
             "Tout est bien qui finit bien. Et Lucy a une nouvelle clé d'or ? …Je vais prendre l'air."
@@ -463,6 +488,12 @@
       ],
       "dialogueSi": [
         {
+          "si": "comte_ebar",
+          "dialogue": [
+            "Shirotsume ! Lucy, si tu vois une bibliothèque dans ce manoir, tu me racontes tout !"
+          ]
+        },
+        {
           "si": "mage_rentre",
           "dialogue": [
             "Vous avez ramené Macao ! Il faudra tout me raconter, je veux l'écrire."
@@ -566,6 +597,7 @@
     "recommencer": "Recommencer",
     "malade": "{nom} a le mal des transports… Il ne peut rien faire !",
     "enCours": "En cours",
+    "equipeHistoire": "Équipe : {membres}",
     "filtres": { "en_cours": "En cours", "terminees": "Terminées", "toutes": "Toutes" },
     "filtresVide": {
       "en_cours": "Aucune quête pour l'instant : tout est accompli ! De nouvelles demandes arriveront.",
