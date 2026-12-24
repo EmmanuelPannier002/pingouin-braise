@@ -448,6 +448,7 @@
     ]
   },
   "grotte": {
+    "groupeSansLucy": "betes_a_deux",
     "nom": "Grotte du mont Hakobe",
     "meteo": {
       "nom": "❄ Froid glacial",

@@ -2127,15 +2127,21 @@ function sceneFondForet(jeu, params) {
 /** « groupe » : le nom d'un groupe tiré au hasard, décrit une seule fois dans les données du lieu. */
 const avecGroupes = (rodeurs, groupes) => rodeurs.map((r) => (r.groupe ? { ...r, groupe: groupes[r.groupe] } : r));
 
-/** Un lieu du mont Hakobe : `lieu` 'hakobe' (le bas), 'hauteurs' ou 'grotte' ; `o` : ce qui lui est propre. */
+/**
+ * Un lieu du mont Hakobe : `lieu` 'hakobe' (le bas), 'hauteurs' ou 'grotte' ; `o` : ce qui lui est propre.
+ * Tant que Lucy est prisonnière, les groupes tirés au hasard y sont plus petits si le lieu a un `groupeSansLucy`.
+ */
 function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
   retenir(lieu, { arrivee, recit });
   const scenes = { ...hakobe.scenes, ...hakobe[lieu]?.scenes, ...(equipeActive() && SANS_ARRIVEE) };
   const donnees = { ...hakobe, ...(lieu !== 'hakobe' && hakobe[lieu]), scenes };
+  const lucyPrisonniere = partie.histoire[hakobe.drapeauEnlevement] && !partie.histoire.colosse_2_vaincu;
+  const petitGroupe = lucyPrisonniere && hakobe[lieu]?.groupeSansLucy;
+  const rodeurs = (o.rodeurs ?? donnees.rodeurs).map((r) => (petitGroupe && r.groupe ? { ...r, groupe: petitGroupe } : r));
   return creerSceneSentier(jeu, {
     ...optionsHistoire(),
     decor: lieu,
-    lieu: { ...donnees, rodeurs: avecGroupes(o.rodeurs ?? donnees.rodeurs, hakobe.groupes) },
+    lieu: { ...donnees, rodeurs: avecGroupes(rodeurs, hakobe.groupes) },
     joueurs: joueurs(),
     arrivee,
     recit,
@@ -2185,16 +2191,10 @@ function sceneHakobe(jeu, params) {
   });
 }
 
-/**
- * Les hauteurs : encore le blizzard, la clé d'or au bord du chemin, et l'autre entrée de la grotte.
- * Tant que Lucy est prisonnière, les groupes sont plus petits (`groupeSansLucy`).
- */
+/** Les hauteurs : encore le blizzard, la clé d'or au bord du chemin, et l'autre entrée de la grotte. */
 function sceneHauteurs(jeu, params) {
   const T = hakobe.textes;
-  const { rodeurs, groupeSansLucy } = hakobe.hauteurs;
-  const sansLucy = partie.histoire[hakobe.drapeauEnlevement] && !partie.histoire.colosse_2_vaincu;
   return sceneMontagne(jeu, 'hauteurs', params, {
-    rodeurs: sansLucy ? rodeurs.map((r) => ({ ...r, groupe: groupeSansLucy })) : rodeurs,
     inviteSortie: T.redescendre,
     interactifs: (decor, P) => [
       { x: P.grotte.x, z: P.grotte.z + 1.4, portee: 2.2, invite: T.entrerGrotte, regard: 'haut', action: (api) => api.partir(() => aller('grotte', {})) },

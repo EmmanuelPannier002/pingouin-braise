@@ -201,7 +201,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   sur la carte aussi) ; ses identifiants restent `colosse_*`.
   Une image nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`…) remplace toujours le dessin en code.
 - **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
-  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls : tant que Lucy est prisonnière, groupes de 2 (60 %) ou 3 (40 %),
+  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls : tant que Lucy est prisonnière, groupes de 2 (60 %) ou 3 (40 %) ici et dans la grotte, puis les groupes de base partout,
   `groupeSansLucy`, demande d'Emmanuel), puis la **grotte** (`decorGrotte.js`, sans blizzard mais avec le froid, lacryma au fond).
   La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
   l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
