@@ -145,6 +145,13 @@ describe('Profil de Lucy', () => {
 });
 
 describe('gains différents selon le niveau', () => {
+  it("Lucy gagne plus de PV à partir du niveau 4 : elle dépasse un Happy à deux Pins d'endurance, et reste sous Natsu", () => {
+    const pv = (id, n) => statsAuNiveau(H[id], n).pv;
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((n) => pv('lucy', n))).toEqual([80, 92, 104, 128, 152, 170, 188, 206]);
+    for (const n of [5, 6, 7, 8]) expect(pv('lucy', n)).toBeGreaterThan(pv('happy', n) + 2 * 20);
+    for (const n of [4, 5, 6, 7, 8]) expect(pv('lucy', n)).toBeLessThan(pv('natsu', n));
+  });
+
   it('la force de Happy suit la liste de ses gains', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8].map((n) => statsAuNiveau(H.happy, n).force)).toEqual([6, 7, 9, 11, 12, 14, 15, 17]);
   });
