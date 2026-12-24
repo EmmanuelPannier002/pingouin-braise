@@ -497,12 +497,12 @@
     {
       "lieu": "magnolia",
       "texte": "Parler à Maître Makarov pour repartir avec Natsu, Happy et Lucy",
-      "si": { "equipe_active": true }
+      "si": { "equipe_active": true, "mage_rentre": false }
     },
     {
       "lieu": "foret",
       "texte": "Battre Barbak dans le bois de Magnolia",
-      "si": { "bandits_foret": true, "chef_bandits_vaincu": false, "equipe:bandits_foret": false }
+      "si": { "bandits_foret": true, "chef_bandits_vaincu": false, "equipe:bandits_foret": false, "en_route:libre": false }
     },
     {
       "lieu": "hakobe",
@@ -517,7 +517,7 @@
     {
       "lieu": "magnolia",
       "texte": "Rejoindre Lucy dans son nouvel appartement, sur la place de la fontaine",
-      "si": { "mage_rentre": true, "appartement_lucy": false }
+      "si": { "mage_rentre": true, "appartement_lucy": false, "equipe_active": false }
     },
     {
       "lieu": "magnolia",
@@ -527,7 +527,12 @@
     {
       "lieu": "shirotsume",
       "texte": "Aller au manoir du comte Ebar, à Shirotsume",
-      "si": { "comte_ebar": "acceptee" }
+      "si": { "comte_ebar": "acceptee", "equipe_active": false }
+    },
+    {
+      "lieu": "magnolia",
+      "texte": "Comte Ebar : repartir avec Natsu, Lucy et Happy, sans personne d'autre (parler à Mirajane)",
+      "si": { "comte_ebar": "acceptee", "equipe_active": true }
     },
     {
       "lieu": "magnolia",

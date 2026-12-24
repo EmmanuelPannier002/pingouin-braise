@@ -17,7 +17,7 @@ const DUREE_PLAN = 3.4;
 /**
  * @param {{ shirotsume, joueurs, arrivee: 'carte'|'auberge'|'vetements', decouverte: boolean, attendus: boolean, menu, surPnj,
  *           allerCarte(), entrerAuberge(), entrerVetements() }} o
- *   decouverte : première visite, la caméra montre d'abord toute la ville ; attendus : on a la mission du comte.
+ *   decouverte : première visite, la caméra montre d'abord toute la ville ; attendus : on a la mission du comte ; bonneEquipe : c'est l'équipe qu'elle demande.
  */
 export async function creerSceneShirotsume(jeu, o) {
   const S = o.shirotsume;
@@ -70,7 +70,7 @@ export async function creerSceneShirotsume(jeu, o) {
       { ...L.porteVetements, portee: 1.7, invite: T.vetements, objet: decor.vetements, regard: 'haut', action: (api) => api.partir(o.entrerVetements) },
       { x: L.fontaine.x, z: L.fontaine.z + 2.4, portee: 1.5, invite: T.fontaine, objet: decor.fontaine, regard: 'haut', action: dire(T.fontaineQui, T.fontaineTexte) },
       { x: L.vigne.x2 + 0.8, z: L.vigne.z1 + 2, portee: 1.6, invite: T.vigne, regard: 'gauche', action: dire(T.vigneQui, T.vigneTexte) },
-      { x: 0, z: L.grille.z + 1.2, portee: 2, invite: T.grille, objet: decor.grille, regard: 'haut', action: dire(T.grilleQui, o.attendus ? T.grilleAttendus : T.grilleFermee) },
+      { x: 0, z: L.grille.z + 1.2, portee: 2, invite: T.grille, objet: decor.grille, regard: 'haut', action: dire(T.grilleQui, !o.attendus ? T.grilleFermee : o.bonneEquipe ? T.grilleAttendus : T.grilleAutreEquipe) },
     ],
     sorties: [
       {

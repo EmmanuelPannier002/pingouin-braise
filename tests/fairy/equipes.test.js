@@ -8,6 +8,8 @@ import { objectifActuel } from '../../src/worlds/fairy/objectifs.js';
 import {
   chargerDonnees,
   changerEquipe,
+  composerEquipe,
+  drapeauxPartie,
   equipeActive,
   equipeDeCombat,
   equipeImposee,
@@ -15,6 +17,7 @@ import {
   exporterDonnees,
   ficheEquipe,
   finDeCombat,
+  modeLibre,
   nouvellesDonnees,
   partie,
 } from '../../src/worlds/fairy/partie.js';
@@ -30,7 +33,7 @@ function ancienne(histoire = {}, equipe = PRINCIPALE) {
   d.histoire = { ...d.histoire, lucy_membre: true, ...histoire };
   return JSON.parse(JSON.stringify(d));
 }
-const objectif = () => objectifActuel(monde.objectifs, partie.histoire);
+const objectif = () => objectifActuel(monde.objectifs, drapeauxPartie());
 
 describe('Shadow Gear', () => {
   beforeEach(() => chargerDonnees(ancienne()));
@@ -123,5 +126,73 @@ describe('Macao parti pendant que son équipe attendait', () => {
     partie.histoire = { ...partie.histoire, mage_parti: true };
     changerEquipe(null);
     expect(partie.equipe).toEqual(['natsu', 'happy', 'lucy']);
+  });
+});
+
+describe('Mode libre', () => {
+  const FINI = { disparition_macao: 'annoncee', colosse_vaincu: true, mage_rentre: true, appartement_lucy: true };
+  const MELANGE = ['natsu', 'happy', 'mauvefeu', 'jet'];
+  beforeEach(() => chargerDonnees(ancienne(FINI)));
+
+  it('fermé avant le retour de Macao', () => {
+    chargerDonnees(ancienne({ disparition_macao: 'annoncee', colosse_vaincu: true }));
+    expect(modeLibre()).toBe(false);
+    expect(composerEquipe(['natsu', 'jet'])).toBe(false);
+    expect(partie.equipe).toEqual(PRINCIPALE);
+  });
+
+  it('ouvert dans une partie où le mont Hakobe était déjà fini ; Macao peut repartir et le reste après un rechargement', () => {
+    expect(composerEquipe(['jet', 'mauvefeu', 'happy', 'natsu'])).toBe(true);
+    expect(partie.equipe).toEqual(MELANGE);
+    expect(equipeActive()).toBe('libre');
+    chargerDonnees(JSON.parse(JSON.stringify(exporterDonnees())));
+    expect(partie.equipe).toEqual(MELANGE);
+    expect(equipeDeCombat()).toHaveLength(4);
+    expect(partie.heros.natsu).toMatchObject({ niveau: 3, xp: 1300, pv: 77 });
+  });
+
+  it("refuse une équipe vide, trop grande, en double, ou avec quelqu'un qui n'est pas disponible", () => {
+    for (const ids of [[], ['natsu', 'lucy', 'happy', 'jet', 'droy'], ['natsu', 'natsu'], ['natsu', 'grey']]) expect(composerEquipe(ids)).toBe(false);
+    expect(partie.equipe).toEqual(PRINCIPALE);
+  });
+
+  it("retrouver Natsu, Lucy et Happy, c'est retrouver l'équipe de l'histoire", () => {
+    composerEquipe(MELANGE);
+    composerEquipe(['levy', 'droy']);
+    expect(equipePrincipale()).toEqual(PRINCIPALE);
+    composerEquipe(['lucy', 'happy', 'natsu']);
+    expect(equipeActive()).toBeNull();
+    expect(partie.equipe).toEqual(PRINCIPALE);
+    expect(partie.histoire.equipe_attente).toBeNull();
+  });
+
+  it('Jet, Droy et Reby réunis sont Shadow Gear ; Makarov et Mirajane se partagent les mêmes équipes', () => {
+    composerEquipe(['droy', 'levy', 'jet']);
+    expect(equipeActive()).toBe('shadow_gear');
+    composerEquipe(MELANGE);
+    changerEquipe('shadow_gear');
+    expect(partie.equipe).toEqual(SHADOW);
+    changerEquipe(null);
+    expect(partie.equipe).toEqual(PRINCIPALE);
+  });
+
+  it("l'étoile demande la bonne équipe pour le comte", () => {
+    partie.histoire.comte_ebar = 'acceptee';
+    expect(objectif().lieu).toBe('shirotsume');
+    composerEquipe(MELANGE);
+    expect(objectif()).toMatchObject({ lieu: 'magnolia', texte: expect.stringMatching(/Mirajane/) });
+  });
+
+  it('les drapeaux disent qui est en route', () => {
+    composerEquipe(MELANGE);
+    expect(drapeauxPartie()).toMatchObject({ mage_rentre: true, 'avec:happy': true, 'avec:mauvefeu': true, 'en_route:libre': true });
+    expect(drapeauxPartie()['avec:lucy']).toBeUndefined();
+  });
+
+  it('chaque héros proposé existe, comme ceux des équipes toutes prêtes et des missions', () => {
+    const { membres, raccourcis } = guilde.modeLibre;
+    const ids = heros.map((h) => h.id);
+    for (const id of membres) expect(ids).toContain(id);
+    for (const id of [...raccourcis.flatMap((r) => r.membres), ...missions.flatMap((m) => [...(m.avec ?? []), ...(m.auMoins ?? [])])]) expect(membres).toContain(id);
   });
 });

@@ -15,8 +15,8 @@ import { chargerTextures } from '../../engine/textures.js';
 /**
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ guilde, missions, ennemisParId, joueurs, etat: () => object, arrivee: 'porte'|'tableau'|'makarov', accueil: boolean,
- *           equipe: [ids] (l'équipe en route), texteEquipe(mission), refusEquipe(mission) → texte ou null, partirEnEquipe(api, mission),
- *           lancerMission(mission), histoire(cle), drapeaux() → partie.histoire, raconter(api, lignes), sortir() }} options
+ *           equipe: [ids] (l'équipe en route), texteEquipe(mission) → texte ou null, refusEquipe(mission) → texte ou null, partirEnEquipe(api, mission),
+ *           lancerMission(mission), histoire(cle), drapeaux() → partie.histoire et qui est en route, surDemarrer?(api), raconter(api, lignes), sortir() }} options
  */
 export async function creerSceneGuilde(jeu, options) {
   const { guilde, missions, arrivee, lancerMission } = options;
@@ -75,8 +75,8 @@ export async function creerSceneGuilde(jeu, options) {
       // Qui on va affronter, mais pas combien ils sont : c'est une surprise.
       const listeEnnemis = [...new Set((m.combat?.ennemis ?? []).map((id) => options.ennemisParId[id]?.nom ?? id))].join(', ');
       if (listeEnnemis) a.append(el('div', 'affiche-ligne', `${T.ennemis} : ${listeEnnemis}`));
-      if (m.equipe && !estAccomplie(m, etat)) a.append(el('div', 'affiche-ligne', options.texteEquipe(m)));
-      if (m.avec) a.append(el('div', 'affiche-ligne', options.texteEquipe(m)));
+      const equipe = !(m.equipe && estAccomplie(m, etat)) && options.texteEquipe(m);
+      if (equipe) a.append(el('div', 'affiche-ligne', equipe));
       a.append(el('div', 'affiche-prix', `${T.recompense} : ${formaterJoyaux(m.recompense)} ${T.joyaux}`));
       const enCours = m.histoire && options.histoire?.(m.id) && !estAccomplie(m, etat);
       const finie = m.histoire && estAccomplie(m, etat);
@@ -208,6 +208,7 @@ export async function creerSceneGuilde(jeu, options) {
           if (!panneau) api.ouvrirDialogue(guilde.accueil.dialogue, undefined, { chacun: true });
         }, 1600);
       }
+      options.surDemarrer?.(api);
     },
   });
   return exploration;

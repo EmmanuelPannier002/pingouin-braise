@@ -6,7 +6,9 @@
  *   etage: 'rez' | 'etage', combat: { intro, ennemis: [ids] },
  *   affichee?: false        (pas sur le tableau : anciennes missions, gardées pour les tests)
  *   si?: drapeau            (n'apparaît que si partie.histoire[drapeau] est vrai, ex. « lucy_membre »)
- *   avec?: [ids de héros]   (mission de l'équipe de l'histoire : qui part, écrit sur l'affiche)
+ *   avec?: [ids de héros]   (exactement ces héros, ni plus ni moins ; écrit sur l'affiche)
+ *   auMoins?: [ids de héros] (ces héros sont dans l'équipe, les autres places sont libres ; écrit sur l'affiche)
+ *   equipe?: id de guilde.equipes (elle part dès l'acceptation)
  *   histoire?: { etape, depart, scene? }   mission de l'histoire : pas de combat tout de suite, on part
  *                           en voyage (l'avancée est dans partie.histoire[id]) ;
  *                           scene : répliques jouées à l'acceptation, à la place de « depart » }
@@ -41,6 +43,15 @@ export function peutAccepter(mission, etat) {
     return { ok: false, raison: 'rang_s' };
   }
   return { ok: true };
+}
+
+/** Les deux équipes ont les mêmes héros, dans n'importe quel ordre. */
+export const memeEquipe = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+
+/** Cette équipe (ids de héros) peut-elle faire la mission ? `avec` : exactement ces héros ; `auMoins` : au moins ceux-là. */
+export function equipeConvient(mission, equipe) {
+  if (mission.avec && !memeEquipe(mission.avec, equipe)) return false;
+  return (mission.auMoins ?? []).every((id) => equipe.includes(id));
 }
 
 export function estAccomplie(mission, etat) {
