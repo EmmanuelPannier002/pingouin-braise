@@ -129,7 +129,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (50 PM), Éther plus (150), Éther X (200),
   vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
   de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
-  équipement, attribution des personnages.
+  équipement, attribution des personnages. Donner un objet : on le choisit dans le sac, puis on touche le cadre du personnage
+  (ses PV et PM, et ce que l'objet lui rendrait) ; la jauge monte, et on peut en donner un autre à la suite.
 - **Début du jeu** : une nouvelle partie s'ouvre devant la guilde ; Natsu et Happy sont contents d'être rentrés et vont
   voir le tableau (`debut` dans `ville.json`, `sceneDebut()`). `histoire.debut` n'existe que dans les parties créées depuis : les anciennes ne la jouent pas.
 - **Filtres du tableau** (demande d'Emmanuel) : on ouvre sur « En cours » (tout ce qui n'est pas terminé, accepté ou non), avec deux autres onglets, « Terminées » et « Toutes ».
