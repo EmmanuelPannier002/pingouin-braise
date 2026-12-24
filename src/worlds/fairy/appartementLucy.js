@@ -181,7 +181,7 @@ export const COUCHES_CHEMINEE = [
 ];
 
 /** La bibliothèque : les livres en retrait entre les montants, la corniche et le bas qui avancent. */
-const COUCHES_BIBLIOTHEQUE = [
+export const COUCHES_BIBLIOTHEQUE = [
   [[0, 0, 198, 240], 0, 0.42],
   [[4, 38, 22, 160], 0.38, 0.14],
   [[172, 38, 22, 160], 0.38, 0.14],
@@ -247,7 +247,7 @@ function bureau(o, textures) {
 }
 
 /** Le canapé : son profil sur toute la longueur de l'assise, un accoudoir à chaque bout et deux paires de coussins. */
-function canape(o, textures) {
+export function canape(o, textures) {
   const l = 1.75;
   const long = 1.85;
   const u = l / 211;

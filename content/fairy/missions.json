@@ -123,9 +123,10 @@
     "titre": "Le comte Ebar cherche une servante",
     "rang": "B",
     "lieu": "Shirotsume",
-    "client": "Le comte Ebar",
+    "client": "Kaby Melon",
     "description": "Le comte Ebar recherche une servante pour son grand manoir de Shirotsume. Condition indispensable : elle doit être blonde.",
     "recompense": 200000,
+    "recompenses": [{ "si": "melon_rencontre", "joyaux": 2000000 }],
     "etage": "rez",
     "si": "mage_rentre",
     "avec": ["natsu", "lucy", "happy"],
@@ -141,7 +142,7 @@
         { "qui": "Natsu", "a": "Lucy", "texte": "Trop tard, j'ai décroché l'affiche. Et 200 000 joyaux, ça fait combien de loyers ?" },
         { "qui": "Lucy", "a": "", "texte": "…Beaucoup. Ça fait beaucoup de loyers." },
         { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Bon, je viens ! Mais s'il s'approche de moi, je lui envoie Tauros !" },
-        { "qui": "Mirajane", "a": ["Natsu", "Happy", "Lucy"], "texte": "Le manoir du comte domine la ville de Shirotsume : vous la trouverez sur la carte du royaume. Bon voyage, tous les trois !" }
+        { "qui": "Mirajane", "a": ["Natsu", "Happy", "Lucy"], "texte": "Le client, Kaby Melon, vous attend à Shirotsume : la ville est sur la carte du royaume. Et passez d'abord au magasin de vêtements, il faut une tenue à Lucy !" }
       ]
     }
   },

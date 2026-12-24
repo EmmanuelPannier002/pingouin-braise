@@ -29,8 +29,10 @@ import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles
 import { construireCabane, POINTS_CABANE } from './cabanePecheurs.js';
 import { construireDecorCascade } from './cascadeCombat.js';
 import { creerSceneSentier } from './foret.js';
+import { LIEUX_SHIROTSUME } from './planShirotsume.js';
 import { creerSceneShirotsume } from './shirotsume.js';
 import { construireAuberge, construireMagasinVetements, POINTS_VETEMENTS, TABLES_AUBERGE } from './interieursShirotsume.js';
+import { construireSalonMelon, PLAN_SALON_MELON } from './salonMelon.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { construireMagasinEquipement } from './interieursVille.js';
 import { construireAppartement, PLAN_APPARTEMENT } from './appartementLucy.js';
@@ -49,6 +51,7 @@ import { creerSceneCarte } from './carte.js';
 import { objectifActuel } from './objectifs.js';
 import { equipeConvient, estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
 import {
+  acheterTenue,
   appliquerAction,
   avancerHistoire,
   changerEquipe,
@@ -91,6 +94,7 @@ import {
   seReposer,
   derniereAuberge,
   subirGameOver,
+  tenuePortee,
   texteAvis,
 } from './partie.js';
 import { adressesTextures, feuilleExploration, feuillesCombat } from './sprites.js';
@@ -132,17 +136,19 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'shirotsume', 'auberge', 'vetements', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte', 'cabane', 'cascade'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'shirotsume', 'auberge', 'vetements', 'melon', 'hargeon', 'port', 'histoire', 'naufrage', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte', 'cabane', 'cascade'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.has('jour')) partie.histoire.hargeon_jour = true; // …&etape=terminee&jour : Hargeon de jour, une fois Bora vaincu
     if (params.get('equipe')) partie.equipe = params.get('equipe').split(',');
     // &drapeaux=lucy_membre,disparition_macao : moments de l'histoire déjà passés.
     // &peche=indice : où en est la quête « Let's Fishing ».
+    // &comte=acceptee : la quête du comte (sinon le drapeau comte_ebar).
+    if (params.get('comte')) partie.histoire[shirotsume.mission] = params.get('comte');
     if (params.get('peche')) partie.histoire[peche.mission] = params.get('peche');
     for (const cle of params.get('drapeaux')?.split(',') ?? []) partie.histoire[cle] = true;
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
-    if (['auberge', 'vetements', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'cabane', 'cascade'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
+    if (['auberge', 'vetements', 'melon', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'cabane', 'cascade'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     if (params.get('lieu') === 'guilde') return fabriquer('guilde', { arrivee: params.get('arrivee') ?? 'porte' });
     return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') });
   }
@@ -280,6 +286,7 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'shirotsume') return sceneShirotsume(jeu, params);
   if (nom === 'auberge') return sceneAuberge(jeu);
   if (nom === 'vetements') return sceneVetements(jeu);
+  if (nom === 'melon') return sceneMelon(jeu);
   if (nom === 'port') return scenePort(jeu, params);
   if (nom === 'cabane') return sceneCabane(jeu);
   if (nom === 'cascade') return sceneCascade(jeu, params);
@@ -365,8 +372,7 @@ async function recomposerPromenade() {
   const { apiPromenade: api, joueurs: actuels } = session;
   if (!api || !actuels || session.personnagesFixes) return;
   const nouveaux = personnagesPromenade();
-  const cle = (j) => [j.meneur, ...j.suite, '|', ...(j.distants ?? [])].map((d) => d.id ?? d).join();
-  if (cle(nouveaux) === cle(actuels)) return;
+  if (nouveaux.cle === actuels.cle) return;
   // Les scènes gardent cet objet : elles savent toujours qui est qui.
   Object.assign(actuels, nouveaux);
   const fiche = async (d) => ({ nom: d.nom, feuille: await feuilleExploration(d) });
@@ -376,7 +382,7 @@ async function recomposerPromenade() {
     Promise.all((nouveaux.distants ?? []).map(fiche)),
   ]);
   // Un autre changement est arrivé pendant le chargement, ou on a quitté le lieu.
-  if (session?.apiPromenade !== api || cle(actuels) !== cle(nouveaux)) return;
+  if (session?.apiPromenade !== api || actuels.cle !== nouveaux.cle) return;
   api.recomposer({ joueur, compagnons, distants });
 }
 
@@ -387,6 +393,12 @@ const macaoEnRetour = () => macaoAttendu() && !equipeActive();
 
 /** Qui je dirige, qui me suit, et le personnage de mon ami (à 2). */
 function personnagesPromenade() {
+  const groupe = composerPromenade();
+  // La clé dit qui est là, et dans quelle tenue : si elle change, on recharge les images.
+  const cle = [groupe.meneur, ...groupe.suite, null, ...(groupe.distants ?? [])].map((d) => (d ? `${d.id} ${tenuePortee(d.id) ?? ''}` : '|')).join();
+  return { ...groupe, cle };
+}
+function composerPromenade() {
   const { equipe } = partie;
   if (session?.mode !== 'duo') {
     // Toute l'équipe suit le meneur (Lucy aussi, une fois qu'elle l'a rejointe).
@@ -683,6 +695,8 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
     // Au salon : les personnages à choisir sont ceux de cette partie.
     if (!session?.scene) salon.rafraichir();
     session?.api?.rafraichir();
+    // Lucy a peut-être changé de tenue.
+    if (session?.apiPromenade) recomposerPromenade();
   });
   reseau.sur('debut', ({ choix }) => (session.choix = choix));
   reseau.sur('attribution', recevoirAttribution);
@@ -1326,20 +1340,93 @@ function sceneHargeon(jeu, { arrivee, recit }) {
 
 // ---------- Shirotsume (la ville du comte Ebar) ----------
 
+/**
+ * Où en est la quête du comte : 'fermee' (pas encore acceptée), 'autreEquipe' (elle demande exactement l'équipe de l'affiche),
+ * 'sansTenue' (à acheter), 'remettre' (achetée, mais retirée), 'client' (Kaby Melon attend) ou 'pret' (on peut sonner chez le comte).
+ */
+function etapeComte() {
+  const h = partie.histoire;
+  const mission = missions.find((m) => m.id === shirotsume.mission);
+  const { achetee, portee } = shirotsume.tenue.drapeaux;
+  if (!h[mission.id]) return 'fermee';
+  if (!equipeConvient(mission, partie.equipe)) return 'autreEquipe';
+  if (!h[achetee]) return 'sansTenue';
+  if (!h[portee]) return 'remettre';
+  return h[shirotsume.melon.drapeau] ? 'pret' : 'client';
+}
+
+/**
+ * Des scènes que l'hôte mène et que les deux joueurs voient : l'invité lui demande de les lancer. Une seule à la fois.
+ * `scenes` : { nom: async (api) => … } ; `effets` : ce qui se joue chez chacun. Renvoie { lancer(nom, api) }.
+ */
+function scenesDeLHote(histoire, scenes, effets = {}) {
+  let enCours = false;
+  const lancer = async (nom, api) => {
+    if (!histoire.meneurDeScene) return void envoyerRecit('effet', { nom });
+    if (enCours) return;
+    enCours = true;
+    await scenes[nom](api).finally(() => (enCours = false));
+  };
+  const demandes = Object.keys(scenes).map((nom) => [nom, () => {
+    if (histoire.meneurDeScene && session.apiPromenade) lancer(nom, session.apiPromenade);
+  }]);
+  histoire.enregistrerEffets({ ...effets, ...Object.fromEntries(demandes) });
+  return { lancer };
+}
+
 function sceneShirotsume(jeu, { arrivee }) {
   retenir('shirotsume', { arrivee });
   // La vue d'ensemble, une seule fois ; seul l'hôte la note (l'invité reçoit la partie de l'hôte).
   const decouverte = arrivee === 'carte' && !partie.histoire.shirotsume_vue;
   if (decouverte && session.role !== 'invite') avancerHistoire('shirotsume_vue', true);
-  const comte = missions.find((m) => m.id === shirotsume.mission);
+  const T = shirotsume.textes;
+  const histoire = optionsHistoire();
+  const client = shirotsume.melon.client;
+  const j = joueurs();
+  /** La porte de Kaby Melon : on frappe, il ouvre, et on se retrouve dans son salon. */
+  const frapper = async (api) => {
+    await fonduPartage(api, T.toc, 1.3);
+    effetPartage('ouvrirMelon');
+    await attendre(0.9);
+    await jouerScene(api, shirotsume, 'melonPorte', histoire);
+    await fonduPartage(api, T.entree, 1.6);
+    api.partir(() => aller('melon'));
+  };
+  const parHote = scenesDeLHote(histoire, { frapper, sonner: (api) => jouerScene(api, shirotsume, 'sonner', histoire) }, {
+    // Il apparaît sur le perron ; chacun recule d'un pas, pour qu'on voie tout le monde.
+    ouvrirMelon: () => {
+      const api = session?.apiPromenade;
+      if (!api) return;
+      const { x, z } = LIEUX_SHIROTSUME.melon;
+      const pas = session.role === 'invite' ? -0.6 : 0.6;
+      api.placerJoueur(x + pas, z + 2.9, 'haut');
+      j.suite.forEach((def, i) => api.placerCompagnon(i, x + (i ? 1.8 : -0.6), z + 3 + i * 0.1, 'haut', true));
+      api.cacherPnj(client.id, false);
+    },
+  });
   return creerSceneShirotsume(jeu, {
     shirotsume,
-    joueurs: joueurs(),
+    joueurs: j,
     arrivee,
     decouverte,
-    attendus: Boolean(partie.histoire[comte.id]),
-    // La mission du comte : exactement l'équipe de l'affiche (la suite, derrière la grille, reste à raconter).
-    bonneEquipe: equipeConvient(comte, partie.equipe),
+    // La grille du comte : il faut la tenue de Lucy et avoir vu Kaby Melon. Ce qui se passe derrière reste à raconter.
+    sonnerGrille: (api, dire) => {
+      const etape = etapeComte();
+      if (etape === 'pret') return parHote.lancer('sonner', api);
+      const textes = { fermee: T.grilleFermee, autreEquipe: T.grilleAutreEquipe, sansTenue: T.grilleSansTenue, client: T.grilleSansClient, remettre: T.grilleRemettreTenue };
+      return dire(T.grilleQui, textes[etape])(api);
+    },
+    melon: {
+      invite: partie.histoire[shirotsume.melon.drapeau] ? T.melonEntrer : T.melon,
+      pnj: [{ ...client, position: [LIEUX_SHIROTSUME.melon.x, LIEUX_SHIROTSUME.melon.z + 0.75], direction: 'bas', cache: true, fixe: true, portee: 0 }],
+      action: (api, dire) => {
+        if (partie.histoire[shirotsume.melon.drapeau]) return api.partir(() => aller('melon'));
+        const etape = etapeComte();
+        if (etape === 'client') return parHote.lancer('frapper', api);
+        const textes = { fermee: T.melonFerme, autreEquipe: T.melonAutreEquipe, sansTenue: T.melonSansTenue, remettre: T.melonRemettreTenue };
+        return dire(T.melonQui, textes[etape])(api);
+      },
+    },
     menu: menuPartie,
     allerCarte: () => aller('carte', { arrivee: 'shirotsume' }),
     entrerAuberge: () => aller('auberge', {}),
@@ -1372,7 +1459,70 @@ async function sceneAuberge(jeu) {
   });
 }
 
-/** Le magasin de vêtements de Shirotsume : on regarde, rien n'est encore à vendre. */
+/** Le salon de Kaby Melon : la première fois, il raconte ce qu'il attend de nous (le livre à brûler) ; ensuite, on y revient librement. */
+async function sceneMelon(jeu) {
+  retenir('melon', {});
+  const T = shirotsume.textes;
+  const { client, epouse, drapeau } = shirotsume.melon;
+  const P = PLAN_SALON_MELON;
+  const scene = new THREE.Scene();
+  const decor = construireSalonMelon(scene, { textures: await chargerTextures(adressesTextures) });
+  const histoire = optionsHistoire();
+  const j = joueurs();
+  const premiere = etapeComte() === 'client';
+  let plan = premiere ? { position: new THREE.Vector3(0, 5.2, 6.9), cible: new THREE.Vector3(0, 0.3, -1.6) } : null;
+  if (premiere) {
+    j.decalage = [0, 0];
+    session.personnagesFixes = true;
+  }
+  histoire.enregistrerEffets({
+    finLivre: () => {
+      plan = null;
+      const api = session?.apiPromenade;
+      if (!api) return;
+      session.personnagesFixes = false;
+      j.suite.forEach((def, i) => api.placerCompagnon(i, ...P.places[def.id], false));
+      recomposerPromenade();
+    },
+  });
+  const dire = (qui, texte) => (api) => api.ouvrirDialogue([{ qui, texte }]);
+  const [x, z, direction] = (premiere && P.places[j.meneur.id]) || [...P.entree, 'haut'];
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: T.titreMelon,
+    ombres: true,
+    joueurs: j,
+    pnj: [
+      { ...client, position: P.client, direction: 'bas' },
+      { ...epouse, position: P.epouse, direction: 'bas' },
+    ],
+    menu: menuPartie,
+    plan: () => plan,
+    occupe: () => Boolean(plan),
+    depart: [x, z],
+    direction,
+    interactifs: [
+      { x: P.table.x - 1, z: P.table.z + 0.4, portee: 1.3, invite: T.melons, objet: decor.table, regard: 'droite', action: dire(T.melonsQui, T.melonsTexte) },
+      { ...P.bibliotheque, portee: 1.3, invite: T.livres, regard: 'haut', action: dire(T.livresQui, T.livresTexte) },
+    ],
+    sortir: () => aller('shirotsume', { arrivee: 'melon' }),
+    textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortieMelon },
+    surDemarrer: async (api) => {
+      if (!premiere) return;
+      j.suite.forEach((def, i) => api.placerCompagnon(i, ...P.places[def.id], true));
+      if (!histoire.meneurDeScene) return;
+      await attendreAmi();
+      await attendre(0.8);
+      if (session?.apiPromenade !== api) return;
+      await jouerScene(api, shirotsume, 'melonLivre', histoire);
+      histoire.marquer(drapeau);
+      effetPartage('finLivre');
+    },
+  });
+}
+
+/** Le magasin de vêtements de Shirotsume : pour la quête du comte, on y achète la tenue de servante de Lucy ; la cabine sert à se changer. */
 async function sceneVetements(jeu) {
   retenir('vetements', {});
   const T = shirotsume.textes;
@@ -1380,17 +1530,64 @@ async function sceneVetements(jeu) {
   const scene = new THREE.Scene();
   const decor = construireMagasinVetements(scene, { textures: await chargerTextures(adressesTextures) });
   const dire = (qui, texte) => (api) => api.ouvrirDialogue([{ qui, texte }]);
+  const { heros: habille, prix, drapeaux } = shirotsume.tenue;
+  const histoire = optionsHistoire();
+  const j = joueurs();
+  // Les répliques de la couturière donnent le prix.
+  const scenes = Object.fromEntries(Object.entries(shirotsume.scenes).map(([cle, lignes]) => [cle, lignes.map((l) => (l.texte ? { ...l, texte: l.texte.replace('{prix}', formaterJoyaux(prix)) } : l))]));
+  const jouer = (api, cle) => jouerScene(api, { ...shirotsume, scenes }, cle, histoire);
+  /** Change Lucy de tenue dans le noir d'un fondu : elle ressort de la cabine. */
+  const changer = async (api, action) => {
+    const noir = fonduPartage(api, T.essayage, 1.8);
+    await attendre(0.8);
+    action();
+    effetPartage('sortirDeCabine');
+    await noir;
+    await attendre(0.5);
+  };
+  const parHote = scenesDeLHote(histoire, {
+    acheter: async (api) => {
+      await jouer(api, 'tenueDemande');
+      if (partie.guilde.joyaux < prix) return jouer(api, 'tenuePasAssez');
+      await changer(api, acheterTenue);
+      return jouer(api, 'tenueEssai');
+    },
+    changer: (api) => changer(api, () => avancerHistoire(drapeaux.portee, !partie.histoire[drapeaux.portee])),
+  }, {
+    sortirDeCabine: () => {
+      const api = session?.apiPromenade;
+      if (!api) return;
+      const { x, z } = P.cabine;
+      if (j.meneur.id === habille) api.placerJoueur(x, z, 'bas');
+      else j.suite.forEach((def, i) => def.id === habille && api.placerCompagnon(i, x, z, 'bas'));
+      recomposerPromenade();
+    },
+  });
+  /** Lucy est là, et sa tenue est achetée : la cabine sert à la mettre ou à la retirer. */
+  const peutSeChanger = () => Boolean(partie.histoire[drapeaux.achetee]) && partie.equipe.includes(habille);
   return creerSceneInterieur(jeu, {
     scene,
     decor,
     titre: T.titreVetements,
     ombres: true,
-    joueurs: joueurs(),
+    joueurs: j,
     pnj: shirotsume.magasinVetements.personnages,
     menu: menuPartie,
+    surPnj: (def, api) => {
+      if (def.service !== 'tenue' || etapeComte() !== 'sansTenue') return false;
+      parHote.lancer('acheter', api);
+      return true;
+    },
     interactifs: [
       { ...P.miroir, portee: 1.3, invite: T.miroir, objet: decor.miroir, regard: 'droite', action: dire(T.miroirQui, T.miroirTexte) },
-      { ...P.cabine, portee: 1.4, invite: T.cabine, objet: decor.cabine, regard: 'haut', action: dire(T.cabineQui, T.cabineTexte) },
+      {
+        ...P.cabine,
+        portee: 1.4,
+        invite: () => (!peutSeChanger() ? T.cabine : partie.histoire[drapeaux.portee] ? T.cabineRetirer : T.cabineMettre),
+        objet: decor.cabine,
+        regard: 'haut',
+        action: (api) => (peutSeChanger() ? parHote.lancer('changer', api) : dire(T.cabineQui, T.cabineTexte)(api)),
+      },
     ],
     sortir: () => aller('shirotsume', { arrivee: 'vetements' }),
     textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortieVetements },

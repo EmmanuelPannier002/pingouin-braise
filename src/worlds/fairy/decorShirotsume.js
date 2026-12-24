@@ -5,6 +5,7 @@
  *  - au sud, la route de la carte (z ≈ 26) et la rue qui monte entre des maisons basses ;
  *  - la place et sa petite fontaine (z ≈ 0) ; au nord de la place, l'auberge à gauche, le magasin de vêtements à droite ;
  *  - à l'ouest de la rue, la vigne ; à l'est, un petit jardin ;
+ *  - à l'est, au bout de la rue qui part de la place, la cour et le petit manoir de Kaby Melon (x ≈ 36), et un verger en face ;
  *  - au nord, l'escalier (z ≈ -11 à -17) monte à la terrasse du manoir, 3 unités plus haut, jusqu'à la grille (z ≈ -26).
  *
  * Presque tout reprend les images de Magnolia et de Hargeon : les façades sont repeintes aux couleurs du sud (repeindre.js).
@@ -17,7 +18,7 @@ import { volumeImage } from './decorCarte.js';
 import { briques, declarerFacade, reglerTexturesDecor } from './decorVille.js';
 import { objetsDecor } from './decorHargeon.js';
 import { creerLisiere } from './lisiere.js';
-import { construireCloture, construireManoir, pilier } from './manoir.js';
+import { construireCloture, construireClotureBasse, construireManoir, construirePetitManoir, pilier } from './manoir.js';
 import { enRelief } from './relief.js';
 import { repeindre } from './repeindre.js';
 import { dessinerVitrineVetements } from './vetements.js';
@@ -35,6 +36,7 @@ const ENDUITS = {
   facade_sud_brique: [[16, 0.75, 0.9], [90, 0.4, 0.9]],
   facade_sud_creme: [[42, 0.6, 1.1], [14, 0.75, 0.95]],
   facade_manoir: [[40, 0.32, 1.1], [165, 0.6, 0.72]],
+  facade_melon: [[70, 1, 1], [18, 0.95, 0.95]],
 };
 /** Tour de porte et volets bleus de la maison de pierre (`facade_port_b`). */
 const BOISERIES = { facade_auberge: [2, 0.72, 0.82], facade_tailleur: [285, 0.45, 0.86] };
@@ -47,7 +49,7 @@ function peindreFacades(textures) {
       { quand: { teinte: [330, 8], s: [0.5, 1], l: [0, 0.6] }, vers: { t: volets[0], s: volets[1], l: volets[2] } },
     ]);
     declarerFacade(nom, 'facade_maison_c', {
-      plan: { chaines: true, pierreJusqua: 0.95, ...(nom === 'facade_manoir' ? { pierreJusqua: 1.3 } : { balcon: null }) },
+      plan: { chaines: true, pierreJusqua: 0.95, ...(['facade_manoir', 'facade_melon'].includes(nom) ? { pierreJusqua: 1.3 } : { balcon: null }) },
       mur: { mur: [nom, [20, 100, 8, 26]], enduit: true, socle: [nom, [15, 330, 105, 50]] },
     });
   }
@@ -277,8 +279,8 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
     m.receiveShadow = true;
     scene.add(m);
   };
-  plan('sol_herbe', -70, L.murZ - 0.4, 70, 70, -0.02, PAS_HERBE);
-  plan('sol_herbe', -70, -90, 70, L.murZ - 0.4, HAUT - 0.02, PAS_HERBE);
+  plan('sol_herbe', -70, L.murZ - 0.4, 98, 70, -0.02, PAS_HERBE);
+  plan('sol_herbe', -70, -90, 98, L.murZ - 0.4, HAUT - 0.02, PAS_HERBE);
   // Les dalles se recouvrent : chacune a sa hauteur, sinon le sol tremble quand la caméra bouge.
   L.rues.forEach(([x1, z1, x2, z2], k) => plan('sol_paves', x1, z1, x2, z2, k * 0.0015));
   L.paves.forEach(([x1, z1, x2, z2], k) => plan('sol_paves', x1, z1, x2, z2, HAUT + k * 0.0015));
@@ -328,7 +330,7 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
 
   // ---------- La colline du manoir ----------
   const { demi } = L.escalier;
-  for (const [x1, x2] of [[-46, -demi - 0.6], [demi + 0.6, 46]]) scene.add(murDeSoutenement(x1, x2, textures));
+  for (const [x1, x2] of [[-46, -demi - 0.6], [demi + 0.6, 74]]) scene.add(murDeSoutenement(x1, x2, textures));
   scene.add(escalier());
   for (const s of [-1, 1]) {
     poser(pilier(1.5, 0.95), s * (demi + 0.35), L.escalier.bas + 0.35);
@@ -371,6 +373,23 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
       poser(arbre, s * 15.6, -20.4);
       obstacle(s * 15.6, -20.4, 0.6);
     }
+  }
+
+  // ---------- Chez Kaby Melon ----------
+  const M = L.melon;
+  const melon = poser(construirePetitManoir(), M.x, M.z, 0);
+  obstacleRect(M.x, M.z - 3, 4.65, 3.4);
+  obstacleRect(M.x + 6.5, M.z - 3.3, 2.95, 2.95);
+  obstacle(M.x - 4.5, M.z - 0.9, 1.75);
+  // Les colonnes, et les côtés du perron : on y monte par les marches.
+  for (const s of [-1, 1]) carte.obstacles.push({ x1: M.x + (s > 0 ? 1.05 : -3.2), x2: M.x + (s > 0 ? 3.2 : -1.05), z1: M.z, z2: M.z + 2.2 });
+  seuils.push({ x1: M.x - 3.3, x2: M.x + 3.3, z1: M.z, z2: M.z + 3.2 }); // pas d'herbe à travers les marches
+  const C = M.cloture;
+  poser(construireClotureBasse(C.x1, C.x2, C.ouverture), 0, C.z, 0);
+  for (const [x1, x2] of [[C.x1, M.x - C.ouverture], [M.x + C.ouverture, C.x2]]) carte.obstacles.push({ x1: x1 - 0.4, x2: x2 + 0.4, z1: C.z - 0.35, z2: C.z + 0.35 });
+  for (const s of [-1, 1]) {
+    poser(potFleuri(textures, 0.95), M.x + s * 3.5, M.z + 1.6);
+    obstacle(M.x + s * 3.5, M.z + 1.6, 0.38);
   }
 
   // ---------- La place ----------
@@ -439,17 +458,27 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
     const forme = { grille: 30, epaisseur: 0.25, penche: 0.1 };
     const formes = [volumeImage(pics, [0, 0, 128, 120], forme), volumeImage(pics, [128, 0, 128, 120], forme)];
     const mat = new THREE.MeshLambertMaterial({ map: textures.carte_montagnes, alphaTest: 0.5, fog: true, side: THREE.DoubleSide });
-    for (const [k, x, z, l] of [[0, -38, -82, 42], [1, 2, -90, 52], [0, 44, -84, 44], [1, -74, -80, 40], [1, 80, -82, 44]]) {
+    for (const [k, x, z, l] of [[0, -38, -82, 42], [1, 2, -90, 52], [0, 44, -84, 44], [1, -74, -80, 40], [1, 80, -82, 44], [0, 116, -84, 46]]) {
       const m = new THREE.Mesh(formes[k], mat);
       m.scale.setScalar(l);
       m.position.set(x, HAUT - 2, z);
       scene.add(m);
     }
   }
+  // Derrière le petit manoir, en haut du mur : le même parc que celui du comte.
+  for (const [nom, x, z, l] of [['cerisier', 31, -20.6, 4.6], ['arbre_porte_sud', 37.4, -21.4, 5], ['saule_pleureur', 44, -20.8, 4.8], ['buisson_fleuri', 34.2, -19.4, 2.2], ['buisson_rond', 40.8, -19.4, 1.7]]) {
+    const v = vegetal(nom, l);
+    if (v) poser(v, x, z);
+  }
+  // Une haie ferme le verger, au sud.
+  for (let x = 33; x < 48; x += 2.1) {
+    const v = vegetal('buisson_rond', 1.9);
+    if (v) poser(v, x, 22.6 + (Math.round(x) % 2) * 0.25);
+  }
   const hasard = hasardGraine(42);
-  for (let k = 0; k < 44; k++) {
-    const nord = k < 18;
-    const x = nord ? -52 + (k * 104) / 17 : (k % 2 ? 1 : -1) * (29 + hasard() * 16);
+  for (let k = 0; k < 50; k++) {
+    const nord = k < 22;
+    const x = nord ? -52 + (k * 130) / 21 : k % 2 ? 52 + hasard() * 16 : -29 - hasard() * 16;
     const z = nord ? -50 - hasard() * 9 : -14 + hasard() * 52;
     const nom = ['arbre_porte_sud', 'cerisier', 'arbre_porte_sud', 'saule_pleureur'][Math.floor(hasard() * 4)];
     const a = vegetal(nom, 4.4 + hasard() * 3, { ombre: false, loin: true });
@@ -459,8 +488,8 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
   // ---------- L'herbe ----------
   const cercle = (ob) => ('r' in ob ? { x: ob.x, z: ob.z, r: ob.r + 0.3 } : ob);
   const niveaux = [
-    { rues: L.rues, y: 0, zone: { x1: -28, z1: Math.round(L.murZ), x2: 28, z2: 36 }, graine: 17 },
-    { rues: L.paves, y: HAUT, zone: { x1: -28, z1: -38, x2: 28, z2: Math.round(L.murZ) - 1 }, graine: 19 },
+    { rues: L.rues, y: 0, zone: { x1: -28, z1: Math.round(L.murZ), x2: 50, z2: 36 }, graine: 17 },
+    { rues: L.paves, y: HAUT, zone: { x1: -28, z1: -38, x2: 50, z2: Math.round(L.murZ) - 1 }, graine: 19 },
   ];
   for (const { rues, y, zone, graine } of niveaux) {
     const sols = rues.map(([x1, z1, x2, z2]) => ({ x1, z1, x2, z2 }));
@@ -481,6 +510,7 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
     fontaine,
     grille,
     manoir,
+    melon,
     mettreAJour(dt, joueur, camera) {
       effaceur.mettreAJour(dt, joueur, camera);
       avancerTemps(dt);

@@ -1,7 +1,7 @@
 {
   "nom": "Shirotsume",
   "mission": "comte_ebar",
-  "note": "Petite ville du sud, au pied des montagnes, surplombée par le manoir du comte Ebar (« Everlue » n'est que le nom anglais). La quête du comte (missions.json, id comte_ebar) n'est pas encore écrite : la grille du manoir reste fermée.",
+  "note": "Petite ville du sud, au pied des montagnes, surplombée par le manoir du comte Ebar (« Everlue » n'est que le nom anglais). La quête (missions.json, id comte_ebar) : acheter la tenue de Lucy, voir Kaby Melon dans son petit manoir de l'est, puis sonner chez le comte. La suite, derrière la grille, reste à raconter. Images facultatives : kaby_melon_exploration.png, madame_melon_exploration.png.",
   "textes": {
     "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser / sortir : Entrée ou toucher.",
     "parler": "Parler à {nom} (Entrée)",
@@ -20,8 +20,30 @@
     "grille": "Regarder la grille du manoir (Entrée)",
     "grilleQui": "Manoir du comte Ebar",
     "grilleFermee": ["La grille du manoir est fermée à double tour.", "Derrière, un jardin impeccable et une façade immense. On n'entre pas ici sans être invité."],
-    "grilleAttendus": ["Le manoir du comte Ebar… C'est bien ici, la mission du tableau !", "La grille est encore fermée. On reviendra quand le comte sera prêt à nous recevoir."],
-    "grilleAutreEquipe": ["Le manoir du comte Ebar… La mission du tableau est pour Natsu, Lucy et Happy, et personne d'autre.", "Il faut revenir juste tous les trois. À la guilde, Mirajane s'occupe des équipes."],
+    "grilleSansTenue": ["La résidence Ebar… C'est ici que l'on cherche une servante.", "Habillée comme ça, Lucy ne passera jamais la grille. Au magasin de vêtements, sur la place, il y a sûrement ce qu'il faut."],
+    "grilleSansClient": ["La résidence Ebar… On pourrait sonner, mais pour dire quoi ?", "Il faut d'abord parler au client, Kaby Melon. Son petit manoir est à l'est de la place."],
+    "grilleRemettreTenue": ["Pour sonner ici, Lucy doit être en servante.", "Sa tenue l'attend dans la cabine du magasin de vêtements."],
+    "melon": "Frapper à la porte de Kaby Melon (Entrée)",
+    "melonEntrer": "Entrer chez Kaby Melon (Entrée)",
+    "melonQui": "Chez Kaby Melon",
+    "melonFerme": ["Toc, toc, toc…", "Personne ne répond."],
+    "melonAutreEquipe": ["C'est la maison du client. Il attend Natsu, Lucy et Happy, et personne d'autre.", "À la guilde, Mirajane s'occupe des équipes."],
+    "melonSansTenue": ["C'est la maison du client. Mais il attend une servante, pas une mage en tenue de voyage !", "Le magasin de vêtements est sur la place, à côté de l'escalier."],
+    "melonRemettreTenue": ["Lucy a retiré sa tenue de servante. Elle est restée dans la cabine du magasin."],
+    "toc": "Toc, toc, toc…",
+    "entree": "Kaby Melon les fait entrer au salon…",
+    "essayage": "Quelques épingles plus tard…",
+    "titreMelon": "Chez Kaby Melon",
+    "sortieMelon": "Sortir (Entrée)",
+    "melons": "Regarder les melons (Entrée)",
+    "melonsQui": "Coupe de fruits",
+    "melonsTexte": "Trois melons, lustrés comme des trophées. On n'ose pas demander si c'est pour manger.",
+    "livres": "Regarder la bibliothèque (Entrée)",
+    "livresQui": "Bibliothèque",
+    "livresTexte": "Des livres partout, rangés avec amour. Bizarre, pour quelqu'un qui veut en brûler un.",
+    "cabineMettre": "Remettre la tenue de servante (Entrée)",
+    "cabineRetirer": "Retirer la tenue de servante (Entrée)",
+    "grilleAutreEquipe": ["La résidence Ebar… La mission du tableau est pour Natsu, Lucy et Happy, et personne d'autre.", "Il faut revenir juste tous les trois. À la guilde, Mirajane s'occupe des équipes."],
     "titreAuberge": "Auberge de Shirotsume",
     "sortieAuberge": "Sortir (Entrée)",
     "titreVetements": "Magasin de vêtements",
@@ -32,6 +54,67 @@
     "cabine": "Regarder la cabine d'essayage (Entrée)",
     "cabineQui": "Cabine d'essayage",
     "cabineTexte": "« Une personne à la fois. » Le rideau est tout doux."
+  },
+  "tenue": { "heros": "lucy", "image": "servante", "prix": 800, "drapeaux": { "achetee": "tenue_servante", "portee": "lucy_en_servante" } },
+  "melon": {
+    "drapeau": "melon_rencontre",
+    "client": {
+      "id": "kaby_melon", "nom": "Kaby Melon", "sprite": "passant_3", "teinte": { "rotation": -25, "saturation": 0.95, "luminosite": 1.08 },
+      "dialogue": ["Ce livre, il faut le brûler. Jusqu'à la dernière page.", "La résidence Ebar est tout en haut du grand escalier. Une servante, on lui ouvrira.", "Je vous attends ici. De toute façon, je ne dors plus."]
+    },
+    "epouse": {
+      "id": "madame_melon", "nom": "Madame Melon", "sprite": "villageoise_chale", "teinte": { "rotation": -18, "saturation": 1.1, "luminosite": 1.12 },
+      "dialogue": ["Il y pense jour et nuit, à ce livre. Aidez-le, je vous en prie.", "Votre tenue est ravissante, mademoiselle. Mais n'époussetez rien, vous êtes notre invitée !"]
+    }
+  },
+  "scenes": {
+    "tenueDemande": [
+      { "qui": "Natsu", "a": "Couturière", "texte": "Bonjour ! Il nous faudrait une tenue de servante. Pour elle." },
+      { "qui": "Lucy", "a": "Natsu", "texte": "Tu n'es pas obligé de le crier dans toute la boutique !" },
+      { "qui": "Couturière", "a": "Lucy", "texte": "Une robe noire, un tablier blanc… J'ai exactement ça ! {prix} joyaux, retouches comprises. La cabine est juste là." }
+    ],
+    "tenueEssai": [
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Alors ? Je tourne, et le tablier tourne avec moi. C'est plutôt mignon, non ?" },
+      { "qui": "Happy", "a": "Lucy", "texte": "Aye ! Mademoiselle, un poisson grillé, s'il vous plaît. Et une serviette." },
+      { "qui": "Lucy", "a": "Happy", "texte": "Je ne prends PAS les commandes !" },
+      { "qui": "Natsu", "a": "Lucy", "texte": "On y croit complètement. Maintenant, essaie de porter un plateau sans rien casser." },
+      { "qui": "Lucy", "a": "Natsu", "texte": "C'est toi qui casses tout, d'habitude !" },
+      { "qui": "Couturière", "a": "Lucy", "texte": "Elle vous va à ravir ! Si vous voulez vous changer, ma cabine est toujours libre. Et si vous cherchez monsieur Melon, sa maison est à l'est de la place." }
+    ],
+    "tenuePasAssez": [
+      { "qui": "Lucy", "a": "Natsu", "texte": "Il nous manque des joyaux. Quelqu'un aurait-il ENCORE tout dépensé en repas ?" },
+      { "qui": "Couturière", "a": "Lucy", "texte": "Je vous la mets de côté. Revenez avec {prix} joyaux !" }
+    ],
+    "melonPorte": [
+      { "qui": "Kaby Melon", "a": ["Natsu", "Lucy", "Happy"], "texte": "Chut ! Pas si fort… Vous venez pour l'annonce ? Vous êtes les mages ?" },
+      { "qui": "Natsu", "a": "Kaby Melon", "texte": "Fairy Tail, à votre service ! Elle, c'est la servante." },
+      { "qui": "Lucy", "a": "Natsu", "texte": "La FAUSSE servante !" },
+      { "qui": "Kaby Melon", "a": ["Natsu", "Lucy", "Happy"], "texte": "Entrez vite, avant que tout le voisinage vous voie. Et essuyez vos pieds." }
+    ],
+    "melonLivre": [
+      { "qui": "Kaby Melon", "a": ["Natsu", "Lucy", "Happy"], "texte": "Je suis Kaby Melon, et voici mon épouse. Merci d'avoir fait toute cette route." },
+      { "qui": "Happy", "a": "Natsu", "texte": "Melon… Natsu, j'ai faim, tout à coup." },
+      { "qui": "Lucy", "a": "Happy", "texte": "Happy ! …Pardonnez-le. En quoi pouvons-nous vous aider ?" },
+      { "qui": "Kaby Melon", "a": "Lucy", "texte": "Il y a un livre, à la résidence Ebar. Un seul exemplaire. Je veux que vous le détruisiez." },
+      { "qui": "Lucy", "a": "Kaby Melon", "texte": "Détruire un livre ? Vous ne voulez pas plutôt qu'on vous le rapporte ?" },
+      { "qui": "Kaby Melon", "a": "Lucy", "texte": "Surtout pas ! Brûlez-le. Il ne doit pas en rester une seule page." },
+      { "qui": "Natsu", "a": "Kaby Melon", "texte": "Brûler quelque chose ? Vous avez frappé à la bonne porte !" },
+      { "qui": "Madame Melon", "a": "Natsu", "texte": "C'est surtout vous qui avez frappé à la nôtre, jeune homme." },
+      { "qui": "Kaby Melon", "a": ["Natsu", "Lucy", "Happy"], "texte": "L'affiche disait 200 000 joyaux. C'était trop peu. Je vous en offre deux millions." },
+      { "qui": "Natsu", "a": "Happy", "texte": "DEUX MILLIONS ?!" },
+      { "qui": "Happy", "a": "Natsu", "texte": "Aye ! Ça fait une montagne de poissons, avec de la neige de poisson dessus !" },
+      { "qui": "Lucy", "a": "Kaby Melon", "texte": "Deux millions pour un seul livre… Qu'est-ce qu'il a de si terrible ?" },
+      { "qui": "Madame Melon", "a": "Kaby Melon", "texte": "Mon chéri…" },
+      { "qui": "Kaby Melon", "a": "Lucy", "texte": "Je ne peux pas vous le dire. Mais tant qu'il existe, je ne trouverai pas le repos." },
+      { "qui": "Kaby Melon", "a": "Lucy", "texte": "Le comte cherche une servante blonde. Sonnez à sa grille dans cette tenue, et elle s'ouvrira." },
+      { "qui": "Lucy", "a": "", "texte": "Je savais bien que cette robe allait m'attirer des ennuis…" }
+    ],
+    "sonner": [
+      { "qui": "Natsu", "a": "Lucy", "texte": "Allez, à toi de jouer. Souris, et sonne !" },
+      { "qui": "Lucy", "a": "", "texte": "Bon… Dos droit, tablier lisse. Je suis une servante. Une servante parfaite." },
+      { "qui": "Sonnette", "a": "", "texte": "Ding, dong…" },
+      { "qui": "Résidence Ebar", "a": "", "texte": "Rien ne bouge encore derrière la grille. (La suite de la quête arrivera bientôt.)" }
+    ]
   },
   "pnj": [
     { "id": "vigneron_shirotsume", "nom": "Vigneron", "sprite": "pecheur", "teinte": { "rotation": 25, "saturation": 0.9, "luminosite": 1 }, "position": [-12, 17.9], "direction": "gauche", "dialogue": ["Ici, le soleil fait tout le travail. Enfin… presque tout.", "La récolte sera belle cette année, si les oiseaux m'en laissent."] },
@@ -63,7 +146,7 @@
   },
   "magasinVetements": {
     "personnages": [
-      { "id": "couturiere_shirotsume", "nom": "Couturière", "sprite": "passante_2", "teinte": { "rotation": 15, "saturation": 1, "luminosite": 1.05 }, "position": [0, -4.4], "direction": "bas", "dialogue": ["Bienvenue ! Regardez tout ce que vous voulez, touchez même les étoffes !", "Je suis encore en train de coudre la nouvelle collection : rien n'est à vendre pour l'instant. Repassez me voir !"] },
+      { "id": "couturiere_shirotsume", "nom": "Couturière", "service": "tenue", "sprite": "passante_2", "teinte": { "rotation": 15, "saturation": 1, "luminosite": 1.05 }, "position": [0, -4.4], "direction": "bas", "dialogue": ["Bienvenue ! Regardez tout ce que vous voulez, touchez même les étoffes !", "Je couds surtout sur commande : des robes, des manteaux, et même des tenues de travail."] },
       { "id": "cliente_shirotsume", "nom": "Cliente indécise", "sprite": "villageoise_chale", "position": [-1.8, 0.8], "flane": {}, "dialogue": ["La verte ou la rouge ? La rouge ou la verte ?", "Je crois que je vais demander à voir la bleue."] }
     ]
   }

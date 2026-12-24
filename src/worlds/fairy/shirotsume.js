@@ -1,6 +1,7 @@
 /**
  * Shirotsume, la petite ville du comte Ebar : on s'y promène librement (place, vigne, jardin, terrasse du manoir).
- * La grille du manoir est fermée : la quête du comte s'y jouera plus tard.
+ * La quête du comte y passe par le magasin de vêtements, le petit manoir de Kaby Melon, puis la grille de la résidence Ebar
+ * (index.js dit où l'on en est) ; derrière la grille, la suite reste à raconter.
  * Textes et habitants : content/fairy/shirotsume.json ; plan : planShirotsume.js ; décor : decorShirotsume.js.
  */
 import * as THREE from 'three';
@@ -15,9 +16,11 @@ const PLAN_ARRIVEE = { position: new THREE.Vector3(0, 8.6, 35), cible: new THREE
 const DUREE_PLAN = 3.4;
 
 /**
- * @param {{ shirotsume, joueurs, arrivee: 'carte'|'auberge'|'vetements', decouverte: boolean, attendus: boolean, menu, surPnj,
- *           allerCarte(), entrerAuberge(), entrerVetements() }} o
- *   decouverte : première visite, la caméra montre d'abord toute la ville ; attendus : on a la mission du comte ; bonneEquipe : c'est l'équipe qu'elle demande.
+ * @param {{ shirotsume, joueurs, arrivee: 'carte'|'auberge'|'vetements'|'melon', decouverte: boolean, menu, surPnj,
+ *           allerCarte(), entrerAuberge(), entrerVetements(),
+ *           sonnerGrille(api, dire), melon: { invite(), pnj, action(api, dire) } }} o
+ *   decouverte : première visite, la caméra montre d'abord toute la ville.
+ *   sonnerGrille, melon.action : selon l'avancée de la quête ; `dire(qui, texte)` renvoie l'action qui ouvre ce dialogue.
  */
 export async function creerSceneShirotsume(jeu, o) {
   const S = o.shirotsume;
@@ -25,7 +28,7 @@ export async function creerSceneShirotsume(jeu, o) {
   const scene = new THREE.Scene();
   const textures = await chargerTextures(adressesTextures);
   const decor = construireShirotsume(scene, { textes: T, textures });
-  const pnj = [...S.pnj, ...S.passants];
+  const pnj = [...S.pnj, ...S.passants, ...o.melon.pnj];
   const { meneur, suite, distants = [], synchro = {}, decalage = [0, 0] } = o.joueurs;
   const [feuilleJoueur, feuillesSuite, feuillesDistants, ...feuillesPnj] = await Promise.all([
     feuilleExploration(meneur),
@@ -34,7 +37,7 @@ export async function creerSceneShirotsume(jeu, o) {
     ...pnj.map((d) => feuilleExploration(d)),
   ]);
   const devant = ({ x, z }) => [x, z + 0.9];
-  const [depart, direction] = { auberge: [devant(L.porteAuberge), 'bas'], vetements: [devant(L.porteVetements), 'bas'] }[o.arrivee] ?? [L.arrivee, 'haut'];
+  const [depart, direction] = { auberge: [devant(L.porteAuberge), 'bas'], vetements: [devant(L.porteVetements), 'bas'], melon: [devant(L.melon.porte), 'bas'] }[o.arrivee] ?? [L.arrivee, 'haut'];
   let resteDuPlan = o.decouverte ? DUREE_PLAN : 0;
   const dire = (qui, texte) => (api) => api.ouvrirDialogue([texte].flat().map((ligne) => ({ qui, texte: ligne })));
 
@@ -56,7 +59,7 @@ export async function creerSceneShirotsume(jeu, o) {
       const c = cameraShirotsume(pos);
       return { decalage: new THREE.Vector3(0, c.y, c.z), hauteur: c.vise };
     },
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -16, 16), z: Math.min(pos.z, 24) }),
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -16, 38), z: Math.min(pos.z, 24) }),
     flou: [0.45, 3],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
@@ -70,7 +73,8 @@ export async function creerSceneShirotsume(jeu, o) {
       { ...L.porteVetements, portee: 1.7, invite: T.vetements, objet: decor.vetements, regard: 'haut', action: (api) => api.partir(o.entrerVetements) },
       { x: L.fontaine.x, z: L.fontaine.z + 2.4, portee: 1.5, invite: T.fontaine, objet: decor.fontaine, regard: 'haut', action: dire(T.fontaineQui, T.fontaineTexte) },
       { x: L.vigne.x2 + 0.8, z: L.vigne.z1 + 2, portee: 1.6, invite: T.vigne, regard: 'gauche', action: dire(T.vigneQui, T.vigneTexte) },
-      { x: 0, z: L.grille.z + 1.2, portee: 2, invite: T.grille, objet: decor.grille, regard: 'haut', action: dire(T.grilleQui, !o.attendus ? T.grilleFermee : o.bonneEquipe ? T.grilleAttendus : T.grilleAutreEquipe) },
+      { x: 0, z: L.grille.z + 1.2, portee: 2, invite: T.grille, objet: decor.grille, regard: 'haut', action: (api) => o.sonnerGrille(api, dire) },
+      { x: L.melon.x, z: L.melon.z + 1.2, portee: 1.8, invite: o.melon.invite, objet: decor.melon, regard: 'haut', action: (api) => o.melon.action(api, dire) },
     ],
     sorties: [
       {

@@ -27,8 +27,11 @@ function epi(h = 1) {
   return g;
 }
 
-/** Une petite fenêtre en ogive allumée, dans son cadre de pierre (tourelles et lucarnes). */
-function fenetreHaute(l = 0.55, h = 1.1) {
+/**
+ * Une petite fenêtre en ogive allumée, dans son cadre de pierre (tourelles et lucarnes).
+ * `creux` : sur un mur rond, de combien le mur bombe derrière elle ; le vitrage passe devant, sinon la pierre le recouvre.
+ */
+function fenetreHaute(l = 0.55, h = 1.1, creux = 0) {
   const g = new THREE.Group();
   const forme = (e) => {
     const s = new THREE.Shape();
@@ -41,17 +44,17 @@ function fenetreHaute(l = 0.55, h = 1.1) {
   };
   const cadre = forme(0.13);
   cadre.holes.push(forme(0));
-  const pierre = new THREE.Mesh(new THREE.ExtrudeGeometry(cadre, { depth: 0.2, bevelEnabled: false, curveSegments: 8 }), plat('#c4b8a2'));
+  const pierre = new THREE.Mesh(new THREE.ExtrudeGeometry(cadre, { depth: 0.2 + creux, bevelEnabled: false, curveSegments: 8 }), plat('#c4b8a2'));
   const verre = new THREE.Mesh(new THREE.ShapeGeometry(forme(0), 8), new THREE.MeshLambertMaterial({ color: '#f0b850', emissive: '#a86a20', emissiveIntensity: 0.7 }));
-  verre.position.z = 0.04;
+  verre.position.z = 0.04 + creux;
   g.add(pierre, verre);
   for (const [bl, bh, x, y] of [[0.05, h, 0, h / 2], [l, 0.05, 0, h * 0.35], [l, 0.05, 0, h * 0.66]]) {
     const b = boite(bl, bh, 0.06, '#3a2a20');
-    b.position.set(x, y, 0.08);
+    b.position.set(x, y, 0.08 + creux);
     g.add(b);
   }
-  const appui = boite(l + 0.42, 0.1, 0.32, PIERRE);
-  appui.position.set(0, -0.16, 0.14);
+  const appui = boite(l + 0.42, 0.1, 0.32 + creux, PIERRE);
+  appui.position.set(0, -0.16, 0.14 + creux / 2);
   g.add(appui);
   return g;
 }
@@ -77,9 +80,12 @@ function tourelle(r, h) {
     g.add(c);
   }
   for (const y of [h * 0.12, h * 0.44, h * 0.74]) {
-    for (const a of [-0.75, 0.05, 0.85]) {
-      const f = fenetreHaute(0.5, h * 0.16);
-      f.position.set(Math.sin(a) * (r - 0.05), y, Math.cos(a) * (r - 0.05));
+    // Assez d'écart pour voir la pierre entre deux fenêtres : moins de fenêtres sur les petites tours.
+    for (const a of r < 1.5 ? [-1.5, -0.5, 0.5, 1.5] : [-0.8, 0, 0.8]) {
+      // Le dos du cadre touche le mur par ses bords ; le milieu du mur, lui, bombe de `creux`.
+      const bord = Math.sqrt(r * r - 0.38 * 0.38);
+      const f = fenetreHaute(0.5, h * 0.16, r * 1.03 - bord);
+      f.position.set(Math.sin(a) * bord, y, Math.cos(a) * bord);
       f.rotation.y = a;
       g.add(f);
     }
@@ -118,8 +124,8 @@ function colonne(h) {
   return g;
 }
 
-/** Le perron : trois marches, quatre colonnes et un fronton doré à la couronne du comte. */
-function perron() {
+/** Le perron : trois marches, quatre colonnes et un balcon ; `blason` : l'écu doré du comte, au milieu. */
+function perron({ blason: avecBlason = true } = {}) {
   const g = new THREE.Group();
   for (let k = 0; k < 3; k++) {
     const [l, p] = [6.4 - k * 0.7, 3 - k * 0.45];
@@ -147,6 +153,7 @@ function perron() {
   const main = boite(5.2, 0.1, 0.24, PIERRE);
   main.position.set(0, h + 1.5, 1.95);
   g.add(main);
+  if (!avecBlason) return g;
   // Blason : un écu doré, au milieu.
   const ecu = new THREE.Shape();
   ecu.moveTo(-0.36, 0.4);
@@ -206,6 +213,60 @@ export function construireManoir() {
   entree.position.z = 0.05;
   g.add(entree);
   g.userData.hauteur = centre.hauteur;
+  return ombres(g);
+}
+
+/**
+ * Le petit manoir de Kaby Melon : un seul corps de logis à deux étages, une aile basse et une tourelle au coin.
+ * Origine au pied de la façade, au milieu de la porte. `facade_melon` : voir decorShirotsume.js.
+ */
+export function construirePetitManoir() {
+  const g = new THREE.Group();
+  const style = { facades: ['facade_melon'], toit: '#a8583c', cheminee: true };
+  const centre = maison({ ...style, l: 8.4, p: 6, etages: 2, graine: 21 });
+  centre.objet.position.set(0, 0, -3);
+  const aile = maison({ ...style, l: 5, p: 5, etages: 1, graine: 23, cheminee: false });
+  aile.objet.position.set(6.5, 0, -3.3);
+  g.add(centre.objet, aile.objet);
+  const tour = tourelle(1.25, 6.4);
+  tour.position.set(-4.5, 0, -0.9);
+  g.add(tour);
+  for (const x of [-1.7, 1.7]) {
+    const l = lucarne();
+    l.position.set(x, 1.2 + 2 * 2.3 + 0.35, -0.75);
+    l.scale.setScalar(0.85);
+    g.add(l);
+  }
+  const entree = perron({ blason: false });
+  entree.position.z = 0.05;
+  g.add(entree);
+  g.userData.hauteur = tour.userData.hauteur;
+  return ombres(g);
+}
+
+/** La clôture d'une cour ouverte à tous : murets, barreaux et piliers, de x1 à x2, avec un passage de ±`ouverture` au milieu. */
+export function construireClotureBasse(x1, x2, ouverture) {
+  const g = new THREE.Group();
+  const milieu = (x1 + x2) / 2;
+  for (const s of [-1, 1]) {
+    const [a, b] = [ouverture, (x2 - x1) / 2];
+    const n = Math.max(1, Math.round((b - a) / 3.6));
+    const l = (b - a) / n;
+    for (let k = 0; k <= n; k++) {
+      const p = pilier(k ? 1.5 : 2, k ? 0.5 : 0.7);
+      p.position.x = milieu + s * (a + k * l);
+      g.add(p);
+      if (k === n) break;
+      const x = milieu + s * (a + (k + 0.5) * l);
+      const muret = boite(l, 0.55, 0.34, matPierre(l, 0.55, PIERRE));
+      muret.position.set(x, 0.275, 0);
+      const dessus = boite(l, 0.09, 0.46, '#c9bda6');
+      dessus.position.set(x, 0.59, 0);
+      const fer = barreaux(l - 0.5, 0.62);
+      fer.position.set(x, 0.62, 0);
+      g.add(muret, dessus, fer);
+    }
+  }
   return ombres(g);
 }
 

@@ -170,10 +170,16 @@ D'autres mondes pourront s'ajouter comme des modules.
     Il ne s'apprend que par cette quête (`techniques` dans la fiche du héros, gardé dans la sauvegarde).
 - **Disparition de Macao** : accepter l'avis joue la scène de Roméo et de Maître Makarov à la guilde, puis la quête reste
   « En cours » et ouvre le mont Hakobe.
-- **Quête du comte Ebar** (`comte_ebar`, 200 000 J) : l'affiche apparaît une fois Macao rentré (`mage_rentre`), aussi dans les parties où
+- **Quête du comte Ebar** (`comte_ebar`) : l'affiche apparaît une fois Macao rentré (`mage_rentre`), aussi dans les parties où
   le mont Hakobe était déjà fini. Elle demande seulement une servante blonde ; c'est Lucy qui le traite de pervers obsédé quand on accepte
-  (demande d'Emmanuel). Elle se fait avec Natsu, Lucy et Happy (`avec` dans `missions.json`) et mène au manoir de Shirotsume.
-  Ce qui se passe au manoir reste à raconter : la quête n'a pas encore de fin.
+  (demande d'Emmanuel). Elle se fait avec Natsu, Lucy et Happy (`avec` dans `missions.json`). Le client est **Kaby Melon**. À Shirotsume :
+  1. **la tenue** : la couturière vend une tenue de servante (800 J, moins que la bourse de départ). Lucy la porte partout, en promenade
+     comme en combat (`lucy_servante_*.png`, `suivreTenues` dans `sprites.js`) ; la cabine sert à l'enlever ou à la remettre ;
+  2. **Kaby Melon** : il ouvre la porte de son petit manoir, à l'est de la ville. Dans son salon, avec son épouse, il demande de **brûler un livre**
+     gardé à la résidence Ebar, et la récompense passe de 200 000 à **2 millions** de joyaux (`recompenses` dans `missions.json`) ;
+  3. **la résidence Ebar** : on ne peut sonner qu'avec la tenue sur le dos et après avoir vu Kaby Melon. Ce qui se passe ensuite reste à raconter.
+  L'étape de la mission reste `acceptee` ; l'avancée tient dans les drapeaux `tenue_servante`, `lucy_en_servante` et `melon_rencontre`, donc une
+  partie où la quête était déjà acceptée continue au magasin de vêtements.
 - **Mont Hakobe** (`content/fairy/hakobe.json`, `decorHakobe.js`, `neige.js`, scène commune avec le bois dans `foret.js`) :
   au nord de Magnolia. **Blizzard** : tous les dégâts de feu −25 %, pour les deux camps (`meteo`, rappelé sous l'ordre des tours).
   Dans la **grotte**, le froid fait la même chose (`grotte.meteo`, demande d'Emmanuel), combats de l'histoire compris (`meteoDe`).
@@ -266,8 +272,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Shirotsume** (`content/fairy/shirotsume.json`, `planShirotsume.js`, `decorShirotsume.js`, `manoir.js`, scène `shirotsume.js`) :
   petite ville du sud, à l'ouest du mont Hakobe (le chemin part de celui de la montagne), ouverte à tous. Une place à fontaine,
   une vigne, un jardin, et le **manoir du comte Ebar** en haut du grand escalier : la caméra lève les yeux à mesure qu'on monte
-  (option `vue` de `exploration.js`). Sa grille reste fermée : la quête du comte s'y jouera plus tard. Une **auberge** où l'on
-  mange et dort (100 J, point de sauvegarde) et un **magasin de vêtements** (rien à vendre pour l'instant)
+  (option `vue` de `exploration.js`). À l'est, une rue mène au **petit manoir de Kaby Melon** (`construirePetitManoir`, salon dans `salonMelon.js`), en face d'un verger. Une **auberge** où l'on
+  mange et dort (100 J, point de sauvegarde) et un **magasin de vêtements** (la tenue de la quête du comte)
   (`interieursShirotsume.js`). Les maisons reprennent des façades de Magnolia repeintes (`repeindre.js`) ; une vraie image du même
   nom (`facade_sud_ocre`, `facade_auberge`, `facade_manoir`…) les remplace dès qu'elle est dans `assets/textures/fairy/`,
   à condition de garder la place des portes et des fenêtres du modèle (le relief est calé dessus).

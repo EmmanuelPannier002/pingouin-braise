@@ -28,6 +28,11 @@ describe('objectif de la mini-carte', () => {
     expect(lieu(h)).toBe('magnolia');
     expect(lieu({ ...h, comte_ebar: 'acceptee' })).toBe('shirotsume');
     expect(lieu({ ...h, comte_ebar: 'acceptee', equipe_active: 'shadow_gear' })).toBe('magnolia');
+    // À Shirotsume : le magasin de vêtements, puis Kaby Melon, puis la résidence Ebar.
+    const texte = (drapeaux) => objectifActuel(monde.objectifs, { ...h, comte_ebar: 'acceptee', ...drapeaux }).texte;
+    expect(texte({})).toContain('magasin de vêtements');
+    expect(texte({ tenue_servante: true })).toContain('Kaby Melon');
+    expect(texte({ tenue_servante: true, melon_rencontre: true })).toContain('résidence Ebar');
   });
 
   it('accepte une étape précise, une liste d\'étapes, ou rien', () => {

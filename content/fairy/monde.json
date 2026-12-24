@@ -545,7 +545,17 @@
     },
     {
       "lieu": "shirotsume",
-      "texte": "Aller au manoir du comte Ebar, à Shirotsume",
+      "texte": "Sonner à la résidence Ebar, tout en haut de Shirotsume, avec Lucy en servante",
+      "si": { "comte_ebar": "acceptee", "equipe_active": false, "melon_rencontre": true }
+    },
+    {
+      "lieu": "shirotsume",
+      "texte": "Frapper chez Kaby Melon, à l'est de la place de Shirotsume",
+      "si": { "comte_ebar": "acceptee", "equipe_active": false, "tenue_servante": true }
+    },
+    {
+      "lieu": "shirotsume",
+      "texte": "Acheter une tenue de servante à Lucy, au magasin de vêtements de Shirotsume",
       "si": { "comte_ebar": "acceptee", "equipe_active": false }
     },
     {

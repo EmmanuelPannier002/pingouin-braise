@@ -56,7 +56,7 @@ const mobile = (def) => Boolean(def.balade || def.flane);
  * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade?, flane?,
  *        assis? (feuille « assise » de assis.js), voix? (autres noms dans les dialogues, voir regards.js),
  *        regarde? (id d'un PNJ : il ne le quitte pas des yeux tant qu'il est là) }
- * @param {object[]} [o.interactifs]        { x, z, portee, invite, objet?, action(api) }
+ * @param {object[]} [o.interactifs]        { x, z, portee, invite (texte, ou fonction qui le donne), objet?, action(api) }
  * @param {object[]} [o.sorties]            { invite, proche(pos), franchie(pos), action() }
  * @param {{ titre, aide, parler, suivant }} o.textes
  * @param {(api) => void} [o.surDemarrer]
@@ -1039,7 +1039,7 @@ export function creerSceneExploration(jeu, o) {
         const sortieProche = sorties.find((s) => s.proche(pos));
         const texte = occupe() ? null : proche ? proche.invite : sortieProche ? sortieProche.invite : null;
         ui.invite.hidden = !texte;
-        if (texte) ui.invite.textContent = texte;
+        if (texte) ui.invite.textContent = typeof texte === 'function' ? texte() : texte;
         ui.aide.hidden = Boolean(dialogue);
         for (const p of pnj) {
           const sp = p.sprite.objet.position;
