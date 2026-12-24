@@ -14,6 +14,8 @@
  *   --niveaux 1,2,3   --essais 400
  *
  *   --parade oui      le héros visé par une attaque chargée se défend (bon joueur)
+ *   --levitation annonce  Happy (niveau 4) fait flotter celui que vise une attaque de terre annoncée (envol, charge)
+ *   --levitation toujours   pareil, et le plus blessé le reste du temps
  *
  * « Tours par héros » : combien de fois chaque héros joue avant la victoire. Un boss dur ne doit pas être un sac à PV.
  * Les héros sont joués par un joueur automatique simple : il vaut un joueur moyen, pas un expert. S'en servir pour
@@ -26,7 +28,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values: o } = parseArgs({
-  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'essais', 'parade'].map((n) => [n, { type: 'string' }])),
+  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'essais', 'parade', 'levitation'].map((n) => [n, { type: 'string' }])),
 });
 if (!o.combat && !o.ennemis && !o.groupe) {
   console.error('Usage : equilibrage.mjs --combat <id> | --ennemis a,b | --groupe <lieu>:<nom>   (détails en haut du script)');
@@ -117,6 +119,17 @@ function jouer(etat, u, objets) {
   }
   const parade = o.parade && !u.invocateur && dispo.find((a) => a.effet.statut === 'defense');
   if (parade && etat.unites.some((x) => x.pv > 0 && x.charge?.cibleId === u.id)) return { actionId: parade.id, cibleId: u.id };
+  // Lévitation : d'abord pour celui qu'une attaque de terre va frapper, et avec « toujours » pour le plus blessé ; un seul allié à la fois alors.
+  const levitation = o.levitation && dispo.find((a) => a.effet.statut === 'levitation');
+  const effetDe = (id) => actions[id].effet.puis ?? actions[id].effet;
+  if (levitation) {
+    const adversaires = etat.unites.filter((x) => x.camp !== u.camp && x.pv > 0);
+    const possibles = C.ciblesPossibles(etat, u.id, levitation.id).filter((id) => !(C.unite(etat, id).statuts.levitation > 0));
+    const annonce = adversaires.map((x) => x.envol ?? x.charge).find((d) => d && effetDe(d.actionId).element === 'terre' && possibles.includes(d.cibleId));
+    if (annonce) return { actionId: levitation.id, cibleId: annonce.cibleId };
+    const menace = o.levitation === 'toujours' && adversaires.some((x) => x.actions.some((id) => effetDe(id).element === 'terre'));
+    if (menace && blesse && possibles.includes(blesse.id) && !allies.some((a) => a.statuts.levitation > 0)) return { actionId: levitation.id, cibleId: blesse.id };
+  }
   const renfort = dispo.find((a) => a.effet.type === 'renfort');
   if (renfort) return { actionId: renfort.id, cibleId: u.id };
 

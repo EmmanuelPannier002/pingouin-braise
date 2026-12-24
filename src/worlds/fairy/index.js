@@ -24,7 +24,7 @@ import shirotsume from '../../../content/fairy/shirotsume.json';
 import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
 import peche from '../../../content/fairy/peche.json';
-import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRodeur, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
+import { actualiserGroupes, creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRodeur, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
 import { construireCabane, POINTS_CABANE } from './cabanePecheurs.js';
 import { construireDecorCascade } from './cascadeCombat.js';
@@ -459,6 +459,7 @@ async function optionsRodeurs(lieu, defs) {
   const connus = session.rodeurs[lieu];
   const memes = connus?.length === defs.length && connus.every((r, i) => r.id === defs[i].id);
   const etat = memes ? connus : (session.rodeurs[lieu] = creerRodeurs(defs));
+  if (memes) actualiserGroupes(etat, defs);
   if (import.meta.env?.DEV) window.__rodeurs = session.rodeurs;
   // Les gardes du ponton, une fois vaincus, ne reviennent plus (même dans une nouvelle session).
   for (const r of etat) if (r.def.drapeau && partie.histoire[r.def.drapeau]) Object.assign(r, { vivant: false, mortA: Infinity });
@@ -2131,15 +2132,21 @@ function sceneFondForet(jeu, params) {
 /** « groupe » : le nom d'un groupe tiré au hasard, décrit une seule fois dans les données du lieu. */
 const avecGroupes = (rodeurs, groupes) => rodeurs.map((r) => (r.groupe ? { ...r, groupe: groupes[r.groupe] } : r));
 
-/** Un lieu du mont Hakobe : `lieu` 'hakobe' (le bas), 'hauteurs' ou 'grotte' ; `o` : ce qui lui est propre. */
+/**
+ * Un lieu du mont Hakobe : `lieu` 'hakobe' (le bas), 'hauteurs' ou 'grotte' ; `o` : ce qui lui est propre.
+ * Tant que Lucy est prisonnière, les groupes tirés au hasard y sont plus petits si le lieu a un `groupeSansLucy`.
+ */
 function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
   retenir(lieu, { arrivee, recit });
   const scenes = { ...hakobe.scenes, ...hakobe[lieu]?.scenes, ...(equipeActive() && SANS_ARRIVEE) };
   const donnees = { ...hakobe, ...(lieu !== 'hakobe' && hakobe[lieu]), scenes };
+  const lucyPrisonniere = partie.histoire[hakobe.drapeauEnlevement] && !partie.histoire.colosse_2_vaincu;
+  const petitGroupe = lucyPrisonniere && hakobe[lieu]?.groupeSansLucy;
+  const rodeurs = (o.rodeurs ?? donnees.rodeurs).map((r) => (petitGroupe && r.groupe ? { ...r, groupe: petitGroupe } : r));
   return creerSceneSentier(jeu, {
     ...optionsHistoire(),
     decor: lieu,
-    lieu: { ...donnees, rodeurs: avecGroupes(o.rodeurs ?? donnees.rodeurs, hakobe.groupes) },
+    lieu: { ...donnees, rodeurs: avecGroupes(rodeurs, hakobe.groupes) },
     joueurs: joueurs(),
     arrivee,
     recit,

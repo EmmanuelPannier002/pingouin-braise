@@ -409,6 +409,7 @@
   ],
   "coffreCle": "hauteurs_cle",
   "hauteurs": {
+    "groupeSansLucy": "betes_a_deux",
     "nom": "Hauteurs du mont Hakobe",
     "scenes": {
       "arrivee": [
@@ -459,6 +460,7 @@
     ]
   },
   "grotte": {
+    "groupeSansLucy": "betes_a_deux",
     "nom": "Grotte du mont Hakobe",
     "meteo": {
       "nom": "❄ Froid glacial",
@@ -594,6 +596,28 @@
     }
   },
   "groupes": {
+    "betes_a_deux": {
+      "parmi": [
+        "mini_yeti",
+        "tigre_sabre",
+        "ours_blanc",
+        "mini_yeti",
+        "tigre_sabre",
+        "ours_blanc",
+        "mini_yeti",
+        "tigre_sabre",
+        "ours_blanc",
+        "mini_yeti",
+        "tigre_sabre",
+        "ours_blanc",
+        "mini_yeti",
+        "tigre_sabre"
+      ],
+      "tailles": {
+        "2": 60,
+        "3": 40
+      }
+    },
     "betes": {
       "parmi": [
         "mini_yeti",

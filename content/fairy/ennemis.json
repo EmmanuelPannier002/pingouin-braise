@@ -558,6 +558,7 @@
     "taille": "grand",
     "bete": "grand_yeti",
     "sprite": "balkan",
+    "tetu": true,
     "stats": {
       "pv": 500,
       "pm": 0,
@@ -576,8 +577,8 @@
       "souffle_givre"
     ],
     "ia": {
-      "poing_colosse": 3,
-      "bond_colosse": 2,
+      "poing_colosse": 4,
+      "bond_colosse": 1,
       "souffle_givre": 1
     },
     "xp": 600,
@@ -587,8 +588,8 @@
       "feu": -25
     },
     "iaAffaibli": {
-      "poing_colosse": 2,
-      "bond_colosse": 3,
+      "poing_colosse": 4,
+      "bond_colosse": 1,
       "souffle_givre": 2
     }
   },
@@ -599,6 +600,7 @@
     "taille": "grand",
     "bete": "grand_yeti",
     "sprite": "balkan",
+    "tetu": true,
     "stats": {
       "pv": 200,
       "pm": 0,
@@ -639,6 +641,7 @@
     "taille": "grand",
     "bete": "grand_yeti",
     "sprite": "balkan",
+    "tetu": true,
     "stats": {
       "pv": 640,
       "pm": 0,
@@ -657,15 +660,17 @@
       "souffle_givre",
       "cri_guerre",
       "marteler",
-      "poing_avalanche"
+      "poing_avalanche",
+      "seisme"
     ],
     "ia": {
       "poing_colosse": 3,
-      "bond_colosse": 2,
+      "bond_colosse": 1,
       "souffle_givre": 1,
       "cri_guerre": 2,
       "marteler": 2,
-      "poing_avalanche": 0
+      "poing_avalanche": 0,
+      "seisme": 2
     },
     "xp": 900,
     "joyaux": 2000,
@@ -675,11 +680,12 @@
     },
     "iaAffaibli": {
       "poing_colosse": 2,
-      "bond_colosse": 2,
+      "bond_colosse": 1,
       "souffle_givre": 2,
       "cri_guerre": 2,
       "marteler": 3,
-      "poing_avalanche": 3
+      "poing_avalanche": 3,
+      "seisme": 2
     },
     "doubleAction": 0.6,
     "immunites": [

@@ -11,7 +11,7 @@ import { hauteurCorniche, milieuCorniche } from './cheminCorniche.js';
 const PLACES = { heros: { x: -1.7, z: -43.4 }, compagnon: { x: -0.4, z: -42.7 }, captive: { x: 2.3, z: -44.4 }, colosse: { x: 0, z: -48.2 } };
 const CADRE = { position: new THREE.Vector3(0.6, 11, -28.6), cible: new THREE.Vector3(0.6, 0.7, -46) };
 /** Lucy sur l'épaule du colosse : à côté de lui, en hauteur, couchée. */
-const EPAULE = { x: 0.5, y: 2.15, devant: 0.12, angle: -0.95 };
+const EPAULE = { x: 0.55, y: 2.2, devant: 0.12, angle: -1 };
 
 /** Une gerbe de neige là où il frappe le sol. */
 function gerbe(scene) {
@@ -106,6 +106,7 @@ export function creerEnlevement({ colosse, captive, bout, second = false }) {
         elle = api.pnjParId(captive.id).sprite;
         souffler ??= gerbe(lui.objet.parent);
         await bondir(lui, { x: PLACES.captive.x - 0.2, z: PLACES.captive.z - 0.5 }, { haut: 1.7, duree: 0.5 });
+        pnj[1].tenu = true; // portée, on la voit de face
         elle.jouer('bas');
         await animateur.interpoler(0.32, (t) => (porte = Math.max(0.001, t)));
       },

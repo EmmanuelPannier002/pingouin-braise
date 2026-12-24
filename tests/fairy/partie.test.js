@@ -60,18 +60,31 @@ describe('Partie : mana après un combat', () => {
 describe('Partie : soin après un combat', () => {
   const unite = (modele, pv, statuts = {}) => ({ camp: 'heros', modele, pv, pm: 0, statuts });
 
-  it.each(['victoire', 'fuite'])('chaque héros récupère 15 %% de ses PV max, pas plus (%s)', async (issue) => {
+  it('après une victoire, chaque héros récupère 15 % de ses PV max, pas plus', async () => {
     const { finDeCombat } = await import('../../src/worlds/fairy/partie.js');
     chargerDonnees(nouvellesDonnees());
     const natsuMax = partie.heros.natsu.pv;
     const happyMax = partie.heros.happy.pv;
-    finDeCombat({ issue, unites: [unite('natsu', 10), unite('happy', 0)] }, []);
+    finDeCombat({ issue: 'victoire', unites: [unite('natsu', 10), unite('happy', 0)] }, []);
     expect(partie.heros.natsu.pv).toBe(10 + Math.round(natsuMax * 0.15));
     // Un héros K.O. se relève avec 1 PV, puis reçoit le soin.
     expect(partie.heros.happy.pv).toBe(1 + Math.round(happyMax * 0.15));
-    finDeCombat({ issue, unites: [unite('natsu', natsuMax - 1), unite('happy', happyMax)] }, []);
+    finDeCombat({ issue: 'victoire', unites: [unite('natsu', natsuMax - 1), unite('happy', happyMax)] }, []);
     expect(partie.heros.natsu.pv).toBe(natsuMax);
     expect(partie.heros.happy.pv).toBe(happyMax);
+  });
+
+  // À la fuite, la scène de combat laisse l'état sans issue (`null`) : ni victoire, ni défaite.
+  it.each([null, 'defaite'])('sans victoire (%s), ni PV ni PM rendus', async (issue) => {
+    const { finDeCombat } = await import('../../src/worlds/fairy/partie.js');
+    chargerDonnees(nouvellesDonnees());
+    const lucyAvant = { ...partie.heros.lucy, pv: 7, pm: 2 };
+    partie.heros.lucy = lucyAvant;
+    finDeCombat({ issue, unites: [{ ...unite('natsu', 10), pm: 4 }, unite('happy', 0)] }, []);
+    expect(partie.heros.natsu).toMatchObject({ pv: 10, pm: 4 });
+    // Un héros K.O. se relève avec 1 PV, sans rien de plus ; ceux qui n'y étaient pas ne changent pas.
+    expect(partie.heros.happy).toMatchObject({ pv: 1, pm: 0 });
+    expect(partie.heros.lucy).toEqual(lucyAvant);
   });
 
   it("soigne aussi un héros malade et Lucy avant qu'elle rejoigne l'équipe", async () => {

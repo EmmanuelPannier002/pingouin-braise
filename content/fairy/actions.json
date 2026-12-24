@@ -666,7 +666,7 @@
   },
   "bond_colosse": {
     "nom": "Bond de la falaise",
-    "description": "Il saute hors d'atteinte sur la falaise, puis retombe sur sa cible.",
+    "description": "Il saute hors d'atteinte sur la falaise, puis retombe sur sa cible : le sol éclate en rochers. Physique, de terre.",
     "cible": "ennemi",
     "cout": 0,
     "rang": 1,
@@ -675,7 +675,8 @@
       "puis": {
         "type": "degats",
         "base": "force",
-        "puissance": 1.7
+        "puissance": 1.7,
+        "element": "terre"
       }
     }
   },
@@ -707,7 +708,7 @@
   },
   "poing_avalanche": {
     "nom": "Poing de l'avalanche",
-    "description": "Il rassemble toutes ses forces pendant un tour, puis écrase sa cible : mieux vaut se défendre. Les autres reçoivent un quart des dégâts.",
+    "description": "Il rassemble toutes ses forces pendant un tour, puis écrase sa cible sous une avalanche de rochers : mieux vaut se défendre ou léviter. Les autres reçoivent un quart des dégâts. Physique, de terre.",
     "cible": "ennemi",
     "cout": 0,
     "rang": 1,
@@ -717,9 +718,9 @@
         "type": "degats",
         "base": "force",
         "puissance": 3.2,
+        "element": "terre",
         "critique": false,
-        "eclaboussure": 0.25,
-        "couleur": "#cfeaff"
+        "eclaboussure": 0.25
       }
     }
   },
@@ -734,6 +735,20 @@
       "base": "magie",
       "puissance": 0.9,
       "element": "glace"
+    }
+  },
+  "seisme": {
+    "nom": "Séisme",
+    "description": "Il frappe le sol des deux poings : des rochers jaillissent sous toute l'équipe. Physique, de terre.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1.2,
+    "visuel": "seisme",
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 0.75,
+      "element": "terre"
     }
   },
   "tonnecorne": {

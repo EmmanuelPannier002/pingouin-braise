@@ -184,19 +184,19 @@ export function terminerCombat({ defs, etats, unites, xp }) {
   return { etats: nouveaux, bilan };
 }
 
-/** Part des PM max rendue après chaque combat. */
+/** Part des PM max rendue après chaque victoire. */
 export const PM_APRES_COMBAT = 0.35;
 
-/** Après un combat, un héros récupère `part` de ses PM max, sans dépasser son maximum. */
+/** Après une victoire, un héros récupère `part` de ses PM max, sans dépasser son maximum. */
 export function recupererPm(def, etat, catalogue = {}, part = PM_APRES_COMBAT) {
   const max = statsDuHeros(def, etat, catalogue).pm ?? 0;
   return { ...etat, pm: Math.min(max, etat.pm + Math.round(max * part)) };
 }
 
-/** Part des PV max rendue après chaque combat. */
+/** Part des PV max rendue après chaque victoire. */
 export const SOIN_APRES_COMBAT = 0.15;
 
-/** Après un combat, un héros récupère `part` de ses PV max, sans dépasser son maximum. */
+/** Après une victoire, un héros récupère `part` de ses PV max, sans dépasser son maximum. */
 export function recupererPv(def, etat, catalogue = {}, part = SOIN_APRES_COMBAT) {
   const max = statsDuHeros(def, etat, catalogue).pv;
   return { ...etat, pv: Math.min(max, etat.pv + Math.round(max * part)) };

@@ -117,8 +117,9 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Fuir** (décembre 2026) : contre les ennemis visibles, la commande « Fuir » ramène à l'exploration ;
   l'ennemi est repoussé et reste **sonné 3 secondes** (💫) avant de reprendre la chasse. Pas de fuite
   dans les combats de l'histoire.
-- **Soin** : après chaque combat (fuite comprise), chaque héros de l'équipe récupère **15 % de ses PV max** (demande d'Emmanuel, 25 % avant), sans dépasser le maximum.
-- **Mana** : après chaque combat, chaque héros récupère **35 % de ses PM max** (demande d'Emmanuel, 65 % avant), sans dépasser le maximum ; en combat, un héros
+- **Soin** : après chaque combat **gagné**, chaque héros de l'équipe récupère **15 % de ses PV max** (demande d'Emmanuel, 25 % avant), sans dépasser le maximum.
+  Fuir ne rend ni PV ni PM (demande d'Emmanuel) : on garde l'état du combat, et un héros K.O. se relève avec 1 PV.
+- **Mana** : après chaque combat **gagné**, chaque héros récupère **35 % de ses PM max** (demande d'Emmanuel, 65 % avant), sans dépasser le maximum ; en combat, un héros
   qui prend des dégâts récupère des PM selon la part de vie perdue (demande d'Emmanuel) : **PM max × part des PV max perdue × 0,25**, au moins 1 par coup
   (perdre 20 % de sa vie rend 5 % du mana total ; « +X PM » s'affiche).
 - **Sauvegardes** : l'écran de choix de la partie permet de **copier** une sauvegarde (« … (copie) »).
@@ -199,8 +200,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   Le boss est **Balkan** (`balkan_combat.png` et `balkan_exploration.png` d'Emmanuel, cases de 128 : il est deux fois plus grand
   sur la carte aussi) ; ses identifiants restent `colosse_*`.
   Une image nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`…) remplace toujours le dessin en code.
-- **Mont Hakobe, suite** : Balkan charge Lucy sur son épaule et s'enfuit par le **chemin de la corniche** (`enlevement.js`, `cheminCorniche.js`), qui mène aux **hauteurs** (`PLANS_HAKOBE` dans
-  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (entrée : `entreeGrotte.js` ; dedans : `decorGrotte.js`, sans blizzard mais avec le froid, une lacryma dès l'entrée et une au fond).
+- **Mont Hakobe, suite** : Balkan charge Lucy sur son épaule et s'enfuit par le **chemin de la corniche** (`enlevement.js`, `cheminCorniche.js`),
+  qui mène aux **hauteurs** (`PLANS_HAKOBE` dans `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls : tant que Lucy est prisonnière, groupes
+  de 2 (60 %) ou 3 (40 %) ici et dans la grotte, puis les groupes de base partout, `groupeSansLucy`, demande d'Emmanuel), puis la **grotte** (entrée :
+  `entreeGrotte.js` ; dedans : `decorGrotte.js`, sans blizzard mais avec le froid, une lacryma dès l'entrée et une au fond).
   La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
   l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
@@ -208,6 +211,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   pour lui et ses ours pendant 3 passages du sablier, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).
   **Furie** (demande d'Emmanuel : dur, « pas juste un sac à PV ») : sous 60 % de ses 640 PV (750 avant que le froid n'affaiblisse Natsu), il joue deux fois par tour ; sous la moitié, il prépare
   pendant un tour le **Poing de l'avalanche** (énorme sur un héros, un quart sur les autres : il faut se défendre). Il ne peut pas être sonné.
+  **Attaques de terre** (demande d'Emmanuel : que la Lévitation de Happy serve) : **Séisme** (nouveau, toute l'équipe, 3e combat seulement),
+  Bond de la falaise et Poing de l'avalanche. Le Souffle de givre reste de glace ; Poing de colosse et Marteler restent sans élément, pour que la
+  Lévitation ne pare pas tout. Le jeu dit qui Balkan vise en sautant ; léviter et se défendre se cumulent (un quart des dégâts). Il est `tetu` : il
+  continue ses attaques de terre sur un héros qui lévite. Le Bond est deux fois moins fréquent qu'avant (demande d'Emmanuel), dans les deux combats.
   Visé : infaisable ou presque au niveau 3, très dur au niveau 4 (66 % en jouant bien), difficile mais faisable au niveau 5 (environ 90 %).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
   propres PV, puis repart ; il a l'attribut `invocateur`. À deux, il est joué par le joueur

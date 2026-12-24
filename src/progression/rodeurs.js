@@ -229,6 +229,16 @@ export function renvoyerRodeur(rodeurs, id, hasard = Math.random) {
   if (r) Object.assign(r, { x: r.origine.x, z: r.origine.z, but: null, pause: 3, poursuit: false, ennemis: retirerGroupe(r.def, r.ennemis, hasard) });
 }
 
+/**
+ * L'histoire a changé les groupes d'un lieu déjà visité (mêmes rôdeurs, autre `groupe`) : ceux qui ont changé prennent
+ * leur nouvelle définition et sont tirés à nouveau. Les autres, leur place et les vaincus ne bougent pas.
+ */
+export function actualiserGroupes(rodeurs, defs, hasard = Math.random) {
+  rodeurs.forEach((r, i) => {
+    if (r.def.groupe !== defs[i].groupe) Object.assign(r, { def: defs[i], ennemis: tirerGroupe(defs[i], hasard) });
+  });
+}
+
 /** Ce qu'on envoie à l'autre joueur (l'hôte fait bouger les rôdeurs). */
 export function etatRodeurs(rodeurs) {
   return rodeurs.map((r) => ({ id: r.id, x: r.x, z: r.z, dir: r.dir, bouge: r.bouge, vivant: r.vivant, ennemis: r.ennemis, etourdi: r.etourdi > 0 }));

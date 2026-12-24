@@ -343,8 +343,8 @@ export function creerSceneExploration(jeu, o) {
           p.sprite,
           p.def.nom,
           (dir) => {
-            // Attablé, en marche ou captivé par un autre : il ne se tourne pas.
-            if (p.def.assis || p.marche || p.captif || (lien && p.bouge)) return;
+            // Attablé, en marche, porté (`tenu`) ou captivé par un autre : il ne se tourne pas.
+            if (p.def.assis || p.def.tenu || p.marche || p.captif || (lien && p.bouge)) return;
             p.attente = Math.max(p.attente, 3);
             orienter(p, dir);
           },
