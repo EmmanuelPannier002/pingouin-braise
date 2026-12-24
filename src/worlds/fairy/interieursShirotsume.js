@@ -16,7 +16,7 @@ import { dessinVetement } from './vetements.js';
 import { ombreDouce } from './volumesVille.js';
 
 /** Le plein soleil du sud qui entre dans la pièce, et ses ombres. */
-function eclairer(scene, { force = 1.9 } = {}) {
+export function eclairer(scene, { force = 1.9 } = {}) {
   const jour = new THREE.DirectionalLight(0xfff0d0, force);
   jour.position.set(-6.5, 11, 9);
   jour.castShadow = true;
