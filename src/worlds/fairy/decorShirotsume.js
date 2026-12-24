@@ -158,6 +158,59 @@ function potFleuri(textures, l = 1.1) {
   return g;
 }
 
+/**
+ * Grand bac de pierre rond, plein de fleurs, tout en volume : les pierres de l'image font le tour du bac, et les fleurs
+ * forment un dôme de touffes bombées qui débordent, de face comme de côté.
+ */
+function bacFleuri(o, textures) {
+  if (!textures.massif_fleurs) return null;
+  const g = new THREE.Group();
+  const pierre = o.morceau('massif_fleurs', [34, 136, 146, 46]).clone();
+  pierre.wrapS = THREE.MirroredRepeatWrapping;
+  pierre.repeat.x *= 2;
+  pierre.needsUpdate = true;
+  const profil = [[0.6, 0], [0.7, 0.08], [0.76, 0.3], [0.78, 0.56]].map(([r, y]) => new THREE.Vector2(r, y));
+  const cuve = new THREE.Mesh(new THREE.LatheGeometry(profil, 28), new THREE.MeshLambertMaterial({ map: pierre }));
+  const claire = new THREE.MeshLambertMaterial({ color: '#cbb095' });
+  const bord = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.085, 8, 28).rotateX(Math.PI / 2), claire);
+  bord.position.y = 0.58;
+  const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.7, 0.08, 28), claire);
+  pied.position.y = 0.04;
+  const terre = new THREE.Mesh(new THREE.CircleGeometry(0.76, 24).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#3a2a1c' }));
+  terre.position.y = 0.6;
+  g.add(cuve, bord, pied, terre);
+  g.add(ombreDouce(2.2, 2, 0.5));
+  ombres(g);
+  // [morceau de l'image, largeur, angle autour du bac, distance au centre, hauteur, couché vers l'arrière] : du fond vers
+  // l'avant, de plus en plus bas ; les touffes du bord regardent le ciel et passent par-dessus la pierre.
+  const tout = [0, 0, 218, 124];
+  const violet = [12, 36, 98, 80];
+  const rose = [84, 0, 90, 66];
+  const blanc = [116, 50, 92, 72];
+  for (const [rect, l, angle, r, y, couche] of [
+    [tout, 1.45, 0, -0.5, 0.66, 0.1],
+    [rose, 0.85, -1.2, 0.3, 0.6, 0.3],
+    [violet, 0.85, 1.2, 0.3, 0.6, 0.3],
+    [tout, 1.7, 0, -0.16, 0.58, 0.2],
+    [violet, 0.92, -0.5, 0.42, 0.55, 0.45],
+    [blanc, 0.92, 0.5, 0.42, 0.55, 0.45],
+    [rose, 0.62, 0, 0.52, 0.56, 0.45],
+  ]) {
+    const touffe = enRelief(o.morceau('massif_fleurs', rect), { largeur: l, profondeur: 0.14, bosses: 0.09, bombe: 0.12, eclat: 0.22 });
+    if (!touffe) continue;
+    touffe.position.z = r;
+    touffe.position.y = y;
+    touffe.rotation.x = -couche;
+    // Pas d'ombre d'une touffe sur l'autre : le bac deviendrait noir.
+    touffe.traverse((m) => (m.castShadow = m.receiveShadow = false));
+    const autour = new THREE.Group();
+    autour.rotation.y = angle;
+    autour.add(touffe);
+    g.add(autour);
+  }
+  return g;
+}
+
 /** Un rang de vigne : piquets, fil et ceps feuillus (buissons à baies). */
 function rangDeVigne(l) {
   const g = new THREE.Group();
@@ -301,11 +354,11 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
       obstacle(s * x, L.grille.z + 1.7, 0.25);
     }
     for (const x of [5.6, 9.4]) {
-      const m = panneau('massif_fleurs', 2);
+      const m = bacFleuri(o, textures);
       if (!m) continue;
-      m.add(ombreDouce(2.1, 1.1, 0.45));
+      m.rotation.y = s * (x > 7 ? -0.22 : 0.18); // pas tous tournés pareil
       poser(m, s * x, L.grille.z + 1.35);
-      obstacleRect(s * x, L.grille.z + 1.35, 0.95, 0.4);
+      obstacle(s * x, L.grille.z + 1.35, 0.85);
     }
     const b = panneau('banc', 2);
     if (b) {

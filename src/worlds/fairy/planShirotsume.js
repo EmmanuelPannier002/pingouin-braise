@@ -37,7 +37,8 @@ export const LIEUX_SHIROTSUME = {
   // Pavés de la ville, puis de la terrasse : [x1, z1, x2, z2].
   rues: [[-4.4, -11.4, 4.4, 34], [-14.6, -5.6, 14.6, 8], [-16.4, -1.6, -14, 3.4], [14, -1.6, 16.4, 3.4]],
   paves: [[-13.4, -26.2, 13.4, -18.6], [-3.4, -20, 3.4, -17], [-2.3, -34.4, 2.3, -26]],
-  reverberes: [[-4.9, -4.2], [4.9, -4.2], [-5.2, 6.8], [5.2, 6.8], [-4.8, 17], [4.8, 17.4], [-4.8, 25], [4.8, 25]],
+  // Peu de réverbères (demande d'Emmanuel) : deux au milieu de la rue, deux au fond de la place.
+  reverberes: [[-4.9, -4.2], [4.9, -4.2], [-4.8, 17.2], [4.8, 17.2]],
   bancs: [[-3.6, -2.4], [3.6, -2.4], [16, 13.2]],
   etals: [['etal_marche', -10.6, 4.6], ['etal_legumes', 10.8, 4.4]],
   caisses: [[-13.4, 4.9, 0.85], [13.5, 4.8, 0.8]],
