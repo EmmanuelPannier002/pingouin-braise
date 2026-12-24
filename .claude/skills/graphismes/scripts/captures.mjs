@@ -6,7 +6,7 @@
  *
  *   node .claude/skills/graphismes/scripts/captures.mjs tour <dossier>     tous les lieux, aux points de TOUR
  *
- * lieu : ville, shirotsume, auberge, vetements, melon, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, foret_fond, hakobe, hauteurs, cabane, cascade, carte. On peut y ajouter des paramètres : "port&etape=fin".
+ * lieu : ville, shirotsume, auberge, vetements, melon, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, foret_fond, hakobe, hauteurs, grotte, cabane, cascade, carte. On peut y ajouter des paramètres : "port&etape=fin".
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,7 +33,8 @@ const TOUR = {
   cascade: ['0,20', '0,10', '0,-2.6', '-8,2', '8,2'],
   bateau: ['0,2'],
   hakobe: ['0,31', '-7,5', '7,-12', '17,-18', '3,-24', '-6,-31', '0,-45', '0,-50'],
-  hauteurs: ['0,31', '-6,19', '8,1', '0,-18', '0,-28'],
+  hauteurs: ['0,31', '-6,19', '8,1', '0,-18', '0,-28', '3,-33'],
+  grotte: ['0,19', '-3.2,-17.4', '0,-22'],
   foret: ['0,27', '-6,16', '-17,12', '8,-4', '18,-9', '-7,-27', '0,-39', '0,-45'],
   foret_fond: ['0,27', '8,16', '17,12', '-8,0', '-19,-15', '-2,-19', '7,-26', '0,-38', '4,-44'],
 };

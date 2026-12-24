@@ -1,6 +1,7 @@
 /**
  * Le mont Hakobe : au pied, un sentier de neige tassée entre les sapins ; plus haut, un défilé entre les
- * rochers ; tout au bout, la grande congère où attend le colosse, devant l'entrée d'une grotte.
+ * rochers ; tout au bout, la grande congère où attend le colosse, devant un chemin qui grimpe vers la corniche.
+ * Les hauteurs, au bout de cette corniche, mènent à l'entrée de la grotte.
  * Blizzard partout (la neige suit le joueur). Images et dessins de neige : neige.js.
  */
 import { volumeImage } from './decorCarte.js';
@@ -9,6 +10,8 @@ import { objetsDecor, coffre } from './decorHargeon.js';
 import { briques } from './decorVille.js';
 import { lacryma } from './interieursHargeon.js';
 import { creerBlizzard, textureNeige, textureRocherNeige, textureSapinNeige } from './neige.js';
+import { cheminCorniche, dansCorniche, PIEDS_CORNICHE } from './cheminCorniche.js';
+import { dansEntree, entreeGrotte, PIEDS_ENTREE } from './entreeGrotte.js';
 import { solAuFond, trierParPied } from './profondeur.js';
 import { calqueSentier, creerBordure, creerSentier } from './sentier.js';
 
@@ -16,7 +19,7 @@ const { creerEffaceur, hasardGraine, panneau, avancerTemps } = briques;
 
 /**
  * Les deux étages de la montagne. `defile` : au nord de cette ligne, les rochers remplacent les sapins ;
- * `rond` : la neige piétinée d'une grande clairière ; `ouverte` : l'entrée de la grotte n'est pas bouchée.
+ * `rond` : la neige piétinée d'une grande clairière.
  */
 const PLANS = {
   hakobe: {
@@ -39,7 +42,7 @@ const PLANS = {
     ],
     rond: { x: 0, z: -45, r: 5.6 },
     defile: -8,
-    points: { arrivee: [0, 31], sortie: 36, lacryma: { x: -3.6, z: 29.6 }, grotte: { x: 0, z: -52.4 } },
+    points: { arrivee: [0, 31], sortie: 36, lacryma: { x: -3.6, z: 29.6 }, corniche: { x: 0, z: -52.4 }, passage: -52.6 },
     bornes: { x1: -24, x2: 24, z1: -54, z2: 38 },
     coffres: { hakobe_pins: { x: 8, z: 21.4 }, hakobe_fouet: { x: -8.2, z: -32 }, hakobe_est: { x: 19, z: 16.6 }, hakobe_ouest: { x: -20, z: -3.4 }, hakobe_haut: { x: 19, z: -20.4 } },
   },
@@ -58,7 +61,6 @@ const PLANS = {
     ],
     rond: { x: 0, z: -30, r: 3 },
     defile: 60,
-    ouverte: true,
     points: { arrivee: [0, 31], sortie: 36, grotte: { x: 0, z: -35.6 } },
     bornes: { x1: -24, x2: 24, z1: -37, z2: 38 },
     // La clé est au bord du chemin, on passe forcément devant.
@@ -67,21 +69,6 @@ const PLANS = {
 };
 for (const plan of Object.values(PLANS)) Object.assign(plan, creerSentier({ lignes: plan.lignes, largeur: 2.8, clairieres: plan.clairieres }));
 export { PLANS as PLANS_HAKOBE };
-
-/** L'entrée de la grotte : une arche de rochers, le noir derrière, un éboulis de neige devant. */
-function entreeGrotte(o, ouverte) {
-  const g = new THREE.Group();
-  const noir = new THREE.Mesh(new THREE.CircleGeometry(2.1, 20, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#0d1424' }));
-  noir.scale.y = 1.55;
-  noir.position.z = -0.3;
-  g.add(noir);
-  for (const [x, y, z, l] of [[-3.1, 0, 0, 3.4], [3.1, 0, 0, 3.4], [-2.2, 1.9, -0.1, 2.9], [2.2, 1.9, -0.1, 2.9], [0, 2.9, -0.05, 3.6], ...(ouverte ? [] : [[-1.3, 0, 0.5, 1.9], [1, 0, 0.6, 2.3]])]) {
-    const r = o.panneau(y ? 'rocher_arche' : 'rocher_neige', l, { ombre: false });
-    r.position.set(x, y, z);
-    g.add(r);
-  }
-  return g;
-}
 
 /** Largeur de chaque image à l'échelle 1 : tous ont ainsi des pixels de la même taille que le sapin. */
 const LARGEURS = { sapin_neige: 3.6, rocher_neige: 3.2, tronc_neige: 3.5, buisson_neige: 2.5 };
@@ -143,7 +130,8 @@ function degagerSapins(fond, pierres, permis) {
  */
 export function semerHakobe({ hors, defile, points, bornes, coffres }, { varier = true } = {}) {
   const hasard = hasardGraine(271);
-  const grotte = (x, z) => Math.abs(x - points.grotte.x) < 5 && Math.abs(z - points.grotte.z) < 3;
+  const bout = points.corniche ?? points.grotte;
+  const grotte = (x, z) => Math.abs(x - bout.x) < 5 && Math.abs(z - bout.z) < 3;
   const pierres = [];
   const fond = [];
   for (let gz = bornes.z1 - 2; gz < 50; gz += 1.6) {
@@ -167,7 +155,9 @@ export function semerHakobe({ hors, defile, points, bornes, coffres }, { varier 
     }
   }
   degagerSapins(fond, pierres, (x, z) => hors(x, z) >= 2.1 && !grotte(x, z));
-  if (!varier) return [...pierres, ...fond];
+  // La montagne du bout (entrée de la grotte ou chemin de la corniche) prend la place de quelques rochers ; les autres ne bougent pas.
+  const garder = (o) => !(points.corniche ? dansCorniche : dansEntree)(o.x - bout.x, o.z - bout.z, (LARGEURS[o.nom] * o.e) / 2);
+  if (!varier) return [...pierres, ...fond].filter(garder);
 
   const sort = hasardGraine(88); // son propre hasard : le reste du décor garde sa place
   const demi = (o) => (LARGEURS[o.nom] * o.e) / 2;
@@ -195,16 +185,14 @@ export function semerHakobe({ hors, defile, points, bornes, coffres }, { varier 
       restent = restent.filter((q) => q !== p && (q.z < o.z - 0.9 || q.z > o.z + 1.7 || Math.abs(q.x - o.x) > demi(o) + demi(q) * 0.8));
     }
   }
-  return [...restent, ...nouveaux, ...fond];
+  return [...restent, ...nouveaux, ...fond].filter(garder);
 }
 
-/** `etage` : 'hakobe' (du pied à l'éboulis) ou 'hauteurs'. @returns {{ carte, coffres, lacryma, mettreAJour(dt, joueur, camera) }} */
+/** `etage` : 'hakobe' (du pied à la grotte) ou 'hauteurs'. @returns {{ carte, coffres, lacryma, mettreAJour(dt, joueur, camera) }} */
 export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
-  const { hors, distance, rond, points, bornes, coffres: places, ouverte } = PLANS[etage];
+  const { hors, distance, rond, points, bornes, coffres: places } = PLANS[etage];
   const tx = { ...textures };
   tx.sapin_neige ??= textureSapinNeige();
-  // Les pierres de l'arche sont empilées : pas de congère au pied de celles du haut, elle flotterait.
-  tx.rocher_arche = tx.rocher_neige ?? textureRocherNeige({ congere: false });
   tx.rocher_neige ??= textureRocherNeige();
   const o = objetsDecor(tx);
   const ciel = 0xb4c6dc;
@@ -242,7 +230,7 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
     solAuFond(plaine),
     calqueSentier({ ...bornes, z2: 52 }, {
       // La neige est piétinée tout autour de la grande clairière.
-      dedans: (x, z) => Math.min(distance(x, z) - 1.4, Math.hypot(x - rond.x, z - rond.z) - rond.r),
+      dedans: (x, z) => Math.min(distance(x, z) - 1.4, Math.hypot(x - rond.x, z - rond.z) - rond.r, points.corniche && z < rond.z ? Math.abs(x - points.corniche.x) - 1.45 : Infinity),
       couleurs: [[176, 192, 214], [188, 203, 223], [200, 213, 230], [164, 181, 206]],
       bord: [146, 166, 196],
     }),
@@ -255,8 +243,10 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
     cristal.traverse((l) => l.isPointLight && (l.intensity = 1.2));
     poser(cristal, points.lacryma.x, points.lacryma.z, 0.6);
   }
-  poser(entreeGrotte(o, ouverte), points.grotte.x, points.grotte.z);
-  for (const recul of [0, 1]) bordure.pied(points.grotte.x, points.grotte.z - recul, 9.4, { rayon: 0.13 });
+  const bout = points.corniche ?? points.grotte;
+  // Même place dans l'image que la plaine (150 × 170, centrée en z = -10) : la neige continue sans raccord.
+  poser(points.corniche ? cheminCorniche(plaine.material, (x, z) => [(x + bout.x + 75) / 150, (75 - z - bout.z) / 170]) : entreeGrotte(tx), bout.x, bout.z);
+  for (const [x, z, r] of points.corniche ? PIEDS_CORNICHE : PIEDS_ENTREE) carte.obstacles.push({ x: bout.x + x, z: bout.z + z, r });
   const coffres = {};
   for (const [id, p] of Object.entries(places)) coffres[id] = poser(coffre(), p.x, p.z, 0.55);
 

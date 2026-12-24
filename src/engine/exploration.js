@@ -449,6 +449,8 @@ export function creerSceneExploration(jeu, o) {
     ouvrirDialogue,
     ouvrirFenetre,
     partir,
+    /** Joue une scène de l'histoire (fonction qui rend une promesse) : on ne peut ni marcher ni interagir jusqu'à sa fin. */
+    jouerScene: (action) => lancer(action),
     brancherPartage,
     /**
      * On change de personnages en pleine promenade : chacun garde sa place et prend l'apparence du nouveau.

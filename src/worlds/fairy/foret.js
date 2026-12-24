@@ -27,7 +27,7 @@ const DECORS = {
 
 /**
  * `decor` : une clé de DECORS ; `passage` : { invite, action } pour la sortie du nord, vers la zone suivante ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…) ; `pnj`, `effets`, `optionsDecor` : idem ;
- * `effetsRecit` : { nom: (api) => Promise }, les effets du récit d'arrivée, joués par chacun chez soi.
+ * `effetsRecit` : { nom: (api) => Promise }, les effets du récit d'arrivée, joués par chacun chez soi ; `plan` : cadrage d'une scène (voir exploration.js).
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ decor, lieu, interactifs?, joueurs, arrivee?: {x, z}, recit?: string, drapeau(cle), marquer(cle), menu, rodeurs(defs) → Promise<hooks>,
  *           coffreOuvert(id), ouvrirCoffre(id) → texte, sortir(), et optionsHistoire() pour le jeu à 2 }} o
@@ -66,6 +66,7 @@ export async function creerSceneSentier(jeu, o) {
     vitesse: 5,
     decalageCamera: new THREE.Vector3(0, 10, 12.5),
     cadrer: (pos) => ({ x: pos.x, z: Math.min(pos.z, D.camera) }),
+    plan: o.plan,
     flou: [0.45, 3],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [place.x, place.z], direction: 'haut' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
@@ -84,7 +85,8 @@ export async function creerSceneSentier(jeu, o) {
       rodeurs.surDemarrer(api);
       // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
       if (o.recit) {
-        await jouerScene(api, F, o.recit, { effet: (nom) => o.effetsRecit?.[nom]?.(api) });
+        // Une scène : on ne bouge pas entre deux répliques.
+        await api.jouerScene(() => jouerScene(api, F, o.recit, { effet: (nom) => o.effetsRecit?.[nom]?.(api) }));
         o.apresRecit?.(api, o.recit);
       } else if (o.meneurDeScene && !o.drapeau(D.drapeau)) {
         // À 2, l'hôte lance cette scène pour les deux.

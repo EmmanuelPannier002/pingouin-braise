@@ -199,8 +199,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   Le boss est **Balkan** (`balkan_combat.png` et `balkan_exploration.png` d'Emmanuel, cases de 128 : il est deux fois plus grand
   sur la carte aussi) ; ses identifiants restent `colosse_*`.
   Une image nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`…) remplace toujours le dessin en code.
-- **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
-  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (`decorGrotte.js`, sans blizzard mais avec le froid, lacryma au fond).
+- **Mont Hakobe, suite** : Balkan charge Lucy sur son épaule et s'enfuit par le **chemin de la corniche** (`enlevement.js`, `cheminCorniche.js`), qui mène aux **hauteurs** (`PLANS_HAKOBE` dans
+  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls), puis la **grotte** (entrée : `entreeGrotte.js` ; dedans : `decorGrotte.js`, sans blizzard mais avec le froid, une lacryma dès l'entrée et une au fond).
   La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
   l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
