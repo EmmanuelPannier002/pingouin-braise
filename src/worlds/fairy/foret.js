@@ -26,7 +26,7 @@ const DECORS = {
 };
 
 /**
- * `decor` : une clé de DECORS ; `passage` : { invite, action } pour la sortie du nord, vers la zone suivante ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…) ; `pnj`, `effets`, `optionsDecor` : idem ;
+ * `decor` : une clé de DECORS ; `passage` : { invite, action } pour la sortie du nord, vers la zone suivante ; `lieu` : ses textes, scènes et ennemis ; `interactifs(decor)` : objets en plus (lacryma…) ; `pnj`, `effets`, `optionsDecor` : idem ; `plan()` : cadrage pendant une scène (voir exploration.js) ;
  * `effetsRecit` : { nom: (api) => Promise }, les effets du récit d'arrivée, joués par chacun chez soi.
  * @param {import('../../engine/jeu.js').Jeu} jeu
  * @param {{ decor, lieu, interactifs?, joueurs, arrivee?: {x, z}, recit?: string, drapeau(cle), marquer(cle), menu, rodeurs(defs) → Promise<hooks>,
@@ -67,6 +67,7 @@ export async function creerSceneSentier(jeu, o) {
     decalageCamera: new THREE.Vector3(0, 10, 12.5),
     cadrer: (pos) => ({ x: pos.x, z: Math.min(pos.z, D.camera) }),
     flou: [0.45, 3],
+    plan: o.plan,
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [place.x, place.z], direction: 'haut' },
     compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
     distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),

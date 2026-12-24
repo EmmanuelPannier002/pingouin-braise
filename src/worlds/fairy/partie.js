@@ -33,6 +33,7 @@ import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObje
 import { bonusEquipement, desequiper, emplacements, equiper, equipementsPortes, occupes, rangerEnTrop, typeEmplacement } from '../../progression/equipement.js';
 import missions from '../../../content/fairy/missions.json';
 import { creerEtatGuilde, estAccomplie, formaterJoyaux, memeEquipe, terminerMission } from './missions.js';
+import hakobe from '../../../content/fairy/hakobe.json';
 import shirotsume from '../../../content/fairy/shirotsume.json';
 import { feuilleExploration, suivreTenues } from './sprites.js';
 
@@ -137,6 +138,7 @@ export function chargerDonnees(d) {
   // Sauvegardes d'avant ce drapeau : Hargeon rendue, Lucy est déjà dans la guilde.
   if (partie.guilde.accomplies.includes('imposteur_hargeon')) partie.histoire.lucy_membre = true;
   migrerHistoire();
+  corrigerCleGrotte();
   // Les emplacements ont pu changer depuis la sauvegarde (Happy et Lucy n'ont plus de bracelets) : le surplus va dans le sac.
   for (const id of Object.keys(partie.heros).filter((x) => H[x])) {
     const avant = partie.heros[id];
@@ -207,6 +209,35 @@ function migrerHistoire() {
     if (argentPris) partie.objets = { ...partie.objets, cle_plue: 1 };
     else partie.heros.lucy = { ...lucy, equipement: [...lucy.equipement, 'cle_plue'] };
   }
+}
+
+/**
+ * La clé d'or du mont Hakobe se trouvait dans un coffre ; maintenant, Balkan la fait tomber devant Lucy (demande d'Emmanuel).
+ *  - scène pas encore vue : la clé venue du coffre s'en va, on la recevra pendant la scène ;
+ *  - scène déjà passée : on la garde, et on la reçoit si elle manque.
+ */
+function corrigerCleGrotte() {
+  const { objet, drapeau, ancienCoffre } = hakobe.cle;
+  const h = partie.histoire;
+  const passee = h[drapeau] || h.colosse_2_vaincu || h.colosse_vaincu || h.mage_rentre || partie.guilde.accomplies.includes(hakobe.mission);
+  if (passee) return donnerCle(objet);
+  if (!h[`coffre:${ancienCoffre}`]) return;
+  const { [`coffre:${ancienCoffre}`]: _, ...histoire } = h;
+  partie.histoire = histoire;
+  const { [objet]: __, ...reste } = partie.objets;
+  partie.objets = reste;
+  for (const [id, e] of Object.entries(partie.heros)) {
+    if (e.equipement.includes(objet)) partie.heros[id] = { ...e, equipement: e.equipement.filter((x) => x !== objet) };
+  }
+  // L'esprit reviendra avec sa clé, au niveau de Lucy à ce moment-là.
+  const { [E[objet].action]: ___, ...autres } = partie.esprits;
+  partie.esprits = autres;
+}
+
+/** Met cette clé dans le sac, sauf si on l'a déjà (dans le sac ou portée). */
+function donnerCle(id) {
+  if (quantite(partie.objets, id) > 0 || Object.values(partie.heros).some((e) => e.equipement.includes(id))) return;
+  partie.objets = ajouterObjet(partie.objets, id);
 }
 
 /**
@@ -336,6 +367,13 @@ export function appliquerAction(action) {
     accueillirEsprits();
     const noms = Object.entries(action.contenu).map(([id, n]) => `${ARTICLES[id]?.nom ?? id}${n > 1 ? ` ×${n}` : ''}`);
     return { ok: true, texte: noms.join(', ') };
+  }
+  if (action.type === 'trouverCle') {
+    // La clé et le moment de l'histoire vont ensemble : jamais l'un sans l'autre dans une sauvegarde.
+    donnerCle(action.cle);
+    partie.histoire = { ...partie.histoire, [action.drapeau]: true };
+    accueillirEsprits();
+    return { ok: true, texte: '' };
   }
   if (action.type === 'preparerLucy') {
     // Lucy arrive au combat à son niveau (niveau 1 au début), en pleine forme.
@@ -850,6 +888,11 @@ export function rejoindreEquipe(id) {
 /** Ce héros a la clé et la porte (combat de l'histoire qui en a besoin). */
 export function garantirCle(id, cle) {
   faire({ type: 'garantirCle', heros: id, cle });
+}
+
+/** On reçoit une clé pendant une scène de l'histoire, qui est alors passée (`drapeau`). */
+export function trouverCle(cle, drapeau) {
+  faire({ type: 'trouverCle', cle, drapeau });
 }
 
 /** Part avec une autre équipe (id de guilde.equipes), ou avec celle de l'histoire (null). */

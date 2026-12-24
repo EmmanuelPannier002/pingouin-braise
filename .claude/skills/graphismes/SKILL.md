@@ -56,6 +56,8 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Décor répété (retour d'Emmanuel : « les cailloux, c'est un peu toujours les mêmes ») : **remplacer** une partie des objets par d'autres images, jamais en
   ajouter. Modèle : `semerHakobe()` (`decorHakobe.js`), avec son propre hasard pour que le reste ne bouge pas. Pied d'un objet posé dans la neige : une
   congère au bord irrégulier (`textureRocherNeige`), jamais une base coupée droit ni un trait sombre dessous.
+- Coffre (retour d'Emmanuel : « trop sur la route, mets-les sur les côtés ») : au bord de la clairière, dos au décor (`hors` entre -0,75 et 0), jamais au
+  milieu du chemin, et rien de planté devant lui (`surCoffre` dans `decorHakobe.js`).
 - Un objet qui bouge (barque, passant) : suivre tout son trajet, il ne doit traverser aucun décor. Sous un pont, il faut
   une vraie ouverture plus haute que lui (`profilPont.js`), pas un tablier plat posé au ras de l'eau.
 - Sol en relief (pont bombé) : le décrire dans `carte.hauteurSol(x, z)` ; les personnages, leur ombre et le clic suivent.
