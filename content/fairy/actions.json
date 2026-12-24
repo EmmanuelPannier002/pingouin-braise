@@ -197,6 +197,50 @@
       }
     }
   },
+  "poisson_volant": {
+    "nom": "Poisson volant",
+    "description": "S'envole et reste en l'air : à son prochain tour il lâche un poisson qui soigne un allié (3 × sa magie), puis au suivant il en lâche un deuxième et se pose. Soin doublé sur soi-même.",
+    "cible": "allie",
+    "cout": 16,
+    "rang": 1,
+    "effet": {
+      "type": "envol",
+      "passages": 2,
+      "puis": {
+        "type": "soin",
+        "puissance": 0,
+        "multiplicateur": 3,
+        "bonusSoi": 2
+      }
+    }
+  },
+  "coup_nageoire": {
+    "nom": "Coup de nageoire",
+    "description": "Une gifle humide, à ras du sol.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "degats",
+      "base": "force",
+      "puissance": 0.8
+    }
+  },
+  "plongeon_poisson": {
+    "nom": "Vol plané",
+    "description": "Le poisson s'envole hors d'atteinte, puis pique sur sa cible.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": {
+      "type": "envol",
+      "puis": {
+        "type": "degats",
+        "base": "force",
+        "puissance": 1.7
+      }
+    }
+  },
   "levitation": {
     "nom": "Lévitation",
     "description": "Fait flotter un allié, ou Happy lui-même, au-dessus du sol : +50 de résistance à la terre pendant 3 passages du sablier.",

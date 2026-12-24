@@ -38,7 +38,7 @@ import { feuilleAvecAbrite, REDUCTION_ABRI } from './abri.js';
 import { creerEcranVictoire } from './finCombat.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
-import { creerPousse, eclair, faireTomberMot, lancerGraine, liberer, planterBoxeuse } from './effetsCombat.js';
+import { creerPousse, eclair, faireTomberMot, laisserTomber, lancerGraine, liberer, planterBoxeuse } from './effetsCombat.js';
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
 import { creerIcone, installerBulle, preparerIcones } from './icones.js';
 import { habillerJauges } from './jauges.js';
@@ -73,6 +73,9 @@ const POSITION_RENFORT = [0.9, 0.5];
 /** Où il se met pour protéger quelqu'un : juste devant lui, côté ennemis (décalage). */
 const DEVANT_PROTEGE = [-2.1, 0, 0.35];
 
+/** Hauteur où passe quelqu'un qui agit sans se poser. */
+const HAUTEUR_SURVOL = 1.9;
+
 /** En dessous de cette part de PV, un combattant est affaibli (jauge rouge, pose à moitié à terre). */
 export const SEUIL_AFFAIBLI = 0.25;
 
@@ -105,6 +108,8 @@ const PLACES_GROUPE = {
   '4/1': COINS,
   '4/2': COINS,
   '4/3': [[-6, -1], [-4, -2.2], [-1.4, -3.4], [-2, 0.6]],
+  // Un banc de huit : trois rangées en quinconce.
+  '8/0': [[-7.1, -3.9], [-5, -4.1], [-2.9, -4.2], [-6, -2.3], [-3.9, -2.5], [-1.7, -2.5], [-5, -0.8], [-2.5, -0.7]],
   '4/4': [[-5.5, -0.8], [-4.4, -1.8], [-2.9, -2.8], [-1.2, -3.8]],
 };
 
@@ -313,7 +318,7 @@ export function creerSceneCombat(jeu, options) {
     if (gardien) liste.push({ icone: 'protege', genre: 'bonus', nom: `Derrière ${gardien.nom}`, aide: `${gardien.nom} prend tous les dégâts à sa place.`, duree: `S'arrête au prochain tour de ${gardien.nom}.` });
     if (u.graine) liste.push({ icone: 'poison', genre: 'malus', nom: 'Graine', aide: `Perd ${u.graine.montant} PV chaque fois qu'il joue, et ${unite(etat, u.graine.source).nom} les récupère.`, duree: 'Jusqu\'à la fin du combat.' });
     if (u.protection > 0) liste.push({ icone: 'protege', genre: 'bonus', nom: 'Protection', aide: `Dégâts reçus −${Math.round(u.protection * 100)}\u00a0%, tant qu'on ne la brise pas.` });
-    if (u.envol) liste.push({ icone: 'envol', genre: 'bonus', nom: 'En vol', aide: 'La plupart des attaques ne peuvent pas l\'atteindre.', duree: 'Redescend à son prochain tour.' });
+    if (u.envol) liste.push({ icone: 'envol', genre: 'bonus', nom: 'En vol', aide: 'La plupart des attaques ne peuvent pas l\'atteindre.', duree: u.envol.passages > 1 ? `Agit encore ${u.envol.passages} fois avant de se poser.` : 'Redescend à son prochain tour.' });
     if (estEnrage(u)) liste.push({ icone: 'rage', genre: 'bonus', nom: 'Furie', aide: 'Joue deux fois à chaque tour.', duree: 'Jusqu\'à la fin du combat, sauf s\'il récupère assez de PV.' });
     // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
     if (u.charge) liste.push({ icone: 'charge', genre: 'bonus', nom: 'Charge une attaque', aide: `Prépare ${actions[u.charge.actionId].nom}.`, duree: 'L\'attaque part à son prochain tour.' });
@@ -857,6 +862,35 @@ export function creerSceneCombat(jeu, options) {
     v.sprite.opacite = 1;
   }
 
+  /** Il passe au-dessus de sa cible sans se poser, et laisse tomber son cadeau (Poisson volant). */
+  async function survoler(id, cibleId, couleur) {
+    const v = visuels[id];
+    const vc = visuels[cibleId];
+    const sens = v.base.x > 0 ? 1 : -1;
+    // À côté de la cible, sauf au-dessus de lui-même ; assez bas pour rester à l'écran.
+    const x = vc.base.x + (cibleId === id ? 0 : 0.7 * sens);
+    v.sprite.objet.visible = true;
+    v.sprite.jouer('magie', { redemarrer: true });
+    await animateur.interpoler(0.45, (t) => {
+      v.sprite.objet.position.set(x + (1 - t) * 1.6 * sens, HAUTEUR_SURVOL + (1 - t) * (1 - t) * 3, vc.base.z);
+      v.sprite.opacite = t;
+    });
+    const de = new THREE.Vector3(x, HAUTEUR_SURVOL + v.sprite.hauteur * 0.25, vc.base.z + 0.3);
+    const vers = vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.45, 0.3));
+    await laisserTomber(scene, animateur, de, vers, couleur);
+  }
+
+  /** Il repart dans les airs après son passage. */
+  async function remonter(id) {
+    const v = visuels[id];
+    const depart = v.sprite.objet.position.clone();
+    await animateur.interpoler(0.45, (t) => {
+      v.sprite.objet.position.set(depart.x, depart.y + t * t * 3, depart.z);
+      v.sprite.opacite = 1 - t;
+    });
+    v.sprite.objet.visible = false;
+  }
+
   /**
    * Un esprit invoqué (Aquarius, Plue…) apparaît derrière le héros, le temps de l'action.
    * `invocation` : { id, nom, couleur, cheveux, taille?, position? } (sprite provisoire sans feuille « esprit:<id> »).
@@ -1239,7 +1273,13 @@ export function creerSceneCombat(jeu, options) {
       // Retour d'un envol (Vol de Happy, Poisson…) : l'effet prévu se joue maintenant.
       const effet = action.effet.puis;
       const attaque = effet.type === 'degats';
-      message(`${acteur.nom} revient : ${action.nom} !`);
+      message(act.reste ? `${acteur.nom} reste en vol : ${action.nom} !` : `${acteur.nom} revient : ${action.nom} !`);
+      if (act.reste) {
+        await survoler(act.acteur, act.cibles[0], couleurEffet(effet));
+        await animerEffets(suite, { couleur: couleurEffet(effet), physique: false });
+        await remonter(act.acteur);
+        return finDAction(graines);
+      }
       await redescendre(act.acteur, act.cibles[0], attaque && act.cibles.length > 0);
       await animerEffets(suite, { couleur: couleurEffet(effet), physique: attaque && !estMagique(effet) });
       if (attaque) {
