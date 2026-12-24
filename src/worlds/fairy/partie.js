@@ -31,7 +31,7 @@ import { avancementEsprit, creerEtatEsprit, espritsAuCombat, gagnerXpEsprit, sta
 import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
 import { bonusEquipement, desequiper, emplacements, equiper, equipementsPortes, occupes, rangerEnTrop, typeEmplacement } from '../../progression/equipement.js';
 import missions from '../../../content/fairy/missions.json';
-import { creerEtatGuilde, estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
+import { creerEtatGuilde, estAccomplie, formaterJoyaux, memeEquipe, terminerMission } from './missions.js';
 import { feuilleExploration } from './sprites.js';
 
 const H = Object.fromEntries(heros.map((d) => [d.id, d]));
@@ -90,11 +90,27 @@ export function equipe() {
   return partie.equipe;
 }
 
-/** L'équipe secondaire en mission (id de guilde.equipes : « shadow_gear »), ou null : celle de l'histoire. */
+/** L'équipe en route : id de guilde.equipes (« shadow_gear »), LIBRE (composée par le joueur), ou null : celle de l'histoire. */
 export const equipeActive = () => partie.histoire.equipe_active ?? null;
 
 /** Les héros de l'équipe de l'histoire (Natsu, Happy, Lucy…), même pendant qu'une autre équipe est en mission. */
 export const equipePrincipale = () => partie.histoire.equipe_attente?.equipe ?? partie.equipe;
+
+/** `equipe_active` d'une équipe composée par le joueur qui n'est ni celle de l'histoire, ni une de guilde.equipes. */
+export const LIBRE = 'libre';
+
+/** Le mode libre : une fois la quête du mont Hakobe finie, on compose l'équipe qu'on veut. */
+export const modeLibre = () => Boolean(partie.histoire[guilde.modeLibre.si]);
+
+/** partie.histoire, plus qui est en route : `avec:<id de héros>` et `en_route:<id d'équipe>` (conditions `si` des dialogues, missions et objectifs). */
+export function drapeauxPartie() {
+  const active = equipeActive();
+  return {
+    ...partie.histoire,
+    ...Object.fromEntries(partie.equipe.map((id) => [`avec:${id}`, true])),
+    ...(active && { [`en_route:${active}`]: true }),
+  };
+}
 
 /**
  * L'équipe imposée par une mission (id de guilde.equipes) ou null. Retenue à l'acceptation : une mission acceptée
@@ -340,6 +356,21 @@ export function appliquerAction(action) {
       equipe_attente: id ? principale : null,
       point_controle: id ? null : principale.point_controle,
     };
+    return { ok: true, texte: '' };
+  }
+  if (action.type === 'composerEquipe') {
+    const { membres, max } = guilde.modeLibre;
+    // L'ordre de la liste, pas celui des clics : la même équipe est toujours rangée pareil.
+    const choisis = membres.filter((id) => action.membres.includes(id));
+    if (!modeLibre() || !choisis.length || choisis.length > max || choisis.length !== action.membres.length) return { ok: false, texte: '' };
+    if (memeEquipe(choisis, partie.equipe)) return { ok: false, texte: '' };
+    const { equipe_active: active = null, equipe_attente: attente, point_controle = null } = partie.histoire;
+    const principale = active ? attente : { equipe: [...partie.equipe], point_controle };
+    // Une équipe connue garde son nom, donc ses scènes et ses missions.
+    const connue = Object.keys(guilde.equipes).find((id) => guilde.equipes[id].membres && memeEquipe(guilde.equipes[id].membres, choisis));
+    const id = memeEquipe(principale.equipe, choisis) ? null : (connue ?? LIBRE);
+    partie.equipe = id ? choisis : [...principale.equipe];
+    partie.histoire = { ...partie.histoire, equipe_active: id, equipe_attente: id ? principale : null, point_controle: id ? null : principale.point_controle };
     return { ok: true, texte: '' };
   }
   if (action.type === 'garantirCle') {
@@ -799,6 +830,17 @@ export function changerEquipe(id) {
   faire({ type: 'changerEquipe', equipe: id });
 }
 
+/** Mode libre : part avec ces héros (ids). Renvoie faux si l'équipe est refusée ou déjà en route. */
+export function composerEquipe(membres) {
+  return faire({ type: 'composerEquipe', membres }).ok;
+}
+
+/** Un héros à choisir : { id, nom, niveau, couleur, portrait }. */
+const ficheChoix = (id) => ({ id, nom: H[id].nom, couleur: H[id].couleur, niveau: partie.heros[id].niveau, portrait: portrait(id) });
+
+/** Les héros disponibles en mode libre. */
+export const herosLibres = () => guilde.modeLibre.membres.map(ficheChoix);
+
 /** Une équipe pour la fenêtre de Maître Makarov : { id, nom, active, membres: [{ nom, niveau, couleur, portrait }] }. */
 export function ficheEquipe(id) {
   const active = id === equipeActive();
@@ -807,7 +849,7 @@ export function ficheEquipe(id) {
     id,
     nom: guilde.equipes[id ?? 'principale'].nom,
     active,
-    membres: ids.map((h) => ({ nom: H[h].nom, couleur: H[h].couleur, niveau: partie.heros[h].niveau, portrait: portrait(h) })),
+    membres: ids.map(ficheChoix),
   };
 }
 

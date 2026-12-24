@@ -503,3 +503,99 @@ export function creerChoixEquipe(o, fermer) {
   fond.rafraichir = dessiner;
   return fond;
 }
+
+/**
+ * Composer l'équipe qui part, héros par héros.
+ * @param {object} o
+ * @param {{ titre, accueil, raccourcis, partir, ici, compte, complet, minimum, vide, note, discuter }} o.textes
+ * @param {() => string} o.joyaux
+ * @param {() => { id, nom, niveau, couleur, portrait? }[]} o.heros  tous ceux qui peuvent partir
+ * @param {() => string[]} o.actuelle   l'équipe en route (ids)
+ * @param {number} o.min
+ * @param {number} o.max
+ * @param {{ nom, membres: string[] }[]} o.raccourcis  équipes toutes prêtes
+ * @param {{ titre, texte }[]} o.exigences             quêtes en cours qui demandent une équipe précise
+ * @param {(ids: string[]) => void} o.choisir
+ * @param {() => void} o.discuter   parler au personnage au lieu de changer d'équipe
+ * @param {() => void} fermer
+ */
+export function creerCompositionEquipe(o, fermer) {
+  const { fond, remplir } = creerFenetre(fermer);
+  const T = o.textes;
+  let choisis = [...o.actuelle()];
+  let note = T.note;
+  const pareils = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+
+  function basculer(id) {
+    note = T.note;
+    if (choisis.includes(id)) choisis = choisis.filter((x) => x !== id);
+    else if (choisis.length < o.max) choisis = [...choisis, id];
+    else note = T.complet;
+    dessiner(`heros-${id}`);
+  }
+
+  /** `cible` : le bouton qui garde la sélection du clavier une fois la page redessinée. */
+  function dessiner(cible) {
+    const page = el('div', 'composition');
+    const compte = el('b', 'composition-compte', T.compte.replace('{n}', choisis.length).replace('{max}', o.max));
+    const accueil = el('p', 'choix-equipe-accueil', T.accueil);
+    accueil.append(compte);
+    page.append(accueil);
+
+    const grille = el('div', 'composition-heros');
+    for (const h of o.heros()) {
+      const pris = choisis.includes(h.id);
+      const carte = el('button', `composition-carte${pris ? ' pris' : ''}`);
+      carte.dataset.cible = `heros-${h.id}`;
+      carte.setAttribute('aria-pressed', String(pris));
+      carte.append(portraitHeros(h), el('b', '', h.nom), el('small', '', `Nv ${h.niveau}`));
+      carte.addEventListener('click', () => basculer(h.id));
+      grille.append(carte);
+    }
+    page.append(grille);
+
+    const rapides = el('div', 'composition-raccourcis');
+    rapides.append(el('span', '', T.raccourcis));
+    o.raccourcis.forEach((r, i) => {
+      const b = el('button', 'menu-action', r.nom);
+      b.dataset.cible = `raccourci-${i}`;
+      b.addEventListener('click', () => {
+        choisis = [...r.membres];
+        note = T.note;
+        dessiner(b.dataset.cible);
+      });
+      rapides.append(b);
+    });
+    page.append(rapides);
+
+    for (const e of o.exigences) {
+      const ligne = el('p', 'composition-exigence', `${e.titre} : `);
+      ligne.append(el('b', '', e.texte));
+      page.append(ligne);
+    }
+
+    const bas = el('div', 'composition-bas');
+    const discuter = el('button', 'menu-action', T.discuter);
+    discuter.addEventListener('click', () => {
+      fermer();
+      o.discuter();
+    });
+    const enRoute = pareils(choisis, o.actuelle());
+    const partir = el('button', 'menu-action composition-partir', enRoute ? T.ici : T.partir);
+    partir.disabled = enRoute || choisis.length < o.min;
+    partir.addEventListener('click', () => {
+      fermer();
+      o.choisir(choisis);
+    });
+    bas.append(discuter, partir);
+    page.append(bas);
+
+    const manque = !choisis.length ? T.vide : choisis.length < o.min ? T.minimum.replace('{min}', o.min) : null;
+    remplir({ titre: T.titre, joyaux: o.joyaux(), page, note: manque ?? note });
+    if (cible) page.querySelector(`[data-cible="${cible}"]`)?.focus({ preventScroll: true });
+  }
+  dessiner();
+  // Jeu à 2 : l'autre joueur a changé la partie pendant que la fenêtre est ouverte ; le choix en cours reste.
+  fond.rafraichir = () => dessiner();
+  return fond;
+}

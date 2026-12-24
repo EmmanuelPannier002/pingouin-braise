@@ -17,18 +17,52 @@
     "principale": { "nom": "Natsu et ses amis" },
     "shadow_gear": { "nom": "Shadow Gear", "membres": ["jet", "droy", "levy"] }
   },
+  "modeLibre": {
+    "si": "mage_rentre",
+    "pnj": "mirajane",
+    "membres": ["natsu", "lucy", "happy", "mauvefeu", "levy", "jet", "droy"],
+    "max": 4,
+    "raccourcis": [
+      { "nom": "Natsu, Lucy et Happy", "membres": ["natsu", "lucy", "happy"] },
+      { "nom": "Shadow Gear", "membres": ["levy", "jet", "droy"] }
+    ],
+    "drapeauAnnonce": "mode_libre_annonce",
+    "annonce": [
+      { "qui": "Mirajane", "texte": "Ah, vous voilà ! Depuis que Macao est rentré, tout le monde ici a envie de repartir en mission." },
+      { "qui": "Mirajane", "texte": "Alors, à partir de maintenant, venez me voir au bar : vous partez avec qui vous voulez, jusqu'à quatre mages." },
+      { "qui": "Mirajane", "texte": "Regardez bien les affiches, par contre : certains clients demandent une équipe bien précise." }
+    ],
+    "textes": {
+      "titre": "Ton équipe",
+      "accueil": "« Alors, qui part en mission ? Quatre mages au maximum ! »",
+      "raccourcis": "Équipes toutes prêtes",
+      "partir": "Partir ensemble",
+      "ici": "En route",
+      "compte": "{n} sur {max}",
+      "complet": "L'équipe est complète : retire d'abord quelqu'un.",
+      "minimum": "Il faut au moins {min} personnages : un pour chaque joueur.",
+      "vide": "Choisis au moins un mage.",
+      "note": "Chacun garde son niveau et son équipement. Seuls ceux qui partent gagnent de l'expérience.",
+      "exige": "seulement {membres}",
+      "exigeAuMoins": "avec {membres}",
+      "discuter": "Discuter avec Mirajane"
+    }
+  },
   "enAttente": {
     "natsu": {
       "position": [-6.3, 7.7],
-      "dialogue": ["Shadow Gear part à la bagarre et moi, je reste là ?! …Bon. Je mange, alors."]
+      "dialogue": ["Shadow Gear part à la bagarre et moi, je reste là ?! …Bon. Je mange, alors."],
+      "dialogueSi": [{ "si": "en_route:libre", "dialogue": ["Vous partez sans moi ?! …La prochaine fois, je passe devant tout le monde."] }]
     },
     "happy": {
       "position": [-5.1, 8.1],
-      "dialogue": ["Aye ! Si vous trouvez du poisson dans le bois, pensez à moi."]
+      "dialogue": ["Aye ! Si vous trouvez du poisson dans le bois, pensez à moi."],
+      "dialogueSi": [{ "si": "en_route:libre", "dialogue": ["Aye ! Je garde la guilde. Et le garde-manger. Surtout le garde-manger."] }]
     },
     "lucy": {
       "position": [-3.9, 7.7],
-      "dialogue": ["Bon courage ! Et si vous voulez qu'on reparte, parlez à Maître Makarov."]
+      "dialogue": ["Bon courage ! Et si vous voulez qu'on reparte, parlez à Maître Makarov."],
+      "dialogueSi": [{ "si": "en_route:libre", "dialogue": ["Bonne route ! Moi, j'en profite pour avancer mon roman. Si vous avez besoin de moi, dites-le à Mirajane."] }]
     },
     "mauvefeu": {
       "position": [-2.7, 8.1],
@@ -73,7 +107,7 @@
       "portee": 3.2,
       "dialogueSi": [
         {
-          "si": "equipe_active",
+          "si": "en_route:shadow_gear",
           "dialogue": [
             "Shadow Gear est de sortie ? Soyez prudents, tous les trois.",
             "Pour repartir avec Natsu et les autres, parle à Maître Makarov, juste là."
@@ -525,9 +559,15 @@
       ],
       "dialogueSi": [
         {
-          "si": "equipe_active",
+          "si": "en_route:shadow_gear",
           "dialogue": [
             "Vous êtes Shadow Gear ? Mon père dit que Jet court plus vite qu'un train !"
+          ]
+        },
+        {
+          "si": "avec:mauvefeu",
+          "dialogue": [
+            "Papa repart en mission avec vous ? Trop fort ! Mais vous me le ramenez pour le dîner, hein ?"
           ]
         },
         {
@@ -555,8 +595,8 @@
       "sprite": "macao",
       "position": [2.5, -8.7],
       "dialogue": [
-        "Je souffle un peu avec Roméo : je lui dois quelques soirées. Pas de mission pour moi en ce moment.",
-        "Mais le jour où il vous faudra des flammes violettes, venez me chercher !"
+        "Je souffle un peu avec Roméo : je lui dois quelques soirées.",
+        "Mais s'il vous faut des flammes violettes, dites-le à Mirajane : je suis prêt à repartir !"
       ]
     }
   ],
@@ -605,6 +645,9 @@
       "toutes": "Aucune quête au tableau pour l'instant."
     },
     "equipeMission": "Équipe : {nom} ({membres})",
+    "equipeAuMoins": "Équipe : {membres}, et qui tu veux",
+    "refusExact": "Cette mission est seulement pour {membres}, sans personne d'autre. Mirajane, au bar, peut changer l'équipe.",
+    "refusAuMoins": "Il faut {membres} dans l'équipe pour cette mission. Mirajane, au bar, peut changer l'équipe.",
     "autreEquipe": "Cette mission est pour une autre équipe. Va voir Maître Makarov, au bar, pour repartir avec : {membres}.",
     "changerEquipe": {
       "titre": "Changer d'équipe",

@@ -1,5 +1,6 @@
 {
   "nom": "Shirotsume",
+  "mission": "comte_ebar",
   "note": "Petite ville du sud, au pied des montagnes, surplombée par le manoir du comte Ebar (« Everlue » n'est que le nom anglais). La quête du comte (missions.json, id comte_ebar) n'est pas encore écrite : la grille du manoir reste fermée.",
   "textes": {
     "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser / sortir : Entrée ou toucher.",
@@ -20,6 +21,7 @@
     "grilleQui": "Manoir du comte Ebar",
     "grilleFermee": ["La grille du manoir est fermée à double tour.", "Derrière, un jardin impeccable et une façade immense. On n'entre pas ici sans être invité."],
     "grilleAttendus": ["Le manoir du comte Ebar… C'est bien ici, la mission du tableau !", "La grille est encore fermée. On reviendra quand le comte sera prêt à nous recevoir."],
+    "grilleAutreEquipe": ["Le manoir du comte Ebar… La mission du tableau est pour Natsu, Lucy et Happy, et personne d'autre.", "Il faut revenir juste tous les trois. À la guilde, Mirajane s'occupe des équipes."],
     "titreAuberge": "Auberge de Shirotsume",
     "sortieAuberge": "Sortir (Entrée)",
     "titreVetements": "Magasin de vêtements",
