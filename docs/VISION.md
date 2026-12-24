@@ -59,7 +59,7 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Poing d'acier du dragon** (Natsu, niveau 5, 20 PM, physique de feu, ×2,5) : brise le bouclier ou la protection de l'ennemi
   (`protection` dans `ennemis.json` : part des dégâts arrêtée ; aucun ennemi n'en a encore). Sans protection, l'ennemi est **sonné** à
   coup sûr : il passe son prochain tour et perd l'attaque qu'il chargeait, sauf s'il est immunisé (`"immunites": ["sonne"]`, personne pour l'instant).
-- **Lévitation** (Happy, niveau 4, 6 PM) : +50 de résistance à la terre pour un personnage au choix, pendant 3 passages du sablier.
+- **Lévitation** (Happy, niveau 4, 6 PM) : +50 % de résistance à la terre pour un personnage au choix, pendant 3 passages du sablier.
 - **PM par niveau** (un peu moins qu'avant) : Natsu +5, Happy +4, Lucy +13, Macao +8. Une sauvegarde garde tout ;
   seuls les PM au-dessus du nouveau maximum sont ramenés à ce maximum au chargement.
 - **Lucy** (rejoint l'équipe à la fin de Hargeon) : peu de PV (plus que Happy), beaucoup de PM, Coup de fouet.
