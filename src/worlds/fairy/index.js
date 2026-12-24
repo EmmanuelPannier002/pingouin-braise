@@ -24,7 +24,7 @@ import shirotsume from '../../../content/fairy/shirotsume.json';
 import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
 import peche from '../../../content/fairy/peche.json';
-import { creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRodeur, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
+import { actualiserGroupes, creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRodeur, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
 import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
 import { construireCabane, POINTS_CABANE } from './cabanePecheurs.js';
 import { construireDecorCascade } from './cascadeCombat.js';
@@ -455,6 +455,7 @@ async function optionsRodeurs(lieu, defs) {
   const connus = session.rodeurs[lieu];
   const memes = connus?.length === defs.length && connus.every((r, i) => r.id === defs[i].id);
   const etat = memes ? connus : (session.rodeurs[lieu] = creerRodeurs(defs));
+  if (memes) actualiserGroupes(etat, defs);
   if (import.meta.env?.DEV) window.__rodeurs = session.rodeurs;
   // Les gardes du ponton, une fois vaincus, ne reviennent plus (même dans une nouvelle session).
   for (const r of etat) if (r.def.drapeau && partie.histoire[r.def.drapeau]) Object.assign(r, { vivant: false, mortA: Infinity });
@@ -2184,10 +2185,16 @@ function sceneHakobe(jeu, params) {
   });
 }
 
-/** Les hauteurs : encore le blizzard, la clé d'or au bord du chemin, et l'autre entrée de la grotte. */
+/**
+ * Les hauteurs : encore le blizzard, la clé d'or au bord du chemin, et l'autre entrée de la grotte.
+ * Tant que Lucy est prisonnière, les groupes sont plus petits (`groupeSansLucy`).
+ */
 function sceneHauteurs(jeu, params) {
   const T = hakobe.textes;
+  const { rodeurs, groupeSansLucy } = hakobe.hauteurs;
+  const sansLucy = partie.histoire[hakobe.drapeauEnlevement] && !partie.histoire.colosse_2_vaincu;
   return sceneMontagne(jeu, 'hauteurs', params, {
+    rodeurs: sansLucy ? rodeurs.map((r) => ({ ...r, groupe: groupeSansLucy })) : rodeurs,
     inviteSortie: T.redescendre,
     interactifs: (decor, P) => [
       { x: P.grotte.x, z: P.grotte.z + 1.4, portee: 2.2, invite: T.entrerGrotte, regard: 'haut', action: (api) => api.partir(() => aller('grotte', {})) },
