@@ -450,7 +450,7 @@ export function equipeDeCombat(ids = partie.equipe, statuts = {}) {
 
 /**
  * Fin d'un combat (victoire, défaite ou fuite) : expérience pour ceux qui y étaient,
- * puis un peu de PV et de PM rendus.
+ * puis un peu de PV et de PM rendus, seulement si on a gagné (fuir ne rend rien).
  * Renvoie le bilan pour l'écran de fin (avec noms et barres d'XP).
  */
 export function finDeCombat(etatCombat, ennemis) {
@@ -463,11 +463,14 @@ export function finDeCombat(etatCombat, ennemis) {
     unites: etatCombat.unites.filter((u) => !(u.statuts.malade > 0) && !u.invocateur),
     xp: victoire ? xpDesEnnemis(ennemis) : 0,
   });
-  // Après chaque combat, chacun récupère 35 % de ses PM max.
-  partie.heros = Object.fromEntries(Object.entries(etats).map(([id, e]) => [id, H[id] ? recupererPm(H[id], e, E) : e]));
-  // Toute l'équipe récupère 15 % de ses PV max, ainsi que ceux qui ont combattu sans en faire partie (Lucy au bateau).
-  const combattants = etatCombat.unites.filter((u) => u.camp === 'heros' && !u.invocateur).map((u) => u.modele);
-  for (const id of new Set([...partie.equipe, ...combattants])) partie.heros[id] = recupererPv(H[id], partie.heros[id], E);
+  partie.heros = etats;
+  if (victoire) {
+    // Après une victoire, chacun récupère 35 % de ses PM max.
+    partie.heros = Object.fromEntries(Object.entries(etats).map(([id, e]) => [id, H[id] ? recupererPm(H[id], e, E) : e]));
+    // Toute l'équipe récupère 15 % de ses PV max, ainsi que ceux qui ont combattu sans en faire partie (Lucy au bateau).
+    const combattants = etatCombat.unites.filter((u) => u.camp === 'heros' && !u.invocateur).map((u) => u.modele);
+    for (const id of new Set([...partie.equipe, ...combattants])) partie.heros[id] = recupererPv(H[id], partie.heros[id], E);
+  }
   const bilanEsprits = progresserEsprits(etatCombat, victoire ? xpDesEnnemis(ennemis) : 0);
   const bilanHeros = bilan.map((b) => {
     const e = partie.heros[b.id];
