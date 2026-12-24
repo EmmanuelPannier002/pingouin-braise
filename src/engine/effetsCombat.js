@@ -3,6 +3,7 @@
  * la pousse d'une graine. Aucun texte ni univers ici : les mots viennent des données de l'action.
  */
 import * as THREE from 'three';
+import { gerbe } from './decor.js';
 import { filtrerDecor } from './textures.js';
 
 const PIXEL = 1 / 32; // 32 pixels = 1 unité, comme les sprites
@@ -210,4 +211,33 @@ export async function lancerGraine(scene, animateur, de, vers) {
     graine.rotation.z = -t * 9;
   });
   liberer(graine);
+}
+
+const ECAILLES = ['#17325c', '#2f6da8', '#4f9ad0', '#8fcdea', '#f2fbff'];
+
+/** Un poisson dodu, tête en bas, tel qu'il tombe du ciel. */
+function dessinPoisson() {
+  return toilePixel(18, 28, (ctx) => {
+    boule(ctx, 5, 4, 4, 4, ECAILLES);
+    boule(ctx, 12, 4, 4, 4, ECAILLES);
+    boule(ctx, 9, 16, 7, 10, ECAILLES);
+    boule(ctx, 7, 18, 3, 6, ['#8fcdea', '#c9e8f4', '#e6f6fb', '#ffffff', '#ffffff']);
+    boule(ctx, 14, 14, 2.5, 4, ECAILLES);
+    ctx.fillStyle = '#17325c';
+    ctx.fillRect(10, 20, 2, 2);
+    ctx.fillRect(7, 25, 4, 1);
+  });
+}
+
+/** Un poisson lâché d'en haut tombe en tournant un peu, et éclabousse à l'arrivée. */
+export async function laisserTomber(scene, animateur, de, vers, couleur) {
+  const poisson = plaque(dessinPoisson(), { centre: true });
+  poisson.position.copy(de);
+  scene.add(poisson);
+  await animateur.interpoler(0.4, (t) => {
+    poisson.position.lerpVectors(de, vers, t * t);
+    poisson.rotation.z = Math.sin(t * 9) * 0.35;
+  });
+  liberer(poisson);
+  gerbe(scene, animateur, vers, { couleur, nombre: 40, vitesse: 2.4, gravite: 5 });
 }

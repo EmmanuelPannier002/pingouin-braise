@@ -1,10 +1,10 @@
 /**
- * Bêtes dessinées en code (mini-yéti, tigre à dents de sabre, ours blanc, grand yéti), en attendant de vraies feuilles.
+ * Bêtes dessinées en code (mini-yéti, tigre à dents de sabre, ours blanc, grand yéti, poisson volant), en attendant de vraies feuilles.
  * Même découpage que les sprites (formatSprites.js), ligne « affaibli » comprise, regard vers la GAUCHE.
  *
  * Une bête est une liste de volumes (ellipses, griffes) posés du fond vers l'avant. Chaque pixel prend
  * une couleur de la palette selon l'orientation du volume : lumière d'en haut à gauche, contour sombre.
- * Dans les données d'un ennemi : "bete": "mini_yeti" | "tigre_sabre" | "ours_blanc" | "grand_yeti" | "taureau".
+ * Dans les données d'un ennemi : "bete": "mini_yeti" | "tigre_sabre" | "ours_blanc" | "grand_yeti" | "taureau" | "poisson_volant".
  */
 import { FEUILLE_COMBAT, FEUILLE_EXPLORATION, LIGNE_AFFAIBLI, TAILLES_CASE } from './formatSprites.js';
 
@@ -27,6 +27,9 @@ const P = Object.fromEntries(
     cuivre: ['#5a2c22', '#96492e', '#cb7440', '#eba668', '#ffdca6'],
     sarcelle: ['#16343c', '#215059', '#33747a', '#55a09c', '#8fcfc2'],
     acier: ['#39424f', '#5c6a7a', '#8b9bab', '#c0ccd8', '#f4f9ff'],
+    ecailles: ['#17325c', '#2a5f9c', '#4490cc', '#7cc4ea', '#d4f2ff'],
+    ventre: ['#6f8fa8', '#a9c6d4', '#d4e6ea', '#f0f8f6', '#ffffff'],
+    nageoire: ['#1f5a78', '#3492ae', '#5cc3d2', '#9fe8e6', '#ecfffb'],
     cuir: ['#3c2418', '#5e3a24', '#855434', '#a8744a', '#c69a6a'],
   }).map(([nom, c]) => [nom, c.map(rvb)]),
 );
@@ -337,7 +340,66 @@ function taureau(a, pose, i, k) {
   a.boule(X(main[0]), Y(main[1]), 3.8 * k, 3.4 * k, P.sarcelle);
 }
 
+/**
+ * Poisson volant : un poisson dodu qui plane à hauteur de poitrine, porté par deux grandes nageoires en ailes.
+ * Il bat des ailes au repos, les replie pour piquer, tombe sur le flanc quand il est vaincu.
+ */
+function poissonVolant(a, pose, i, k) {
+  const m = mouvement(pose, i);
+  const etale = pose === 'ko' && i >= 2;
+  if (pose === 'ko' && !etale) Object.assign(m, { dx: 2 + i, yeux: false });
+  // Hauteur du corps : en vol, plus bas quand il faiblit, au sol quand il est vaincu.
+  const cy = etale ? 53 : pose === 'ko' ? 36 + i * 9 : pose === 'affaibli' ? 45 : 31;
+  // Il pique du nez pendant l'attaque, se cabre pour s'envoler.
+  const pique = etale ? 0 : { attaque: [0.15, -0.35, -0.45, -0.15][i], magie: [0.1, 0.3, 0.4, 0.3][i], degats: 0.3, affaibli: -0.12, ko: -0.5 }[pose] ?? 0;
+  const [c, s] = [Math.cos(pique), Math.sin(pique)];
+  const X = (x, y) => (32 + m.dx + x * c - y * s) * k;
+  const Y = (x, y) => (cy + m.dy + x * s + y * c) * k;
+  const boule = (x, y, rx, ry, palette, o = {}) => a.boule(X(x, y), Y(x, y), rx * k, ry * k, palette, { ...o, angle: (o.angle ?? 0) + pique });
+  /** Une nageoire en éventail : des rayons du pied vers des pointes, la membrane entre eux. */
+  const eventail = (px, py, longueur, de, vers, palette) => {
+    const n = Math.round(longueur * 1.3);
+    for (let r = 0; r <= n; r++) {
+      const t = r / n;
+      const an = de + (vers - de) * t;
+      const l = longueur * (0.72 + 0.28 * Math.sin(t * Math.PI)) * (r % 4 === 0 ? 1.08 : 0.96);
+      for (let d = 1; d <= l; d += 0.8) {
+        const [x, y] = [px + Math.cos(an) * d, py + Math.sin(an) * d];
+        const ton = r % 4 === 0 ? 1 : d > l - 2.2 ? 4 : d > l * 0.55 ? 3 : 2;
+        a.plat(X(x, y), Y(x, y), Math.max(1, 1.3 * k), Math.max(1, 1.3 * k), palette[ton]);
+      }
+    }
+  };
+  // Battement : ailes hautes, à plat, basses.
+  const bat = { attente: [-0.5, 0.1, 0.6, 0.1][i], affaibli: [0.75, 0.9, 0.75, 0.6][i], attaque: [-0.7, 0.35, 0.45, 0][i], magie: [0.6, -0.8, -0.5, -0.9][i], degats: 0.9, marche: [-0.5, 0.1, 0.6, 0.1][i], ko: 0.9 }[pose];
+  const queue = Math.sin(i * 1.57) * 0.18;
+  if (!etale) eventail(1, -5, 17, -1.25 + bat * 0.8, -0.35 + bat * 0.8, P.ecailles); // l'aile du fond
+  eventail(13, 0, 12, -1.05 + queue, -0.15 + queue, P.nageoire);
+  eventail(13, 0, 10, 0.2 + queue, 0.95 + queue, P.nageoire);
+  eventail(2, -6, 8, -1.9, -0.7, P.nageoire); // la crête du dos
+  boule(12, 0, 6, 3.6, P.ecailles);
+  boule(1, 0, 14.5, etale ? 7.5 : 9, P.ecailles, { rayures: (x, y) => (x + (Math.floor(y / (3 * k)) % 2) * 2 * k) % Math.round(4 * k) < k && y % Math.round(3 * k) < k });
+  boule(-2, 4.4, 10.5, 4.3, P.ventre);
+  boule(-9, -1, 6.8, 6.6, P.ecailles);
+  // Museau, joue, gueule.
+  boule(-14, 1.8, 3.6, 3, P.ventre);
+  a.plat(X(-17.5, 2.2), Y(-17.5, 2.2), 5.5 * k, (m.gueule ? 3 : 1) * k, NOIR);
+  if (m.gueule) a.plat(X(-16, 3.6), Y(-16, 3.6), 3 * k, 1.2 * k, ROUGE);
+  // Un gros œil sous un sourcil fâché.
+  const [ox, oy] = [X(-11.5, -4), Y(-11.5, -4)];
+  if (m.yeux && !etale) {
+    a.boule(ox, oy + k, 3.3 * k, 3.4 * k, P.ventre);
+    a.plat(ox - 1.8 * k, oy, 2 * k, 2.4 * k, NOIR);
+    a.plat(ox - 1.8 * k, oy, k, k, BLANC);
+    a.plat(ox - 3 * k, oy - 2.8 * k, 6 * k, 1.4 * k, P.ecailles[0]);
+  } else a.plat(ox - 2.4 * k, oy + k, 5 * k, 1.2 * k, NOIR);
+  // L'aile de devant, par-dessus le corps ; à plat sur le sol quand il est vaincu.
+  if (etale) eventail(0, 2, 13, -0.1, 0.45, P.nageoire);
+  else eventail(-1, -1, 21, -1.15 + bat, -0.1 + bat, P.nageoire);
+}
+
 const DESSINS = {
+  poisson_volant: poissonVolant,
   taureau,
   mini_yeti: (a, pose, i, k) => yeti(a, pose, i, k, false),
   grand_yeti: (a, pose, i, k) => yeti(a, pose, i, k, true),

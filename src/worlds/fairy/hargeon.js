@@ -277,10 +277,13 @@ export async function creerSceneHargeon(jeu, o) {
 /** Cadrage du ponton avec l'épave au fond, à droite. */
 const PLAN_EPAVE = { position: new THREE.Vector3(-0.8, 2.4, -37.6), cible: new THREE.Vector3(2.2, 0.3, -57) };
 
+/** La caméra s'arrête aux bords du grand quai, puis rattrape le joueur quand il entre dans le quartier des pêcheurs. */
+const cadrerPort = (x) => THREE.MathUtils.clamp(x < 12 ? x : Math.max(12, Math.min(x, 12 + (x - 17) * 1.5)), -12, 35);
+
 /**
  * Le port de Hargeon (après le bateau, le même avec l'épave qui fume).
  * @param {{ hargeon, joueurs, arrivee: 'ville'|{x,z}, etape(), recit?: string, drapeau, marquer, coffreOuvert(id), ouvrirCoffre(id) → texte,
- *           rodeurs?(defs) → Promise<hooks>, menu, allerVille(), entrerBateau(api), affronterBora(api), apresRecit?(api) }} o
+ *           cabane: { textes, entrer() }, rodeurs?(defs) → Promise<hooks>, menu, allerVille(), entrerBateau(api), affronterBora(api), apresRecit?(api) }} o
  */
 export async function creerScenePort(jeu, o) {
   const H = o.hargeon;
@@ -344,6 +347,16 @@ export async function creerScenePort(jeu, o) {
       api.ouvrirDialogue([{ qui: T.coffreQui, texte: o.ouvrirCoffre(id) }]);
     },
   }));
+  interactifs.push({
+    x: P.cabane.x,
+    z: P.cabane.z,
+    portee: 1.7,
+    invite: o.cabane.textes.entrer,
+    objet: decor.cabane,
+    regard: 'haut',
+    // La nuit, le pêcheur dort.
+    action: (api) => (nuit ? api.ouvrirDialogue([{ qui: o.cabane.textes.fermeeQui, texte: o.cabane.textes.fermee }]) : api.partir(o.cabane.entrer)),
+  });
   if (etape === 'enlevement') {
     interactifs.push({
       x: P.devantBateau.x,
@@ -372,7 +385,7 @@ export async function creerScenePort(jeu, o) {
     limiteChemin: 40000,
     vitesse: 5,
     decalageCamera: new THREE.Vector3(0, 10.5, 13),
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -12, 12), z: Math.min(pos.z, 24) }),
+    cadrer: (pos) => ({ x: cadrerPort(pos.x), z: Math.min(pos.z, 24) }),
     plan: () => plan,
     flou: [0.45, 3],
     joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: reprendre({ x: depart[0] + decalage[0], z: depart[1] + decalage[1] }), direction: 'haut' },

@@ -14,8 +14,9 @@
  *                { nom, cles: 'or' | 'argent' } liste les invocations des clés de ce rang portées
  *   equipementDepart  équipement porté en début de partie (clé d'Aquarius de Lucy)
  *
- * État d'un héros pendant la partie : { id, niveau, xp, pv, pm, equipement } (pv/pm actuels, pour
- * garder les blessures d'un combat à l'autre ; equipement : ids portés, voir equipement.js).
+ * État d'un héros pendant la partie : { id, niveau, xp, pv, pm, equipement, techniques? } (pv/pm actuels, pour
+ * garder les blessures d'un combat à l'autre ; equipement : ids portés, voir equipement.js ; techniques : actions
+ * apprises grâce à une quête, quel que soit le niveau).
  *
  * Les fonctions qui prennent un `catalogue` (équipements par id) comptent l'équipement porté.
  */
@@ -72,6 +73,18 @@ export function actionsAuNiveau(def, niveau) {
   return [...toutes.filter((a) => a !== 'defense'), ...toutes.filter((a) => a === 'defense')];
 }
 
+/** Actions connues par ce héros : celles de son niveau, puis celles qu'une quête lui a apprises. */
+export function actionsDuHeros(def, etat) {
+  const connues = actionsAuNiveau(def, etat.niveau);
+  const apprises = (etat.techniques ?? []).filter((a) => !connues.includes(a));
+  return [...connues.filter((a) => a !== 'defense'), ...apprises, ...connues.filter((a) => a === 'defense')];
+}
+
+/** Il apprend une technique grâce à une quête (une seule fois). */
+export function apprendreTechnique(etat, action) {
+  return etat.techniques?.includes(action) ? etat : { ...etat, techniques: [...(etat.techniques ?? []), action] };
+}
+
 /** État de départ d'un héros (PV et PM pleins). */
 export function creerEtatHeros(def) {
   const niveau = Math.min(NIVEAU_MAX, def.niveau ?? 1);
@@ -94,7 +107,7 @@ export function avancementXp(etat) {
 export function definitionCombat(def, etat, catalogue = {}) {
   const stats = statsDuHeros(def, etat, catalogue);
   const bonus = bonusEquipement(etat, catalogue);
-  const connues = actionsAuNiveau(def, etat.niveau);
+  const connues = actionsDuHeros(def, etat);
   const actions = [...connues.filter((a) => a !== 'defense'), ...bonus.actions.filter((a) => !connues.includes(a))];
   if (connues.includes('defense')) actions.push('defense');
   const invocations = (rang) =>

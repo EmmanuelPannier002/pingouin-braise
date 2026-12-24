@@ -97,6 +97,28 @@
     }
   },
   {
+    "id": "lets_fishing",
+    "titre": "Let's Fishing !",
+    "rang": "C",
+    "lieu": "Port de Hargeon",
+    "client": "Papi Goujon, de la cabane de pêcheurs",
+    "description": "Cherche mages courageux pour attraper un poisson très spécial. Venir me voir au port de Hargeon, dans ma cabane, tout à l'est du quai. Nourriture à volonté !",
+    "recompense": 3000,
+    "etage": "rez",
+    "si": "mage_rentre",
+    "auMoins": ["happy"],
+    "bonus": { "objets": { "potion": 5 }, "techniques": { "happy": ["poisson_volant"] } },
+    "histoire": {
+      "etape": "acceptee",
+      "scene": [
+        { "qui": "Happy", "a": "Mirajane", "texte": "« Nourriture à volonté » ! Mira ! On prend celle-là ! On la prend tout de suite !" },
+        { "qui": "Mirajane", "a": "Happy", "texte": "Je savais qu'elle te plairait. Le client est un vieux pêcheur : sa cabane est au port de Hargeon, tout à droite du quai." },
+        { "qui": "Mirajane", "a": "Happy", "texte": "Il n'a pas voulu dire quel poisson il cherche. Seulement qu'il est… difficile à attraper. Soyez prudents !" },
+        { "qui": "Happy", "a": "Mirajane", "texte": "Aucun poisson ne m'a jamais résisté. Aye, sir !" }
+      ]
+    }
+  },
+  {
     "id": "comte_ebar",
     "titre": "Le comte Ebar cherche une servante",
     "rang": "B",

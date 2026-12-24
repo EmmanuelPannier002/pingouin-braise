@@ -15,6 +15,7 @@ import { coutAction } from '../../combat/index.js';
 import { creerBoutique, creerMenu } from '../../engine/menu.js';
 import {
   actionsAuNiveau,
+  apprendreTechnique,
   avancementXp,
   creerEtatHeros,
   definitionCombat,
@@ -401,6 +402,11 @@ export function appliquerAction(action) {
     // Les deux joueurs l'ont rendue en même temps : une seule récompense.
     if (estAccomplie(mission, partie.guilde)) return { ok: false, texte: '' };
     partie.guilde = terminerMission(partie.guilde, mission);
+    // Ce que le client donne en plus des joyaux : des objets, et des techniques qui ne s'apprennent que là.
+    for (const [id, n] of Object.entries(mission.bonus?.objets ?? {})) partie.objets = ajouterObjet(partie.objets, id, n);
+    for (const [id, liste] of Object.entries(mission.bonus?.techniques ?? {})) {
+      for (const technique of liste) partie.heros[id] = apprendreTechnique(partie.heros[id], technique);
+    }
     return { ok: true, texte: '' };
   }
   throw new Error(`Action inconnue : ${action.type}`);

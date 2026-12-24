@@ -685,5 +685,39 @@
     "immunites": [
       "sonne"
     ]
+  },
+  {
+    "id": "poisson_volant",
+    "nom": "Poisson volant",
+    "couleur": "#4f9ad0",
+    "taille": "normal",
+    "bete": "poisson_volant",
+    "stats": {
+      "pv": 165,
+      "pm": 0,
+      "force": 52,
+      "defense": 10,
+      "magie": 5,
+      "esprit": 10,
+      "resistance": 8,
+      "precision": 10,
+      "chance": 6,
+      "vitesse": 15
+    },
+    "actions": [
+      "coup_nageoire",
+      "plongeon_poisson"
+    ],
+    "ia": {
+      "coup_nageoire": 0,
+      "plongeon_poisson": 1
+    },
+    "xp": 150,
+    "joyaux": 0,
+    "resistances": {
+      "terre": 100,
+      "eau": 50,
+      "foudre": -25
+    }
   }
 ]

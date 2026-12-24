@@ -52,7 +52,7 @@ function creerDalles(hasard, bruit, taille) {
  * Peint et modèle un sol. `lire(x, z)` renvoie { h : hauteur, ton : clarté de base (0 à 1), tons : palette du plus
  * sombre au plus clair, force? : contraste du relief }.
  */
-function modeler({ hasard, bruit, lire, teinte, objets, ombre }) {
+export function modeler({ hasard, bruit, lire, teinte, objets, ombre }) {
   const l = LARGEUR / PAS;
   const p = (Z1 - Z0) / PAS;
   const points = new Array(l * p);
@@ -197,6 +197,9 @@ function enneiger(d, haut) {
 }
 
 const dessin = (t, contour, poids, pied, partout = false) => ({ image: contour ? cerner(t, contour) : t.c, poids, pied, partout });
+
+/** Quelques galets gris, pour une berge. */
+export const cailloutis = (hasard) => dessin(pierres(hasard, 27, 12, [[9, 7, 10], [21, 5, 6]], ['#4a4a44', '#66655c', '#838177', '#a3a093', '#c0bcac'], ['#5c7a3a', '#74924a', '#90ad5c'], 0.2), '#26261f', 3, 0.7, true);
 
 // ---------- La grotte ----------
 

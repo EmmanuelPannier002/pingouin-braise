@@ -26,6 +26,7 @@
  *        (jusqu'au prochain tour), « horloge » et « sonne » se comptent en tours de celui qui les porte
  *   | { type: 'envol', puis: <effet joué au retour> }   l'acteur s'envole (on ne peut plus le viser)
  *        et agit au début de son tour suivant : puis = { type: 'degats', … } ou { type: 'soin', puissance, multiplicateur?, bonusSoi? }
+ *        passages : l'effet se joue à autant de tours de suite ; il ne se pose qu'au dernier (Poisson volant : 2)
  *   | { type: 'charge', puis: <effet> }                 l'acteur se concentre (il reste visible) et lâche
  *        l'effet au début de son tour suivant ; puis.eclaboussure (0 à 1) : part des dégâts reçue aussi
  *        par les autres membres du camp visé (Enfer de la protubérance de Bora)
@@ -773,7 +774,7 @@ function appliquerATous(etat, acteur, cibles, effet, evenements) {
 /**
  * Retour d'une unité envolée (ou fin d'une charge), au début de son tour : elle joue l'effet prévu
  * (`puis`) sur sa cible, ou sur une autre si la cible n'est plus là. Renvoie les événements,
- * comme executerAction ({ type: 'atterrissage' } ou { type: 'declenchement' } en premier).
+ * comme executerAction ({ type: 'atterrissage' } ou { type: 'declenchement' } en premier ; `reste: true` : il ne s'est pas posé).
  */
 export function atterrir(etat, acteurId) {
   const acteur = unite(etat, acteurId);
@@ -781,7 +782,10 @@ export function atterrir(etat, acteurId) {
   if (!differe) throw new Error(`${acteur.nom} n'a rien en attente`);
   const type = acteur.envol ? 'atterrissage' : 'declenchement';
   const { actionId, cibleId } = differe;
-  acteur.envol = null;
+  // Il agit sans se poser tant qu'il lui reste des passages (Poisson volant).
+  const passages = (acteur.envol?.passages ?? 1) - 1;
+  const reste = passages > 0;
+  acteur.envol = reste ? { actionId, cibleId, passages } : null;
   acteur.charge = null;
   const action = etat.actions[actionId];
   const effet = action.effet.puis;
@@ -790,7 +794,7 @@ export function atterrir(etat, acteurId) {
   let cible = candidats.find((u) => u.id === cibleId);
   if (!cible && allies) cible = acteur; // l'allié est tombé : il se soigne lui-même
   if (!cible) cible = candidats.length ? choisir(etat.hasard, candidats) : null;
-  const evenements = [{ type, acteur: acteur.id, action: actionId, cibles: cible ? [cible.id] : [] }];
+  const evenements = [{ type, acteur: acteur.id, action: actionId, cibles: cible ? [cible.id] : [], ...(reste ? { reste } : {}) }];
   if (cible) appliquerEffet(etat, acteur, cible, effet, evenements);
   replacerApresAction(acteur, 1);
   accelererDernier(etat, evenements);
@@ -904,7 +908,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
 
   if (effet.type === 'envol') {
     // L'acteur disparaît jusqu'à son prochain tour ; il agira en revenant.
-    acteur.envol = { actionId, cibleId: cibles[0] };
+    acteur.envol = { actionId, cibleId: cibles[0], ...(effet.passages > 1 ? { passages: effet.passages } : {}) };
     evenements.push({ type: 'envol', acteur: acteur.id });
   } else if (effet.type === 'charge') {
     // L'acteur se concentre : l'attaque partira à son prochain tour.

@@ -15,6 +15,7 @@ import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
 import { enRelief } from './relief.js';
 import { amarre, barqueEnVolume, navire, sillage } from './navires.js';
 import { bloque } from '../../engine/collisions.js';
+import { PORTE_CABANE, QUARTIER, ZONE_QUARTIER, construireQuartierPecheurs } from './quartierPecheurs.js';
 
 const { maison, enseigneEnVolume, creerEffaceur, etal, banc, reverbere, fumees, texturePixel, textureSol, plat, ombres, boite, hasardGraine, image, panneau: panneauImage, vegetal, pigeons, herbeHaute, avancerTemps } =
   briques;
@@ -60,8 +61,9 @@ export const POINTS_PORT = {
   bateau: { x: 0, z: -84 },
   devantBateau: { x: 0, z: -72 },
   bora: { x: 0, z: -58 }, // après le naufrage, Bora attend au bout du quai
+  cabane: PORTE_CABANE, // la cabane de pêcheurs, dans le quartier à l'est
 };
-export const BORNES_PORT = { x1: -21, x2: 21, z1: -76, z2: 30 };
+export const BORNES_PORT = { x1: -21, x2: QUARTIER.x2 + 1, z1: -76, z2: 30 };
 /** Demi-largeur des quais : resserrés à la demande d'Emmanuel (l'allée entre les entrepôts était trop large). */
 const QUAI = 20;
 const ZONES_PORT = [
@@ -69,6 +71,7 @@ const ZONES_PORT = [
   { x1: -3, z1: -76, x2: 3, z2: -39 }, // la jetée
   { x1: -19, z1: -52, x2: -10.5, z2: -39 }, // ponton ouest
   { x1: 10.5, z1: -52, x2: 19, z2: -39 }, // ponton est
+  ZONE_QUARTIER, // le quartier des pêcheurs, à l'est
 ];
 /** Les lampadaires du port : deux rangées bien alignées, de part et d'autre de l'allée. */
 export const LAMPADAIRES_PORT = [24, 9, -6, -21, -36].flatMap((z) => [-8.5, 8.5].map((x) => ({ x, z })));
@@ -1014,7 +1017,8 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   // Bord du quai (mur de pierre dans l'eau, entre les pontons).
   bordure(scene, carte, -10, -41.3, -3.2, -40.9);
   bordure(scene, carte, 3.2, -41.3, 10, -40.9);
-  for (const x of [-QUAI, QUAI]) bordure(scene, carte, x - 0.2, -41, x + 0.2, 32);
+  // (à l'est, le bord s'interrompt : le quai continue jusqu'au quartier des pêcheurs)
+  for (const [x, z1, z2] of [[-QUAI, -41, 32], [QUAI, -41, QUARTIER.z1], [QUAI, QUARTIER.z2, 32]]) bordure(scene, carte, x - 0.2, z1, x + 0.2, z2); // prettier-ignore
 
   // Entrepôts sur les côtés.
   let graine = 120;
@@ -1075,6 +1079,10 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     if (hasard() < 0.5) poser(tonneau(1.1), x + 0.95, z + 0.2);
     carte.obstacles.push({ x: x + 0.4, z, r: 0.95 });
   }
+
+  const quartier = construireQuartierPecheurs(scene, carte, {
+    textures, maison, styleFacades, ornementsPort, enseigneEnVolume, sol, bordure, image, matImage, plat, texturePonton, objetPort, tonneau, caisse, bitte, lampadaireMarin, emprise, effaceur, nuit, enseigne: textes.enseigneCabane, morceau: (nom, rect) => morceau(textures, nom, rect),
+  }); // prettier-ignore
 
   // Le long du quai : bittes d'amarrage, cordages, filets, casiers, bouée, caisse de poissons.
   for (const [x, z] of [
@@ -1162,7 +1170,8 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     scene,
     [
       { type: 'navire', peinture: 'marchand', x: -14, z: -57.4, largeur: 15 },
-      { type: 'navire', peinture: 'goelette', x: 24.5, z: 1, largeur: 14, cap: -Math.PI / 2, vent: 1.2 },
+      ...quartier.barques,
+      { type: 'navire', peinture: 'goelette', x: 25.5, z: -26, largeur: 14, cap: -Math.PI / 2, vent: 1.2 },
       { type: 'navire', peinture: 'cotre', x: -31, z: -80, largeur: 14 },
       { type: 'peche', x: -6.6, z: -44, largeur: 6.4 },
       { type: 'peche', x: 22.6, z: -46, largeur: 7.5, cap: -Math.PI / 2 },
@@ -1186,6 +1195,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     /** Ce qui tient au navire amarré : la cinématique du naufrage l'emporte avec lui. */
     amarrage: [ecumeBora, passerelle].filter(Boolean),
     coffres,
+    cabane: quartier.cabane,
     mettreAJour(dt, joueur, camera) {
       temps += dt;
       effaceur.mettreAJour(dt, joueur, camera);
