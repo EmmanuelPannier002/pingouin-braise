@@ -47,6 +47,15 @@ export function estAccomplie(mission, etat) {
   return etat.accomplies.includes(mission.id);
 }
 
+/** Les filtres du tableau, dans l'ordre des onglets ; le premier est choisi à l'ouverture. */
+export const FILTRES = ['en_cours', 'terminees', 'toutes'];
+
+/** Les missions à montrer avec ce filtre. « en_cours » : tout ce qui n'est pas terminé, déjà accepté ou encore à prendre. */
+export function filtrerMissions(missions, filtre, etat) {
+  if (filtre === 'toutes') return [...missions];
+  return missions.filter((m) => estAccomplie(m, etat) === (filtre === 'terminees'));
+}
+
 /** Termine une mission réussie : renvoie le nouvel état (l'ancien n'est pas modifié). */
 export function terminerMission(etat, mission) {
   return {

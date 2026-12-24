@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { creerSceneExploration, el } from '../../engine/exploration.js';
 import { construireGuilde, HALL, POINTS } from './decorGuilde.js';
-import { estAccomplie, formaterJoyaux, missionsDuTableau, peutAccepter } from './missions.js';
+import { estAccomplie, FILTRES, filtrerMissions, formaterJoyaux, missionsDuTableau, peutAccepter } from './missions.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
 import { chargerTextures } from '../../engine/textures.js';
 
@@ -67,8 +67,7 @@ export async function creerSceneGuilde(jeu, options) {
     const entete = el('div', 'tableau-entete');
     entete.append(el('h2', '', T.tableauTitre), el('span', 'aide', T.tableauAide));
     const affiches = el('div', 'affiches');
-    let premier = null;
-    for (const m of missionsRez) {
+    const affiche = (m) => {
       const a = el('div', 'affiche');
       a.append(el('span', `affiche-rang ${m.rang}`, `Rang ${m.rang}`));
       if (estAccomplie(m, etat)) a.append(el('span', 'affiche-tampon', T.accomplie));
@@ -80,24 +79,41 @@ export async function creerSceneGuilde(jeu, options) {
       if (m.avec) a.append(el('div', 'affiche-ligne', options.texteEquipe(m)));
       a.append(el('div', 'affiche-prix', `${T.recompense} : ${formaterJoyaux(m.recompense)} ${T.joyaux}`));
       const enCours = m.histoire && options.histoire?.(m.id) && !estAccomplie(m, etat);
-      const bouton = el('button', 'commande', enCours ? T.enCours ?? 'En cours' : T.accepter);
-      bouton.disabled = !peutAccepter(m, etat).ok || enCours || (m.histoire && estAccomplie(m, etat));
+      const finie = m.histoire && estAccomplie(m, etat);
+      const bouton = el('button', 'commande', enCours ? T.enCours : finie ? T.accomplie : T.accepter);
+      bouton.disabled = !peutAccepter(m, etat).ok || enCours || finie;
       bouton.addEventListener('click', () => accepter(api, m));
-      premier ??= bouton;
       a.append(bouton);
-      affiches.append(a);
+      return a;
+    };
+    // Par défaut, seulement les quêtes à faire ou en cours ; les onglets montrent les terminées, ou toutes.
+    const onglets = el('div', 'tableau-onglets');
+    const boutons = FILTRES.map((filtre) => {
+      const b = el('button', 'tableau-onglet', `${T.filtres[filtre]} (${filtrerMissions(missionsRez, filtre, etat).length})`);
+      b.addEventListener('click', () => montrer(filtre));
+      onglets.append(b);
+      return b;
+    });
+    function montrer(filtre) {
+      boutons.forEach((b, i) => {
+        b.classList.toggle('actif', FILTRES[i] === filtre);
+        b.setAttribute('aria-pressed', String(FILTRES[i] === filtre));
+      });
+      const liste = filtrerMissions(missionsRez, filtre, etat);
+      affiches.replaceChildren(...(liste.length ? liste.map(affiche) : [el('p', 'affiches-vide', T.filtresVide[filtre])]));
     }
+    montrer(FILTRES[0]);
     const pied = el('div', 'tableau-pied');
     const fermer = el('button', 'commande', T.fermer);
     fermer.addEventListener('click', fermerTableau);
     pied.append(fermer);
-    cadre.append(entete, affiches, pied);
+    cadre.append(entete, onglets, affiches, pied);
     panneau.append(cadre);
     panneau.addEventListener('pointerdown', (e) => {
       if (e.target === panneau) fermerTableau();
     });
     api.ui.append(panneau);
-    premier?.focus({ preventScroll: true });
+    (affiches.querySelector('button:not(:disabled)') ?? boutons[0]).focus({ preventScroll: true });
   }
   function fermerTableau() {
     panneau?.remove();
