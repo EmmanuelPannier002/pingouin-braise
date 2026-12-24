@@ -71,6 +71,7 @@ Leçon : une image refusée se corrige sur son défaut précis (ici le visage et
    (moitié des dégâts, jusqu'à ce que le Poing d'acier du dragon le brise). Ne peut pas être sonné : `"immunites": ["sonne"]`.
 2. Nouvelle attaque : `content/fairy/actions.json`. Tous les effets possibles sont décrits en haut de
    `src/combat/combat.js` ; un effet nouveau demande aussi son animation dans `src/engine/sceneCombat.js` et un test.
+   Attaque de terre : `impactTerre()` fait jaillir des rochers en volume (`jaillirRochers()`) et trembler le sol. Ennemi qui n'évite pas les résistances vues : `"tetu": true`.
    Effets dessinés en code (mot magique, plante, graine, éclair) : `src/engine/effetsCombat.js`, choisis par `visuel` dans l'action. Toute
    `CanvasTexture` y passe en `SRGBColorSpace`, sinon elle sort toute pâle.
 3. Le faire apparaître : `rodeurs`, `groupes` ou `combats` du fichier du lieu (`foret.json`, `hakobe.json`, `hargeon.json`), ou

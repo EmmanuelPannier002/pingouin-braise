@@ -205,6 +205,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   pour lui et ses ours pendant 3 passages du sablier, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).
   **Furie** (demande d'Emmanuel : dur, « pas juste un sac à PV ») : sous 60 % de ses 640 PV (750 avant que le froid n'affaiblisse Natsu), il joue deux fois par tour ; sous la moitié, il prépare
   pendant un tour le **Poing de l'avalanche** (énorme sur un héros, un quart sur les autres : il faut se défendre). Il ne peut pas être sonné.
+  **Attaques de terre** (demande d'Emmanuel : que la Lévitation de Happy serve) : **Séisme** (nouveau, toute l'équipe, 3e combat seulement),
+  Bond de la falaise et Poing de l'avalanche. Le Souffle de givre reste de glace ; Poing de colosse et Marteler restent sans élément, pour que la
+  Lévitation ne pare pas tout. Le jeu dit qui Balkan vise en sautant ; léviter et se défendre se cumulent (un quart des dégâts). Il est `tetu` : il
+  continue ses attaques de terre sur un héros qui lévite. Le Bond est deux fois moins fréquent qu'avant (demande d'Emmanuel), dans les deux combats.
   Visé : infaisable ou presque au niveau 3, très dur au niveau 4 (66 % en jouant bien), difficile mais faisable au niveau 5 (environ 90 %).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
   propres PV, puis repart ; il a l'attribut `invocateur`. À deux, il est joué par le joueur

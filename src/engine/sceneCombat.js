@@ -38,7 +38,7 @@ import { feuilleAvecAbrite, REDUCTION_ABRI } from './abri.js';
 import { creerEcranVictoire } from './finCombat.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
-import { creerPousse, eclair, faireTomberMot, laisserTomber, lancerGraine, liberer, planterBoxeuse } from './effetsCombat.js';
+import { creerPousse, eclair, faireTomberMot, jaillirRochers, laisserTomber, lancerGraine, liberer, planterBoxeuse } from './effetsCombat.js';
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
 import { creerIcone, installerBulle, preparerIcones } from './icones.js';
 import { habillerJauges } from './jauges.js';
@@ -811,6 +811,30 @@ export function creerSceneCombat(jeu, options) {
     }
   }
 
+  /** Le sol tremble : la caméra est secouée, de moins en moins fort, puis revient à sa place. */
+  function secouer(force = 0.12, duree = 0.5) {
+    return animateur.interpoler(duree, (t) => {
+      camera.position.set(Math.sin(t * 60) * force * (1 - t), 4 + Math.sin(t * 47) * force * (1 - t), 13);
+    }, lineaire);
+  }
+
+  /** Un choc de terre : les rochers jaillissent sous chaque cible, et le sol tremble. */
+  function impactTerre(ids, force = 1) {
+    secouer(0.09 * force);
+    return Promise.all(ids.map((id) => jaillirRochers(scene, animateur, visuels[id].base, { force })));
+  }
+
+  /** Séisme : un bond sur place, puis il frappe le sol des deux poings. */
+  async function frapperLeSol(id) {
+    const { sprite, base } = visuels[id];
+    sprite.jouer('magie', { redemarrer: true });
+    await animateur.interpoler(0.4, (t) => (sprite.objet.position.y = base.y + Math.sin(t * Math.PI / 2) * 0.9), lineaire);
+    sprite.jouer('attaque', { redemarrer: true });
+    await animateur.interpoler(0.18, (t) => (sprite.objet.position.y = base.y + (1 - t * t) * 0.9), lineaire);
+    sprite.objet.position.copy(base);
+    gerbe(scene, animateur, base.clone().add(new THREE.Vector3(0, 0.1, 0.4)), { couleur: 0x8a7258, nombre: 50, vitesse: 3, gravite: 3, taille: 0.3 });
+  }
+
   /** Un filet de cordes tombe sur une cible et se resserre. */
   async function lancerFilet(id, couleur) {
     const v = visuels[id];
@@ -1284,6 +1308,7 @@ export function creerSceneCombat(jeu, options) {
         return finDAction(graines);
       }
       await redescendre(act.acteur, act.cibles[0], attaque && act.cibles.length > 0);
+      if (attaque && effet.element === 'terre' && act.cibles.length) await impactTerre(act.cibles, 1.1);
       await animerEffets(suite, { couleur: couleurEffet(effet), physique: attaque && !estMagique(effet) });
       if (attaque) {
         const depart = va.sprite.objet.position.clone();
@@ -1306,6 +1331,7 @@ export function creerSceneCombat(jeu, options) {
         for (const [hauteur, vitesse] of [[0.1, 5], [0.5, 3.5]]) {
           gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * hauteur, 0.3)), { couleur, nombre: 90, vitesse, gravite: 5, taille: 0.3 });
         }
+        if (effet.element === 'terre') await impactTerre(act.cibles, 1.35);
         await animerEffets(suite, { couleur, physique: true });
         await avancerVers(act.acteur, act.cibles[0], false);
         return finDAction(graines);
@@ -1326,6 +1352,9 @@ export function creerSceneCombat(jeu, options) {
 
     message(`${acteur.nom} : ${action.nom}`);
     if (action.effet.type === 'envol') {
+      // On voit qui un ennemi va frapper en retombant : le temps de se défendre ou de léviter.
+      const vise = acteur.camp === 'ennemis' && action.effet.puis.type === 'degats' && act.cibles[0];
+      if (vise) message(`${acteur.nom} : ${action.nom} ! Il vise ${unite(etat, vise).nom}.`);
       await senvoler(act.acteur);
       return finDAction(graines);
     }
@@ -1349,10 +1378,14 @@ export function creerSceneCombat(jeu, options) {
     const physique = action.effet.type === 'degats' && !estMagique(action.effet);
     const couleur = couleurEffet(action.effet);
     const plantes = action.visuel === 'plante'; // des plantes frappent à sa place : il ne bouge pas
-    const auContact = physique && !plantes;
+    const seisme = action.visuel === 'seisme'; // il frappe le sol, sans aller vers personne
+    const auContact = physique && !plantes && !seisme;
     const rafale = physique && action.effet.coups; // chaque coup a sa cible : il avance dans la boucle des coups
     if (rafale) {
       await animateur.attendre(0.3);
+    } else if (seisme) {
+      await frapperLeSol(act.acteur);
+      await impactTerre(act.cibles);
     } else if (auContact) {
       if (action.visuel === 'dash') gerbe(scene, animateur, va.base.clone().add(new THREE.Vector3(0, 0.3, 0)), { couleur: 0xffe0a0, nombre: 40, vitesse: 2.2, gravite: 1.5 });
       await avancerVers(act.acteur, act.cibles[0], true, action.visuel === 'dash' ? 0.12 : undefined);

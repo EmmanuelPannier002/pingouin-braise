@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import actions from '../../content/fairy/actions.json';
 import ennemis from '../../content/fairy/ennemis.json';
 import { atterrir, choisirActionIA, creerCombat, creerHasard, debuterTour, effetsActifs, estEnrage, executerAction, passerTour } from '../../src/combat/index.js';
-import { calculerDegats } from '../../src/combat/combat.js';
+import { calculerDegats, resistanceConnue } from '../../src/combat/combat.js';
 
 const def = (id) => ennemis.find((e) => e.id === id);
 const heros = (id, pv = 9999) => ({ id, nom: id, stats: { pv, defense: 10, esprit: 10, vitesse: 1, chance: 0 }, actions: ['attaque'] });
@@ -105,5 +105,44 @@ describe('Balkan, troisième combat', () => {
     const evts = executerAction(c, { acteurId: 'a', actionId: 'poing_acier_dragon', cibleId: balkan.id });
     expect(evts.some((e) => e.type === 'immunise')).toBe(true);
     expect(balkan.charge).not.toBeNull();
+  });
+
+  it('ses attaques de terre sont le Bond, le Poing de l\'avalanche et le Séisme ; le reste garde son élément', () => {
+    const element = (id) => (actions[id].effet.puis ?? actions[id].effet).element;
+    expect(def('colosse_furieux').actions.filter((id) => element(id) === 'terre').sort()).toEqual(['bond_colosse', 'poing_avalanche', 'seisme']);
+    expect(element('souffle_givre')).toBe('glace');
+    for (const id of ['poing_colosse', 'marteler', 'cri_guerre']) expect(element(id)).toBeUndefined();
+  });
+
+  it('le Séisme touche toute l\'équipe, et la Lévitation le réduit de moitié pour celui qui flotte', () => {
+    const { c, balkan } = combat();
+    const [a, b] = c.unites;
+    const montant = (cible) => calculerDegats(balkan, cible, actions.seisme.effet, () => 0.5).montant;
+    a.statuts.levitation = 3;
+    expect(montant(a) / montant(b)).toBeCloseTo(0.5, 1);
+    tourDe(c, balkan);
+    const evts = executerAction(c, { acteurId: balkan.id, actionId: 'seisme', cibleId: 'a' });
+    expect(new Set(evts.filter((e) => ['degats', 'esquive'].includes(e.type)).map((e) => e.cible))).toEqual(new Set(['a', 'b', 'c']));
+  });
+
+  it('se défendre et léviter se cumulent contre le Poing de l\'avalanche', () => {
+    const { c, balkan } = combat();
+    const [a, b] = c.unites;
+    a.statuts.levitation = 3;
+    a.statuts.defense = 1;
+    const montant = (cible) => calculerDegats(balkan, cible, actions.poing_avalanche.effet.puis, () => 0.5).montant;
+    expect(montant(a) / montant(b)).toBeCloseTo(0.25, 1);
+  });
+
+  it('têtu : il continue ses attaques de terre sur un héros qui lévite, sans en changer', () => {
+    const { c, balkan } = combat({ equipe: [heros('a')] });
+    c.unites[0].statuts.levitation = 3;
+    for (const actionId of ['seisme', 'poing_colosse']) {
+      tourDe(c, balkan);
+      executerAction(c, { acteurId: balkan.id, actionId, cibleId: 'a' });
+    }
+    expect(resistanceConnue(c, 'ennemis', 'a', 'terre')).toBe(false);
+    const choix = new Set(Array.from({ length: 150 }, () => choisirActionIA(c, balkan.id).actionId));
+    for (const id of ['seisme', 'bond_colosse', 'poing_colosse']) expect(choix).toContain(id);
   });
 });

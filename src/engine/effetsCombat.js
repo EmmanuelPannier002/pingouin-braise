@@ -190,6 +190,84 @@ export async function eclair(scene, animateur, pied, couleur) {
   liberer(plaqueEclair);
 }
 
+const ROCHES = ['#6b5848', '#7a6655', '#5c4d42', '#84705c'];
+
+/** Une matière de roche en pixels : grains sombres et clairs, veines. */
+function matiereRoche(teinte) {
+  const tex = new THREE.CanvasTexture(toilePixel(16, 16, (ctx) => {
+    const base = new THREE.Color(teinte);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const veine = (x * 2 + y * 3) % 17 < 2;
+        ctx.fillStyle = `#${base.clone().multiplyScalar(veine ? 0.5 : [0.75, 1, 1, 1.3][Math.floor(Math.random() * 4)]).getHexString()}`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  filtrerDecor(tex);
+  return new THREE.MeshStandardMaterial({ map: tex, flatShading: true, roughness: 1 });
+}
+
+/** Un rocher pointu à facettes, pied à y = 0, au contour irrégulier. */
+function formeRocher(rayon, hauteur) {
+  const cotes = 6;
+  const geo = new THREE.CylinderGeometry(rayon * 0.08, rayon, hauteur, cotes, 2);
+  const p = geo.attributes.position;
+  const ecarts = {};
+  for (let i = 0; i < p.count; i++) {
+    // Les points confondus bougent ensemble, sinon les facettes se déchirent.
+    const cle = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 100)).join();
+    const [dx, dy, dz] = (ecarts[cle] ??= [0, 0, 0].map(() => (Math.random() - 0.5) * rayon * 0.5));
+    p.setXYZ(i, p.getX(i) + dx, p.getY(i) + hauteur / 2 + (p.getY(i) > 0 ? dy : 0), p.getZ(i) + dz);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Des rochers en volume jaillissent du sol autour d'un point, puis y rentrent. La promesse finit quand ils sont sortis ;
+ * ils disparaissent ensuite tout seuls. Les plus grands sont derrière la cible, pour ne pas la cacher.
+ */
+export async function jaillirRochers(scene, animateur, pied, { force = 1 } = {}) {
+  const groupe = new THREE.Group();
+  groupe.position.copy(pied);
+  groupe.position.y = 0;
+  const matieres = ROCHES.map(matiereRoche);
+  const contour = new THREE.MeshBasicMaterial({ color: 0x17110d, side: THREE.BackSide });
+  const nombre = 9;
+  for (let k = 0; k < nombre; k++) {
+    const angle = (k / nombre) * Math.PI * 2;
+    const arriere = Math.max(0, -Math.sin(angle)) ** 1.5; // 1 derrière la cible, 0 devant
+    const rocher = new THREE.Mesh(formeRocher((0.2 + Math.random() * 0.09) * force, (0.34 + arriere * 0.8 + Math.random() * 0.15) * force), matieres[k % matieres.length]);
+    rocher.position.set(Math.cos(angle) * 0.72 * force, 0, Math.sin(angle) * 0.42 * force);
+    // Penchés vers l'extérieur, comme repoussés par le choc.
+    rocher.rotation.set(Math.sin(angle) * 0.35, Math.random() * 3, -Math.cos(angle) * 0.45);
+    rocher.scale.y = 0.01;
+    // Le contour sombre des sprites : la même forme, un peu plus grosse, vue de l'intérieur.
+    const bord = new THREE.Mesh(rocher.geometry, contour);
+    bord.scale.set(1.16, 1.05, 1.16);
+    rocher.add(bord);
+    groupe.add(rocher);
+  }
+  scene.add(groupe);
+  const base = groupe.position.clone();
+  gerbe(scene, animateur, base.clone().add(new THREE.Vector3(0, 0.1, 0.3)), { couleur: 0x8a7258, nombre: 45, vitesse: 3.2, gravite: 8, taille: 0.22 });
+  gerbe(scene, animateur, base.clone().add(new THREE.Vector3(0, 0.05, 0.4)), { couleur: 0x6a5f50, nombre: 30, vitesse: 1.8, gravite: 0.4, taille: 0.3 });
+  await animateur.interpoler(0.16, (t) => groupe.children.forEach((r) => (r.scale.y = Math.max(0.01, t * (1.25 - 0.25 * t)))));
+  animateur.attendre(0.55)
+    .then(() => animateur.interpoler(0.45, (t) => (groupe.position.y = -1.4 * force * t * t)))
+    .then(() => {
+      groupe.removeFromParent();
+      groupe.children.forEach((r) => r.geometry.dispose());
+      contour.dispose();
+      for (const m of matieres) {
+        m.map.dispose();
+        m.dispose();
+      }
+    });
+}
+
 /** La petite pousse d'une graine, au pied de celui qui la porte. */
 export function creerPousse() {
   return plaque(toilePixel(18, 18, (ctx) => {
