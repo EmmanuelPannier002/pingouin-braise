@@ -4,6 +4,7 @@ import monde from '../../content/fairy/monde.json';
 import shirotsume from '../../content/fairy/shirotsume.json';
 import villes from '../../content/fairy/villesCarte.json';
 import { BORNES_SHIROTSUME, cameraShirotsume, HAUT, hauteurShirotsume, LIEUX_SHIROTSUME as L } from '../../src/worlds/fairy/planShirotsume.js';
+import { appliquerAction, chargerDonnees, nouvellesDonnees, partie, tenuePortee } from '../../src/worlds/fairy/partie.js';
 import { repeindrePixel, versRvb, versTsl } from '../../src/worlds/fairy/repeindre.js';
 
 const habitants = [
@@ -12,6 +13,8 @@ const habitants = [
   shirotsume.auberge.aubergiste,
   ...shirotsume.auberge.clients,
   ...shirotsume.magasinVetements.personnages,
+  shirotsume.melon.client,
+  shirotsume.melon.epouse,
 ];
 
 describe('Shirotsume : le plan', () => {
@@ -35,6 +38,55 @@ describe('Shirotsume : le plan', () => {
     expect(x).toBeGreaterThan(BORNES_SHIROTSUME.x1);
     expect(z).toBeLessThan(L.sortieCarte - 2);
     expect(L.sortieCarte).toBeLessThan(BORNES_SHIROTSUME.z2);
+  });
+});
+
+describe('Shirotsume : le petit manoir de Kaby Melon', () => {
+  const { x, z, perron, cloture, porte } = L.melon;
+  it('est dans la ville, à l\'est, et on peut marcher jusqu\'à sa porte', () => {
+    expect(cloture.x2).toBeLessThan(BORNES_SHIROTSUME.x2);
+    const ouvert = (px, pz) => L.zones.some((zone) => px > zone.x1 && px < zone.x2 && pz > zone.z1 && pz < zone.z2);
+    for (let px = 14; px < x; px += 0.5) expect(ouvert(px, 7), `x = ${px}`).toBe(true);
+    for (let pz = 7; pz > porte.z; pz -= 0.5) expect(ouvert(x, pz), `z = ${pz}`).toBe(true);
+  });
+
+  it('on monte sur son perron sans marche brusque', () => {
+    expect(hauteurShirotsume(x, z + 1)).toBe(perron.haut);
+    for (let d = perron.bas + 1; d > 0.2; d -= 0.1) expect(Math.abs(hauteurShirotsume(x, z + d - 0.1) - hauteurShirotsume(x, z + d))).toBeLessThan(0.12);
+  });
+
+  it('la caméra glisse sans à-coup le long de la rue et jusqu\'à la porte', () => {
+    const pas = [];
+    for (let px = 0; px < x; px += 0.1) pas.push([{ x: px, z: 7 }, { x: px + 0.1, z: 7 }]);
+    for (let pz = 7; pz > z + 1; pz -= 0.1) pas.push([{ x, z: pz }, { x, z: pz - 0.1 }]);
+    for (const [a, b] of pas) for (const cle of ['y', 'z', 'vise']) expect(Math.abs(cameraShirotsume(a)[cle] - cameraShirotsume(b)[cle])).toBeLessThan(0.25);
+  });
+});
+
+describe('Shirotsume : la tenue de servante', () => {
+  const { tenue, scenes } = shirotsume;
+  it('a ses deux images, et ne coûte jamais plus que ce que l\'on a au début du jeu', () => {
+    for (const type of ['exploration', 'combat']) expect(existsSync(`assets/sprites/fairy/${tenue.heros}_${tenue.image}_${type}.png`)).toBe(true);
+    expect(tenue.prix).toBeLessThanOrEqual(1000);
+  });
+
+  it('s\'achète une fois, se porte aussitôt, et se retire', () => {
+    chargerDonnees({ ...nouvellesDonnees(), guilde: { rang: 'D', joyaux: tenue.prix - 1, accomplies: [] } });
+    expect(appliquerAction({ type: 'acheterTenue' }).ok).toBe(false);
+    expect(tenuePortee('lucy')).toBe(null);
+    partie.guilde.joyaux = 5000;
+    expect(appliquerAction({ type: 'acheterTenue' }).ok).toBe(true);
+    expect(partie.guilde.joyaux).toBe(5000 - tenue.prix);
+    expect(tenuePortee('lucy')).toBe('servante');
+    expect(tenuePortee('natsu')).toBe(null);
+    expect(appliquerAction({ type: 'acheterTenue' }).ok).toBe(false);
+    appliquerAction({ type: 'histoire', cle: tenue.drapeaux.portee, valeur: false });
+    expect(tenuePortee('lucy')).toBe(null);
+    expect(partie.histoire[tenue.drapeaux.achetee]).toBe(true);
+  });
+
+  it('dans chaque scène, on sait toujours à qui l\'on parle', () => {
+    for (const lignes of Object.values(scenes)) for (const l of lignes) expect(l, l.texte).toHaveProperty('a');
   });
 });
 

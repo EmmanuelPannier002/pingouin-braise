@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { creerSceneExploration, el } from '../../engine/exploration.js';
 import { construireGuilde, HALL, POINTS } from './decorGuilde.js';
-import { estAccomplie, FILTRES, filtrerMissions, formaterJoyaux, missionsDuTableau, peutAccepter } from './missions.js';
+import { estAccomplie, FILTRES, filtrerMissions, formaterJoyaux, missionsDuTableau, peutAccepter, recompenseMission } from './missions.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
 import { chargerTextures } from '../../engine/textures.js';
 
@@ -77,7 +77,7 @@ export async function creerSceneGuilde(jeu, options) {
       if (listeEnnemis) a.append(el('div', 'affiche-ligne', `${T.ennemis} : ${listeEnnemis}`));
       const equipe = !(m.equipe && estAccomplie(m, etat)) && options.texteEquipe(m);
       if (equipe) a.append(el('div', 'affiche-ligne', equipe));
-      a.append(el('div', 'affiche-prix', `${T.recompense} : ${formaterJoyaux(m.recompense)} ${T.joyaux}`));
+      a.append(el('div', 'affiche-prix', `${T.recompense} : ${formaterJoyaux(recompenseMission(m, options.drapeaux()))} ${T.joyaux}`));
       const enCours = m.histoire && options.histoire?.(m.id) && !estAccomplie(m, etat);
       const finie = m.histoire && estAccomplie(m, etat);
       const bouton = el('button', 'commande', enCours ? T.enCours : finie ? T.accomplie : T.accepter);

@@ -45,7 +45,14 @@ async function charger(url, teinte, type = 'exploration') {
   }
 }
 
+/** La tenue du moment d'un personnage (« servante »…), ou null ; partie.js dit laquelle, selon la partie en cours. */
+let tenueDe = () => null;
+export const suivreTenues = (fonction) => (tenueDe = fonction);
+
 async function feuille(def, type) {
+  // En tenue : <id>_<tenue>_<type>.png, si cette image existe.
+  const tenue = adresses[`${def.id}_${tenueDe(def.id)}_${type}`];
+  if (tenue) return avecFinesse(await charger(tenue, null), def);
   // Sa propre feuille d'abord (telle quelle), puis celle qu'il emprunte (`sprite`, recolorée par `teinte`).
   const propre = adresses[`${def.id}_${type}`];
   if (propre) return avecFinesse(await charger(propre, null), def);
@@ -142,7 +149,9 @@ async function ajouterLigneAffaibli(def, image, taille) {
   const ctx = toile.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(image, 0, 0, toile.width, taille * lignes);
-  const url = adresses[`${def.id}_affaibli`] ?? (def.sprite ? adresses[`${def.sprite}_affaibli`] : null);
+  // En tenue, jamais la pose dessinée avec les habits de tous les jours.
+  const tenue = tenueDe(def.id);
+  const url = tenue ? adresses[`${def.id}_${tenue}_affaibli`] : adresses[`${def.id}_affaibli`] ?? (def.sprite ? adresses[`${def.sprite}_affaibli`] : null);
   const affaibli = url ? await charger(url, def.teinte) : null;
   if (affaibli) {
     ctx.drawImage(affaibli, 0, taille * lignes, toile.width, taille);

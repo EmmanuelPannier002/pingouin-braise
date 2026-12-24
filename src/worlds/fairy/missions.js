@@ -3,6 +3,7 @@
  *
  * Format d'une mission (content/fairy/missions.json) :
  * { id, titre, rang: 'D'|'C'|'B'|'A'|'S', lieu, client, description, recompense (joyaux),
+ *   recompenses?: [{ si: drapeau, joyaux }]   la récompense change en cours de quête (le premier drapeau vrai gagne)
  *   etage: 'rez' | 'etage', combat: { intro, ennemis: [ids] },
  *   affichee?: false        (pas sur le tableau : anciennes missions, gardées pour les tests)
  *   si?: drapeau            (n'apparaît que si partie.histoire[drapeau] est vrai, ex. « lucy_membre »)
@@ -68,11 +69,16 @@ export function filtrerMissions(missions, filtre, etat) {
   return missions.filter((m) => estAccomplie(m, etat) === (filtre === 'terminees'));
 }
 
+/** Ce que rapporte la mission, là où en est l'histoire (`histoire` : partie.histoire). */
+export function recompenseMission(mission, histoire = {}) {
+  return mission.recompenses?.find((r) => histoire[r.si])?.joyaux ?? mission.recompense;
+}
+
 /** Termine une mission réussie : renvoie le nouvel état (l'ancien n'est pas modifié). */
-export function terminerMission(etat, mission) {
+export function terminerMission(etat, mission, histoire = {}) {
   return {
     ...etat,
-    joyaux: etat.joyaux + mission.recompense,
+    joyaux: etat.joyaux + recompenseMission(mission, histoire),
     accomplies: etat.accomplies.includes(mission.id) ? [...etat.accomplies] : [...etat.accomplies, mission.id],
   };
 }

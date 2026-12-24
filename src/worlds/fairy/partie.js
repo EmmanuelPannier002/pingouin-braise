@@ -33,7 +33,8 @@ import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObje
 import { bonusEquipement, desequiper, emplacements, equiper, equipementsPortes, occupes, rangerEnTrop, typeEmplacement } from '../../progression/equipement.js';
 import missions from '../../../content/fairy/missions.json';
 import { creerEtatGuilde, estAccomplie, formaterJoyaux, memeEquipe, terminerMission } from './missions.js';
-import { feuilleExploration } from './sprites.js';
+import shirotsume from '../../../content/fairy/shirotsume.json';
+import { feuilleExploration, suivreTenues } from './sprites.js';
 
 const H = Object.fromEntries(heros.map((d) => [d.id, d]));
 const O = Object.fromEntries(objets.map((d) => [d.id, d]));
@@ -318,6 +319,14 @@ export function appliquerAction(action) {
     partie.histoire = { ...partie.histoire, [action.cle]: action.valeur };
     return { ok: true, texte: '' };
   }
+  if (action.type === 'acheterTenue') {
+    // Une tenue ne s'achète qu'une fois ; elle est mise tout de suite.
+    const { prix, drapeaux } = shirotsume.tenue;
+    if (partie.histoire[drapeaux.achetee] || partie.guilde.joyaux < prix) return { ok: false, texte: '' };
+    partie.guilde = { ...partie.guilde, joyaux: partie.guilde.joyaux - prix };
+    partie.histoire = { ...partie.histoire, [drapeaux.achetee]: true, [drapeaux.portee]: true };
+    return { ok: true, texte: '' };
+  }
   if (action.type === 'coffre') {
     // Un coffre ne s'ouvre qu'une fois par partie.
     const cle = `coffre:${action.id}`;
@@ -401,7 +410,7 @@ export function appliquerAction(action) {
     const mission = missions.find((m) => m.id === action.mission);
     // Les deux joueurs l'ont rendue en même temps : une seule récompense.
     if (estAccomplie(mission, partie.guilde)) return { ok: false, texte: '' };
-    partie.guilde = terminerMission(partie.guilde, mission);
+    partie.guilde = terminerMission(partie.guilde, mission, partie.histoire);
     // Ce que le client donne en plus des joyaux : des objets, et des techniques qui ne s'apprennent que là.
     for (const [id, n] of Object.entries(mission.bonus?.objets ?? {})) partie.objets = ajouterObjet(partie.objets, id, n);
     for (const [id, liste] of Object.entries(mission.bonus?.techniques ?? {})) {
@@ -801,6 +810,18 @@ export function rendreMission(id) {
 export function avancerHistoire(cle, valeur) {
   faire({ type: 'histoire', cle, valeur });
 }
+
+/** Achète la tenue de la mission du comte (content/fairy/shirotsume.json, `tenue`) ; faux s'il manque des joyaux. */
+export function acheterTenue() {
+  return faire({ type: 'acheterTenue' }).ok;
+}
+
+/** La tenue que porte ce héros en ce moment, ou null : ses images sont <héros>_<tenue>_exploration.png et _combat.png. */
+export function tenuePortee(id) {
+  const { heros: habille, image, drapeaux } = shirotsume.tenue;
+  return id === habille && partie.histoire?.[drapeaux.portee] ? image : null;
+}
+suivreTenues(tenuePortee);
 
 /** Ouvre un coffre (une seule fois) et met son contenu dans le sac. Renvoie la liste des objets trouvés. */
 export function ouvrirCoffre(id, contenu) {

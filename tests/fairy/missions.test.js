@@ -11,6 +11,7 @@ import {
   missionsDuTableau,
   peutAccepter,
   peutMonterALEtage,
+  recompenseMission,
   terminerMission,
 } from '../../src/worlds/fairy/missions.js';
 
@@ -41,6 +42,13 @@ describe('missions de guilde', () => {
     const encore = terminerMission(apres, mission);
     expect(encore.joyaux).toBe(40000);
     expect(encore.accomplies).toEqual(['d']);
+  });
+
+  it('la récompense du comte passe à 2 millions une fois Kaby Melon rencontré', () => {
+    const comte = missions.find((m) => m.id === 'comte_ebar');
+    expect(recompenseMission(comte)).toBe(200000);
+    expect(recompenseMission(comte, { melon_rencontre: true })).toBe(2000000);
+    expect(terminerMission(creerEtatGuilde(), comte, { melon_rencontre: true }).joyaux).toBe(2000000);
   });
 
   it('formate les joyaux par milliers', () => {

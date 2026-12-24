@@ -32,7 +32,7 @@ export function eclairer(scene, { force = 1.9 } = {}) {
 }
 
 /** Fenêtres des murs de côté, avec leur tache de soleil au sol. `places` : [côté (-1 ouest, 1 est), z]. */
-function fenetres(scene, o, textures, S, places) {
+export function fenetres(scene, o, textures, S, places) {
   for (const [cote, z] of places) {
     const f = fenetre(o, textures, false);
     if (f) {
@@ -48,7 +48,7 @@ function fenetres(scene, o, textures, S, places) {
 }
 
 /** Grande plante verte en pot. */
-function plante(scene, carte, textures, x, z, l = 1.2) {
+export function plante(scene, carte, textures, x, z, l = 1.2) {
   const p = enRelief(textures.plante_pot, { largeur: l, profondeur: 0.3, bosses: 0.14 });
   if (!p) return;
   p.add(ombreDouce(l, l * 0.7, 0.5));
