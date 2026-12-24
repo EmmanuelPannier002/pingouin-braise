@@ -1,7 +1,8 @@
 /**
  * Les vêtements du magasin de Shirotsume, dessinés en code en gros pixels en attendant les images de ChatGPT :
  * robes, chemises, manteaux, chapeaux, étoffes pliées. Chaque dessin est ensuite épaissi (relief.js) et posé sur un cintre,
- * un mannequin ou une étagère. Une image du même nom dans assets/textures/fairy/ passe toujours avant.
+ * un mannequin ou une étagère. Seule la vitrine (`vitrine_vetements`) est déjà remplacée par une image du même nom ;
+ * les vêtements seront à brancher ici quand leur planche arrivera.
  */
 import * as THREE from 'three';
 import { filtrerDecor } from '../../engine/textures.js';

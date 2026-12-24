@@ -249,7 +249,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   (option `vue` de `exploration.js`). Sa grille reste fermée : la quête du comte s'y jouera plus tard. Une **auberge** où l'on
   mange et dort (100 J, point de sauvegarde) et un **magasin de vêtements** (rien à vendre pour l'instant)
   (`interieursShirotsume.js`). Les maisons reprennent des façades de Magnolia repeintes (`repeindre.js`) ; une vraie image du même
-  nom (`facade_sud_ocre`, `facade_auberge`, `facade_manoir`…) les remplace dès qu'elle est dans `assets/textures/fairy/`.
+  nom (`facade_sud_ocre`, `facade_auberge`, `facade_manoir`…) les remplace dès qu'elle est dans `assets/textures/fairy/`,
+  à condition de garder la place des portes et des fenêtres du modèle (le relief est calé dessus).
 - **Ajouter un lieu à la carte** : le noter dans `recents` de `monde.json` ; les arbres et montagnes déjà semés ne bougent pas.
 - **Hargeon, 1re mission de l'histoire** (`content/fairy/hargeon.json`, scènes dans `src/worlds/fairy/hargeon.js`) :
   sur la place, Lucy et des admiratrices autour du faux Salamandre (ses flammes violettes, puis tout le monde
