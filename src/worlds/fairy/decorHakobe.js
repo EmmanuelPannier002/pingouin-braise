@@ -9,6 +9,7 @@ import { objetsDecor, coffre } from './decorHargeon.js';
 import { briques } from './decorVille.js';
 import { lacryma } from './interieursHargeon.js';
 import { creerBlizzard, textureNeige, textureRocherNeige, textureSapinNeige } from './neige.js';
+import { solAuFond, trierParPied } from './profondeur.js';
 import { calqueSentier, creerBordure, creerSentier } from './sentier.js';
 
 const { creerEffaceur, hasardGraine, panneau, avancerTemps } = briques;
@@ -87,6 +88,9 @@ const LARGEURS = { sapin_neige: 3.6, rocher_neige: 3.2, tronc_neige: 3.5, buisso
 /** Bombés moins fort que le sapin : au-delà, les baies s'étirent et la neige cache l'écorce. */
 const VOLUMES = { tronc_neige: { grille: 26, epaisseur: 0.32 }, buisson_neige: { epaisseur: 0.2 } };
 
+/** Inclinaison commune des dessins bombés : la même pour tous, sinon ils se traverseraient (`trierParPied`). */
+const PENCHE = 0.2;
+
 /** Image vue dans un miroir, sans échelle négative (elle rendrait la face éclairée toute noire). */
 function retourner(g) {
   for (const nom of ['position', 'normal']) {
@@ -98,6 +102,37 @@ function retourner(g) {
     const [b, c] = [i.getX(k + 1), i.getX(k + 2)];
     i.setX(k + 1, c);
     i.setX(k + 2, b);
+  }
+}
+
+/** Ce que ce rocher prend au sapin planté en (x, z) : 2 si le tronc sort de la pierre, 1 s'il en cache le pied ou des branches. */
+export function prise(rocher, { x, z, e }) {
+  const devant = rocher.z - z;
+  if (devant < -0.25 || devant > 2.2) return 0;
+  const ecart = Math.abs(rocher.x - x) - (LARGEURS.rocher_neige * rocher.e) / 2;
+  if (ecart < 0.35) return devant < 1.1 ? 2 : 1;
+  return devant < 1.1 && ecart < LARGEURS.sapin_neige * e * 0.4 ? 1 : 0;
+}
+
+/** Écarte un peu chaque sapin des rochers où il est pris : jamais plus d'un pas ou deux, et jamais vers le sentier. */
+function degagerSapins(fond, pierres, permis) {
+  const rochers = [...pierres, ...fond.filter((o) => o.nom === 'rocher_neige')];
+  const pas = [];
+  for (let dx = -1.5; dx <= 1.5; dx += 0.25) for (let dz = -1.5; dz <= 1.5; dz += 0.25) pas.push([dx, dz, Math.hypot(dx, dz)]);
+  pas.sort((a, b) => a[2] - b[2]);
+  const sapins = fond.filter((o) => o.nom === 'sapin_neige');
+  for (const s of sapins) {
+    const proches = rochers.filter((r) => Math.abs(r.x - s.x) < 8 && Math.abs(r.z - s.z) < 3);
+    const voisins = sapins.filter((v) => v !== s && Math.hypot(v.x - s.x, v.z - s.z) < 4);
+    let mieux = null;
+    for (const [dx, dz, loin] of pas) {
+      const ici = { x: s.x + dx, z: s.z + dz, e: s.e };
+      if (loin && (!permis(ici.x, ici.z) || voisins.some((v) => Math.hypot(v.x - ici.x, v.z - ici.z) < 1.2))) continue;
+      // Plutôt devant le rocher que derrière : on voit l'arbre en entier.
+      const cout = loin + Math.max(0, -dz) * 0.8 + proches.reduce((t, r) => t + [0, 0.8, 6][prise(r, ici)], 0);
+      if (!mieux || cout < mieux.cout) mieux = { ...ici, cout };
+    }
+    Object.assign(s, { x: mieux.x, z: mieux.z });
   }
 }
 
@@ -131,6 +166,7 @@ export function semerHakobe({ hors, defile, points, bornes, coffres }, { varier 
       fond.push({ nom: roche ? 'rocher_neige' : 'sapin_neige', x, z, e: roche ? 1 + Math.min(1.1, d * 0.09) + hasard() * 0.3 : 0.85 + hasard() * 0.4 });
     }
   }
+  degagerSapins(fond, pierres, (x, z) => hors(x, z) >= 2.1 && !grotte(x, z));
   if (!varier) return [...pierres, ...fond];
 
   const sort = hasardGraine(88); // son propre hasard : le reste du décor garde sa place
@@ -203,7 +239,7 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
   plaine.position.z = -10;
   plaine.receiveShadow = true;
   scene.add(
-    plaine,
+    solAuFond(plaine),
     calqueSentier({ ...bornes, z2: 52 }, {
       // La neige est piétinée tout autour de la grande clairière.
       dedans: (x, z) => Math.min(distance(x, z) - 1.4, Math.hypot(x - rond.x, z - rond.z) - rond.r),
@@ -233,9 +269,10 @@ export function construireHakobe(scene, { textures = {}, etage = 'hakobe' }) {
     const p = panneau(nom, largeur, options);
     p.geometry.dispose();
     const { image } = p.material.map;
-    formes[nom] ??= volumeImage(image, [0, 0, image.width, image.height], { grille: 16, epaisseur: 0.42, penche: 0.2, nuance: 0.45, ...VOLUMES[nom] });
+    formes[nom] ??= volumeImage(image, [0, 0, image.width, image.height], { grille: 16, epaisseur: 0.42, penche: PENCHE, nuance: 0.45, ...VOLUMES[nom] });
     p.geometry = formes[nom].clone().scale(largeur, largeur, largeur);
     if (miroir) retourner(p.geometry);
+    trierParPied(p.material, PENCHE);
     return p;
   };
   const planter = ({ nom, x, z, e, angle = 0, miroir = false }) => {
