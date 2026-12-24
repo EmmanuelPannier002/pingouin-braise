@@ -566,6 +566,12 @@
     "recommencer": "Recommencer",
     "malade": "{nom} a le mal des transports… Il ne peut rien faire !",
     "enCours": "En cours",
+    "filtres": { "en_cours": "En cours", "terminees": "Terminées", "toutes": "Toutes" },
+    "filtresVide": {
+      "en_cours": "Aucune quête pour l'instant : tout est accompli ! De nouvelles demandes arriveront.",
+      "terminees": "Aucune quête terminée pour l'instant.",
+      "toutes": "Aucune quête au tableau pour l'instant."
+    },
     "equipeMission": "Équipe : {nom} ({membres})",
     "autreEquipe": "Cette mission est pour une autre équipe. Va voir Maître Makarov, au bar, pour repartir avec : {membres}.",
     "changerEquipe": {
