@@ -63,6 +63,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **PM par niveau** (un peu moins qu'avant) : Natsu +5, Happy +4, Lucy +13, Macao +8. Une sauvegarde garde tout ;
   seuls les PM au-dessus du nouveau maximum sont ramenés à ce maximum au chargement.
 - **Lucy** (rejoint l'équipe à la fin de Hargeon) : peu de PV (plus que Happy), beaucoup de PM, Coup de fouet.
+  À partir du niveau 4, elle gagne plus de PV (+24 aux niveaux 4 et 5, puis +18 ; +12 avant), demande d'Emmanuel : dès le niveau 5,
+  elle dépasse un Happy qui porte deux Pins d'endurance. Happy reste très fragile : son but est de ne pas se faire toucher.
   Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3, +1 d'or au niveau 5. L'esprit apparaît
   derrière elle le temps de l'action. Aquarius (or, de départ, 40 PM) : raz-de-marée d'eau sur **tout le monde**,
   alliés et Lucy compris. Plue (argent, Lucy l'a dès le départ) : +25 à tous les éléments (eau comprise) pour l'équipe, 3 passages du sablier.
