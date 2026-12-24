@@ -150,6 +150,9 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
   dans `VEGETAUX`, `LIGNES_ETAL` ou `LAMPADAIRES`. Toujours une `ombreDouce()` dessous : la ville n'a pas d'ombres portées.
 - Aucune racine sur les pavés (demande d'Emmanuel) : arbre assez loin dans l'herbe (`piedArbre()` donne la place prise), sinon
   `planterEnBac()`, un carré d'herbe bordé de pierre.
+- Fenêtre plate sur un mur rond (retour d'Emmanuel : « les fenêtres se fondent dans le mur ») : le mur bombe au milieu et recouvre le vitrage.
+  L'avancer de ce bombement (`creux` de `fenetreHaute()` dans `manoir.js`) et laisser de la pierre entre deux cadres.
+- Pas de panneau avec un nom sur une maison habitée (demande d'Emmanuel) : les enseignes sont pour les commerces.
 - Forme bâtie en code avec `side: DoubleSide` : si les triangles tournent à l'envers, la face devient toute noire. Inverser leur sens.
 - Arbre lointain ou forêt entière : `volumeImage()` (`decorCarte.js`) bombe le dessin, bien plus léger. Trop bombée (`epaisseur` au-delà de 0,3), une image à
   petits détails ronds (baies, bout d'un tronc) s'étire. Sapin, rocher, souche, tronc, tente, fougère, champignons :

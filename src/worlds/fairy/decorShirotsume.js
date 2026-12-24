@@ -387,9 +387,6 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
   const C = M.cloture;
   poser(construireClotureBasse(C.x1, C.x2, C.ouverture), 0, C.z, 0);
   for (const [x1, x2] of [[C.x1, M.x - C.ouverture], [M.x + C.ouverture, C.x2]]) carte.obstacles.push({ x1: x1 - 0.4, x2: x2 + 0.4, z1: C.z - 0.35, z2: C.z + 0.35 });
-  const plaque = enseigneEnVolume(textes.enseigneMelon, '#f0e2a8');
-  plaque.scale.setScalar(0.62);
-  poser(plaque, M.x, M.z + 2.2, 3.42);
   for (const s of [-1, 1]) {
     poser(potFleuri(textures, 0.95), M.x + s * 3.5, M.z + 1.6);
     obstacle(M.x + s * 3.5, M.z + 1.6, 0.38);
