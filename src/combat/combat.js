@@ -80,6 +80,8 @@
  *   protection?: part des dégâts arrêtée (0.5 : la moitié) par un bouclier, jusqu'à ce qu'une attaque « brise » le casse
  *   immunites?: ['sonne', …]            altérations qui ne prennent jamais sur lui
  *   ia?: { idAction: poids }, xp?,
+ *   tetu?: true : il ne retient pas qu'une cible résiste à un élément, et continue de l'attaquer avec (Balkan : la Lévitation sert
+ *        donc à chaque coup). Une cible qui ne craint rien du tout (100 et plus) est quand même évitée
  *   accelerationSeul?: vitesse gagnée, une seule fois, quand tous ses alliés sont tombés (Bora au port) }
  */
 import {
@@ -240,6 +242,7 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     // Part des PV sous laquelle il fait deux actions par tour (0.3 : sous 30 %).
     doubleAction: def.doubleAction ?? null,
     attaquesVariees: def.attaquesVariees ?? false,
+    tetu: def.tetu ?? false,
     rejoue: false, // vrai entre sa première et sa deuxième action du même tour
     bloquee: null, // action interdite pendant un tour gagné avec elle (`rejoue` d'une action)
     graine: null, // { source, montant } : graine plantée sur lui (effet 'graine')
@@ -685,7 +688,8 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
       evenements.push({ type: 'brise', cible: cible.id });
     }
     const { montant, faiblesse, resiste, critique, absorbe, soin } = calculerDegats(acteur, cible, effet, etat.hasard, etat.meteo);
-    if ((absorbe || resiste) && effet.element && cible.camp !== acteur.camp) apprendreResistance(etat, acteur.camp, cible.id, effet.element);
+    const aRetenir = absorbe || (resiste && (!acteur.tetu || montant === 0));
+    if (aRetenir && effet.element && cible.camp !== acteur.camp) apprendreResistance(etat, acteur.camp, cible.id, effet.element);
     if (absorbe) {
       // L'élément le soigne (au-delà de 100 de résistance) : des PV, et un peu de PM.
       const pv = Math.min(cible.pvMax - cible.pv, soin);
