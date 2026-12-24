@@ -243,7 +243,7 @@
   },
   "levitation": {
     "nom": "Lévitation",
-    "description": "Fait flotter un allié, ou Happy lui-même, au-dessus du sol : +50 de résistance à la terre pendant 3 passages du sablier.",
+    "description": "Fait flotter un allié, ou Happy lui-même, au-dessus du sol : +50 % de résistance à la terre pendant 3 passages du sablier.",
     "cible": "allie",
     "cout": 6,
     "rang": 1,
@@ -288,7 +288,7 @@
   },
   "plue": {
     "nom": "Plue",
-    "description": "Invoque Plue (clé d'argent) : toute l'équipe gagne +25 de résistance à tous les éléments (feu, glace, foudre, terre, eau) pendant 3 passages du sablier.",
+    "description": "Invoque Plue (clé d'argent) : toute l'équipe gagne +25 % de résistance à tous les éléments (feu, glace, foudre, terre, eau) pendant 3 passages du sablier.",
     "cible": "tous_allies",
     "cout": 12,
     "rang": 1,

@@ -87,7 +87,7 @@
       "feu": 25
     },
     "prix": 3000,
-    "description": "Résistance au feu +25."
+    "description": "Résistance au feu +25 %."
   },
   {
     "id": "bracelet_isolant",
@@ -97,7 +97,7 @@
       "foudre": 25
     },
     "prix": 3000,
-    "description": "Résistance à la foudre +25."
+    "description": "Résistance à la foudre +25 %."
   },
   {
     "id": "bracelet_givre",
@@ -107,7 +107,7 @@
       "glace": 25
     },
     "prix": 3000,
-    "description": "Résistance à la glace +25."
+    "description": "Résistance à la glace +25 %."
   },
   {
     "id": "bracelet_pierre",
@@ -117,7 +117,7 @@
       "terre": 25
     },
     "prix": 3000,
-    "description": "Résistance à la terre +25."
+    "description": "Résistance à la terre +25 %."
   },
   {
     "id": "bracelet_guerrier",
@@ -250,7 +250,7 @@
       "lucy"
     ],
     "prix": 2000,
-    "description": "Clé d'argent. Plue : +25 de résistance à tous les éléments (eau comprise) pour l'équipe, pendant 3 passages du sablier."
+    "description": "Clé d'argent. Plue : +25 % de résistance à tous les éléments (eau comprise) pour l'équipe, pendant 3 passages du sablier."
   },
   {
     "id": "cle_horologium",
