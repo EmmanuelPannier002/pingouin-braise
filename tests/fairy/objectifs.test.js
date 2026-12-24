@@ -22,6 +22,13 @@ describe('objectif de la mini-carte', () => {
     expect(lieu({ ...h, lucy_membre: true, chef_bandits_vaincu: true, bandits_foret: 'acceptee', disparition_macao: 'annoncee' })).toBe('hakobe');
   });
 
+  it('après le mont Hakobe : la nouvelle quête à la guilde, puis Shirotsume', () => {
+    const h = { imposteur_hargeon: 'terminee', lucy_membre: true, disparition_macao: 'annoncee', colosse_vaincu: true, mage_rentre: true, appartement_lucy: true };
+    expect(lieu(h)).toBe('magnolia');
+    expect(lieu({ ...h, comte_ebar: 'acceptee' })).toBe('shirotsume');
+    expect(lieu({ ...h, comte_ebar: 'acceptee', equipe_active: 'shadow_gear' })).toBe('magnolia');
+  });
+
   it('accepte une étape précise, une liste d\'étapes, ou rien', () => {
     const liste = [{ lieu: 'a', si: { q: 'deux' } }, { lieu: 'b', si: { q: ['un', 'trois'] } }];
     expect(objectifActuel(liste, { q: 'deux' }).lieu).toBe('a');

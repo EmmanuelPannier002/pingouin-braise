@@ -154,6 +154,10 @@ D'autres mondes pourront s'ajouter comme des modules.
     Barbak sans objet : 0 % au niveau 1, environ 90 % au niveau 2, 100 % au niveau 3.
 - **Disparition de Macao** : accepter l'avis joue la scène de Roméo et de Maître Makarov à la guilde, puis la quête reste
   « En cours » et ouvre le mont Hakobe.
+- **Quête du comte Ebar** (`comte_ebar`, 200 000 J) : l'affiche apparaît une fois Macao rentré (`mage_rentre`), aussi dans les parties où
+  le mont Hakobe était déjà fini. Elle demande seulement une servante blonde ; c'est Lucy qui le traite de pervers obsédé quand on accepte
+  (demande d'Emmanuel). Elle se fait avec Natsu, Lucy et Happy (`avec` dans `missions.json`) et mène au manoir de Shirotsume.
+  Ce qui se passe au manoir reste à raconter : la quête n'a pas encore de fin.
 - **Mont Hakobe** (`content/fairy/hakobe.json`, `decorHakobe.js`, `neige.js`, scène commune avec le bois dans `foret.js`) :
   au nord de Magnolia. **Blizzard** : tous les dégâts de feu −25 %, pour les deux camps (`meteo`, rappelé sous l'ordre des tours).
   Dans la **grotte**, le froid fait la même chose (`grotte.meteo`, demande d'Emmanuel), combats de l'histoire compris (`meteoDe`).

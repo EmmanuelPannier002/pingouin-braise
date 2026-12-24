@@ -518,6 +518,16 @@
     },
     {
       "lieu": "magnolia",
+      "texte": "Choisir une nouvelle quête à la guilde",
+      "si": { "mage_rentre": true, "comte_ebar": false }
+    },
+    {
+      "lieu": "shirotsume",
+      "texte": "Aller au manoir du comte Ebar, à Shirotsume",
+      "si": { "comte_ebar": "acceptee" }
+    },
+    {
+      "lieu": "magnolia",
       "texte": "Bandits du bois : repartir avec Shadow Gear (parler à Maître Makarov)",
       "si": { "bandits_foret": true, "chef_bandits_vaincu": false }
     },

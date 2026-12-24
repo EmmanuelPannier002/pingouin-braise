@@ -6,6 +6,7 @@
  *   etage: 'rez' | 'etage', combat: { intro, ennemis: [ids] },
  *   affichee?: false        (pas sur le tableau : anciennes missions, gardées pour les tests)
  *   si?: drapeau            (n'apparaît que si partie.histoire[drapeau] est vrai, ex. « lucy_membre »)
+ *   avec?: [ids de héros]   (mission de l'équipe de l'histoire : qui part, écrit sur l'affiche)
  *   histoire?: { etape, depart, scene? }   mission de l'histoire : pas de combat tout de suite, on part
  *                           en voyage (l'avancée est dans partie.histoire[id]) ;
  *                           scene : répliques jouées à l'acceptation, à la place de « depart » }
