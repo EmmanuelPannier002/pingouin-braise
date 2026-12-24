@@ -35,7 +35,7 @@ import { creerSceneNaufrage } from './naufrage.js';
 import { asseoirClient, construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
-import { creerChoixEquipe } from '../../engine/menu.js';
+import { creerChoixEquipe, creerCompositionEquipe } from '../../engine/menu.js';
 import { creerReseau, lienInvitation } from '../../engine/reseau.js';
 import { chargerPartie, copierPartie, creerPartie, enregistrerPartie, listerParties, supprimerPartie } from '../../engine/sauvegardes.js';
 import { creerSceneCombat } from '../../engine/sceneCombat.js';
@@ -43,11 +43,16 @@ import { construireDecorClairiere, construireDecorGrotte, construireDecorNeige, 
 import { creerSceneGuilde } from './guilde.js';
 import { creerSceneCarte } from './carte.js';
 import { objectifActuel } from './objectifs.js';
-import { estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
+import { equipeConvient, estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
 import {
   appliquerAction,
   avancerHistoire,
   changerEquipe,
+  composerEquipe,
+  drapeauxPartie,
+  herosLibres,
+  LIBRE,
+  modeLibre,
   chargerDonnees,
   coffreOuvert,
   ouvrirCoffre,
@@ -793,7 +798,7 @@ function sceneVille(jeu, { arrivee }) {
     entrerGuilde: () => aller('guilde', { arrivee: 'porte' }),
     entrerEquipement: () => aller('equipement', {}),
     entrerAppartement: partie.histoire.mage_rentre ? () => aller('appartement') : undefined,
-    chezLucyFerme: amisPresents() ? null : ville.appartement.textes.ferme,
+    chezLucyFerme: amisPresents() ? null : ville.appartement.textes[partie.equipe.includes('lucy') ? 'fermeEntreAmis' : 'ferme'],
     surDemarrer: debut?.surDemarrer ?? annoncerAppartement,
     quitterVille: () => aller('carte', { arrivee: 'magnolia' }),
   });
@@ -846,11 +851,18 @@ function sceneDebut() {
   };
 }
 
-/** Le bois : avec l'équipe imposée tant que Barbak n'est pas battu, puis avec n'importe qui. */
+/**
+ * Le bois : avec l'équipe imposée tant que Barbak n'est pas battu, puis avec n'importe qui. Quête commencée avant cette règle :
+ * l'équipe de l'histoire ou Shadow Gear, pas une équipe composée librement (les scènes du bois n'ont pas ses répliques).
+ */
 const foretPermise = () => {
+  if (partie.histoire[foret.drapeauChef]) return true;
   const imposee = equipeImposee(foret.mission);
-  return !imposee || imposee === equipeActive() || Boolean(partie.histoire[foret.drapeauChef]);
+  return imposee ? imposee === equipeActive() : equipeActive() !== LIBRE;
 };
+
+/** Le mont Hakobe raconte l'histoire de Natsu, Happy et Lucy ; une fois finie, on y retourne avec qui on veut. */
+const hakobePermis = () => !equipeActive() || modeLibre();
 
 function sceneCarte(jeu, { arrivee }) {
   retenir('carte', { arrivee });
@@ -871,11 +883,10 @@ function sceneCarte(jeu, { arrivee }) {
     foretOuverte: Boolean(partie.histoire[foret.mission]) && foretPermise(),
     foretFermee: foretPermise() ? undefined : monde.textes.foretEquipe,
     entrerForet: () => aller('foret', {}),
-    // La montagne raconte l'histoire de Natsu, Happy et Lucy : une autre équipe n'y va pas.
-    hakobeOuvert: Boolean(partie.histoire[hakobe.mission]) && !equipeActive(),
-    hakobeFerme: equipeActive() ? monde.textes.hakobeEquipe : undefined,
+    hakobeOuvert: Boolean(partie.histoire[hakobe.mission]) && hakobePermis(),
+    hakobeFerme: hakobePermis() ? undefined : monde.textes.hakobeEquipe,
     entrerHakobe: () => aller('hakobe', {}),
-    objectif: () => objectifActuel(monde.objectifs, partie.histoire),
+    objectif: () => objectifActuel(monde.objectifs, drapeauxPartie()),
     ami: () => (session?.reseau?.connecte && session.posAmi?.lieu === 'carte' ? session.posAmi : null),
   });
 }
@@ -892,23 +903,25 @@ function sceneGuilde(jeu, { arrivee, equipe }) {
     etat: () => partie.guilde,
     arrivee,
     accueil,
-    // Roméo est sorti attendre son père devant la porte (voir `retrouvailles`).
-    absents: macaoAttendu() ? ['romeo'] : [],
+    // Roméo est sorti attendre son père devant la porte (voir `retrouvailles`) ; Macao nous accompagne (mode libre).
+    absents: [...(macaoAttendu() ? ['romeo'] : []), ...(partie.equipe.includes('mauvefeu') ? ['macao'] : [])],
     pnj: equipeEnAttente(),
     equipe: partie.equipe,
     texteEquipe: (mission) => {
       if (mission.avec) return guilde.textes.equipeHistoire.replace('{membres}', nomsHeros(mission.avec));
+      if (mission.auMoins) return guilde.textes.equipeAuMoins.replace('{membres}', nomsHeros(mission.auMoins));
+      if (!mission.equipe) return null;
       const { nom, membres } = guilde.equipes[mission.equipe];
       return guilde.textes.equipeMission.replace('{nom}', nom).replace('{membres}', nomsHeros(membres));
     },
-    // Une mission de l'histoire se prend avec l'équipe de l'histoire.
-    refusEquipe: (mission) => (equipeActive() && !mission.equipe ? guilde.textes.autreEquipe.replace('{membres}', nomsHeros(equipePrincipale())) : null),
+    refusEquipe,
     partirEnEquipe,
     menu: menuPartie,
     sortir: () => aller('ville', { arrivee: 'guilde' }),
-    surPnj: (def, api) => presenterLucy(def, api) || proposerEquipe(def, api),
+    surPnj: (def, api) => presenterLucy(def, api) || proposerEquipe(def, api) || proposerComposition(def, api),
+    surDemarrer: annoncerModeLibre,
     histoire: (id) => partie.histoire[id],
-    drapeaux: () => partie.histoire,
+    drapeaux: drapeauxPartie,
     raconter: raconterPartage,
     accepterHistoire: (mission) => avancerHistoire(mission.id, mission.histoire.etape),
     lancerMission: (mission) => aller('mission', { mission: mission.id, graine: Date.now() }),
@@ -917,15 +930,30 @@ function sceneGuilde(jeu, { arrivee, equipe }) {
 
 const nomsHeros = (ids) => new Intl.ListFormat('fr').format(ids.map((id) => H[id].nom));
 
-/** L'équipe de l'histoire attend dans la salle pendant qu'une autre est en mission. */
-const equipeEnAttente = () => (equipeActive() ? equipePrincipale().filter((id) => guilde.enAttente[id]).map((id) => ({ ...H[id], ...guilde.enAttente[id] })) : []);
+/** Pourquoi l'équipe en route ne peut pas prendre cette mission (texte), ou null. Une mission à `equipe` la fait partir elle-même. */
+function refusEquipe(mission) {
+  const T = guilde.textes;
+  if (mission.equipe) return null;
+  if (!modeLibre()) return equipeActive() ? T.autreEquipe.replace('{membres}', nomsHeros(equipePrincipale())) : null;
+  if (equipeConvient(mission, partie.equipe)) return null;
+  return mission.avec ? T.refusExact.replace('{membres}', nomsHeros(mission.avec)) : T.refusAuMoins.replace('{membres}', nomsHeros(mission.auMoins));
+}
+
+/** Ceux de l'équipe de l'histoire qui ne sont pas de la partie attendent dans la salle. */
+const equipeEnAttente = () =>
+  equipeActive()
+    ? equipePrincipale()
+        .filter((id) => guilde.enAttente[id] && !partie.equipe.includes(id))
+        .map((id) => ({ ...H[id], ...guilde.enAttente[id] }))
+    : [];
 
 /** Le changement d'équipe : l'écran devient noir, et la salle se recharge avec les nouveaux personnages. */
 async function rechargerGuilde(api, arrivee) {
   const id = equipeActive();
-  await fonduPartage(api, guilde.textes.changerEquipe.fondu.replace('{nom}', ficheEquipe(id).nom), 1.2);
+  const nom = id === LIBRE ? nomsHeros(partie.equipe) : ficheEquipe(id).nom;
+  await fonduPartage(api, guilde.textes.changerEquipe.fondu.replace('{nom}', nom), 1.2);
   // `equipe` : sans lui, l'hôte prendrait la demande de l'invité pour un double clic (même lieu, même arrivée).
-  api.partir(() => aller('guilde', { arrivee, equipe: id ?? 'principale' }));
+  api.partir(() => aller('guilde', { arrivee, equipe: partie.equipe.join() }));
 }
 
 /** Une mission réservée à une équipe : elle part tout de suite, les autres restent à la guilde. */
@@ -958,6 +986,50 @@ function proposerEquipe(def, api) {
     ),
   );
   return true;
+}
+
+/** Mode libre : Mirajane compose l'équipe qui part, parmi tous les mages disponibles. */
+function proposerComposition(def, api) {
+  const L = guilde.modeLibre;
+  if (def.id !== L.pnj || !modeLibre()) return false;
+  // Les quêtes en cours qui demandent une équipe précise, pour savoir qui emmener.
+  const enCours = missions.filter((m) => partie.histoire[m.id] && !estAccomplie(m, partie.guilde));
+  const exigences = enCours.flatMap((m) => {
+    const ids = m.avec ?? m.auMoins ?? guilde.equipes[m.equipe]?.membres;
+    if (!ids) return [];
+    return [{ titre: m.titre, texte: (m.auMoins ? L.textes.exigeAuMoins : L.textes.exige).replace('{membres}', nomsHeros(ids)) }];
+  });
+  api.ouvrirFenetre((fermer) =>
+    creerCompositionEquipe(
+      {
+        textes: L.textes,
+        joyaux: () => guilde.textes.bourse.replace('{joyaux}', formaterJoyaux(partie.guilde.joyaux)),
+        heros: herosLibres,
+        actuelle: () => partie.equipe,
+        // À deux, chacun joue au moins un personnage.
+        min: session.mode === 'duo' ? 2 : 1,
+        max: L.max,
+        raccourcis: L.raccourcis,
+        exigences,
+        choisir: (ids) => composerEquipe(ids) && rechargerGuilde(api, 'tableau'),
+        discuter: () => api.ouvrirDialogue([{ qui: def.nom, texte: def.dialogue[Math.floor(Math.random() * def.dialogue.length)] }]),
+      },
+      fermer,
+    ),
+  );
+  return true;
+}
+
+/** La première fois qu'on entre à la guilde en mode libre (aussi dans les parties où le mont Hakobe était déjà fini) : Mirajane l'explique. */
+async function annoncerModeLibre(api) {
+  const { drapeauAnnonce, annonce } = guilde.modeLibre;
+  if (!modeLibre() || partie.histoire[drapeauAnnonce] || session.role === 'invite') return;
+  await attendreAmi();
+  await attendre(0.8);
+  // On a déjà ouvert le tableau, parlé à quelqu'un ou quitté la salle : ce sera pour la prochaine fois.
+  if (session?.apiPromenade !== api || api.occupe()) return;
+  avancerHistoire(drapeauAnnonce, true);
+  await raconterPartage(api, annonce.map((l) => ({ ...l, a: partie.equipe.map((id) => H[id].nom) })));
 }
 
 /**
@@ -1250,12 +1322,15 @@ function sceneShirotsume(jeu, { arrivee }) {
   // La vue d'ensemble, une seule fois ; seul l'hôte la note (l'invité reçoit la partie de l'hôte).
   const decouverte = arrivee === 'carte' && !partie.histoire.shirotsume_vue;
   if (decouverte && session.role !== 'invite') avancerHistoire('shirotsume_vue', true);
+  const comte = missions.find((m) => m.id === shirotsume.mission);
   return creerSceneShirotsume(jeu, {
     shirotsume,
     joueurs: joueurs(),
     arrivee,
     decouverte,
-    attendus: Boolean(partie.histoire.comte_ebar),
+    attendus: Boolean(partie.histoire[comte.id]),
+    // La mission du comte : exactement l'équipe de l'affiche (la suite, derrière la grille, reste à raconter).
+    bonneEquipe: equipeConvient(comte, partie.equipe),
     menu: menuPartie,
     allerCarte: () => aller('carte', { arrivee: 'shirotsume' }),
     entrerAuberge: () => aller('auberge', {}),
@@ -1688,7 +1763,10 @@ function scenePort(jeu, { arrivee, recit }) {
 }
 
 /** Le bois, avec les répliques de l'équipe en route. */
-const boisActuel = () => ({ ...foret, scenes: { ...foret.scenes, ...foret.scenesEquipe[equipeActive()] } });
+const boisActuel = () => ({ ...foret, scenes: { ...foret.scenes, ...foret.scenesEquipe[equipeActive()], ...(equipeActive() === LIBRE && SANS_ARRIVEE) } });
+
+/** Une équipe composée librement découvre un lieu sans rien dire : ses répliques seraient celles d'absents. */
+const SANS_ARRIVEE = { arrivee: [], arriveeFond: [] };
 
 /** Une zone du bois : `zone` 'foret' (la lisière) ou 'foret_fond' ; `lieu` : ce qui lui est propre dans foret.json. */
 function sceneBois(jeu, zone, lieu, { arrivee, recit }, o) {
@@ -1731,7 +1809,8 @@ const avecGroupes = (rodeurs, groupes) => rodeurs.map((r) => (r.groupe ? { ...r,
 /** Un lieu du mont Hakobe : `lieu` 'hakobe' (le bas), 'hauteurs' ou 'grotte' ; `o` : ce qui lui est propre. */
 function sceneMontagne(jeu, lieu, { arrivee, recit }, o) {
   retenir(lieu, { arrivee, recit });
-  const donnees = lieu === 'hakobe' ? hakobe : { ...hakobe, ...hakobe[lieu], scenes: { ...hakobe.scenes, ...hakobe[lieu].scenes } };
+  const scenes = { ...hakobe.scenes, ...hakobe[lieu]?.scenes, ...(equipeActive() && SANS_ARRIVEE) };
+  const donnees = { ...hakobe, ...(lieu !== 'hakobe' && hakobe[lieu]), scenes };
   return creerSceneSentier(jeu, {
     ...optionsHistoire(),
     decor: lieu,

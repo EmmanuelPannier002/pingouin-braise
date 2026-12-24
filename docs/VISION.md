@@ -153,6 +153,12 @@ D'autres mondes pourront s'ajouter comme des modules.
   - Reby, menu « Solid Script » : Silence (4 passages du sablier, attaque de base seulement), Feu (niv. 3), Foudre (niv. 4), Pierre (niv. 5, terre).
   - Repères d'équilibrage : un groupe de la lisière se gagne au niveau 1 (99 %), un groupe du fond à 74 % au niveau 1 et 100 % au niveau 2 ;
     Barbak sans objet : 0 % au niveau 1, environ 90 % au niveau 2, 100 % au niveau 3.
+- **Mode libre** (demande d'Emmanuel) : une fois Macao rentré (`mage_rentre`), on parle à Mirajane pour composer son équipe, de 1 à 4 mages
+  (2 au moins à deux joueurs) parmi Natsu, Lucy, Happy, Macao, Reby, Jet et Droy (`modeLibre` dans `guilde.json`, action `composerEquipe`).
+  Une équipe composée vaut `equipe_active: "libre"` ; si ce sont exactement Natsu, Lucy et Happy, ou Shadow Gear, elle redevient cette équipe-là.
+  Une mission peut exiger son équipe (`equipeConvient`, `missions.js`) : `avec` = ces héros et personne d'autre (le comte Ebar, à l'acceptation et
+  devant la grille), `auMoins` = ceux-là et qui on veut. Les bandits demandent Shadow Gear. Répliques et objectifs selon l'équipe :
+  drapeaux `avec:<héros>` et `en_route:<équipe>` (`drapeauxPartie`). Le mont Hakobe, une fois fini, se revisite avec n'importe qui.
 - **Disparition de Macao** : accepter l'avis joue la scène de Roméo et de Maître Makarov à la guilde, puis la quête reste
   « En cours » et ouvre le mont Hakobe.
 - **Quête du comte Ebar** (`comte_ebar`, 200 000 J) : l'affiche apparaît une fois Macao rentré (`mage_rentre`), aussi dans les parties où

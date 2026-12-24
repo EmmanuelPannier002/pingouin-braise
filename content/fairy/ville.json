@@ -682,6 +682,7 @@
       "transition": "Un peu plus tard, dans le nouvel appartement de Lucy…",
       "sortie": "Sortir de l'appartement",
       "ferme": "Personne ne répond. Lucy n'est pas chez elle : il faudra revenir avec elle.",
+      "fermeEntreAmis": "Lucy garde la clé dans sa poche : chez elle, c'est seulement avec Natsu et Happy. Il faudra revenir juste tous les trois.",
       "apres": "Quelques cartons plus tard…",
       "carton": "Regarder le carton (Entrée)",
       "cartonQui": "Carton",
