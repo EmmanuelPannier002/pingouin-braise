@@ -168,7 +168,21 @@ try {
       await donner(ami, 'Natsu', 1);
       await pareil([hote, ami], 'Natsu1 Happy2 Lucy1', "l'ami change au salon");
       await photo(hote, 'salon');
+      for (const h of ['Natsu', 'Happy', 'Lucy']) await donner(hote, h, 2);
       verifier(await commencer(hote, ami), 'en jeu tous les deux');
+      await hote.waitForTimeout(2500);
+      await hote.evaluate(() => window.__aller('rencontre', { ennemis: ['faux_mage_glace'], graine: 1, position: { x: 0, z: 0 } }));
+      await Promise.all([hote, ami].map((p) => vrai(p, enCombat)));
+      const fini = () => Boolean(document.querySelector('.combat-fin'));
+      const seul = new Set();
+      let hoteJoue = false;
+      for (let k = 0; k < 900 && !((await hote.evaluate(fini)) && (await ami.evaluate(fini))); k++) {
+        hoteJoue ||= Boolean(await hote.evaluate(jouerTour, []));
+        const c = await ami.evaluate(jouerTour, []);
+        if (c) seul.add(c.split(' : ')[0].replace('Tour de ', ''));
+        await hote.waitForTimeout(40);
+      }
+      verifier(!hoteJoue && seul.size >= 2 && (await hote.evaluate(fini)), `le joueur 2 joue tout le monde (${[...seul]}), le joueur 1 regarde jusqu'à la fin`);
     } else {
     await ami.close();
     ami = await ouvrirPartie(chezAmi, 'ami revenu', 'Rejoindre');

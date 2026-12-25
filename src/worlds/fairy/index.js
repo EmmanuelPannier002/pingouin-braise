@@ -2432,7 +2432,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     sansRecommencer: true,
     construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere, neige: construireDecorNeige, grotte: construireDecorGrotte, cascade: construireDecorCascade }[C.decor],
     meteo: (C.meteoDe ? universDuCombat(combat)[C.meteoDe] : universDuCombat(combat)).meteo,
-    ...partagerEsprit(combat, optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis }))),
+    ...optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis })),
     surFin: finComplete((issue, etatCombat) => {
       issueFinale = issue;
       const bilan = finDeCombat(etatCombat, ennemisCombat);
@@ -2554,8 +2554,8 @@ function choisirRoles(ids, combat) {
   const TH = hargeon.textes;
   const { reseau, role } = session;
   const hote = role === 'hote';
-  // Tous ont un joueur dès l'ouverture : on peut lancer le combat sans rien toucher.
-  if (hote) session.choix = { ...session.choix, combat: normaliserRoles(session.choix, ids).combat };
+  // Tous ont un joueur dès l'ouverture, sans toucher à ce qui est déjà choisi (`equipe: ids`) : on peut lancer le combat aussitôt.
+  if (hote) session.choix = { ...session.choix, combat: normaliserRoles({ ...session.choix, equipe: ids }, ids).combat };
   session.choixRoles = new Promise((resoudre) => {
     let fenetre = null;
     const finir = (lancer) => {
@@ -2573,7 +2573,7 @@ function choisirRoles(ids, combat) {
     };
     fenetre = creerChoixHeros({
       titre: TH.choixTitre,
-      texte: combat === 'colosse_2' ? hakobe.textes.choixEsprit : null,
+      texte: combat === 'colosse_2' ? hakobe.textes.choixSeule : null,
       joueurs: () => etatJoueurs(ids, attribuer),
       role,
       attente: TH.choixAttente,
@@ -2638,16 +2638,6 @@ function ecouterChoixRoles(reseau) {
     const choix = choisirRoles(d.ids, d.combat);
     if (!enCours && d.combat) choix.then((lancer) => lancer && lancerCombatHistoire(d.combat));
   });
-}
-
-/**
- * À deux, dans le combat où Lucy est seule avec son esprit : l'un joue Lucy, l'autre joue l'esprit,
- * pour que chacun ait un personnage.
- */
-function partagerEsprit(combat, duo) {
-  if (combat !== 'colosse_2' || !duo.controle) return duo;
-  const inverse = { local: 'distant', distant: 'local' };
-  return { ...duo, controle: (u) => (u.invocateur ? inverse[duo.controle({ modele: u.invocateur })] : duo.controle(u)) };
 }
 
 /** Options de combat pour le jeu à 2 (rien en solo). */

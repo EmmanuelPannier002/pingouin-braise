@@ -26,9 +26,14 @@ describe('Qui joue quel personnage', () => {
     expect(c.invite).not.toBe('happy');
     c = normaliserRoles(c, TROIS);
     expect(Object.values(c.combat)).toEqual(['hote', 'hote', 'hote']);
-    // L'équipe change : chacun retrouve quelqu'un.
-    const sansLucy = normaliserRoles(c, ['natsu', 'happy']);
-    expect(new Set(Object.values(sansLucy.combat).slice(0, 2))).toEqual(new Set(['hote', 'invite']));
+    // Même quand l'équipe change.
+    expect(normaliserRoles(c, ['natsu', 'happy']).combat).toMatchObject({ natsu: 'hote', happy: 'hote' });
+  });
+
+  it("celui dont le seul héros quitte l'équipe en retrouve un", () => {
+    let c = attribuerHeros(depart, TROIS, 'lucy', 'invite');
+    c = attribuerHeros(c, TROIS, 'happy', 'hote');
+    expect(new Set(Object.values(normaliserRoles(c, ['natsu', 'happy']).combat).slice(0, 2))).toEqual(new Set(['hote', 'invite']));
   });
 
   it("attribuer un héros qui n'est pas encore dans l'équipe ne change pas la promenade", () => {

@@ -228,8 +228,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   continue ses attaques de terre sur un héros qui lévite. Le Bond est deux fois moins fréquent qu'avant (demande d'Emmanuel), dans les deux combats.
   Visé : infaisable ou presque au niveau 3, très dur au niveau 4 (66 % en jouant bien), difficile mais faisable au niveau 5 (environ 90 %).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
-  propres PV, puis repart ; il a l'attribut `invocateur`. À deux, il est joué par le joueur
-  de Lucy, sauf dans `colosse_2` où l'autre joueur le prend.
+  propres PV, puis repart ; il a l'attribut `invocateur`. À deux, il est toujours joué par le joueur
+  de Lucy ; quand elle se bat seule (`colosse_2`), l'autre joueur regarde (demande d'Emmanuel).
 - **Niveaux des esprits** (clés d'or, `src/progression/esprits.js`, demande d'Emmanuel) : chaque esprit a son niveau, jamais au-dessus de
   celui de Lucy. Il gagne la même XP que les héros à chaque combat gagné où il apparaît (même s'il est tombé), et il ne lui en faut que 75 %
   par niveau. Au plafond, sa barre se remplit et attend Lucy. Une clé trouvée en route donne un esprit au niveau de Lucy.
@@ -340,7 +340,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Une partie ouverte dans une 2e page s'arrête dans la première. Celui qui revient pendant un combat attend la fin
   (l'hôte joue pour lui), puis rejoint le lieu suivant. Deux versions différentes du jeu : on demande de recharger.
 - **Attribution, les détails** (`src/progression/roles.js`) : on se promène avec le dernier personnage qu'on a pris (recliquer pour
-  en changer). Un nouveau venu va à celui qui en a le moins ; quand l'équipe change, chacun retrouve au moins un héros ; un héros
+  en changer). Un nouveau venu va à celui qui en a le moins ; celui dont le seul héros quitte l'équipe en retrouve un ; un héros
   absent retrouve son joueur en revenant ; un esprit invoqué suit son invocateur. Seul, l'onglet « Attribuer personnages » choisit le meneur.
   Tout ce qu'un joueur fait se voit chez l'autre : dialogues de l'histoire, dialogues des PNJ (en haut de l'écran
   de l'autre, sans l'arrêter), écran noir de l'auberge, coffres, achats, habitants et pigeons. Une nouveauté visible

@@ -92,7 +92,7 @@ propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de 
 - Il reste se battre : effet `renfort` avec `unite` et `duree`. Il se place derrière Lucy (`DERRIERE_INVOCATEUR`) ; vérifier avec `combat.mjs --commandes "Invocation>Clé d'or>…"`.
 - Un seul esprit de `esprits.json` (clés d'or) sur le terrain à la fois ; le moteur grise les autres.
 - Le menu « Invocation » de Lucy se remplit tout seul d'après les clés portées. Prévoir où l'on trouve la clé (coffre, boutique ; `arrivage` d'un marchand pour ne la vendre qu'après une mission).
-- À 2, l'esprit est joué par le joueur de Lucy, sauf dans `colosse_2` : essayer ce combat avec `deux-joueurs.mjs --commandes "Invocation>Clé d'or>…"`.
+- À 2, l'esprit est joué par le joueur de Lucy ; dans `colosse_2`, l'autre joueur regarde : essayer ce combat avec `deux-joueurs.mjs --commandes "Invocation>Clé d'or>…"`.
 
 ## Un fond de combat
 

@@ -14,9 +14,8 @@ const herosDe = (combat, equipe, role) => equipe.filter((id) => combat[id] === r
 /**
  * Remet le choix d'accord avec l'équipe du moment : chaque héros présent a un joueur (un nouveau va à celui qui en
  * a le moins, l'hôte à égalité), et chacun se promène avec un héros à lui.
- * Quand l'équipe a changé (Lucy enlevée, un nouveau venu), chaque joueur retrouve au moins un héros. Le reste du
- * temps, on respecte ce que les joueurs ont choisi, même si l'un des deux n'a plus personne : il se promène alors
- * avec un héros de l'autre.
+ * Celui qui perd tous ses héros parce que l'équipe a changé (Lucy enlevée) en retrouve un. Sinon, on respecte ce que
+ * les joueurs ont choisi, même si l'un des deux joue tout le monde : l'autre se promène alors avec un de ses héros.
  */
 export function normaliserRoles(choix, equipe) {
   const combat = { ...choix.combat };
@@ -28,10 +27,10 @@ export function normaliserRoles(choix, equipe) {
     if (combat[id]) continue;
     combat[id] = herosDe(combat, equipe, 'invite').length < herosDe(combat, equipe, 'hote').length ? 'invite' : 'hote';
   }
-  const memeEquipe = choix.equipe?.length === equipe.length && equipe.every((id) => choix.equipe.includes(id));
-  if (equipe.length > 1 && !memeEquipe) {
+  const avaitUnHeros = (role) => !choix.equipe || choix.equipe.some((id) => choix.combat?.[id] === role);
+  if (equipe.length > 1) {
     for (const role of ROLES) {
-      if (herosDe(combat, equipe, role).length) continue;
+      if (herosDe(combat, equipe, role).length || !avaitUnHeros(role)) continue;
       const prenable = equipe.includes(choix[role]) && choix[role] !== choix[autreRole(role)];
       combat[prenable ? choix[role] : (equipe.find((id) => id !== choix[autreRole(role)]))] = role;
     }
