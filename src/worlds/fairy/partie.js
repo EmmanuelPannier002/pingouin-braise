@@ -139,6 +139,7 @@ export function chargerDonnees(d) {
   if (partie.guilde.accomplies.includes('imposteur_hargeon')) partie.histoire.lucy_membre = true;
   migrerHistoire();
   corrigerCleGrotte();
+  corrigerLacrymaGrotte();
   // Les emplacements ont pu changer depuis la sauvegarde (Happy et Lucy n'ont plus de bracelets) : le surplus va dans le sac.
   for (const id of Object.keys(partie.heros).filter((x) => H[x])) {
     const avant = partie.heros[id];
@@ -232,6 +233,13 @@ function corrigerCleGrotte() {
   // L'esprit reviendra avec sa clé, au niveau de Lucy à ce moment-là.
   const { [E[objet].action]: ___, ...autres } = partie.esprits;
   partie.esprits = autres;
+}
+
+/** La lacryma du fond de la grotte n'existe plus (demande d'Emmanuel) : ceux qui l'avaient touchée reviennent à celle de l'entrée. */
+function corrigerLacrymaGrotte() {
+  const corriger = (o) => (o?.point_controle === 'grotte_fond' ? { ...o, point_controle: 'grotte' } : o);
+  const h = corriger(partie.histoire);
+  partie.histoire = h.equipe_attente ? { ...h, equipe_attente: corriger(h.equipe_attente) } : h;
 }
 
 /** Met cette clé dans le sac, sauf si on l'a déjà (dans le sac ou portée). */

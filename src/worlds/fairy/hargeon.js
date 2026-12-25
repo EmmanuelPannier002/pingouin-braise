@@ -48,6 +48,7 @@ function lignes(H, cle) {
 /**
  * Joue une scène de l'histoire (content/fairy/hargeon.json) : des répliques, des fondus au noir
  * ({ fondu: texte ou clé de textes, duree }) et des effets ({ effet: nom }, joués par la scène).
+ * Une réplique dont `qui` est vide est un message neutre du jeu (« Lucy a obtenu… »).
  * Les répliques qui se suivent s'affichent dans une seule boîte de dialogue. `a` : à qui elle s'adresse (engine/regards.js).
  * @param {{ raconter?, fondu?, effet?(nom) → Promise|void, textes }} o
  */
@@ -62,7 +63,7 @@ export async function jouerScene(api, H, cle, o = {}) {
     await raconterIci(api, p);
   };
   for (const l of H.scenes[cle]) {
-    if (l.qui) {
+    if (l.texte) {
       paquet.push(l);
       continue;
     }
