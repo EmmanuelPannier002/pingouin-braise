@@ -89,8 +89,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   chaque héros a ses emplacements (`emplacements` dans `heros.json`) : Natsu 3 pins et 2 bracelets ; Happy 3 pins, 1 baluchon et 1 foulard ; Lucy 3 pins,
   1 fouet et ses clés ; Macao 3 pins, 1 bracelet et 1 cigarette. Les pins sont communs à tous et donnent de petits bonus ; le reste est propre à
   chacun et change la façon de jouer. **Jamais deux fois le même pin sur un héros** ; un pin « plus » (à venir) compte comme un autre pin.
-  **Foulards de Happy** (3 000 J) : **douillet** (+4 Défense, +4 Esprit), en vente chez la couturière de Shirotsume.
-  Prêts dans le jeu mais introuvables pour l'instant, à placer plus tard : **courants d'air** (+10 points d'esquive), **aviateur** (dégâts du Vol +25 %),
+  **Foulards de Happy** : **douillet** (+4 Défense, +4 Esprit), en vente 2 000 J chez la couturière de Shirotsume.
+  Prêts dans le jeu mais introuvables pour l'instant, à placer plus tard (3 000 J) : **courants d'air** (+10 points d'esquive), **aviateur** (dégâts du Vol +25 %),
   **léger** (Vol et Lévitation : -25 % de PM). Rien de trop fort au début : le jeu sera long, et le prix oblige à choisir.
   Son baluchon reste vide pour l'instant (idée : renforcer ses soins). Pins : +3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ;
   +20 PV ; +10 PM ; +2 Vitesse. Bracelets : +25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ;

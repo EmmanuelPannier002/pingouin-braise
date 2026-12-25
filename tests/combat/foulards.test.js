@@ -33,10 +33,10 @@ describe('Les foulards de Happy', () => {
     }
   });
 
-  it('seul le douillet est en vente, à 3 000 joyaux, à Shirotsume', () => {
+  it('seul le douillet est en vente, à 2 000 joyaux, à Shirotsume', () => {
     const couturiere = shirotsume.magasinVetements.personnages.find((p) => p.service === 'tenue');
     expect(couturiere.articles).toEqual(['foulard_douillet']);
-    expect(EQ.foulard_douillet.prix).toBe(3000);
+    expect(EQ.foulard_douillet.prix).toBe(2000);
     const ailleurs = JSON.stringify([ville, hargeon]);
     for (const id of FOULARDS) expect(ailleurs).not.toContain(id);
   });
