@@ -46,7 +46,6 @@
  *   Options d'une action : atteintEnVol (peut viser une unité envolée, qui retombe),
  *   rejoue : true = le lanceur rejoue aussitôt, mais cette action est bloquée pendant ce tour en plus (Dash de Jet),
  *   uneFoisParTour : true = un ennemi en furie, qui joue deux fois, ne peut pas l'enchaîner dans le même tour (Marteler),
- *   cibleSecrete : true = un ennemi qui s'envole n'annonce pas qui il vise (Bond de la falaise),
  *   invocation ({ id… } de l'esprit invoqué, pour l'affichage). S'il est dans les `renforts` de creerCombat,
  *   l'action utilise ses statistiques à lui, pas celles de l'invocateur (Aquarius a son propre niveau).
  * }

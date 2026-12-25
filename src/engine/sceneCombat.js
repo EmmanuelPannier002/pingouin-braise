@@ -1431,9 +1431,8 @@ export function creerSceneCombat(jeu, options) {
 
     message(`${acteur.nom} : ${action.nom}`);
     if (action.effet.type === 'envol') {
-      // On voit qui un ennemi va frapper en retombant : le temps de se défendre ou de léviter.
-      const vise = acteur.camp === 'ennemis' && action.effet.puis.type === 'degats' && act.cibles[0];
-      if (vise) message(`${acteur.nom} : ${action.nom} ! ${action.cibleSecrete ? 'Sur qui va-t-il retomber ?' : `Il vise ${unite(etat, vise).nom}.`}`);
+      // On ne dit jamais qui un ennemi va frapper en retombant ; seule une attaque chargée montre sa cible.
+      if (acteur.camp === 'ennemis' && action.effet.puis.type === 'degats') message(`${acteur.nom} : ${action.nom} ! Sur qui va-t-il retomber ?`);
       await senvoler(act.acteur);
       return finDAction(graines);
     }
