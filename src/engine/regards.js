@@ -12,8 +12,9 @@ export const versDirection = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx < 0 
 /** Les noms de ceux à qui s'adresse la réplique `index`. */
 export function destinataires(lignes, index) {
   const { qui, a } = lignes[index];
+  if (!qui) return []; // message neutre du jeu
   if (a !== undefined) return [a].flat().filter(Boolean);
-  const autre = lignes.slice(0, index).findLast((l) => l.qui !== qui) ?? lignes.slice(index + 1).find((l) => l.qui !== qui);
+  const autre = lignes.slice(0, index).findLast((l) => l.qui && l.qui !== qui) ?? lignes.slice(index + 1).find((l) => l.qui && l.qui !== qui);
   return autre ? [autre.qui] : [];
 }
 

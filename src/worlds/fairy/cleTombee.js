@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { filtrerDecor } from '../../engine/textures.js';
 import { enRelief } from './relief.js';
 
-const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
+export const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 /** Appelle `fn(t)`, t de 0 à 1, à chaque image pendant `duree` secondes. */
-const animer = (duree, fn) =>
+export const animer = (duree, fn) =>
   new Promise((fini) => {
     const debut = performance.now();
     const pas = () => {

@@ -140,6 +140,7 @@ export function creerSceneExploration(jeu, o) {
     scene.add(sprite.objet);
     return { ...d, sprite, cible: null };
   });
+  let rodeursCaches = false;
   let directionJoueur = o.joueur.direction ?? 'bas';
   function pointLibre(x, z) {
     if (!bloque(x, z, carte, 0.4)) return [x, z];
@@ -261,13 +262,15 @@ export function creerSceneExploration(jeu, o) {
     ui.append(dialogue.element);
     afficherLigne();
   }
+  /** Le nom de celui qui parle et sa réplique ; sans nom, c'est un message neutre du jeu. */
+  const bulle = ({ qui, texte }) => [...(qui ? [el('div', 'dialogue-qui', qui)] : []), el('div', 'dialogue-texte', texte)];
   function afficherLigne() {
     const { lignes, index, element } = dialogue;
     const ligne = lignes[index];
     envoyerDialogue();
+    element.classList.toggle('neutre', !ligne.qui);
     element.replaceChildren(
-      el('div', 'dialogue-qui', ligne.qui),
-      el('div', 'dialogue-texte', ligne.texte),
+      ...bulle(ligne),
       el('div', 'dialogue-suite', index < lignes.length - 1 ? `${T.suivant} ▸` : '▪'),
     );
   }
@@ -309,7 +312,8 @@ export function creerSceneExploration(jeu, o) {
     if (!d) return;
     const ligne = d.lignes[d.index];
     const element = el('div', 'dialogue suivi');
-    element.append(el('div', 'dialogue-qui', ligne.qui), el('div', 'dialogue-texte', ligne.texte));
+    element.classList.toggle('neutre', !ligne.qui);
+    element.append(...bulle(ligne));
     if (distants[0]) element.append(el('div', 'dialogue-suite', `💬 ${distants[0].nom}`));
     suivi = { ...d, element };
     ui.append(element);
@@ -530,10 +534,16 @@ export function creerSceneExploration(jeu, o) {
       r.etiquette?.classList.toggle('etourdi', Boolean(etat.etourdi));
       const p = r.sprite.objet.position;
       if (!r.cible || !r.sprite.objet.visible || Math.hypot(etat.x - p.x, etat.z - p.z) > 4) p.set(etat.x, 0, etat.z);
-      r.sprite.objet.visible = etat.vivant !== false;
+      r.vivant = etat.vivant !== false;
+      r.sprite.objet.visible = r.vivant && !rodeursCaches;
       r.cible = etat;
     },
-    /** Pose un compagnon (scènes de l'histoire : Happy assis à table…). `fige` : il y reste au lieu de nous suivre. */
+    /** Cache (ou remontre) les ennemis visibles, le temps d'une scène de l'histoire. */
+    cacherRodeurs(cache = true) {
+      rodeursCaches = cache;
+      for (const r of rodeurs) r.sprite.objet.visible = Boolean(r.vivant) && !cache;
+    },
+    /** Pose un compagnon (scènes de l'histoire : Happy assis à table…). `fige` : il y reste au lieu de nous suivre ('depart' : jusqu'à ce qu'on se mette en marche). */
     placerCompagnon(i, x, z, direction, fige = false) {
       const c = compagnons[i];
       if (!c) return;
@@ -728,6 +738,7 @@ export function creerSceneExploration(jeu, o) {
   function suivre(dt) {
     let devant = joueur.objet.position;
     for (const c of compagnons) {
+      if (c.fige === 'depart' && joueurBouge) c.fige = false;
       const pos = c.sprite.objet.position;
       const dir = new THREE.Vector3(devant.x - pos.x, 0, devant.z - pos.z);
       const ecart = dir.length();

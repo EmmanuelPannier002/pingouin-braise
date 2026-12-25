@@ -47,6 +47,12 @@ describe('regards pendant les dialogues', () => {
     expect(repondAuNom({ nom: 'Borate' }, 'Bora')).toBe(false);
   });
 
+  it('un message neutre du jeu ne fait tourner personne, et on ne lui répond pas', () => {
+    const lignes = [{ qui: 'Lucy', texte: 'a' }, { qui: '', texte: 'Lucy a obtenu une clé.' }, { qui: 'Natsu', texte: 'b' }];
+    expect(destinataires(lignes, 1)).toEqual([]);
+    expect(destinataires(lignes, 2)).toEqual(['Lucy']);
+  });
+
   it('dans l’histoire, une réplique s’adresse toujours à quelqu’un qui parle quelque part', () => {
     const repliques = [];
     const chercher = (o) => {
