@@ -237,6 +237,8 @@ Interface de l'écran de victoire (choix d'Emmanuel : « plus net et moins pixel
 choisir d'abord la taille à l'écran, puis le cadrage dans la feuille. Une carte habillée d'une image a une hauteur fixe : un `min-height` oublié l'étire.
 
 Fenêtres de dialogue (choix d'Emmanuel : « notre design sombre ») : cadre `cadre-nuit` sur fond de nuit, comme l'ordre des tours, règle `.interface-nette .dialogue`.
+Elle ne doit jamais cacher un personnage (retour d'Emmanuel : « ça masque Natsu ») : `remonteeDialogue()` (`cadrageDialogue.js`) remonte l'image juste assez.
+Vérifier un dialogue avec le joueur tout en bas du lieu (porte de la guilde, entrée de Magnolia), pas seulement au milieu.
 
 Interface de combat : même famille (`cadre-uni`, `cadre-nuit`), section « Combat (choix d'Emmanuel) » de `src/style.css`. Ni l'équipe ni les commandes ne
 doivent cacher les pieds d'un combattant : vérifier à 3 et à 4 (Tauros invoqué), en 1280 × 720 et en 1440 × 810.
