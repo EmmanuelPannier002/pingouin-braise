@@ -69,7 +69,7 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Mana fixe** (demande d'Emmanuel, à l'essai) : Natsu et Happy 100, Lucy 120, Reby 110, Macao et Droy 100, Jet 90. Rien à chaque niveau, seulement
   +10 PM tous les 10 niveaux (`PM_PAR_PALIER`), pour que les premiers sorts restent utiles et que les suivants ne se lancent pas à l'infini. Les coûts
   (`actions.json`) sont réglés sur ces jauges : on doit pouvoir enchaîner les petits sorts (Poing de feu : 8 fois par barre). Les trois mots élémentaires de
-  Reby coûtent pareil. Une ancienne partie garde tout et repart une fois avec sa mana pleine (`version_mana`).
+  Reby coûtent pareil et frappent aussi fort (×1,7) : seul l'élément change (demande d'Emmanuel). Une ancienne partie garde tout et repart une fois avec sa mana pleine (`version_mana`).
   L'ancien système est gardé dans la branche `sauvegarde-ancienne-mana`, au cas où l'essai ne plaît pas.
 - **Difficulté** (demande d'Emmanuel) : un jeu technique et assez difficile, où il faut réfléchir, sans être impossible. Ne pas affaiblir un boss parce
   qu'un réglage le rend plus dur : demander d'abord.

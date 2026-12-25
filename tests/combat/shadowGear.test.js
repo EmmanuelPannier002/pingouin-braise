@@ -170,4 +170,10 @@ describe('Bandits du bois', () => {
     expect(fond.filter((n) => n === 3).length).toBeLessThan(250);
     for (const g of Object.values(foret.groupes)) expect(new Set(g.parmi)).toEqual(new Set(['bandit', 'bandit_costaud', 'mage_bandit']));
   });
+
+  it('les trois mots élémentaires de Reby ont le même prix et la même force : seul l\'élément change', () => {
+    const mots = ['script_feu', 'script_foudre', 'script_pierre'].map((id) => actions[id]);
+    for (const m of mots) expect([m.cout, m.effet.puissance]).toEqual([15, 1.7]);
+    expect(mots.map((m) => m.effet.element)).toEqual(['feu', 'foudre', 'terre']);
+  });
 });
