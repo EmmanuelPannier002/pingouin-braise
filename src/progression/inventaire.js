@@ -2,7 +2,7 @@
  * Objets et inventaire (logique pure, testée dans Node).
  *
  * Format d'un objet (content/<monde>/objets.json) :
- * { id, nom, description, prix, effet: { pv?, pm? } }   soigne des PV et/ou rend des PM
+ * { id, nom, description, prix, effet: { pv?, partPm? } }   soigne des PV et/ou rend cette part (0 à 1) des PM max
  *
  * Inventaire : { idObjet: quantité }.
  */
@@ -36,11 +36,23 @@ export function acheter(inventaire, joyaux, objet, n = 1) {
   return { ok: true, inventaire: ajouterObjet(inventaire, objet.id, n), joyaux: joyaux - total };
 }
 
+/** Ce qu'un objet rend à quelqu'un, sans dépasser ses maximums : { pv, pm }. `e` : { pv, pvMax, pm, pmMax }. */
+export function apportObjet(objet, e) {
+  return {
+    pv: Math.max(0, Math.min(e.pvMax - e.pv, objet.effet?.pv ?? 0)),
+    pm: Math.max(0, Math.min(e.pmMax - e.pm, Math.round(e.pmMax * (objet.effet?.partPm ?? 0)))),
+  };
+}
+
+const jauges = (def, etat, catalogue) => {
+  const stats = statsDuHeros(def, etat, catalogue);
+  return { pv: etat.pv, pvMax: stats.pv, pm: etat.pm, pmMax: stats.pm ?? 0 };
+};
+
 /** L'objet servirait-il à ce héros (PV ou PM pas au maximum) ? */
 export function objetUtile(objet, def, etat, catalogue = {}) {
-  if (!objet.effet) return false;
-  const stats = statsDuHeros(def, etat, catalogue);
-  return Boolean((objet.effet.pv && etat.pv < stats.pv) || (objet.effet.pm && etat.pm < (stats.pm ?? 0)));
+  const { pv, pm } = apportObjet(objet, jauges(def, etat, catalogue));
+  return pv > 0 || pm > 0;
 }
 
 /**
@@ -48,8 +60,6 @@ export function objetUtile(objet, def, etat, catalogue = {}) {
  * Un héros à 0 PV ne peut pas être soigné ainsi (hors combat, les héros ont toujours au moins 1 PV).
  */
 export function utiliserObjetHorsCombat(objet, def, etat, catalogue = {}) {
-  const stats = statsDuHeros(def, etat, catalogue);
-  const pv = Math.min(stats.pv - etat.pv, objet.effet.pv ?? 0);
-  const pm = Math.min((stats.pm ?? 0) - etat.pm, objet.effet.pm ?? 0);
+  const { pv, pm } = apportObjet(objet, jauges(def, etat, catalogue));
   return { etat: { ...etat, pv: etat.pv + pv, pm: etat.pm + pm }, pv, pm };
 }

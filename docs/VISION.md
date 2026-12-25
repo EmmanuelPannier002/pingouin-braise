@@ -62,21 +62,27 @@ D'autres mondes pourront s'ajouter comme des modules.
   Souffle de feu) et « Magie de chasseur de dragon » (grisé avant le niveau 5) ; Happy : « Compétences »
   (Vol, Poisson, Lévitation) ; Lucy : « Invocation » › « Clé d'or » / « Clé d'argent ». Défini par `attaque` et `menus`
   dans `content/fairy/heros.json`. Une commande sans cible possible (ennemi envolé) est grisée.
-- **Poing d'acier du dragon** (Natsu, niveau 5, 20 PM, physique de feu, ×2,5) : brise le bouclier ou la protection de l'ennemi
+- **Poing d'acier du dragon** (Natsu, niveau 5, 40 PM, physique de feu, ×2,5) : brise le bouclier ou la protection de l'ennemi
   (`protection` dans `ennemis.json` : part des dégâts arrêtée ; aucun ennemi n'en a encore). Sans protection, l'ennemi est **sonné** à
   coup sûr : il passe son prochain tour et perd l'attaque qu'il chargeait, sauf s'il est immunisé (`"immunites": ["sonne"]`, personne pour l'instant).
-- **Lévitation** (Happy, niveau 4, 6 PM) : +50 % de résistance à la terre pour un personnage au choix, pendant 3 passages du sablier.
-- **PM par niveau** (un peu moins qu'avant) : Natsu +5, Happy +4, Lucy +13, Macao +8. Une sauvegarde garde tout ;
-  seuls les PM au-dessus du nouveau maximum sont ramenés à ce maximum au chargement.
+- **Lévitation** (Happy, niveau 4, 16 PM) : +50 % de résistance à la terre pour un personnage au choix, pendant 3 passages du sablier.
+- **Mana fixe** (demande d'Emmanuel, à l'essai) : Natsu et Happy 100, Lucy 120, Reby 110, Macao et Droy 100, Jet 90. Rien à chaque niveau, seulement
+  +10 PM tous les 10 niveaux (`PM_PAR_PALIER`), pour que les premiers sorts restent utiles et que les suivants ne se lancent pas à l'infini. Les coûts
+  (`actions.json`) sont réglés sur ces jauges : on doit pouvoir enchaîner les petits sorts (Poing de feu : 8 fois par barre). Les trois mots élémentaires de
+  Reby coûtent pareil. Une ancienne partie garde tout et repart une fois avec sa mana pleine (`version_mana`).
+  L'ancien système est gardé dans la branche `sauvegarde-ancienne-mana`, au cas où l'essai ne plaît pas.
+- **Difficulté** (demande d'Emmanuel) : un jeu technique et assez difficile, où il faut réfléchir, sans être impossible. Ne pas affaiblir un boss parce
+  qu'un réglage le rend plus dur : demander d'abord.
 - **Lucy** (rejoint l'équipe à la fin de Hargeon) : peu de PV (plus que Happy), beaucoup de PM, Coup de fouet.
   À partir du niveau 4, elle gagne plus de PV (+24 aux niveaux 4 et 5, puis +18 ; +12 avant), demande d'Emmanuel : dès le niveau 5,
   elle dépasse un Happy qui porte deux Pins d'endurance. Happy reste très fragile : son but est de ne pas se faire toucher.
   Ses **clés** s'équipent : 1 clé d'or et 1 clé d'argent, +1 emplacement d'argent au niveau 3, +1 d'or au niveau 5. L'esprit apparaît
-  derrière elle le temps de l'action. Aquarius (or, de départ, 40 PM) : raz-de-marée d'eau sur **tout le monde**,
+  derrière elle le temps de l'action. Aquarius (or, de départ, 50 PM) : raz-de-marée d'eau sur **tout le monde**,
   alliés et Lucy compris. Plue (argent, Lucy l'a dès le départ) : +25 à tous les éléments (eau comprise) pour l'équipe, 3 passages du sablier.
   Horlogium (argent, 6 000 J au magasin de magie de Hargeon) : un allié dans l'horloge 1 tour (ne joue pas, ni blessé ni soigné,
-  +20 % des PV) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat (2 tours, +20 % des PV à chacun) ;
+  +20 % des PV et +10 % des PM) ; équipée, la clé sauve aussi un allié d'un coup fatal, une fois par combat (2 tours, +20 % des PV et +10 % des PM à chacun) ;
   après ce sauvetage, Horlogium n'est plus utilisable jusqu'à la fin du combat.
+  Si tous les ennemis n'ont plus que lui à viser, ils le frappent pour rien : « Insensible ! » (demande d'Emmanuel).
   Pendant la protection, le héros est dessiné à genoux derrière la vitre de l'horloge (`src/engine/abri.js`, réglages `abri` de l'action),
   puis il en ressort à sa place.
 - **Équipement** (`content/fairy/equipements.json`, logique dans `src/progression/equipement.js`) :
@@ -138,8 +144,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   feu sur Natsu…), voient qu'elle ne marche pas, puis évitent cet élément sur lui et l'attaquent avec ce
   qu'ils ont de plus puissant. La mémoire dure le temps du combat.
 - **Décors** : les maisons restent opaques ; un personnage caché derrière un mur apparaît en silhouette colorée.
-- **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (50 PM), Éther plus (150), Éther X (200),
-  vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
+- **Objets** : Potion (50 PV), Super potion (150), Giga potion (500), Éther (25 % des PM, 500 J), Éther plus (50 %, 1 000 J), Éther X (75 %) et
+  Éther max (100 %). Les deux derniers ne se trouvent encore nulle part : prévus en coffres et en quêtes. Les autres sont vendus par l'apothicaire de la ville et le marchand du port de Hargeon ; l'auberge de Magnolia et la taverne
   de Hargeon soignent l'équipe pour 100 J (l'écran devient noir un instant). Menu (Échap / M / bouton) : équipe, stats, objets,
   équipement, attribution des personnages. Donner un objet : on le choisit dans le sac, puis on touche le cadre du personnage
   (ses PV et PM, et ce que l'objet lui rendrait) ; la jauge monte, et on peut en donner un autre à la suite.
@@ -179,7 +185,7 @@ D'autres mondes pourront s'ajouter comme des modules.
     de la rivière de l'ouest : ni nom, ni marqueur, ni étoile, et des rochers pareils à la source de l'est pour tromper. On ne peut y entrer qu'après l'indice.
   - **Combat** : 8 poissons volants, qui s'envolent puis frappent ; la terre ne leur fait rien. Mesuré avec Natsu, Happy, Lucy et Reby :
     perdu au niveau 3, environ 1 chance sur 3 au niveau 6, 8 à 9 sur 10 au niveau 7, presque sûr au niveau 8.
-  - **Poisson volant** (Happy, 16 PM, le double de Poisson) : il s'envole, lâche un poisson à son tour suivant en restant en l'air, puis un second en redescendant.
+  - **Poisson volant** (Happy, 40 PM, le double de Poisson) : il s'envole, lâche un poisson à son tour suivant en restant en l'air, puis un second en redescendant.
     Il ne s'apprend que par cette quête (`techniques` dans la fiche du héros, gardé dans la sauvegarde).
 - **Disparition de Macao** : accepter l'avis joue la scène de Roméo et de Maître Makarov à la guilde, puis la quête reste
   « En cours » et ouvre le mont Hakobe.
@@ -238,25 +244,23 @@ D'autres mondes pourront s'ajouter comme des modules.
   Si Lucy tombe, ses esprits disparaissent aussitôt, sauf si Horlogium la sauve du coup (demande d'Emmanuel).
   Dans l'horloge d'Horlogium, dès son apparition (même au milieu de Marteler), aucun ennemi ne peut plus viser ni toucher celui qu'elle abrite ;
   une attaque déjà lancée sur lui se perd.
-  **Un tour d'attente** (demande d'Emmanuel, `TOURS_REPOS`) : reparti, tombé ou passé en coup de vent (Aquarius), un esprit de clé d'or ne revient
-  qu'après un tour de Lucy sans lui ; ses autres clés restent libres. Un esprit venu se battre se tient **derrière Lucy**, pour ne pas la cacher.
-  Les invoquer coûte plus cher à chaque niveau de l'esprit (`coutParNiveau`, un nombre ou des paliers). **L'esprit taureau** coûte environ la moitié
-  des PM de Lucy du niveau 3 au niveau 15 (45 PM au niveau 1, 49 au 3, 62 au 5, 81 au 8, 127 au 15), puis seulement +2 par niveau : il restera
-  utile et bon marché quand des esprits plus forts arriveront (idée d'Emmanuel). Aquarius : +2 par niveau, de 40 à 54 PM, tant qu'elle ne fait
-  que passer ; à revoir quand elle restera se battre (elle doit devenir une « machine de guerre »).
+  **Trois tours d'attente** (demande d'Emmanuel, `TOURS_REPOS`) : reparti, tombé ou passé en coup de vent (Aquarius), un esprit de clé d'or ne revient
+  qu'après trois tours de Lucy sans lui ; ses autres clés d'or restent libres, et les clés d'argent n'ont aucune attente. Un esprit venu se battre se tient **derrière Lucy**, pour ne pas la cacher.
+  **Prix fixe** (demande d'Emmanuel) : un esprit qui gagne des niveaux devient plus fort sans coûter plus. Tauros 58 PM, Aquarius 50 (à revoir quand elle
+  restera se battre : elle doit devenir une « machine de guerre »).
   À garder : au niveau 3, Lucy doit pouvoir appeler l'esprit taureau deux fois, sinon `colosse_2` devient impossible sans objets.
   Mêmes statistiques de base que Lucy (sans son équipement), sauf Aquarius (magie +4, puis +1 par niveau) et l'esprit taureau
   (force +18, puis +3 par niveau ; PV +20, puis +4 ; défense +3 ; vitesse -2). Les clés d'argent n'ont pas de niveau : leurs effets et leur coût sont fixes.
-  **Meuh love** (taureau, niveau 4, 30 PM **pris à Tauros**, rien à Lucy : elle ne paie que l'invocation (demande d'Emmanuel), effet `garde`) : il encaisse toutes les attaques qui visent un personnage féminin de l'équipe
+  **Meuh love** (taureau, niveau 4, 32 PM **pris à Tauros**, rien à Lucy : elle ne paie que l'invocation (demande d'Emmanuel), effet `garde`) : il encaisse toutes les attaques qui visent un personnage féminin de l'équipe
   (Lucy, Reby ; `genre: "feminin"` dans `heros.json`, à mettre sur chaque nouvelle héroïne), jusqu'à son prochain tour ; impossible à
   son dernier tour. **Tous les 10 niveaux de l'invocatrice**, un esprit venu se battre (Tauros, Cancer) reste 1 tour de plus : 4 tours au
   niveau 10 (`dureeRenfort`). C'est déjà codé, mais sans effet tant que le niveau maximum est 8. Plus tard, Aquarius pourra rester en combat : lui donner des `actions` et un effet `renfort`.
 - **Kross, Lyra et Cancer** : trois clés vendues une fois la mission du mont Hakobe accomplie, à l'armurier de Magnolia et chez la vendeuse
   de clés de Hargeon (`arrivage` d'un marchand : `{ mission, articles, accueil }`). Prix : 2 200, 4 000 et 10 000 joyaux.
-  - **Kross** (argent, 5 PM, effet `analyse`) : révèle un ennemi jusqu'à la fin du combat.
-  - **Lyra** (argent, 24 PM, effet `hasard`) : une musique au hasard pour toute l'équipe. Attaque et magie +15 % (28 %), défense et esprit
+  - **Kross** (argent, 6 PM, effet `analyse`) : révèle un ennemi jusqu'à la fin du combat.
+  - **Lyra** (argent, 28 PM, effet `hasard`) : une musique au hasard pour toute l'équipe. Attaque et magie +15 % (28 %), défense et esprit
     +50 % (28 %), soin de 0,8 × la magie de Lucy (32 %), esquive +15 points (12 %). Les bonus durent 3 passages du sablier. Pas de musique de chance.
-  - **Cancer** (or, 50 PM, +6 par niveau, effet `renfort`, 3 tours) : statistiques de Lucy, avec force +5 (puis +1 par niveau) et vitesse +4.
+  - **Cancer** (or, 65 PM, effet `renfort`, 3 tours) : statistiques de Lucy, avec force +5 (puis +1 par niveau) et vitesse +4.
     Soin de renaissance capillaire : 80 % des PV et 50 % des PM d'un allié, pour tous ses PM (jauge pleine exigée). À garder : l'invoquer coûte plus que la moitié des
     PM de Lucy, sinon il lui rendrait plus de magie qu'il n'en coûte.
   Leurs planches ont été accordées à celles des héros (cases de 64, 24 couleurs, contour sombre, tête agrandie).

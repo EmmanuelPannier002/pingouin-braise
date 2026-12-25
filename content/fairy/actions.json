@@ -27,7 +27,7 @@
     "nom": "Ice Make : Lances",
     "description": "Une pluie de lances de glace sur tous les ennemis.",
     "cible": "tous_ennemis",
-    "cout": 10,
+    "cout": 25,
     "rang": 1.2,
     "effet": {
       "type": "degats",
@@ -40,7 +40,7 @@
     "nom": "Vernier",
     "description": "Hâte : un allié joue deux fois plus souvent pendant 3 passages du sablier.",
     "cible": "allie",
-    "cout": 6,
+    "cout": 13,
     "rang": 1,
     "effet": {
       "type": "statut",
@@ -52,7 +52,7 @@
     "nom": "Vent contraire",
     "description": "Lenteur : un ennemi joue deux fois moins souvent pendant 5 passages du sablier.",
     "cible": "ennemi",
-    "cout": 6,
+    "cout": 13,
     "rang": 1,
     "effet": {
       "type": "statut",
@@ -113,7 +113,7 @@
     "nom": "Poing de feu",
     "description": "Un coup de poing enflammé, plus fort qu'un coup normal (×1,25). Physique, de feu.",
     "cible": "ennemi",
-    "cout": 5,
+    "cout": 12,
     "rang": 1,
     "effet": {
       "type": "degats",
@@ -126,7 +126,7 @@
     "nom": "Poing d'acier du dragon",
     "description": "La première technique du chasseur de dragon : un coup de poing enflammé dévastateur (×2,5). Brise un bouclier ou une protection ; sans protection, l'ennemi est sonné et passe son prochain tour. Physique, de feu.",
     "cible": "ennemi",
-    "cout": 20,
+    "cout": 40,
     "rang": 1,
     "effet": {
       "type": "degats",
@@ -145,7 +145,7 @@
     "nom": "Souffle de feu",
     "description": "Un grand souffle de flammes sur tous les ennemis (×1,5). Magique, de feu.",
     "cible": "tous_ennemis",
-    "cout": 15,
+    "cout": 30,
     "rang": 1.2,
     "effet": {
       "type": "degats",
@@ -170,7 +170,7 @@
     "nom": "Vol",
     "description": "S'envole hors d'atteinte jusqu'à son prochain tour, puis pique sur l'ennemi choisi (dégâts × 1,7).",
     "cible": "ennemi",
-    "cout": 3,
+    "cout": 8,
     "rang": 1,
     "effet": {
       "type": "envol",
@@ -185,7 +185,7 @@
     "nom": "Poisson",
     "description": "S'envole jusqu'à son prochain tour et rapporte un poisson qui soigne un allié (3 × sa magie). Soin doublé sur soi-même.",
     "cible": "allie",
-    "cout": 8,
+    "cout": 20,
     "rang": 1,
     "effet": {
       "type": "envol",
@@ -201,7 +201,7 @@
     "nom": "Poisson volant",
     "description": "S'envole et reste en l'air : à son prochain tour il lâche un poisson qui soigne un allié (3 × sa magie), puis au suivant il en lâche un deuxième et se pose. Soin doublé sur soi-même.",
     "cible": "allie",
-    "cout": 16,
+    "cout": 40,
     "rang": 1,
     "effet": {
       "type": "envol",
@@ -245,7 +245,7 @@
     "nom": "Lévitation",
     "description": "Fait flotter un allié, ou Happy lui-même, au-dessus du sol : +50 % de résistance à la terre pendant 3 passages du sablier.",
     "cible": "allie",
-    "cout": 6,
+    "cout": 16,
     "rang": 1,
     "effet": {
       "type": "statut",
@@ -269,8 +269,7 @@
     "nom": "Aquarius",
     "description": "Invoque Aquarius (clé d'or). Elle n'obéit à personne : un raz-de-marée d'eau frappe TOUT LE MONDE, ennemis, alliés et Lucy compris. Puis elle repart.",
     "cible": "tous",
-    "cout": 40,
-    "coutParNiveau": 2,
+    "cout": 50,
     "rang": 1.3,
     "invocation": {
       "id": "aquarius",
@@ -290,7 +289,7 @@
     "nom": "Plue",
     "description": "Invoque Plue (clé d'argent) : toute l'équipe gagne +25 % de résistance à tous les éléments (feu, glace, foudre, terre, eau) pendant 3 passages du sablier.",
     "cible": "tous_allies",
-    "cout": 12,
+    "cout": 15,
     "rang": 1,
     "invocation": {
       "id": "plue",
@@ -307,9 +306,9 @@
   },
   "horologium": {
     "nom": "Horlogium",
-    "description": "Invoque Horlogium (clé d'argent) : un allié est protégé dans l'horloge pendant 1 tour. Il passe son tour, ne peut être ni blessé ni soigné, et récupère 20 % de ses PV.",
+    "description": "Invoque Horlogium (clé d'argent) : un allié est protégé dans l'horloge pendant 1 tour. Il passe son tour, ne peut être ni blessé ni soigné, et récupère 20 % de ses PV et 10 % de ses PM.",
     "cible": "allie",
-    "cout": 18,
+    "cout": 22,
     "rang": 1,
     "invocation": {
       "id": "horologium",
@@ -343,7 +342,7 @@
     "nom": "Kross",
     "description": "Invoque Kross (clé d'argent) : il analyse un ennemi jusqu'à la fin du combat. Touche ou clique ensuite l'ennemi pour voir ses PV, ses PM, ses faiblesses et ses résistances.",
     "cible": "ennemi",
-    "cout": 5,
+    "cout": 6,
     "rang": 1,
     "invocation": {
       "id": "kross",
@@ -359,7 +358,7 @@
     "nom": "Lyra",
     "description": "Invoque Lyra (clé d'argent). Elle joue une musique au hasard pour toute l'équipe : attaque et magie +15 %, ou défense et esprit +50 %, ou un petit soin (0,8 × la magie de Lucy), ou, plus rarement, esquive +15 %. Les bonus durent 3 passages du sablier.",
     "cible": "tous_allies",
-    "cout": 24,
+    "cout": 28,
     "rang": 1,
     "invocation": {
       "id": "lyra",
@@ -757,8 +756,7 @@
     "nom": "Tauros",
     "description": "Invoque Tauros (clé d'or) : il se bat à vos côtés pendant 3 de ses tours, avec sa propre barre de vie et sa grande hache.",
     "cible": "soi",
-    "cout": 45,
-    "coutParNiveau": [{ "jusquAu": 3, "gain": 2 }, { "jusquAu": 15, "gain": 6.5 }, { "gain": 2 }],
+    "cout": 58,
     "rang": 1,
     "effet": {
       "type": "renfort",
@@ -782,7 +780,7 @@
     "nom": "Meuh love",
     "description": "Pour les beaux yeux de ces dames ! Tauros encaisse toutes les attaques qui visent Lucy ou une autre fille de l'équipe, jusqu'à son prochain tour. Impossible à son dernier tour.",
     "cible": "soi",
-    "cout": 30,
+    "cout": 32,
     "rang": 1,
     "effet": {
       "type": "garde",
@@ -805,8 +803,7 @@
     "nom": "Cancer",
     "description": "Invoque Cancer (clé d'or) : il se bat à vos côtés pendant 3 de ses tours, avec sa propre barre de vie, ses ciseaux rapides et un grand soin.",
     "cible": "soi",
-    "cout": 50,
-    "coutParNiveau": 6,
+    "cout": 65,
     "rang": 1,
     "effet": {
       "type": "renfort",
@@ -844,7 +841,7 @@
     "nom": "Flammes violettes",
     "description": "Des flammes violettes sur un ennemi. Magique, de feu.",
     "cible": "ennemi",
-    "cout": 6,
+    "cout": 11,
     "rang": 1,
     "effet": {
       "type": "degats",
@@ -858,7 +855,7 @@
     "nom": "Filet violet",
     "description": "Des cordes de feu violet s'enroulent autour d'un ennemi : dégâts magiques de feu (×0,8), et lenteur pendant 4 passages du sablier (elle peut rater).",
     "cible": "ennemi",
-    "cout": 14,
+    "cout": 23,
     "rang": 1,
     "visuel": "filet",
     "effet": {
@@ -877,7 +874,7 @@
     "nom": "Pluie violette",
     "description": "5 petits projectiles de feu violet, chacun sur un ennemi au hasard. Chacun vaut un tiers des Flammes violettes.",
     "cible": "tous_ennemis",
-    "cout": 18,
+    "cout": 27,
     "rang": 1.2,
     "effet": {
       "type": "degats",
@@ -893,7 +890,7 @@
     "nom": "Dash Jet",
     "description": "Jet frappe un ennemi à toute vitesse, puis rejoue aussitôt. Dash Jet ne peut pas resservir pendant ce tour en plus.",
     "cible": "ennemi",
-    "cout": 8,
+    "cout": 17,
     "rang": 1,
     "rejoue": true,
     "visuel": "dash",
@@ -903,7 +900,7 @@
     "nom": "Hermès",
     "description": "La magie de vitesse au maximum : vitesse ×1,4 et +15 % d'esquive pendant 2 passages du sablier.",
     "cible": "soi",
-    "cout": 26,
+    "cout": 45,
     "rang": 1,
     "effet": { "type": "statut", "statut": "celerite", "duree": 2 }
   },
@@ -911,7 +908,7 @@
     "nom": "Petite graine",
     "description": "Plante une graine sur un ennemi, jusqu'à la fin du combat. Chaque fois qu'il joue, il perd quelques PV (30 % de la magie de Droy) et Droy les récupère. Une seule graine par ennemi.",
     "cible": "ennemi",
-    "cout": 6,
+    "cout": 14,
     "rang": 1,
     "effet": { "type": "graine", "multiplicateur": 0.3 }
   },
@@ -919,7 +916,7 @@
     "nom": "Boxing Plant",
     "description": "Une plante surgit devant chaque ennemi et lui donne un coup de poing : 80 % d'une attaque normale, sur tous les ennemis. Physique.",
     "cible": "tous_ennemis",
-    "cout": 14,
+    "cout": 28,
     "rang": 1,
     "visuel": "plante",
     "effet": { "type": "degats", "base": "force", "puissance": 1, "part": 0.8 }
@@ -928,7 +925,7 @@
     "nom": "Solid Script Silence",
     "description": "Le mot SILENCE tombe sur un ennemi : pendant 4 passages du sablier, il ne peut plus faire que son attaque de base. Peut rater.",
     "cible": "ennemi",
-    "cout": 8,
+    "cout": 13,
     "rang": 1,
     "visuel": "mot",
     "mot": "SILENCE",
@@ -938,7 +935,7 @@
     "nom": "Solid Script Feu",
     "description": "Le mot FEU s'enflamme et s'abat sur un ennemi (×1,5). Magique, de feu.",
     "cible": "ennemi",
-    "cout": 10,
+    "cout": 15,
     "rang": 1,
     "visuel": "mot",
     "mot": "FEU",
@@ -948,7 +945,7 @@
     "nom": "Solid Script Foudre",
     "description": "Le mot FOUDRE frappe un ennemi (×1,7). Magique, de foudre.",
     "cible": "ennemi",
-    "cout": 13,
+    "cout": 15,
     "rang": 1,
     "visuel": "mot",
     "mot": "FOUDRE",
@@ -958,7 +955,7 @@
     "nom": "Solid Script Pierre",
     "description": "Le mot PIERRE, lourd comme un rocher, écrase un ennemi (×2). Magique, de terre.",
     "cible": "ennemi",
-    "cout": 17,
+    "cout": 15,
     "rang": 1,
     "visuel": "mot",
     "mot": "PIERRE",

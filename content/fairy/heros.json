@@ -7,7 +7,7 @@
     "cheveux": "#f2a0b5",
     "stats": {
       "pv": 120,
-      "pm": 30,
+      "pm": 100,
       "force": 20,
       "defense": 11,
       "magie": 16,
@@ -19,7 +19,6 @@
     },
     "croissance": {
       "pv": [24, 20, 22, 22, 26, 18, 22],
-      "pm": [5, 6, 4, 5, 6, 4, 5],
       "force": [3, 3, 3, 2, 3, 3, 3],
       "defense": [2, 3, 2, 2, 3, 2, 2],
       "magie": [3, 2, 3, 3, 2, 3, 2],
@@ -75,7 +74,7 @@
     "cheveux": "#1c1f2b",
     "stats": {
       "pv": 115,
-      "pm": 40,
+      "pm": 100,
       "force": 18,
       "defense": 9,
       "magie": 24,
@@ -87,7 +86,6 @@
     },
     "croissance": {
       "pv": [18, 21, 15, 18, 21, 15, 18],
-      "pm": [6, 6, 7, 5, 6, 7, 5],
       "force": [3, 1, 2, 2, 3, 1, 2],
       "defense": [2, 2, 3, 1, 2, 3, 1],
       "magie": [4, 5, 3, 4, 5, 3, 4],
@@ -113,7 +111,7 @@
     "cheveux": "#2b4fa8",
     "stats": {
       "pv": 95,
-      "pm": 48,
+      "pm": 110,
       "force": 11,
       "defense": 7,
       "magie": 18,
@@ -125,7 +123,6 @@
     },
     "croissance": {
       "pv": [18, 18, 21, 15, 18, 21, 15],
-      "pm": [7, 5, 6, 6, 7, 5, 6],
       "force": [2, 3, 1, 2, 3, 1, 2],
       "defense": [3, 1, 2, 2, 3, 1, 2],
       "magie": [4, 4, 5, 3, 4, 5, 3],
@@ -151,7 +148,7 @@
     "cheveux": "#5fa8e8",
     "stats": {
       "pv": 70,
-      "pm": 24,
+      "pm": 100,
       "force": 6,
       "defense": 5,
       "magie": 14,
@@ -163,7 +160,6 @@
     },
     "croissance": {
       "pv": [13, 7, 10, 10, 13, 7, 10],
-      "pm": [4, 5, 3, 4, 5, 3, 4],
       "force": [1, 2, 2, 1, 2, 1, 2],
       "defense": [1, 2, 0, 1, 2, 0, 1],
       "magie": [3, 1, 2, 2, 3, 1, 2],
@@ -217,7 +213,7 @@
     "cheveux": "#f7dc6f",
     "stats": {
       "pv": 80,
-      "pm": 72,
+      "pm": 120,
       "force": 11,
       "defense": 6,
       "magie": 24,
@@ -229,7 +225,6 @@
     },
     "croissance": {
       "pv": [12, 12, 24, 24, 18, 18, 18],
-      "pm": [13, 14, 12, 13, 14, 12, 13],
       "force": [2, 0, 1, 1, 2, 0, 1],
       "defense": [1, 1, 2, 0, 1, 2, 0],
       "magie": [5, 6, 4, 5, 6, 4, 5],
@@ -285,7 +280,7 @@
     "sprite": "macao",
     "stats": {
       "pv": 105,
-      "pm": 44,
+      "pm": 100,
       "force": 15,
       "defense": 9,
       "magie": 19,
@@ -297,7 +292,6 @@
     },
     "croissance": {
       "pv": [17, 17, 20, 14, 17, 20, 14],
-      "pm": [9, 7, 8, 8, 9, 7, 8],
       "force": [2, 2, 3, 2, 2, 2, 2],
       "defense": [3, 1, 2, 2, 3, 1, 2],
       "magie": [3, 3, 2, 3, 3, 2, 3],
@@ -342,10 +336,9 @@
     "niveau": 1,
     "couleur": "#a8713f",
     "cheveux": "#e07a22",
-    "stats": { "pv": 88, "pm": 28, "force": 19, "defense": 7, "magie": 9, "esprit": 8, "resistance": 8, "precision": 10, "chance": 10, "vitesse": 18 },
+    "stats": { "pv": 88, "pm": 90, "force": 19, "defense": 7, "magie": 9, "esprit": 8, "resistance": 8, "precision": 10, "chance": 10, "vitesse": 18 },
     "croissance": {
       "pv": [16, 10, 13, 13, 16, 10, 13],
-      "pm": [6, 7, 5, 6, 7, 5, 6],
       "force": [3, 3, 4, 2, 3, 4, 2],
       "defense": [1, 2, 0, 1, 2, 0, 1],
       "magie": [2, 0, 1, 1, 2, 0, 1],
@@ -366,10 +359,9 @@
     "niveau": 1,
     "couleur": "#34324e",
     "cheveux": "#15131f",
-    "stats": { "pv": 125, "pm": 34, "force": 15, "defense": 10, "magie": 17, "esprit": 10, "resistance": 10, "precision": 11, "chance": 7, "vitesse": 9 },
+    "stats": { "pv": 125, "pm": 100, "force": 15, "defense": 10, "magie": 17, "esprit": 10, "resistance": 10, "precision": 11, "chance": 7, "vitesse": 9 },
     "croissance": {
       "pv": [20, 23, 17, 20, 23, 17, 20],
-      "pm": [6, 6, 7, 5, 6, 7, 5],
       "force": [3, 1, 2, 2, 3, 1, 2],
       "defense": [2, 2, 3, 1, 2, 3, 1],
       "magie": [3, 4, 2, 3, 4, 2, 3],
@@ -393,10 +385,9 @@
     "couleur": "#e8842c",
     "cheveux": "#4f9bd8",
     "finesse": 2,
-    "stats": { "pv": 82, "pm": 48, "force": 8, "defense": 6, "magie": 24, "esprit": 15, "resistance": 10, "precision": 12, "chance": 10, "vitesse": 12 },
+    "stats": { "pv": 82, "pm": 110, "force": 8, "defense": 6, "magie": 24, "esprit": 15, "resistance": 10, "precision": 12, "chance": 10, "vitesse": 12 },
     "croissance": {
       "pv": [13, 13, 16, 10, 13, 16, 10],
-      "pm": [11, 7, 9, 9, 11, 7, 9],
       "force": [1, 2, 0, 1, 2, 0, 1],
       "defense": [2, 0, 1, 1, 2, 0, 1],
       "magie": [5, 5, 6, 4, 5, 6, 4],

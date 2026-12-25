@@ -248,23 +248,31 @@ describe("Partie : niveaux des esprits", () => {
   });
 });
 
-describe('Partie commencée avant la baisse des PM', () => {
-  it('garde tout, reçoit les nouvelles techniques, et ses PM ne dépassent pas le nouveau maximum', async () => {
+describe('Partie commencée avant la mana fixe', () => {
+  it('garde tout, reçoit les nouvelles techniques, et repart une seule fois avec sa mana pleine', async () => {
     const { equipeDeCombat } = await import('../../src/worlds/fairy/partie.js');
     const d = nouvellesDonnees();
     d.equipe = ['natsu', 'happy', 'lucy'];
     d.heros.natsu = { ...d.heros.natsu, niveau: 5, xp: 6000, pv: 150, pm: 54 };
     d.heros.happy = { ...d.heros.happy, niveau: 4, xp: 3000, pv: 90, pm: 10 };
     d.heros.lucy = { ...d.heros.lucy, niveau: 5, xp: 6000, pv: 100, pm: 128 };
+    d.objets = { ether: 4, ether_plus: 2 };
+    delete d.histoire.version_mana;
     const avant = structuredClone(d);
     chargerDonnees(d);
-    expect(partie.heros.natsu).toMatchObject({ niveau: 5, xp: 6000, pv: 150, pm: 50 });
-    expect(partie.heros.happy).toEqual(avant.heros.happy);
-    expect(partie.heros.lucy).toMatchObject({ niveau: 5, xp: 6000, pv: 100, pm: 124, equipement: avant.heros.lucy.equipement });
+    expect(partie.heros.natsu).toMatchObject({ niveau: 5, xp: 6000, pv: 150, pm: 100 });
+    expect(partie.heros.happy).toEqual({ ...avant.heros.happy, pm: 100 });
+    expect(partie.objets).toMatchObject(avant.objets);
+    expect(partie.heros.lucy).toMatchObject({ niveau: 5, xp: 6000, pv: 100, pm: 120, equipement: avant.heros.lucy.equipement });
     const [natsu, happy] = equipeDeCombat();
     expect(natsu.actions).toContain('poing_acier_dragon');
     expect(natsu.menus[1].actions).toEqual(['poing_acier_dragon']);
     expect(happy.actions).toContain('levitation');
+    // Rechargée ensuite, la partie garde la mana qu'il lui reste.
+    const suite = structuredClone(partie);
+    suite.heros.natsu.pm = 7;
+    chargerDonnees(suite);
+    expect(partie.heros.natsu.pm).toBe(7);
   });
 });
 

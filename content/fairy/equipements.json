@@ -263,7 +263,7 @@
     ],
     "horlogeAuto": true,
     "prix": 6000,
-    "description": "Clé d'argent. Horlogium : met un allié à l'abri 1 tour et lui rend 20 % de ses PV. Équipée, elle sauve une fois par combat un allié d'un coup fatal (2 tours à l'abri, 20 % des PV à chaque tour) ; ensuite, Horlogium ne vient plus de tout le combat."
+    "description": "Clé d'argent. Horlogium : met un allié à l'abri 1 tour et lui rend 20 % de ses PV et 10 % de ses PM. Équipée, elle sauve une fois par combat un allié d'un coup fatal (2 tours à l'abri, 20 % des PV et 10 % des PM à chaque tour) ; ensuite, Horlogium ne vient plus de tout le combat."
   },
   {
     "id": "cle_kross",

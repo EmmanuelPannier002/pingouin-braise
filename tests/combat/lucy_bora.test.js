@@ -15,6 +15,7 @@ import {
   executerAction,
   frise,
   passerSablier,
+  passerTour,
   pmDuCoup,
   predireTours,
   resistance,
@@ -83,9 +84,9 @@ describe('Lucy et ses clés', () => {
     const evts = executerAction(etat, { acteurId: 'lucy', actionId: 'aquarius' });
     const touches = evts.filter((e) => e.type === 'degats').map((e) => e.cible);
     expect(touches.sort()).toEqual(['bandit_1', 'bandit_2', 'lucy', 'natsu'].sort());
-    // 40 PM dépensés (sur ses PM de départ), puis un peu de PM rendus par les dégâts qu'elle a reçus (5 %).
+    // 50 PM dépensés (sur ses PM de départ), puis un peu de PM rendus par les dégâts qu'elle a reçus (5 %).
     const recus = evts.find((e) => e.type === 'degats' && e.cible === 'lucy');
-    expect(unite(etat, 'lucy').pm).toBe(H.lucy.stats.pm - 40 + (recus.pm ?? 0));
+    expect(unite(etat, 'lucy').pm).toBe(H.lucy.stats.pm - 50 + (recus.pm ?? 0));
   });
 
   it('un héros qui prend des dégâts récupère des PM selon la part de vie perdue (pas les ennemis)', () => {
@@ -169,6 +170,7 @@ describe('Lucy et ses clés', () => {
     const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy)), lucy(['cle_horologium'])], ennemis: [E.bandit] });
     const happy = unite(etat, 'happy');
     happy.pv = 20;
+    happy.pm = 30;
     forcerTour(etat, 'lucy');
     executerAction(etat, { acteurId: 'lucy', actionId: 'horologium', cibleId: 'happy' });
     expect(happy.statuts.horloge).toBe(1);
@@ -185,11 +187,27 @@ describe('Lucy et ses clés', () => {
     expect(t1[0].type).toBe('tour_horloge');
     expect(t1.some((e) => e.type === 'liberation')).toBe(true);
     expect(happy.pv).toBe(20 + Math.round(happy.pvMax * 0.2));
+    expect(happy.pm).toBe(30 + Math.round(happy.pmMax * 0.1));
+    // Horlogium ne rend jamais plus de magie à Lucy qu'il ne lui en coûte.
+    expect(unite(etat, 'lucy').pmMax * 0.1).toBeLessThan(actions.horologium.cout);
     // Une invocation normale n'use pas le sauvetage, et on peut recommencer.
     expect(etat.gardien.disponible).toBe(true);
     expect(actionsDisponibles(etat, 'lucy').find((a) => a.id === 'horologium').utilisable).toBe(true);
     forcerTour(etat, 'happy');
     expect(tourImpose(etat, 'happy')).toBe(null);
+  });
+
+  it("Lucy seule dans l'horloge : l'ennemi la frappe pour rien, sans bloquer le combat", () => {
+    const etat = combat({ heros: [lucy(['cle_horologium'])], ennemis: [E.bandit] });
+    const l = unite(etat, 'lucy');
+    forcerTour(etat, 'lucy');
+    executerAction(etat, { acteurId: 'lucy', actionId: 'horologium', cibleId: 'lucy' });
+    forcerTour(etat, 'bandit');
+    expect(choisirActionIA(etat, 'bandit').actionId).toBe(null);
+    const evts = passerTour(etat, 'bandit');
+    expect(evts).toEqual([{ type: 'passe', acteur: 'bandit', vise: 'lucy' }, { type: 'insensible', cible: 'lucy' }]);
+    expect(l.pv).toBe(l.pvMax);
+    expect(etat.issue).toBe(null);
   });
 
   it("la clé d'Horologium équipée sauve une fois par combat d'un coup fatal", () => {

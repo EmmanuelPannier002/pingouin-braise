@@ -106,7 +106,7 @@ describe('magies', () => {
     const etat = combatTest();
     forcerTour(etat, 'natsu');
     executerAction(etat, { acteurId: 'natsu', actionId: 'poing_de_feu', cibleId: 'vulcain' });
-    expect(unite(etat, 'natsu').pm).toBe(30 - 5);
+    expect(unite(etat, 'natsu').pm).toBe(100 - 12);
   });
 
   it('sans assez de PM, la magie est grisée et refusée', () => {

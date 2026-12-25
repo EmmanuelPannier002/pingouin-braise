@@ -5,7 +5,8 @@
  * Dans les données d'un héros (content/<monde>/heros.json) :
  *   stats        statistiques au niveau 1
  *   croissance   gain de chaque statistique à chaque niveau : un nombre, ou la liste des gains
- *                aux niveaux 2, 3, 4… (force de Happy : [1, 2, 2, 1…]) ; au-delà, la liste recommence
+ *                aux niveaux 2, 3, 4… (force de Happy : [1, 2, 2, 1…]) ; au-delà, la liste recommence.
+ *                Pas de `pm` : la mana suit PM_PAR_PALIER, la même règle pour tous
  *   actions      actions connues dès le départ
  *   competences  [{ action, niveau }] : actions apprises en atteignant ce niveau
  *   resistances  résistances élémentaires au niveau 1
@@ -23,6 +24,10 @@
 import { bonusEquipement } from './equipement.js';
 
 export const NIVEAU_MAX = 8;
+
+/** La mana ne monte presque pas avec les niveaux : `PM_PAR_PALIER` PM de plus tous les `NIVEAUX_PAR_PALIER` niveaux (10, 20, 30…). */
+export const PM_PAR_PALIER = 10;
+export const NIVEAUX_PAR_PALIER = 10;
 
 /**
  * Expérience totale nécessaire pour atteindre chaque niveau (index 0 = niveau 1).
@@ -53,6 +58,7 @@ export function statsAuNiveau(def, niveau) {
     const total = cumulGains(gain, niveau - 1);
     stats[cle] = (stats[cle] ?? 0) + total;
   }
+  if (stats.pm) stats.pm += PM_PAR_PALIER * Math.floor(niveau / NIVEAUX_PAR_PALIER);
   return stats;
 }
 
