@@ -89,7 +89,10 @@ try {
     await hote.waitForTimeout(60);
   }
   console.log('Hôte   :', joues[0], '\nInvité :', joues[1]);
-  if (!Object.keys(joues[1]).length) echec("l'invité n'a jamais joué : le test ne prouve rien (essayer une autre équipe)");
+  // Dans colosse_2, Lucy est seule : l'invité regarde.
+  if (o.combat === 'colosse_2') {
+    if (Object.keys(joues[1]).length) echec("l'invité devait seulement regarder");
+  } else if (!Object.keys(joues[1]).length) echec("l'invité n'a jamais joué : le test ne prouve rien (essayer une autre équipe)");
 
   const [a, b] = await Promise.all(deux.map((p) => p.evaluate(() => window.__tours)));
   const communs = Object.keys(a).filter((t) => b[t] && t !== '0');

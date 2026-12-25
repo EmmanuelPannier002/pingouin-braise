@@ -25,7 +25,7 @@ import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
 import peche from '../../../content/fairy/peche.json';
 import { actualiserGroupes, creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRodeur, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
-import { attribuerHeros, attribuerPourCombat, autreRole, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
+import { attribuerHeros, autreRole, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
 import { construireCabane, POINTS_CABANE } from './cabanePecheurs.js';
 import { construireDecorCascade } from './cascadeCombat.js';
 import { creerSceneCle } from './cleTombee.js';
@@ -43,6 +43,7 @@ import { construireAppartement, PLAN_APPARTEMENT } from './appartementLucy.js';
 import { POINTS_PORT } from './decorHargeon.js';
 import { creerSceneNaufrage } from './naufrage.js';
 import { asseoirClient, construireCaleBateau, construireMagasinMagie, construireRestaurant, creerSceneInterieur, POINTS_BATEAU, POINTS_REPAS } from './interieursHargeon.js';
+import { nomJoueur } from '../../engine/panneauJoueurs.js';
 import { creerChoixHeros, creerEcranParties, creerSalon } from '../../engine/ecrans.js';
 import { el } from '../../engine/exploration.js';
 import { creerChoixEquipe, creerCompositionEquipe } from '../../engine/menu.js';
@@ -327,24 +328,38 @@ function accorderChoix(choix) {
   return { ...choix, hote: partie.equipe.includes(guilde.meneur) ? guilde.meneur : partie.equipe[0] };
 }
 
-/** L'onglet « Attribuer personnages » du menu. */
-function optionsAttribution() {
-  const role = () => session.role ?? 'hote';
-  const demander = (d) => {
-    // L'hôte décide : l'invité lui demande, puis reçoit le nouveau choix.
-    if (session.role === 'invite') session.reseau.envoyer('attribuer', d);
-    else changerAttribution(d);
+/** Joueur 1 : l'hôte (ou le joueur seul). Joueur 2 : l'invité. */
+const NUMEROS = { hote: 1, invite: 2 };
+const ROLE_DE = { 1: 'hote', 2: 'invite' };
+const demanderAttribution = (d) => {
+  // L'hôte décide : l'invité lui demande, puis reçoit le nouveau choix.
+  if (session.role === 'invite') session.reseau.envoyer('attribuer', d);
+  else changerAttribution(d);
+};
+
+/** Ce que montre « Qui joue qui ? » pour ces héros (voir panneauJoueurs) : au salon, dans le menu et avant un combat. */
+function etatJoueurs(ids = partie.equipe, attribuer = demanderAttribution) {
+  const { choix } = session;
+  const duo = session.mode === 'duo';
+  return {
+    moi: NUMEROS[session.role ?? 'hote'],
+    heros: ids.map((id) => ({
+      id,
+      nom: H[id].nom,
+      couleur: H[id].couleur,
+      portrait: portrait(id),
+      joueur: duo ? NUMEROS[joueurDuHeros(choix, id)] : 1,
+      dirige: choix.hote === id ? 1 : duo && choix.invite === id ? 2 : null,
+    })),
+    attribuer: (id, joueur) => attribuer({ id, role: ROLE_DE[joueur] }),
   };
+}
+
+/** L'onglet « Qui joue qui ? » du menu. */
+function optionsAttribution() {
   return {
     duo: session.mode === 'duo',
-    etat: (id) => {
-      const dirige = { [session.choix[role()]]: 'moi', ...(session.mode === 'duo' && { [session.choix[autreRole(role())]]: 'ami' }) };
-      return {
-        joueur: session.mode !== 'duo' || joueurDuHeros(session.choix, id) === role() ? 'moi' : 'ami',
-        dirige: dirige[id] ?? null,
-      };
-    },
-    attribuer: (id, qui) => demander({ id, role: qui === 'moi' ? role() : autreRole(role()) }),
+    joueurs: () => etatJoueurs(),
     info: () => (session.personnagesFixes ? guilde.textes.attribution.plusTard : null),
   };
 }
@@ -365,13 +380,14 @@ function changerAttribution({ id, role }) {
 function recevoirAttribution(choix) {
   const avant = session.choix;
   session.choix = choix;
+  session.surChoix?.();
   const api = session.apiPromenade;
   if (!api) return;
   if (session.mode === 'duo') {
     const TA = guilde.textes.attribution;
     for (const id of partie.equipe) {
       const joueur = joueurDuHeros(choix, id);
-      if (joueur !== joueurDuHeros(avant, id)) api.avis(TA[joueur === session.role ? 'moi' : 'ami'].replace('{heros}', H[id].nom));
+      if (joueur !== joueurDuHeros(avant, id)) api.avis(TA.change.replace('{joueur}', nomJoueur(NUMEROS[joueur])).replace('{heros}', H[id].nom));
     }
   }
   api.rafraichir();
@@ -557,9 +573,11 @@ function synchroPositions() {
         api.deplacerDistant(0, p);
         p.suite?.forEach((c, i) => api.deplacerDistant(i + 1, c));
       });
-      bandeau = el('div', 'bandeau-duo');
+      // Un clic ouvre directement « Qui joue qui ? ».
+      bandeau = el('button', 'bandeau-duo');
+      bandeau.addEventListener('click', () => !api.occupe() && api.ouvrirFenetre((fermer) => menuPartie.ouvrir(fermer, 'attribution')));
       const maj = (etat) => {
-        bandeau.textContent = !etat.connecte ? '👥 Ton ami s\'est déconnecté…' : etat.autreVersion ? AUTRE_VERSION : '👥 À 2';
+        bandeau.textContent = !etat.connecte ? '👥 Ton ami s\'est déconnecté…' : etat.autreVersion ? AUTRE_VERSION : `👥 À 2 · tu es le ${nomJoueur(NUMEROS[session.role])}`;
         bandeau.classList.toggle('coupe', !etat.connecte || etat.autreVersion);
         if (!etat.connecte) api.oublierAmi();
       };
@@ -608,37 +626,22 @@ async function pageRemplacee() {
   jeu.ui.append(el('div', 'bandeau-duo coupe', 'Cette partie continue dans une autre page.'));
 }
 
-function herosDuSalon() {
-  return partie.equipe.map((id) => ({ id, nom: H[id].nom, couleur: H[id].couleur, portrait: portrait(id) }));
-}
-
 async function salonHote(jeu, retourHub, p, local) {
   const reseau = await creerReseau({ role: 'hote', idPartie: p.id, local });
   demarrerSession({ jeu, retourHub, id: p.id, mode: 'duo', role: 'hote', reseau });
-  // On reprend les personnages choisis la dernière fois.
-  const present = (id) => (partie.equipe.includes(id) ? id : null);
-  const dernierInvite = present(p.roles?.invite);
-  session.choix = { hote: present(p.roles?.hote) ?? present(guilde.meneur) ?? partie.equipe[0], invite: null, combat: { ...p.roles?.combat } };
+  // On reprend les personnages de la dernière fois : on peut commencer sans rien toucher.
+  session.choix = accorderChoix({ hote: p.roles?.hote ?? guilde.meneur, invite: p.roles?.invite, combat: p.roles?.combat, equipe: p.roles?.equipe });
   ecouterChoixRoles(reseau);
   ecouterRecits(reseau);
   let message = null;
-  const etat = () => ({ connecte: reseau.connecte, choix: session.choix, message });
+  const etat = () => ({ connecte: reseau.connecte, message });
   const salon = creerSalon(jeu, {
     role: 'hote',
     titre: `Partie à 2 : ${p.nom}`,
     lien: lienInvitation(MONDE, p.id, { local }),
-    heros: herosDuSalon,
+    joueurs: () => etatJoueurs(),
     etat,
-    // Un clic prend le personnage, un 2e clic le laisse (pour changer facilement).
-    choisir: (id) => {
-      if (id === session.choix.invite) return;
-      session.choix.hote = session.choix.hote === id ? null : id;
-      envoyerSalon();
-    },
     commencer: () => {
-      // Le personnage pris au salon l'emporte sur l'ancienne attribution.
-      const { hote, invite, combat } = session.choix;
-      session.choix = accorderChoix({ hote, invite, combat: { ...combat, [hote]: 'hote', [invite]: 'invite' } });
       enregistrerPartie(p.id, { roles: { ...session.choix } });
       reseau.envoyer('debut', { choix: session.choix });
       allerAuberge({ debut: true });
@@ -648,6 +651,7 @@ async function salonHote(jeu, retourHub, p, local) {
       jeu.changerScene((j) => ecranParties(j, retourHub, local));
     },
   });
+  session.surChoix = () => salon.rafraichir();
   function envoyerSalon() {
     reseau.envoyer('salon', { choix: session.choix });
     salon.rafraichir();
@@ -660,9 +664,6 @@ async function salonHote(jeu, retourHub, p, local) {
     if (quoi === 'version') message = e.autreVersion ? AUTRE_VERSION : null;
     if (quoi === 'connecte') {
       message = null;
-      // L'ami arrive : il prend le personnage libre (s'il en choisit un autre, il le dira).
-      if (!session.choix.invite && dernierInvite !== session.choix.hote) session.choix.invite = dernierInvite;
-      if (!session.choix.invite) session.choix.invite = partie.equipe.find((id) => id !== session.choix.hote) ?? null;
       reseau.envoyer('fiche', { nom: p.nom });
       reseau.envoyer('partie', exporterDonnees());
       if (session.scene && enCombat()) {
@@ -677,11 +678,6 @@ async function salonHote(jeu, retourHub, p, local) {
       } else envoyerSalon();
     }
     if (!session?.scene) salon.rafraichir();
-  });
-  reseau.sur('choisir', (id) => {
-    if (session.scene || id === session.choix.hote) return envoyerSalon();
-    session.choix.invite = session.choix.invite === id ? null : id;
-    envoyerSalon();
   });
   // Pendant la partie : ce que demande l'invité.
   reseau.sur('aller', ({ nom, params }) => {
@@ -718,15 +714,15 @@ async function rejoindrePartie(jeu, retourHub, idPartie, local) {
   const salon = creerSalon(jeu, {
     role: 'invite',
     titre: 'Rejoindre une partie à 2',
-    heros: () => (recue && !patience ? herosDuSalon() : []),
-    etat: () => ({ connecte: reseau.connecte, choix: session.choix, message }),
-    choisir: (id) => reseau.envoyer('choisir', id),
+    joueurs: () => etatJoueurs(recue && !patience ? partie.equipe : []),
+    etat: () => ({ connecte: reseau.connecte, message }),
     retour: () => {
       terminerSession();
       retourHub();
     },
   });
   session.choix = { hote: null, invite: null };
+  session.surChoix = () => salon.rafraichir();
   ecouterChoixRoles(reseau);
   ecouterRecits(reseau);
   reseau.surEtat((e, quoi) => {
@@ -2436,7 +2432,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
     sansRecommencer: true,
     construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere, neige: construireDecorNeige, grotte: construireDecorGrotte, cascade: construireDecorCascade }[C.decor],
     meteo: (C.meteoDe ? universDuCombat(combat)[C.meteoDe] : universDuCombat(combat)).meteo,
-    ...partagerEsprit(combat, optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis }))),
+    ...optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis })),
     surFin: finComplete((issue, etatCombat) => {
       issueFinale = issue;
       const bilan = finDeCombat(etatCombat, ennemisCombat);
@@ -2558,8 +2554,8 @@ function choisirRoles(ids, combat) {
   const TH = hargeon.textes;
   const { reseau, role } = session;
   const hote = role === 'hote';
-  // Tous ont un joueur dès l'ouverture : on peut lancer le combat sans rien toucher.
-  if (hote) session.choix = { ...session.choix, combat: normaliserRoles(session.choix, ids).combat };
+  // Tous ont un joueur dès l'ouverture, sans toucher à ce qui est déjà choisi (`equipe: ids`) : on peut lancer le combat aussitôt.
+  if (hote) session.choix = { ...session.choix, combat: normaliserRoles({ ...session.choix, equipe: ids }, ids).combat };
   session.choixRoles = new Promise((resoudre) => {
     let fenetre = null;
     const finir = (lancer) => {
@@ -2571,18 +2567,16 @@ function choisirRoles(ids, combat) {
     };
     const attribuer = (d) => {
       if (!hote) return reseau.envoyer('roles', { attribuer: d });
-      session.choix = attribuerPourCombat(session.choix, ids, d.id, d.role);
+      session.choix = attribuerHeros(session.choix, partie.equipe, d.id, d.role);
       reseau.envoyer('roles', { choix: session.choix });
       fenetre.rafraichir();
     };
     fenetre = creerChoixHeros({
       titre: TH.choixTitre,
-      texte: combat === 'colosse_2' ? hakobe.textes.choixEsprit : TH.choixTexte,
-      heros: ids.map((id) => ({ id, nom: H[id].nom, couleur: H[id].couleur, portrait: portrait(id) })),
+      texte: combat === 'colosse_2' ? hakobe.textes.choixSeule : null,
+      joueurs: () => etatJoueurs(ids, attribuer),
       role,
       attente: TH.choixAttente,
-      proprietaire: (id) => (joueurDuHeros(session.choix, id) === role ? 'moi' : 'ami'),
-      attribuer: (id, qui) => attribuer({ id, role: qui === 'moi' ? role : autreRole(role) }),
       commencer: {
         texte: TH.choixCommencer,
         action: () => {
@@ -2644,16 +2638,6 @@ function ecouterChoixRoles(reseau) {
     const choix = choisirRoles(d.ids, d.combat);
     if (!enCours && d.combat) choix.then((lancer) => lancer && lancerCombatHistoire(d.combat));
   });
-}
-
-/**
- * À deux, dans le combat où Lucy est seule avec son esprit : l'un joue Lucy, l'autre joue l'esprit,
- * pour que chacun ait un personnage.
- */
-function partagerEsprit(combat, duo) {
-  if (combat !== 'colosse_2' || !duo.controle) return duo;
-  const inverse = { local: 'distant', distant: 'local' };
-  return { ...duo, controle: (u) => (u.invocateur ? inverse[duo.controle({ modele: u.invocateur })] : duo.controle(u)) };
 }
 
 /** Options de combat pour le jeu à 2 (rien en solo). */

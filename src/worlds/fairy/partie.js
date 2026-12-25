@@ -799,7 +799,7 @@ export function reglerAttribution(a) {
 /** Menu du joueur (équipe, objets, qui joue qui), pour l'exploration. */
 export const menuPartie = {
   texte: '☰ Menu',
-  ouvrir: (fermer) =>
+  ouvrir: (fermer, onglet) =>
     creerMenu(
       {
         equipe: () => partie.equipe.map(ficheHeros),
@@ -807,11 +807,8 @@ export const menuPartie = {
         equipement: () => equipables().map(ficheEquipement),
         equiper: (idObjet, idHeros) => faire({ type: 'equiper', objet: idObjet, heros: idHeros }),
         desequiper: (idObjet, idHeros) => faire({ type: 'desequiper', objet: idObjet, heros: idHeros }),
-        attribution: attribution && {
-          ...attribution,
-          heros: () =>
-            partie.equipe.map((id) => ({ id, nom: H[id].nom, couleur: H[id].couleur, portrait: portrait(id), ...attribution.etat(id) })),
-        },
+        attribution,
+        onglet,
         joyaux: () => partie.guilde.joyaux,
         utiliserObjet: (idObjet, idHeros) => faire({ type: 'utiliser', objet: idObjet, heros: idHeros }),
       },

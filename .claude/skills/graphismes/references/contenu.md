@@ -11,8 +11,10 @@ Les outils sont dans `.claude/skills/graphismes/scripts/` (mode d'emploi en haut
 | Taux de victoire par niveau | `equilibrage.mjs` | 1 s |
 | Combat à 2 joué tout seul, comparé tour par tour | `deux-joueurs.mjs` | 25 s à 1 min |
 | Voir un lieu | `captures.mjs` | quelques secondes par point |
-| Quitter, reprendre, recharger à 2, avec la vraie connexion (après tout changement de `reseau.js` ou du salon) | `reprise-a-deux.mjs --suite reprise`, puis `combat` | 1 min chacune |
+| Quitter, reprendre, recharger à 2, avec la vraie connexion (après tout changement de `reseau.js` ou du salon) | `reprise-a-deux.mjs --suite reprise`, `combat` et `choix` (qui joue qui) | 1 min chacune |
 | Contrôler le jeu publié | `en-ligne.mjs` | 3 s |
+
+Relancer `npm run dev` après avoir modifié le code et avant un test à 2 : sinon la page charge des modules en double et les combats diffèrent à tort.
 
 Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'ajouter ici.
 
@@ -90,7 +92,7 @@ propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de 
 - Il reste se battre : effet `renfort` avec `unite` et `duree`. Il se place derrière Lucy (`DERRIERE_INVOCATEUR`) ; vérifier avec `combat.mjs --commandes "Invocation>Clé d'or>…"`.
 - Un seul esprit de `esprits.json` (clés d'or) sur le terrain à la fois ; le moteur grise les autres.
 - Le menu « Invocation » de Lucy se remplit tout seul d'après les clés portées. Prévoir où l'on trouve la clé (coffre, boutique ; `arrivage` d'un marchand pour ne la vendre qu'après une mission).
-- À 2, l'esprit est joué par le joueur de Lucy, sauf dans `colosse_2` : essayer ce combat avec `deux-joueurs.mjs --commandes "Invocation>Clé d'or>…"`.
+- À 2, l'esprit est joué par le joueur de Lucy ; dans `colosse_2`, l'autre joueur regarde : essayer ce combat avec `deux-joueurs.mjs --commandes "Invocation>Clé d'or>…"`.
 
 ## Un fond de combat
 
