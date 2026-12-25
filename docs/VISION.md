@@ -203,8 +203,9 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
   `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls : tant que Lucy est prisonnière, groupes de 2 (60 %) ou 3 (40 %) ici et dans la grotte, puis les groupes de base partout,
   `groupeSansLucy`, demande d'Emmanuel), puis la **grotte** (`decorGrotte.js`, sans blizzard mais avec le froid, lacryma au fond).
-  La **clé de Tauros** est dans un coffre au bord du chemin. Elle est donnée d'office devant Lucy si on l'a manquée, et Lucy
-  l'équipe elle-même si on l'a oubliée (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
+  La **clé de Tauros** n'est plus dans un coffre (demande d'Emmanuel) : quand on retrouve Lucy, Balkan est avec elle, la clé tombe de ses poils et
+  Lucy la ramasse (`cleTombee.js`, `grotte.sceneCle`). Les parties qui l'avaient prise dans l'ancien coffre la rendent jusqu'à cette scène ;
+  celles qui l'ont déjà passée la gardent (`corrigerCleGrotte`). Lucy l'équipe elle-même si on a oublié de le faire (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
   toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
   Dans ce 3e combat seulement (demande d'Emmanuel), Balkan a deux attaques de plus : **Cri de guerre** (+15 % d'attaque physique
   pour lui et ses ours pendant 3 passages du sablier, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).

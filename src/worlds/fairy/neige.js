@@ -273,23 +273,6 @@ export const textureParoi = () =>
 /** Cristaux de glace lumineux. */
 export const textureCristaux = () => aiguilles(64, 72, [[20, 8, 48], [46, 8, 42], [32, 10, 68], [12, 6, 26], [54, 6, 24]], GLACES, 8);
 
-/** Mur de glace translucide : grandes plaques et reflets obliques. */
-export function textureMurGlace() {
-  const hasard = creerHasard(51);
-  return texture(
-    toile(288, 56, (p) => {
-      for (let x = 0; x < 288; x++) {
-        const haut = 5 + Math.abs(((x * 0.9) % 34) - 17) * 0.35 + Math.sin(x * 0.05) * 3;
-        for (let y = Math.round(haut); y < 56; y++) {
-          const plaque = (x + Math.floor(y * 0.4)) % 34;
-          const reflet = (x + y * 1.2) % 47 < 5;
-          p(x, y, y < haut + 2 ? '#f0fbff' : plaque < 1.2 ? '#4474a6' : reflet ? '#d8f2ff' : hasard() > 0.9 ? '#a8d4ee' : '#8cc0e2');
-        }
-      }
-    }),
-  );
-}
-
 /** Tableau du fond des combats dans la grotte : rangées d'aiguilles dans le noir, cristaux qui luisent. */
 export function tableauGrotte() {
   const [L, H] = [768, 512];

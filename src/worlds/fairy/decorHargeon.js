@@ -80,8 +80,8 @@ export const LAMPADAIRES_PORT = [24, 9, -6, -21, -36].flatMap((z) => [-8.5, 8.5]
 export const COFFRES_PORT = {
   coffre_entrepot: { x: -16, z: 8 },
   coffre_caisses: { x: 15.5, z: -6 },
-  coffre_ponton_ouest: { x: -16.5, z: -49 },
-  coffre_ponton_est: { x: 16.5, z: -49 },
+  coffre_ponton_ouest: { x: -17.9, z: -50.8 },
+  coffre_ponton_est: { x: 17.9, z: -50.8 },
   coffre_jetee: { x: 2, z: -66 },
 };
 
