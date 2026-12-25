@@ -205,11 +205,11 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Mont Hakobe, suite** : Balkan charge Lucy sur son épaule et s'enfuit par le **chemin de la corniche** (`enlevement.js`, `cheminCorniche.js`),
   qui mène aux **hauteurs** (`PLANS_HAKOBE` dans `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls : tant que Lucy est prisonnière, groupes
   de 2 (60 %) ou 3 (40 %) ici et dans la grotte, puis les groupes de base partout, `groupeSansLucy`, demande d'Emmanuel), puis la **grotte** (entrée :
-  `entreeGrotte.js` ; dedans : `decorGrotte.js`, sans blizzard mais avec le froid, une lacryma dès l'entrée et une au fond).
+  `entreeGrotte.js` ; dedans : `decorGrotte.js`, sans blizzard mais avec le froid, une seule lacryma, à l'entrée : celle du fond a été retirée, demande d'Emmanuel).
   La **clé de Tauros** n'est plus dans un coffre (demande d'Emmanuel) : quand on retrouve Lucy, Balkan est avec elle, la clé tombe de ses poils et
   Lucy la ramasse (`cleTombee.js`, `grotte.sceneCle`). Les parties qui l'avaient prise dans l'ancien coffre la rendent jusqu'à cette scène ;
-  celles qui l'ont déjà passée la gardent (`corrigerCleGrotte`). Lucy l'équipe elle-même si on a oublié de le faire (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),
-  toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
+  celles qui l'ont déjà passée la gardent (`corrigerCleGrotte`). Lucy l'équipe elle-même si on a oublié de le faire (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit ; en cas de défaite,
+  Natsu et Happy repartent sans elle de l'entrée de la grotte), Natsu brise le mur de glace sous nos yeux et Lucy les rejoint (`murBrise.js`, `grotte.sceneMur`), toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
   Dans ce 3e combat seulement (demande d'Emmanuel), Balkan a deux attaques de plus : **Cri de guerre** (+15 % d'attaque physique
   pour lui et ses ours pendant 3 passages du sablier, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).
   **Furie** (demande d'Emmanuel : dur, « pas juste un sac à PV ») : sous 60 % de ses 640 PV (750 avant que le froid n'affaiblisse Natsu), il joue deux fois par tour ; sous la moitié, il prépare

@@ -84,7 +84,7 @@ describe('Mont Hakobe', () => {
     const buts = [
       ...donnees.rodeurs,
       ...Object.values(coffres).map((c) => ({ x: c.x, z: c.z + 1.1 })),
-      ...(lacryma ? [{ x: lacryma.x + 1.1, z: lacryma.z + 0.2 }] : []),
+      ...(lacryma ? [{ x: lacryma.x + 1.1 * (lacryma.cote ?? 1), z: lacryma.z + 0.2 }] : []),
       ...(grotte ? [{ x: grotte.x, z: grotte.z + 1.6 }] : []),
       ...(mur ? [{ x: 0, z: mur + 1.2 }] : []),
     ];
@@ -150,6 +150,14 @@ describe('Mont Hakobe', () => {
       expect(combien()).toBe(1);
       expect(partie.esprits.tonnecorne.niveau).toBe(3);
     });
+  });
+
+  it('une partie sauvegardée à la lacryma du fond de la grotte repart de celle de l’entrée', () => {
+    const d = nouvellesDonnees();
+    chargerDonnees({ ...d, histoire: { ...d.histoire, point_controle: 'grotte_fond' } });
+    expect(partie.histoire.point_controle).toBe('grotte');
+    chargerDonnees({ ...d, histoire: { ...d.histoire, equipe_active: 'x', point_controle: null, equipe_attente: { equipe: ['natsu', 'happy'], point_controle: 'grotte_fond' } } });
+    expect(JSON.stringify(partie.histoire)).not.toContain('grotte_fond');
   });
 
   it('le blizzard retire 25 % aux dégâts de feu, et seulement au feu', () => {

@@ -29,6 +29,7 @@ import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles
 import { construireCabane, POINTS_CABANE } from './cabanePecheurs.js';
 import { construireDecorCascade } from './cascadeCombat.js';
 import { creerSceneCle } from './cleTombee.js';
+import { creerSceneMur } from './murBrise.js';
 import { PLANS_HAKOBE } from './decorHakobe.js';
 import { creerEnlevement } from './enlevement.js';
 import { creerSceneSentier } from './foret.js';
@@ -746,6 +747,9 @@ async function reposerALAuberge(api, qui, prix, textes, lieu) {
 /** Au fond de la grotte, juste après le 3e combat : le récit où Balkan redevient Macao. */
 const FIN_DU_SORT = { arrivee: { x: 0, z: -28 }, recit: 'malediction' };
 
+/** Après une défaite, se réveille-t-on près d'une lacryma du mont Hakobe ? */
+const reveilHakobe = () => ['hakobe', 'grotte'].includes(partie.histoire.point_controle);
+
 /**
  * Aller à la dernière auberge où l'on a dormi (reprise d'une partie, game over).
  * Sans auberge encore : devant la guilde pour une partie toute neuve, à l'entrée de Magnolia quand on la reprend, à l'auberge après un game over.
@@ -757,9 +761,8 @@ function allerAuberge({ debut = false } = {}) {
   if (macaoEnRetour() && !partie.equipe.includes('mauvefeu')) return aller('grotte', FIN_DU_SORT);
   // Point de sauvegarde de la lacryma, dans le bateau de Bora (tant que le bateau existe).
   if (partie.histoire.point_controle === 'bateau' && etapeHargeon() === 'enlevement') return aller('bateau', {});
-  // Lacrymas du mont Hakobe (au pied, à l'entrée de la grotte, et au fond).
-  if (partie.histoire.point_controle === 'grotte_fond') return aller('grotte', { arrivee: { x: -3.2, z: -17.4 } });
-  if (['hakobe', 'grotte'].includes(partie.histoire.point_controle)) return aller(partie.histoire.point_controle, {});
+  // Lacrymas du mont Hakobe (au pied, et à l'entrée de la grotte).
+  if (reveilHakobe()) return aller(partie.histoire.point_controle, {});
   // Lacryma du bois, devant le camp des bandits (tant que cette équipe peut y aller).
   if (partie.histoire.point_controle === 'foret_fond' && foretPermise()) return aller('foret_fond', { arrivee: { x: 7.4, z: -26 } });
   const lieu = derniereAuberge();
@@ -770,10 +773,10 @@ function allerAuberge({ debut = false } = {}) {
 }
 
 /** Game over : -10 % des joyaux (une seule fois, chez l'hôte), l'équipe se réveille soignée. Renvoie le texte. */
-function gameOver() {
+function gameOver(texte = reveilHakobe() ? hakobe.textes.defaiteLacryma : guilde.textes.gameOver) {
   // L'invité affiche la même perte, calculée sur la bourse d'avant le combat ; seul l'hôte l'applique.
   const perte = session.role === 'invite' ? perteGameOver(session.avantCombat.guilde.joyaux) : subirGameOver();
-  return guilde.textes.gameOver.replace('{joyaux}', formaterJoyaux(perte));
+  return texte.replace('{joyaux}', formaterJoyaux(perte));
 }
 
 /**
@@ -798,7 +801,7 @@ const textesCombat = (T, retour) => ({
   victoire: T.victoireCombat,
   defaite: T.defaite,
   retour,
-  retourDefaite: T.retourAuberge,
+  retourDefaite: reveilHakobe() ? hakobe.textes.retourLacryma : T.retourAuberge,
   recommencer: T.recommencer,
   malade: T.malade,
   fuir: T.fuir,
@@ -2237,13 +2240,15 @@ async function metamorphose(api, avant, apres) {
  * La grotte. Au fond, Lucy est enfermée derrière un mur de glace :
  *  1. Balkan fait tomber une clé d'or, qu'elle ramasse (drapeau « lucy_retrouvee ») : elle apparaît dans l'onglet Équipement ;
  *  2. on revient la voir : son combat avec l'esprit (elle prend la clé elle-même si on a oublié de l'équiper) ;
- *  3. le mur est brisé (« colosse_2_vaincu ») : le colosse attend toute l'équipe.
+ *  3. Natsu brise le mur (murBrise.js, « colosse_2_vaincu ») : le colosse attend toute l'équipe.
  */
 function sceneGrotte(jeu, params) {
   const T = hakobe.textes;
   const h = partie.histoire;
   const libre = Boolean(h.colosse_2_vaincu);
   const finDuSort = params.recit === 'malediction';
+  // Le combat de Lucy vient d'être gagné : Natsu brise la glace sous nos yeux.
+  const sceneMur = params.recit === 'arriveeNatsu' && creerSceneMur({ D: hakobe.grotte.sceneMur, heros: H, aTerre: E.colosse_blesse, debout: E.colosse_furieux, equipe: () => session.joueurs });
   const histoire = optionsHistoire();
   let enCours = false;
   const D = hakobe.grotte.sceneCle;
@@ -2294,8 +2299,8 @@ function sceneGrotte(jeu, params) {
   };
   return sceneMontagne(jeu, 'grotte', params, {
     inviteSortie: T.redescendre,
-    optionsDecor: { mur: !libre },
-    plan: sceneCle.plan,
+    optionsDecor: { mur: !libre || Boolean(sceneMur) },
+    plan: sceneMur ? sceneMur.plan : sceneCle.plan,
     effets: { ...sceneCle.effets, finCle, miseEnPlaceCombat, mur: () => histoire.meneurDeScene && session.api && approcher(session.api) },
     rodeurs: [...hakobe.grotte.rodeurs, ...(libre && !h.colosse_vaincu ? [hakobe.grotte.boss] : [])],
     pnj: [
@@ -2309,13 +2314,13 @@ function sceneGrotte(jeu, params) {
       ...(finDuSort
         ? [E.colosse_furieux, { ...H.mauvefeu, cache: true }].map((d) => ({ ...d, position: [1.3, -30.2], pose: 'affaibli', fixe: true, portee: 0, dialogue: ['…'] }))
         : []),
+      ...(sceneMur ? sceneMur.pnj : []),
     ],
     interactifs: (decor, P) => [
-      lacrymaDuLieu('grotte', { lacryma: decor.lacrymaEntree }, { lacryma: P.lacrymaEntree }),
-      lacrymaDuLieu('grotte_fond', decor, P),
+      lacrymaDuLieu('grotte', decor, P),
       ...(libre ? [] : [{ x: 0, z: P.mur + 1.2, portee: 2.6, invite: T.mur, regard: 'haut', action: approcher }]),
     ],
-    effetsRecit: { metamorphose: (api) => metamorphose(api, 'colosse_furieux', 'mauvefeu') },
+    effetsRecit: { ...(sceneMur && sceneMur.effets), metamorphose: (api) => metamorphose(api, 'colosse_furieux', 'mauvefeu') },
     // Macao est dans l'équipe : il nous suit, et on redescend à pied jusqu'à la guilde, où Roméo l'attend.
     apresRecit: (api, recit) => {
       if (recit !== 'malediction' || !histoire.meneurDeScene) return;
@@ -2329,7 +2334,7 @@ function sceneGrotte(jeu, params) {
 
 /** Le texte de l'écran de fin d'un combat de l'histoire (une défaite applique le game over chez l'hôte). */
 function texteFinHistoire(issue, combat) {
-  if (issue !== 'victoire') return gameOver();
+  if (issue !== 'victoire') return gameOver(combat === 'colosse_2' ? hakobe.textes.defaiteColosse2 : undefined);
   if (combat === 'bateau') return null;
   if (peche.combats[combat]) return peche.textes.victoire;
   if (hakobe.combats[combat]) return hakobe.textes[{ colosse_2: 'victoireColosse2', colosse_3: 'victoireColosse3' }[combat] ?? 'victoireColosse'];
@@ -2575,8 +2580,8 @@ function lancerCombatHistoire(combat, ennemis) {
   if (combat === 'colosse_2') {
     garantirCle('lucy', hakobe.cle.objet);
     preparerLucy();
-    // Perdu : on recommence de la grotte, même sans avoir touché la lacryma.
-    if (partie.histoire.point_controle !== 'grotte_fond') avancerHistoire('point_controle', 'grotte');
+    // Perdu : Natsu et Happy reviennent à l'entrée de la grotte, même sans avoir touché la lacryma.
+    avancerHistoire('point_controle', 'grotte');
   }
   return aller('histoire', { combat, graine: Date.now(), ennemis });
 }

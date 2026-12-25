@@ -35,6 +35,9 @@
     "introEnnemisGrotte": "Des yeux brillent dans le noir !",
     "introColosse2": "À Lucy de jouer ! Invocation › Clé d'or › Tauros",
     "introColosse3": "Balkan voit rouge ! Dernier assaut !",
+    "defaiteColosse2": "Vous perdez {joyaux} joyaux… Natsu et Happy se réveillent soignés près de la lacryma, à l'entrée de la grotte. Lucy vous attend toujours derrière la glace : retournez la voir !",
+    "defaiteLacryma": "Vous perdez {joyaux} joyaux… et vous vous réveillez soignés près de la lacryma.",
+    "retourLacryma": "Retourner à la lacryma",
     "victoireColosse2": "Tauros et Lucy ont fait plier le colosse !",
     "victoireColosse3": "Balkan s'effondre. Le vent se tait enfin.",
     "choixEsprit": "Lucy se bat seule, mais elle va appeler Tauros : celui qui ne joue pas Lucy jouera l'esprit taureau. Si personne ne la prend, l'hôte joue Lucy et l'ami joue l'esprit.",
@@ -167,12 +170,16 @@
         "texte": "Une clé d'or ! C'est celle de Tauros, le Taureau ! Je n'y crois pas, j'en rêvais !"
       },
       {
-        "qui": "Clé d'or",
-        "a": "",
-        "texte": "Lucy obtient la Clé de Tauros !"
+        "qui": "",
+        "texte": "Lucy a obtenu la clé d'or « Tauros »."
       },
       {
         "effet": "rangerCle"
+      },
+      {
+        "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
+        "texte": "Avec Tauros à mes côtés, ce gros tapis va mordre la poussière ! Qu'il revienne un peu, on va le fumer !"
       },
       {
         "qui": "Natsu",
@@ -182,17 +189,15 @@
       {
         "qui": "Lucy",
         "a": "Natsu",
-        "texte": "Surtout pas ! Si le plafond tombe, on est tous dessous. Et maintenant, j'ai de quoi me battre : sans eau, Aquarius ne me servait pas à grand-chose ici."
+        "texte": "Surtout pas ! Si le plafond tombe, on est tous dessous. Cherche un autre passage… Balkan, je m'en charge. Une constellationniste n'est jamais seule !"
       },
       {
-        "qui": "Lucy",
-        "a": ["Natsu", "Happy"],
-        "texte": "Équipez-moi la clé dans le menu, onglet Équipement, puis revenez me voir. Si vous oubliez, je me débrouillerai !"
+        "qui": "",
+        "texte": "Équipez la clé à Lucy dans le menu, onglet Équipement, puis revenez au mur de glace."
       },
       {
-        "qui": "Lucy",
-        "a": ["Natsu", "Happy"],
-        "texte": "Et quand Balkan reviendra, ce sera Invocation, puis Clé d'or, puis Tauros. Il va voir !"
+        "qui": "",
+        "texte": "En combat, pour appeler Tauros : Invocation, puis Clé d'or, puis Tauros."
       },
       {
         "effet": "finCle"
@@ -221,18 +226,29 @@
       },
       {
         "qui": "Lucy",
-        "texte": "Debout, et pas toute seule ! Ouvre-toi, porte du Taureau de cuivre !",
+        "texte": "Debout, et pas toute seule ! Ouvre-toi, porte du Taureau !",
         "a": "Balkan"
       }
     ],
     "arriveeNatsu": [
       {
-        "qui": "Lucy",
-        "texte": "On l'a eu ! …Pourquoi il se relève ?!"
+        "effet": "murPlaces"
       },
       {
-        "fondu": "Le mur de glace vole en éclats…",
-        "duree": 2
+        "effet": "briserMur"
+      },
+      {
+        "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
+        "texte": "On l'a eu !"
+      },
+      {
+        "effet": "balkanSeReleve"
+      },
+      {
+        "qui": "Lucy",
+        "a": "Balkan",
+        "texte": "… Pourquoi il se relève ?!"
       },
       {
         "qui": "Natsu",
@@ -251,6 +267,9 @@
       {
         "qui": "Natsu",
         "texte": "Alors on va cogner jusqu'à ce que ça le lâche."
+      },
+      {
+        "effet": "finMur"
       }
     ],
     "colosse_3": [
@@ -535,6 +554,19 @@
           "position": [0, 2.4, -20.7],
           "cible": [0, 1.2, -27.4]
         }
+      }
+    },
+    "sceneMur": {
+      "balkan": [0, -31],
+      "impact": [0, -24.7],
+      "heros": {
+        "natsu": { "debut": [-1, -21], "fin": [-1.1, -22.2] },
+        "happy": { "debut": [0.3, -20.4], "fin": [0, -22.2] },
+        "lucy": { "debut": [1.1, -28.4], "fin": [1.1, -22.2] }
+      },
+      "plans": {
+        "large": { "position": [0, 6.2, -12.2], "cible": [0, 0.6, -26] },
+        "releve": { "position": [0, 5, -12.4], "cible": [0, 0.35, -27] }
       }
     },
     "groupeSansLucy": "betes_a_deux",
