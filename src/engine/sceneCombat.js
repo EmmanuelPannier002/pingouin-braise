@@ -102,11 +102,12 @@ const POSITIONS_HEROS_4 = [
  */
 const COINS = [[-6.3, -3.3], [-2.9, -3.6], [-4.7, -0.8], [-1.1, 0.3]];
 const PLACES_GROUPE = {
+  '2/0': [[-3.9, -1.9], [-2, 0.5]],
   '2/2': [[-5.6, -2.2], [-2.3, -1.4]],
-  '3/0': [[-5.3, -2.2], [-1.6, -2.2], [-2.2, 0.4]],
+  '3/0': [[-4, -2], [-1.3, -2.2], [-2.4, 0.4]],
   '3/1': [[-5.6, -2.8], [-1.9, -2.9], [-3.8, -0.7]],
   '3/2': [[-5.6, -2.8], [-1.9, -2.9], [-3.8, -0.7]],
-  '4/0': [[-6.3, -2.8], [-3.4, -3.2], [-4.4, -0.8], [-0.9, 0.5]],
+  '4/0': [[-5.9, -2.8], [-2.9, -3.2], [-3.9, -0.7], [-0.9, 0.5]],
   '4/1': COINS,
   '4/2': COINS,
   '4/3': [[-6, -1], [-4, -2.2], [-1.4, -3.4], [-2, 0.6]],
@@ -121,7 +122,27 @@ export function placesDeCombat() {
   return [...POSITIONS_HEROS, ...POSITIONS_HEROS_4, ...[...POSITIONS_HEROS, ...POSITIONS_HEROS_4].map(placeRenfort), ...Object.values(PLACES_GROUPE).flat().filter(([, , altitude]) => !altitude), ...ennemis];
 }
 
-function positionsEnnemis(defs) {
+/** La place [x, z] de chaque ennemi. Quand plusieurs sont identiques, les A sont devant et les B, C… derrière. */
+export function positionsEnnemis(defs) {
+  const pos = placesParTaille(defs);
+  const total = {};
+  // Rang de chacun parmi ses semblables : 0 pour A, 1 pour B… Un ennemi seul de son espèce passe entre les A et les B.
+  const lettres = defs.map(({ id }) => (total[id] = (total[id] ?? -1) + 1));
+  const ordre = (i) => (total[defs[i].id] ? lettres[i] : 0.5);
+  // On n'échange des places qu'entre ennemis de même taille, et seulement s'il y a des semblables parmi eux.
+  for (const grand of [true, false]) {
+    const rangs = defs.map((_, i) => i).filter((i) => (defs[i].taille === 'grand') === grand);
+    if (!rangs.some((i) => total[defs[i].id])) continue;
+    const places = rangs.map((i) => pos[i]).sort((a, b) => avancee(b) - avancee(a));
+    rangs.sort((a, b) => ordre(a) - ordre(b) || a - b).forEach((i, k) => (pos[i] = places[k]));
+  }
+  return pos;
+}
+
+/** Plus c'est grand, plus la place est « devant » : près de la caméra d'abord, puis près des héros (à droite). */
+const avancee = ([x, z]) => z + 0.35 * x;
+
+function placesParTaille(defs) {
   // Les grands au fond au centre, les autres devant, répartis.
   const normaux = defs.map((d, i) => ({ d, i })).filter(({ d }) => d.taille !== 'grand');
   const grands = defs.map((d, i) => ({ d, i })).filter(({ d }) => d.taille === 'grand');
