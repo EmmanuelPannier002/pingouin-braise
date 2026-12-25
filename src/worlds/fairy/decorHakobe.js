@@ -61,7 +61,7 @@ const PLANS = {
     ],
     rond: { x: 0, z: -30, r: 3 },
     defile: 60,
-    points: { arrivee: [0, 31], sortie: 36, grotte: { x: 0, z: -35.6 } },
+    points: { arrivee: [0, 31], sortie: 36, grotte: { x: 0, z: -35.6 }, passage: -35.3 },
     bornes: { x1: -24, x2: 24, z1: -37, z2: 38 },
     coffres: { hauteurs_bracelet: { x: -4.2, z: -20.4 }, hauteurs_est: { x: 20.6, z: 2.2 } },
   },
