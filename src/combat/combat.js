@@ -80,6 +80,9 @@
  *        0 à 100 = dégâts réduits (100 : aucun dégât), au-delà de 100 = l'élément soigne
  *        (150 : soigne 50 % des dégâts qu'il aurait faits, et rend la moitié de ce soin en PM ; Natsu mange le feu)
  *   bonusMagie?: { element: n }         dégâts magiques de cet élément, en % de plus (Bracelet de feu)
+ *   esquive?: n                         points d'esquive en plus, sans dépasser le maximum (Foulard des courants d'air)
+ *   bonusActions?: { idAction: n }      dégâts de cette action, en % de plus (Foulard d'aviateur)
+ *   coutsActions?: { idAction: n }      coût de cette action, en % : -25 = un quart de PM en moins (Foulard léger)
  *   protection?: part des dégâts arrêtée (0.5 : la moitié) par un bouclier, jusqu'à ce qu'une attaque « brise » le casse
  *   immunites?: ['sonne', …]            altérations qui ne prennent jamais sur lui
  *   ia?: { idAction: poids }, xp?,
@@ -170,7 +173,7 @@ export function chanceCritique(chance) {
 export function chanceEsquive(attaquant, cible) {
   const celerite = cible.statuts?.celerite > 0;
   const chant = cible.statuts?.chant_esquive > 0;
-  const bonus = (celerite ? BONUS_ESQUIVE_CELERITE : 0) + (chant ? BONUS_CHANT_ESQUIVE : 0);
+  const bonus = (celerite ? BONUS_ESQUIVE_CELERITE : 0) + (chant ? BONUS_CHANT_ESQUIVE : 0) + (cible.esquive ?? 0) / 100;
   const p = 0.03 + (cible.stats.vitesse - attaquant.stats.vitesse) * 0.01 + cible.stats.chance * 0.002 + bonus;
   return Math.min(celerite ? ESQUIVE_MAX_CELERITE : ESQUIVE_MAX, Math.max(0, p));
 }
@@ -239,6 +242,9 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     // Anciennes données : « faiblesses: ['feu'] » vaut une résistance de -50.
     resistances: { ...Object.fromEntries((def.faiblesses ?? []).map((e) => [e, -50])), ...(def.resistances ?? {}) },
     bonusMagie: { ...(def.bonusMagie ?? {}) },
+    esquive: def.esquive ?? 0,
+    bonusActions: { ...(def.bonusActions ?? {}) },
+    coutsActions: { ...(def.coutsActions ?? {}) },
     protection: def.protection ?? 0,
     immunites: [...(def.immunites ?? [])],
     analyse: false, // vrai une fois scanné : l'interface montre ses PV, PM, faiblesses et résistances
@@ -384,11 +390,12 @@ function surcoutNiveau(parNiveau, niveau) {
  * PM que coûte une action. Invoquer un esprit coûte plus cher à chaque niveau qu'il gagne (`coutParNiveau`).
  * `esprits` : { id: { niveau } }, les `renforts` du combat ou les esprits de la partie.
  * `pmMax` : ceux du lanceur, pour une action qui les coûte tous (`coutTotal`).
+ * `variation` : en %, ce que l'équipement du lanceur change au coût (-25 : un quart en moins).
  */
-export function coutAction(action, esprits = {}, pmMax = 0) {
+export function coutAction(action, esprits = {}, pmMax = 0, variation = 0) {
   if (action.coutTotal) return pmMax;
   const niveau = esprits[espritDe(action)]?.niveau ?? 1;
-  return (action.cout ?? 0) + surcoutNiveau(action.coutParNiveau, niveau);
+  return Math.round(((action.cout ?? 0) + surcoutNiveau(action.coutParNiveau, niveau)) * (1 + variation / 100));
 }
 
 /** Liste des actions d'une unité, avec leur coût du moment et l'indication « utilisable » (assez de PM). */
@@ -397,7 +404,7 @@ export function actionsDisponibles(etat, id) {
   return u.actions.map((idAction) => {
     const def = etat.actions[idAction];
     const epuisee = horlogeEpuisee(etat, u, def.effet);
-    const cout = coutAction(def, etat.renforts, u.pmMax);
+    const cout = coutAction(def, etat.renforts, u.pmMax, u.coutsActions[idAction]);
     const bloquee = actionBloquee(u, idAction);
     const present = espritEnPlace(etat, u, def);
     const toursRepos = u.repos[espritDe(def)] ?? 0;
@@ -732,6 +739,12 @@ function ciblesVisibles(etat, acteur, cibles, effet) {
   }))];
 }
 
+/** L'effet d'une action, avec les dégâts en plus que donne l'équipement de celui qui la fait. */
+function effetRenforce(acteur, actionId, effet) {
+  const bonus = acteur.bonusActions[actionId];
+  return bonus && effet.type === 'degats' ? { ...effet, part: (effet.part ?? 1) * (1 + bonus / 100) } : effet;
+}
+
 function appliquerEffet(etat, acteur, cible, effet, evenements) {
   if (effet.type === 'degats') {
     // Enfermé dans l'horloge : rien ne l'atteint.
@@ -858,7 +871,7 @@ export function atterrir(etat, acteurId) {
   acteur.envol = reste ? { actionId, cibleId, passages } : null;
   acteur.charge = null;
   const action = etat.actions[actionId];
-  const effet = action.effet.puis;
+  const effet = effetRenforce(acteur, actionId, action.effet.puis);
   const allies = effet.type === 'soin';
   const candidats = camp(etat, allies ? acteur.camp : campAdverse(acteur.camp)).filter((u) => estCiblable(u) && (allies || !aLAbri(u)));
   let cible = candidats.find((u) => u.id === cibleId);
@@ -960,7 +973,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     throw new Error(`${acteur.nom} ne connaît pas l'action « ${actionId} »`);
   }
   if (actionBloquee(acteur, actionId)) throw new Error(`${acteur.nom} ne peut pas utiliser « ${action.nom} » ce tour-ci`);
-  const cout = coutAction(action, etat.renforts, acteur.pmMax);
+  const cout = coutAction(action, etat.renforts, acteur.pmMax, acteur.coutsActions[actionId]);
   if (acteur.pm < cout) throw new Error(`${acteur.nom} n'a pas assez de PM`);
   const present = espritEnPlace(etat, acteur, action);
   if (present) throw new Error(`${present.nom} est déjà sur le terrain`);
@@ -986,6 +999,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     evenements.push({ type: 'tirage', acteur: acteur.id, nom: tire.nom });
     effet = tire.effet;
   }
+  effet = effetRenforce(acteur, actionId, effet);
   const idEsprit = effet.type === 'renfort' ? effet.unite : action.invocation?.id;
   if (idEsprit && !etat.apparus.includes(idEsprit)) etat.apparus.push(idEsprit);
 

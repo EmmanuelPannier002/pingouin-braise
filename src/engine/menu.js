@@ -459,6 +459,11 @@ export function creerMenu(o, fermer) {
     };
     if (objet) ligne(objet, '', 'Retirer', () => o.desequiper(objet.id, h.id)).classList.add('porte');
     for (const x of place.disponibles) {
+      // Un même pin ne se porte pas en double : il reste visible, mais grisé.
+      if (x.dejaPorte) {
+        ligne(x, x.quantite > 1 ? `× ${x.quantite}` : '', 'Déjà porté').disabled = true;
+        continue;
+      }
       ligne(x, x.quantite > 1 ? `× ${x.quantite}` : '', objet ? 'Remplacer' : 'Équiper', () => {
         if (objet) o.desequiper(objet.id, h.id);
         return o.equiper(x.id, h.id);

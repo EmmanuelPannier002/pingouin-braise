@@ -199,7 +199,7 @@
     "resistances": {
       "foudre": -25
     },
-    "emplacements": { "pin": 5 },
+    "emplacements": { "pin": 3, "baluchon": 1, "foulard": 1 },
     "croissanceResistances": {
       "feu": 1
     }

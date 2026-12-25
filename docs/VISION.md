@@ -86,16 +86,21 @@ D'autres mondes pourront s'ajouter comme des modules.
   Pendant la protection, le héros est dessiné à genoux derrière la vitre de l'horloge (`src/engine/abri.js`, réglages `abri` de l'action),
   puis il en ressort à sa place.
 - **Équipement** (`content/fairy/equipements.json`, logique dans `src/progression/equipement.js`) :
-  chaque héros a ses emplacements (`emplacements` dans `heros.json`) : Natsu 3 pins et 2 bracelets ; Happy 5 pins ; Lucy 3 pins,
-  1 fouet et ses clés ; Macao 3 pins, 1 bracelet et 1 cigarette. Pins : +3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ;
+  chaque héros a ses emplacements (`emplacements` dans `heros.json`) : Natsu 3 pins et 2 bracelets ; Happy 3 pins, 1 baluchon et 1 foulard ; Lucy 3 pins,
+  1 fouet et ses clés ; Macao 3 pins, 1 bracelet et 1 cigarette. Les pins sont communs à tous et donnent de petits bonus ; le reste est propre à
+  chacun et change la façon de jouer. **Jamais deux fois le même pin sur un héros** ; un pin « plus » (à venir) compte comme un autre pin.
+  **Foulards de Happy** : **douillet** (+4 Défense, +4 Esprit), en vente 2 000 J chez la couturière de Shirotsume.
+  Prêts dans le jeu mais introuvables pour l'instant, à placer plus tard (3 000 J) : **courants d'air** (+10 points d'esquive), **aviateur** (dégâts du Vol +25 %),
+  **léger** (Vol et Lévitation : -25 % de PM). Rien de trop fort au début : le jeu sera long, et le prix oblige à choisir.
+  Son baluchon reste vide pour l'instant (idée : renforcer ses soins). Pins : +3 Force, Défense, Esprit ; +3 Précision ; +4 Chance ;
   +20 PV ; +10 PM ; +2 Vitesse. Bracelets : +25 en feu, foudre, glace ou terre ; guerrier +6 Force -2 Défense ;
   runique +6 Magie +10 PM ; vitalité +60 PV ; **feu** (Natsu seulement) +30 % aux dégâts de feu **magiques**, donc Souffle de feu mais pas Poing de feu, qui est physique
   (`degatsMagiques` dans `equipements.json`). Lucy part avec un Fouet usé (+1 Force), Macao avec sa cigarette (+2 Force, Magie et Esprit).
-  **En vente : seulement les 8 pins**, au magasin de magie de Hargeon et au magasin d'équipement de Magnolia
+  **En vente : les 8 pins**, au magasin de magie de Hargeon et au magasin d'équipement de Magnolia
   (place de la fontaine ; on y entre : l'armurier au comptoir, un soldat et un aventurier qui flânent).
   **Au mont Hakobe**, dans des coffres : Pin de givre (+10 en glace) et Pin d'endurance au début du chemin, Fouet tressé
   (+4 Force, +3 Magie) juste avant Balkan, Bracelet de feu dans les hauteurs, avant la grotte.
-  Si les emplacements d'un héros changent, ce qu'il porte en trop retourne dans le sac au chargement ; un nouvel équipement de départ
+  Si les emplacements d'un héros ou ces règles changent, ce qu'il porte en trop retourne dans le sac au chargement ; un nouvel équipement de départ
   est donné aux parties déjà commencées. Page « Équipement » du menu : le héros au centre, un carré par emplacement ; toucher un
   carré ouvre une petite fenêtre à côté pour équiper, remplacer ou retirer.
 - **Bora de Prominens** (boss de Hargeon, futur personnage jouable) : Tapis écarlate (s'envole puis pique),
@@ -307,7 +312,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   petite ville du sud, à l'ouest du mont Hakobe (le chemin part de celui de la montagne), ouverte à tous. Une place à fontaine,
   une vigne, un jardin, et le **manoir du comte Ebar** en haut du grand escalier : la caméra lève les yeux à mesure qu'on monte
   (option `vue` de `exploration.js`). À l'est, une rue mène au **petit manoir de Kaby Melon** (`construirePetitManoir`, salon dans `salonMelon.js`), en face d'un verger. Une **auberge** où l'on
-  mange et dort (100 J, point de sauvegarde) et un **magasin de vêtements** (la tenue de la quête du comte)
+  mange et dort (100 J, point de sauvegarde) et un **magasin de vêtements** (la tenue de la quête du comte, et le Foulard douillet de Happy)
   (`interieursShirotsume.js`). Les maisons reprennent des façades de Magnolia repeintes (`repeindre.js`) ; une vraie image du même
   nom (`facade_sud_ocre`, `facade_auberge`, `facade_manoir`…) les remplace dès qu'elle est dans `assets/textures/fairy/`,
   à condition de garder la place des portes et des fenêtres du modèle (le relief est calé dessus).

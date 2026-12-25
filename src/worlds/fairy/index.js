@@ -1645,7 +1645,12 @@ async function sceneVetements(jeu) {
     pnj: shirotsume.magasinVetements.personnages,
     menu: menuPartie,
     surPnj: (def, api) => {
-      if (def.service !== 'tenue' || etapeComte() !== 'sansTenue') return false;
+      if (def.service !== 'tenue') return false;
+      // La tenue du comte d'abord, quand on vient pour elle ; sinon, sa boutique.
+      if (etapeComte() !== 'sansTenue') {
+        ouvrirBoutique(api, { titre: def.titre, accueil: def.accueil, articles: def.articles });
+        return true;
+      }
       parHote.lancer('acheter', api);
       return true;
     },

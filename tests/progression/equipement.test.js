@@ -10,7 +10,7 @@ const EQ = parId(equipements);
 
 describe('Équipement', () => {
   it('chaque héros a ses propres emplacements', () => {
-    expect(emplacements(H.happy, 5)).toEqual({ pin: 5 });
+    expect(emplacements(H.happy, 5)).toEqual({ pin: 3, baluchon: 1, foulard: 1 });
     expect(emplacements(H.mauvefeu, 2)).toEqual({ pin: 3, bracelet: 1, cigarette: 1 });
     expect(emplacements(H.grey, 1)).toEqual({ pin: 3, bracelet: 2 });
     const essai = (id, objet) => equiper(H[id], { ...creerEtatHeros(H[id]), equipement: [] }, { [objet]: 1 }, EQ[objet], EQ);
@@ -37,18 +37,36 @@ describe('Équipement', () => {
 
   it('équiper ajoute les bonus et retire du sac ; les emplacements sont limités', () => {
     let etat = creerEtatHeros(H.natsu);
-    let sac = { pin_force: 4, bracelet_ignifuge: 1 };
-    for (let i = 0; i < 3; i++) {
-      const r = equiper(H.natsu, etat, sac, EQ.pin_force, EQ);
+    let sac = { pin_force: 2, pin_garde: 1, pin_mana: 1, pin_eclair: 1 };
+    for (const id of ['pin_force', 'pin_garde', 'pin_mana']) {
+      const r = equiper(H.natsu, etat, sac, EQ[id], EQ);
       expect(r.ok).toBe(true);
       ({ etat, inventaire: sac } = r);
     }
-    expect(equiper(H.natsu, etat, sac, EQ.pin_force, EQ).raison).toBe('plein');
+    expect(equiper(H.natsu, etat, sac, EQ.pin_eclair, EQ).raison).toBe('plein');
     expect(sac.pin_force).toBe(1);
-    expect(statsDuHeros(H.natsu, etat, EQ).force).toBe(H.natsu.stats.force + 9);
+    expect(statsDuHeros(H.natsu, etat, EQ).force).toBe(H.natsu.stats.force + 3);
     const r = desequiper(etat, sac, 'pin_force');
     expect(r.inventaire.pin_force).toBe(2);
-    expect(r.etat.equipement).toEqual(['pin_force', 'pin_force']);
+    expect(r.etat.equipement).toEqual(['pin_garde', 'pin_mana']);
+  });
+
+  it('jamais deux fois le même pin sur un héros, mais un pin « plus » va avec le pin normal, et les bracelets se doublent', () => {
+    const plus = { ...EQ.pin_mana, id: 'pin_mana_plus' };
+    const catalogue = { ...EQ, pin_mana_plus: plus };
+    const etat = { ...creerEtatHeros(H.natsu), equipement: ['pin_mana', 'bracelet_pierre'] };
+    const sac = { pin_mana: 1, pin_mana_plus: 1, bracelet_pierre: 1 };
+    const refus = equiper(H.natsu, etat, sac, EQ.pin_mana, catalogue);
+    expect(refus).toMatchObject({ ok: false, raison: 'double', inventaire: sac });
+    expect(equiper(H.natsu, etat, sac, plus, catalogue).ok).toBe(true);
+    expect(equiper(H.natsu, etat, sac, EQ.bracelet_pierre, catalogue).ok).toBe(true);
+  });
+
+  it("ancienne partie : les pins en double et les 4e et 5e pins de Happy retournent dans le sac, sans rien perdre", () => {
+    const porte = ['pin_endurance', 'pin_endurance', 'pin_force', 'pin_eclair', 'pin_mana'];
+    const r = rangerEnTrop(H.happy, { ...creerEtatHeros(H.happy), equipement: porte }, { pin_mana: 1 }, EQ);
+    expect(r.etat.equipement).toEqual(['pin_endurance', 'pin_force', 'pin_eclair']);
+    expect(r.inventaire).toEqual({ pin_mana: 2, pin_endurance: 1 });
   });
 
   it('les bracelets ajoutent des résistances, les clés ne vont qu\'à Lucy', () => {
