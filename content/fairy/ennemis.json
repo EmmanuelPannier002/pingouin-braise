@@ -497,19 +497,20 @@
       "crane_ecarlate"
     ],
     "ia": {
-      "tapis_ecarlate": 3,
-      "enfer_protuberance": 1,
+      "tapis_ecarlate": 1,
+      "enfer_protuberance": 0.75,
       "fouet_protuberance": 3,
       "douche_ecarlate": 0,
       "crane_ecarlate": 0
     },
     "iaAffaibli": {
-      "tapis_ecarlate": 2,
+      "tapis_ecarlate": 1,
       "enfer_protuberance": 1,
       "fouet_protuberance": 2,
       "douche_ecarlate": 3,
       "crane_ecarlate": 3
     },
+    "tetu": true,
     "resistances": {
       "feu": 50,
       "eau": -25
@@ -543,25 +544,26 @@
       "crane_ecarlate"
     ],
     "ia": {
-      "tapis_ecarlate": 2,
+      "tapis_ecarlate": 1,
       "enfer_protuberance_furieux": 2,
       "fouet_protuberance": 3,
       "douche_ecarlate": 2,
       "crane_ecarlate": 2
     },
     "iaAffaibli": {
-      "tapis_ecarlate": 2,
+      "tapis_ecarlate": 1,
       "enfer_protuberance_furieux": 2,
       "fouet_protuberance": 2,
       "douche_ecarlate": 3,
       "crane_ecarlate": 3
     },
+    "tetu": true,
     "resistances": {
       "feu": 50,
       "eau": -25
     },
     "accelerationSeul": 2,
-    "doubleAction": 0.3,
+    "doubleAction": 0.35,
     "attaquesVariees": true,
     "sprite": "bora"
   },
