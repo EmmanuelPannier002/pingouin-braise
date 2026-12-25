@@ -780,10 +780,9 @@
   },
   "meuh_love": {
     "nom": "Meuh love",
-    "description": "Pour les beaux yeux de ces dames ! Tauros encaisse toutes les attaques qui visent Lucy ou une autre fille de l'équipe, jusqu'à son prochain tour. Coûte des PM à Lucy. Impossible à son dernier tour.",
+    "description": "Pour les beaux yeux de ces dames ! Tauros encaisse toutes les attaques qui visent Lucy ou une autre fille de l'équipe, jusqu'à son prochain tour. Impossible à son dernier tour.",
     "cible": "soi",
-    "cout": 15,
-    "payeInvocateur": true,
+    "cout": 30,
     "rang": 1,
     "effet": {
       "type": "garde",

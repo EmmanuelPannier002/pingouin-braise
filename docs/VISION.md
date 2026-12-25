@@ -238,7 +238,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   À garder : au niveau 3, Lucy doit pouvoir appeler l'esprit taureau deux fois, sinon `colosse_2` devient impossible sans objets.
   Mêmes statistiques de base que Lucy (sans son équipement), sauf Aquarius (magie +4, puis +1 par niveau) et l'esprit taureau
   (force +18, puis +3 par niveau ; PV +20, puis +4 ; défense +3 ; vitesse -2). Les clés d'argent n'ont pas de niveau : leurs effets et leur coût sont fixes.
-  **Meuh love** (taureau, niveau 4, 15 PM **pris à Lucy**, `payeInvocateur`, effet `garde`) : il encaisse toutes les attaques qui visent un personnage féminin de l'équipe
+  **Meuh love** (taureau, niveau 4, 30 PM **pris à Tauros**, rien à Lucy : elle ne paie que l'invocation (demande d'Emmanuel), effet `garde`) : il encaisse toutes les attaques qui visent un personnage féminin de l'équipe
   (Lucy, Reby ; `genre: "feminin"` dans `heros.json`, à mettre sur chaque nouvelle héroïne), jusqu'à son prochain tour ; impossible à
   son dernier tour. **Tous les 10 niveaux de l'invocatrice**, un esprit venu se battre (Tauros, Cancer) reste 1 tour de plus : 4 tours au
   niveau 10 (`dureeRenfort`). C'est déjà codé, mais sans effet tant que le niveau maximum est 8. Plus tard, Aquarius pourra rester en combat : lui donner des `actions` et un effet `renfort`.

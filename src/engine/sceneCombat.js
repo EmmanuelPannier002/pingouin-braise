@@ -563,7 +563,7 @@ export function creerSceneCombat(jeu, options) {
     const toutAnalyse = a.effet.type === 'analyse' && etat.unites.every((u) => u.camp === acteur.camp || u.pv <= 0 || u.analyse);
     return {
       nom: a.nom,
-      detail: a.epuisee ? 'déjà servi' : a.espritEnPlace ? `${a.espritEnPlace} est là` : a.enRepos ? 'se repose 1 tour' : a.bloquee ? 'bloqué ce tour' : toutAnalyse ? 'déjà analysé' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM${a.payeur ? ` de ${a.payeur}` : ''}` : '',
+      detail: a.epuisee ? 'déjà servi' : a.espritEnPlace ? `${a.espritEnPlace} est là` : a.enRepos ? 'se repose 1 tour' : a.bloquee ? 'bloqué ce tour' : toutAnalyse ? 'déjà analysé' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
       aide: a.description,
       desactive: !a.utilisable || personne,
       choisir: () => menuCibles(acteur, a, retour),

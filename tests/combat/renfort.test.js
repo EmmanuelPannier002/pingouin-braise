@@ -135,17 +135,14 @@ describe('Meuh love', () => {
     expect(renforts(4).tonnecorne.actions).toContain('meuh_love');
   });
 
-  it("prend les dégâts de Lucy jusqu'à son prochain tour, et coûte des PM à Lucy, pas à lui", () => {
+  it("prend les dégâts de Lucy jusqu'à son prochain tour, et coûte des PM à Tauros, pas à Lucy", () => {
     const { c, id } = preparer(4, [{ ...mur, stats: { ...mur.stats, vitesse: 30 } }]);
     const { cout } = actions.meuh_love;
     const [pm, pmLucy] = [unite(c, id).pm, unite(c, 'lucy').pm];
-    unite(c, 'lucy').pm = cout - 1;
-    expect(actionsDisponibles(c, id).find((a) => a.id === 'meuh_love')).toMatchObject({ utilisable: false, payeur: 'Lucy' });
-    expect(() => executerAction(c, { acteurId: id, actionId: 'meuh_love' })).toThrow("Lucy n'a pas assez de PM");
-    unite(c, 'lucy').pm = pmLucy;
+    expect(cout).toBe(30);
     executerAction(c, { acteurId: id, actionId: 'meuh_love' });
-    expect(unite(c, id).pm).toBe(pm);
-    expect(unite(c, 'lucy').pm).toBe(pmLucy - cout);
+    expect(unite(c, id).pm).toBe(pm - cout);
+    expect(unite(c, 'lucy').pm).toBe(pmLucy);
     const pv = unite(c, 'lucy').pv;
     const evts = jusquA(c, id);
     expect(evts.some((e) => e.type === 'interpose' && e.protege === 'lucy')).toBe(true);

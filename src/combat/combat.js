@@ -47,7 +47,6 @@
  *   rejoue : true = le lanceur rejoue aussitôt, mais cette action est bloquée pendant ce tour en plus (Dash de Jet),
  *   uneFoisParTour : true = un ennemi en furie, qui joue deux fois, ne peut pas l'enchaîner dans le même tour (Marteler),
  *   cibleSecrete : true = un ennemi qui s'envole n'annonce pas qui il vise (Bond de la falaise),
- *   payeInvocateur : true = les PM sont pris à celui qui a invoqué cet esprit, pas à l'esprit (Meuh love : Lucy paie),
  *   invocation ({ id… } de l'esprit invoqué, pour l'affichage). S'il est dans les `renforts` de creerCombat,
  *   l'action utilise ses statistiques à lui, pas celles de l'invocateur (Aquarius a son propre niveau).
  * }
@@ -401,8 +400,8 @@ export function actionsDisponibles(etat, id) {
     const bloquee = actionBloquee(u, idAction);
     const present = espritEnPlace(etat, u, def);
     const enRepos = espritEnRepos(u, def);
-    const utilisable = !epuisee && !bloquee && payeurDe(etat, u, def).pm >= cout && !present && !enRepos && !gardeImpossible(etat, u, def.effet);
-    return { id: idAction, ...def, cout, epuisee, bloquee, espritEnPlace: present?.nom ?? null, enRepos, payeur: def.payeInvocateur ? payeurDe(etat, u, def).nom : null, utilisable };
+    const utilisable = !epuisee && !bloquee && u.pm >= cout && !present && !enRepos && !gardeImpossible(etat, u, def.effet);
+    return { id: idAction, ...def, cout, epuisee, bloquee, espritEnPlace: present?.nom ?? null, enRepos, utilisable };
   });
 }
 
@@ -444,11 +443,6 @@ function mettreAuRepos(etat, esprit) {
 /** L'unité que cet esprit protégerait : son invocateur, s'il est debout. */
 function invocateurDe(etat, u) {
   return etat.unites.find((x) => u.invocateur && x.camp === u.camp && x.modele === u.invocateur && !x.invocateur && estVivant(x));
-}
-
-/** Celui dont les PM paient cette action : l'invocateur de l'esprit (`payeInvocateur`), sinon le lanceur. */
-function payeurDe(etat, u, action) {
-  return (action.payeInvocateur && invocateurDe(etat, u)) || u;
 }
 
 /** À son dernier tour, il repart aussitôt : il ne protégerait personne. */
@@ -955,8 +949,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   }
   if (actionBloquee(acteur, actionId)) throw new Error(`${acteur.nom} ne peut pas utiliser « ${action.nom} » ce tour-ci`);
   const cout = coutAction(action, etat.renforts, acteur.pmMax);
-  const payeur = payeurDe(etat, acteur, action);
-  if (payeur.pm < cout) throw new Error(`${payeur.nom} n'a pas assez de PM`);
+  if (acteur.pm < cout) throw new Error(`${acteur.nom} n'a pas assez de PM`);
   const present = espritEnPlace(etat, acteur, action);
   if (present) throw new Error(`${present.nom} est déjà sur le terrain`);
   if (espritEnRepos(acteur, action)) throw new Error(`${action.nom} se repose encore`);
@@ -972,7 +965,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     cibles = [cibleId];
   }
 
-  payeur.pm -= cout;
+  acteur.pm -= cout;
   const evenements = [{ type: 'action', acteur: acteur.id, action: actionId, cibles: ciblesVisibles(etat, acteur, cibles, action.effet) }];
   let effet = action.effet;
   if (effet.type === 'hasard') {
