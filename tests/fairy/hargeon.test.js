@@ -94,6 +94,11 @@ describe('Hargeon (contenu)', () => {
     }
   });
 
+  it("l'arrivée sur le bateau commence dans la cale par le message, sans réplique avant", () => {
+    expect(hargeon.scenes.entreeBateau[0].fondu).toMatch(/^Dans la cale/);
+    expect(hargeon.scenes.entreeBateau.filter((l) => l.fondu)).toHaveLength(1);
+  });
+
   it("pas de boîte « Narration » : les scènes n'ont que des répliques, des fondus et des effets connus", () => {
     const effets = new Set(['flammesMain', 'disparition', 'assiettes', 'departLucy', 'flammesNatsu', 'bora', 'lucy', 'cle', 'verseau', 'vague', 'naufrage']);
     for (const lignes of Object.values(hargeon.scenes)) {

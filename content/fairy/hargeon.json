@@ -579,10 +579,6 @@
     ],
     "entreeBateau": [
       {
-        "qui": "Natsu",
-        "texte": "Le voilà, le bateau ! On monte !"
-      },
-      {
         "fondu": "Dans la cale, le bateau tangue doucement…",
         "duree": 1.6
       },
