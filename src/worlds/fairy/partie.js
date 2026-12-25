@@ -56,6 +56,9 @@ const PORTRAITS = Object.fromEntries(Object.entries(portraitsFichiers).map(([c, 
 /** Version des scènes de Hargeon : on la monte quand l'histoire change trop pour reprendre au milieu. */
 const VERSION_HARGEON = 4;
 
+/** Version des règles de mana : 2 depuis que la jauge est fixe (environ 100 PM par héros, sans gain à chaque niveau). */
+const VERSION_MANA = 2;
+
 /** Ce qu'on a au début de l'aventure. */
 /** Part des joyaux perdue en cas de game over. */
 export const PERTE_GAME_OVER = 0.1;
@@ -72,7 +75,7 @@ export function nouvellesDonnees() {
     // Héros qui partent en mission (Lucy les rejoint après Hargeon).
     equipe: [...guilde.equipe],
     // Avancée de l'histoire (missions de l'histoire, étapes franchies…).
-    histoire: { version_hargeon: VERSION_HARGEON },
+    histoire: { version_hargeon: VERSION_HARGEON, version_mana: VERSION_MANA },
   };
 }
 
@@ -132,7 +135,7 @@ export function chargerDonnees(d) {
   partie.esprits = { ...d.esprits };
   partie.equipe = d.equipe ? [...d.equipe] : neuves.equipe;
   // Une sauvegarde sans version date d'avant les versions : sans ce 1, elle passerait pour une partie neuve, jamais mise à jour.
-  partie.histoire = { ...neuves.histoire, version_hargeon: 1, ...d.histoire };
+  partie.histoire = { ...neuves.histoire, version_hargeon: 1, version_mana: 1, ...d.histoire };
   // Anciennes sauvegardes : l'équipement de départ (clé d'Aquarius de Lucy).
   for (const [id, e] of Object.entries(partie.heros)) if (!e.equipement) partie.heros[id] = { ...e, equipement: [...(H[id]?.equipementDepart ?? [])] };
   // Sauvegardes d'avant ce drapeau : Hargeon rendue, Lucy est déjà dans la guilde.
@@ -158,7 +161,8 @@ export function chargerDonnees(d) {
       partie.objets = r.inventaire;
     }
   }
-  // Les PM maximum ont baissé depuis certaines sauvegardes : les jauges ne dépassent pas le maximum.
+  remplirMana();
+  // Les maximums ont pu baisser depuis la sauvegarde : les jauges ne les dépassent pas.
   for (const id of Object.keys(partie.heros).filter((x) => H[x])) partie.heros[id] = bornerPvPm(id, partie.heros[id]);
   if (partie.histoire.mage_rentre) laisserPartirMage();
   accueillirEsprits();
@@ -210,6 +214,16 @@ function migrerHistoire() {
     if (argentPris) partie.objets = { ...partie.objets, cle_plue: 1 };
     else partie.heros.lucy = { ...lucy, equipement: [...lucy.equipement, 'cle_plue'] };
   }
+}
+
+/**
+ * Sauvegardes d'avant la mana fixe : les jauges ont changé de taille (30 PM d'avant n'en valent plus que 10 ou 15).
+ * Tout le monde repart avec sa mana pleine, une seule fois : personne n'y perd.
+ */
+function remplirMana() {
+  if ((partie.histoire.version_mana ?? 1) >= VERSION_MANA) return;
+  for (const id of Object.keys(partie.heros).filter((x) => H[x])) partie.heros[id] = { ...partie.heros[id], pm: statsDuHeros(H[id], partie.heros[id], E).pm };
+  partie.histoire = { ...partie.histoire, version_mana: VERSION_MANA };
 }
 
 /**

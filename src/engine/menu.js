@@ -5,6 +5,7 @@
  */
 import { panneauJoueurs } from './panneauJoueurs.js';
 import { el } from './exploration.js';
+import { apportObjet } from '../progression/inventaire.js';
 import { pictogramme } from './pictogrammes.js';
 import { ELEMENTS, LIBELLES_STATS, ORDRE_STATS } from './libelles.js';
 
@@ -305,9 +306,7 @@ export function creerMenu(o, fermer) {
     const grille = el('div', 'donner-heros');
     const ecoule = soin ? performance.now() - soin.debut : Infinity;
     for (const h of o.equipe()) {
-      const apport = (cle) => (objet.quantite ? Math.max(0, Math.min(objet.effet[cle] ?? 0, h[`${cle}Max`] - h[cle])) : 0);
-      const pv = apport('pv');
-      const pm = apport('pm');
+      const { pv, pm } = objet.quantite ? apportObjet(objet, h) : { pv: 0, pm: 0 };
       const utile = pv > 0 || pm > 0;
       const recu = soin?.heros === h.id && ecoule < DUREE_SOIN;
       const avant = (cle) => (recu ? { avant: soin[cle], ecoule } : null);
