@@ -458,7 +458,7 @@
     "bete": "mini_yeti",
     "sprite": "mini_yeti",
     "stats": {
-      "pv": 125,
+      "pv": 100,
       "pm": 0,
       "force": 16,
       "defense": 11,
@@ -602,7 +602,7 @@
     "sprite": "balkan",
     "tetu": true,
     "stats": {
-      "pv": 200,
+      "pv": 150,
       "pm": 0,
       "force": 23,
       "defense": 12,

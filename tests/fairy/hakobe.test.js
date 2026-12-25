@@ -167,6 +167,32 @@ describe('Mont Hakobe', () => {
     for (const c of Object.values(hakobe.combats)) expect((c.meteoDe ? hakobe[c.meteoDe] : hakobe).meteo.elements.feu).toBe(0.75);
   });
 
+  it('parmi toutes les attaques de Natsu, le Bracelet de feu ne renforce que le Souffle de feu', () => {
+    const natsu = heros.find((h) => h.id === 'natsu');
+    const EQ = Object.fromEntries(equipements.map((e) => [e.id, e]));
+    const degats = (equipement, effet) => {
+      const def = definitionCombat(natsu, { ...creerEtatHeros(natsu), niveau: 8, equipement }, EQ);
+      const { unites } = creerCombat({ heros: [def], ennemis: [ennemis.find((e) => e.id === 'bandit')], actions, hasard: creerHasard(1) });
+      return calculerDegats(unites[0], unites[1], effet, () => 0.5).montant;
+    };
+    const attaques = definitionCombat(natsu, { ...creerEtatHeros(natsu), niveau: 8 }, EQ).actions.filter((id) => actions[id].effet.type === 'degats');
+    expect(attaques).toEqual(expect.arrayContaining(['coup_de_poing', 'poing_de_feu', 'poing_acier_dragon', 'souffle_de_feu']));
+    const renforcees = attaques.filter((id) => degats(['bracelet_feu'], actions[id].effet) !== degats([], actions[id].effet));
+    expect(renforcees).toEqual(['souffle_de_feu']);
+  });
+
+  it("les sorts de glace font toujours au moins la moitié de leur puissance, même contre l'esprit de Lucy", () => {
+    const lucy = heros.find((h) => h.id === 'lucy');
+    for (const [id, sort] of [['colosse_blesse', 'souffle_givre'], ['mini_yeti_frele', 'boule_de_neige']]) {
+      const ennemi = ennemis.find((e) => e.id === id);
+      for (const niveau of [4, 8]) {
+        const { unites } = creerCombat({ heros: [definitionCombat(lucy, { ...creerEtatHeros(lucy), niveau }, {})], ennemis: [ennemi], actions, hasard: creerHasard(1) });
+        const { effet } = actions[sort];
+        expect(calculerDegats(unites[1], unites[0], effet, () => 0.5).montant).toBeGreaterThanOrEqual(Math.floor(ennemi.stats.magie * effet.puissance * 0.5));
+      }
+    }
+  });
+
   it('le combat de Lucy et Tauros garde des mini-yétis plus doux que ceux de la montagne', () => {
     const [fort, frele] = ['mini_yeti', 'mini_yeti_frele'].map((id) => ennemis.find((e) => e.id === id));
     expect(hakobe.combats.colosse_2.ennemis).toEqual(['mini_yeti_frele', 'colosse_blesse', 'mini_yeti_frele']);

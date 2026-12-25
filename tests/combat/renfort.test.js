@@ -39,7 +39,31 @@ describe("esprit en renfort", () => {
     expect(tours.filter((t) => t.id === id)).toHaveLength(3);
     expect(tours.at(-1).evts.some((e) => e.type === 'depart')).toBe(true);
     expect(c.issue).toBe(null);
+    // Il se repose : Lucy joue d'abord un tour sans lui.
+    while (jouer(c).id !== 'lucy');
     expect(invoquer(c).find((e) => e.type === 'renfort').cible).not.toBe(id);
+  });
+
+  it('une fois reparti ou tombé, il faut attendre un tour de Lucy pour le rappeler ; un autre esprit peut venir', () => {
+    for (const fin of ['depart', 'ko']) {
+      const c = combat(1, [mur], { ...lucy, actions: ['tonnecorne', 'aquarius', 'defense'] });
+      const id = invoquer(c).find((e) => e.type === 'renfort').cible;
+      if (fin === 'ko') {
+        unite(c, id).pv = 1;
+        while (debuterTour(c).id !== 'mur') executerAction(c, { acteurId: c.actifId, actionId: 'defense' });
+        executerAction(c, { acteurId: 'mur', actionId: 'attaque', cibleId: id });
+      } else while (unite(c, id).pv > 0) jouer(c);
+      const menu = () => {
+        while (debuterTour(c).id !== 'lucy') executerAction(c, { acteurId: c.actifId, actionId: 'attaque', cibleId: 'lucy' });
+        return Object.fromEntries(actionsDisponibles(c, 'lucy').map((a) => [a.id, a]));
+      };
+      const premier = menu();
+      expect(premier.tonnecorne).toMatchObject({ enRepos: true, utilisable: false });
+      expect(premier.aquarius.utilisable).toBe(true);
+      expect(() => executerAction(c, { acteurId: 'lucy', actionId: 'tonnecorne' })).toThrow('se repose');
+      executerAction(c, { acteurId: 'lucy', actionId: 'defense' });
+      expect(menu().tonnecorne).toMatchObject({ enRepos: false, utilisable: true });
+    }
   });
 
   it('se bat avec les statistiques de son propre niveau', () => {
@@ -143,6 +167,19 @@ describe('Meuh love', () => {
 });
 
 describe('Aquarius', () => {
+  it('se repose aussi un tour après son passage', () => {
+    const c = combat(1, [mur], { ...lucy, actions: ['aquarius', 'defense'] });
+    const prete = () => {
+      while (debuterTour(c).id !== 'lucy') executerAction(c, { acteurId: 'mur', actionId: 'attaque', cibleId: 'lucy' });
+      return actionsDisponibles(c, 'lucy')[0].utilisable;
+    };
+    expect(prete()).toBe(true);
+    executerAction(c, { acteurId: 'lucy', actionId: 'aquarius' });
+    expect(prete()).toBe(false);
+    executerAction(c, { acteurId: 'lucy', actionId: 'defense' });
+    expect(prete()).toBe(true);
+  });
+
   it("frappe avec sa propre magie, celle de son niveau", () => {
     const degats = (niveau) => {
       const c = combat(niveau, [mur], { ...lucy, actions: ['aquarius', 'defense'] });

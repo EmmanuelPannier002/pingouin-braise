@@ -14,14 +14,14 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { accelerateur, ADRESSE, lancerNavigateur, lireOptions, ouvrirPage, preparerEquipe } from './commun.mjs';
+import { accelerateur, ADRESSE, jouerTour, lancerNavigateur, lireCommandes, lireOptions, ouvrirPage, preparerEquipe } from './commun.mjs';
 
 const o = lireOptions(['sortie', 'combat', 'ennemis', 'lieu', 'equipe', 'niveau', 'cles', 'commandes']);
 if (!o.combat && !o.ennemis) {
   console.error('Usage : deux-joueurs.mjs --combat <id> | --ennemis a,b [--lieu hakobe] [--equipe …] [--niveau n] [--cles …] [--commandes …]');
   process.exit(1);
 }
-const chemins = (o.commandes ?? '').split(',').filter(Boolean).map((c) => c.split('>').map((x) => x.trim()));
+const chemins = lireCommandes(o.commandes);
 
 /** Dans la page : garde l'état de fin de chaque tour (pendant les animations, il ne bouge plus). */
 function enregistrer() {
@@ -32,37 +32,6 @@ function enregistrer() {
     window.__tours[etat.tour] = JSON.stringify(etat.unites.map((u) => [u.id, u.pv, u.pm, u.statuts, Math.round(u.attente * 1000)]));
     window.__tour = etat.tour;
   };
-}
-
-/** Dans la page : joue le tour si c'est à ce joueur. Renvoie ce qu'il a choisi, ou null. */
-function jouerTour(chemins) {
-  const menu = document.querySelector('.combat-commandes');
-  if (!menu || menu.hidden) return null;
-  const nom = (b) => b.querySelector('.commande-nom')?.textContent;
-  const boutons = () => [...menu.querySelectorAll('.commandes-liste button')];
-  const titre = () => menu.querySelector('.commandes-titre')?.textContent;
-  const acteur = titre();
-  const cliquer = (texte) => {
-    const b = boutons().find((x) => nom(x) === texte && !x.disabled);
-    b?.click();
-    return Boolean(b);
-  };
-  const viser = () => {
-    if (!menu.hidden) boutons().find((b) => !b.disabled)?.click();
-  };
-  for (const chemin of chemins) {
-    const complet = chemin.every((etape) => cliquer(etape));
-    if (complet) {
-      viser();
-      return `${acteur} : ${chemin.join(' > ')}`;
-    }
-    // Chemin impossible ce tour-ci : retour au menu principal.
-    for (let k = 0; k < 4 && titre() !== acteur; k++) menu.querySelector('.retour')?.click();
-  }
-  // Personne à frapper (Bora s'est envolé) et plus de PM : la défense, sinon il tourne en rond dans les menus.
-  if (!cliquer('Attaque') && !cliquer('Défense')) boutons().find((b) => !b.disabled)?.click();
-  viser();
-  return `${acteur} : Attaque`;
 }
 
 const navigateur = await lancerNavigateur();
