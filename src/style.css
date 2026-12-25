@@ -584,14 +584,14 @@ html, body {
 .interface-nette .combat-equipe:has(.membre:nth-child(4)) { gap: 6px 12px; }
 .interface-nette .combat-equipe .membre { padding: 3px 6px; }
 .interface-nette .combat-equipe .membre.actif { background: #ffe08e; border-color: #c8862a; box-shadow: inset 0 1px 0 #fff3c4, 0 1px 3px rgba(90, 50, 10, 0.4); }
-/* Jusqu'à trois : l'un sous l'autre, assez serrés pour ne pas cacher les pieds de l'équipe. */
+/* Jusqu'à trois (l'un sous l'autre), ou cinq avec un esprit (trois rangées) : assez serrés pour ne pas cacher les pieds de l'équipe. */
 @media (min-width: 761px) and (min-height: 501px) {
-  .interface-nette .combat-equipe:not(:has(.membre:nth-child(4))) { padding: 18px 20px 16px; gap: 2px; }
-  .interface-nette .combat-equipe:not(:has(.membre:nth-child(4))) .membre { padding: 1px 6px; }
-  .interface-nette .combat-equipe:not(:has(.membre:nth-child(4))) .membre-tete { width: 50px; height: 50px; border-width: 2px; }
-  .interface-nette .combat-equipe:not(:has(.membre:nth-child(4))) .membre-tete img { width: 54px; height: 54px; margin: -4px; } /* rogné, jamais réduit : pixels entiers */
-  .interface-nette .combat-equipe:not(:has(.membre:nth-child(4))) .membre-nom { height: 18px; }
-  .interface-nette .combat-equipe:not(:has(.membre:nth-child(4))) .jauge { height: 17px; }
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) { padding: 18px 20px 16px; gap: 2px 12px; }
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .membre { padding: 1px 6px; }
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .membre-tete { width: 50px; height: 50px; border-width: 2px; }
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .membre-tete img { width: 54px; height: 54px; margin: -4px; } /* rogné, jamais réduit : pixels entiers */
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .membre-nom { height: 18px; }
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .jauge { height: 17px; }
 }
 /* Les icônes d'état tiennent dans la ligne du nom, sans l'agrandir. */
 .interface-nette .combat-equipe .membre-nom { flex-wrap: nowrap; height: 20px; font-size: 15px; white-space: nowrap; }

@@ -87,12 +87,12 @@ const POSITIONS_HEROS = [
   [3.9, 1.7],
   [2.1, -3.1],
 ];
-/** À quatre, un peu plus vers le centre : la liste de l'équipe, en bas à droite, prend plus de place. */
+/** À quatre (demande d'Emmanuel) : toujours de haut en bas dans l'ordre de l'équipe, le 4e en bas après Lucy ; Natsu monte pour lui faire de la place. */
 const POSITIONS_HEROS_4 = [
-  [1.9, -1.8],
-  [2.6, -0.5],
-  [3.3, 0.8],
-  [1, -3.2],
+  [1.8, -3.2],
+  [2.45, -1.8],
+  [3.1, -0.4],
+  [3.75, 1],
 ];
 
 /**
