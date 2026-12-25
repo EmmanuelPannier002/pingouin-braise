@@ -430,7 +430,7 @@ describe('Éléments', () => {
   });
 });
 
-describe('Bora au port : attaques variées et deux actions sous 30 % de ses PV', () => {
+describe('Bora au port : attaques variées et furie sous 35 % de ses PV', () => {
   const equipe = () => ['natsu', 'happy', 'lucy'].map((id) => definitionCombat(H[id], { ...creerEtatHeros(H[id]), niveau: 4, pv: 999 }, EQ));
   const port = (graine = 1) => creerCombat({ heros: equipe(), ennemis: [E.bora_furieux], actions, hasard: creerHasard(graine) });
 
@@ -443,17 +443,46 @@ describe('Bora au port : attaques variées et deux actions sous 30 % de ses PV',
       compte[actionId] = (compte[actionId] ?? 0) + 1;
     }
     expect(Object.keys(compte).sort()).toEqual([...E.bora_furieux.actions].sort());
-    expect(compte.tapis_ecarlate).toBeLessThan(600 * 0.25);
+    expect(compte.tapis_ecarlate).toBeLessThan(600 * 0.15);
   });
 
-  it('sous 30 % de ses PV, deux actions de suite, annoncées sur la frise ; au-dessus, une seule', () => {
+  it('au bateau et au port, avoir vu Happy résister un peu au feu ne le fait pas revenir au Tapis écarlate', () => {
+    for (const bora of [E.bora, E.bora_furieux]) {
+      const happy = definitionCombat(H.happy, { ...creerEtatHeros(H.happy), niveau: 3, pv: 999 });
+      const etat = creerCombat({ heros: [{ ...happy, stats: { ...happy.stats, vitesse: 0, chance: 0 } }], ennemis: [bora], actions, hasard: creerHasard(5) });
+      forcerTour(etat, bora.id);
+      executerAction(etat, { acteurId: bora.id, actionId: 'crane_ecarlate', cibleId: 'happy' });
+      expect(resistanceConnue(etat, 'ennemis', 'happy', 'feu')).toBe(false);
+      forcerTour(etat, bora.id);
+      let tapis = 0;
+      for (let i = 0; i < 600; i++) if (choisirActionIA(etat, bora.id).actionId === 'tapis_ecarlate') tapis += 1;
+      expect(tapis).toBeLessThan(600 * 0.27);
+    }
+  });
+
+  it('en furie, pas deux Crânes écarlates dans le même tour', () => {
+    const etat = port();
+    const b = unite(etat, 'bora_furieux');
+    b.pv = 100;
+    const choix = () => new Set(Array.from({ length: 100 }, () => choisirActionIA(etat, b.id).actionId));
+    forcerTour(etat, b.id);
+    expect(choix()).toContain('crane_ecarlate');
+    executerAction(etat, { acteurId: b.id, actionId: 'crane_ecarlate', cibleId: 'lucy' });
+    expect(debuterTour(etat).id).toBe(b.id);
+    expect(choix()).not.toContain('crane_ecarlate');
+    executerAction(etat, { acteurId: b.id, actionId: 'fouet_protuberance', cibleId: 'happy' });
+    forcerTour(etat, b.id);
+    expect(choix()).toContain('crane_ecarlate');
+  });
+
+  it('sous 35 % de ses PV, deux actions de suite, annoncées sur la frise ; au-dessus, une seule', () => {
     const etat = port();
     const b = unite(etat, 'bora_furieux');
     const jouer = () => executerAction(etat, { acteurId: b.id, actionId: 'fouet_protuberance', cibleId: 'natsu' });
-    b.pv = Math.ceil(b.pvMax * 0.3);
+    b.pv = Math.ceil(b.pvMax * 0.35);
     forcerTour(etat, b.id);
     expect(jouer().some((e) => e.type === 'rejoue')).toBe(false);
-    b.pv = Math.ceil(b.pvMax * 0.3) - 1;
+    b.pv = Math.ceil(b.pvMax * 0.35) - 1;
     forcerTour(etat, b.id);
     const ordre = frise(etat, 4);
     expect(ordre).toHaveLength(4);

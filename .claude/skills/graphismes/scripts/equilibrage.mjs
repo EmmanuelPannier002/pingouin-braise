@@ -14,6 +14,8 @@
  *   --niveaux 1,2,3   --essais 400
  *   --niveaux-fixes lucy:1    ces héros gardent ce niveau, --niveaux ne vaut que pour les autres
  *
+ *   --attaques oui     part de chaque attaque choisie par les ennemis
+ *
  *   --parade oui      le héros visé par une attaque chargée se défend (bon joueur)
  *   --levitation annonce  Happy (niveau 4) fait flotter celui que vise une attaque de terre annoncée (envol, charge)
  *   --levitation toujours   pareil, et le plus blessé le reste du temps
@@ -29,7 +31,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values: o } = parseArgs({
-  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'niveaux-fixes', 'essais', 'parade', 'levitation'].map((n) => [n, { type: 'string' }])),
+  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'niveaux-fixes', 'essais', 'attaques', 'parade', 'levitation'].map((n) => [n, { type: 'string' }])),
 });
 if (!o.combat && !o.ennemis && !o.groupe) {
   console.error('Usage : equilibrage.mjs --combat <id> | --ennemis a,b | --groupe <lieu>:<nom>   (détails en haut du script)');
@@ -175,6 +177,13 @@ function jouer(etat, u, objets) {
   return defense ? { actionId: defense.id, cibleId: u.id } : meilleur;
 }
 
+/** Attaques choisies par chaque ennemi : { ennemi: { attaque: nombre } }. */
+const attaques = {};
+function noter(u, actionId) {
+  const compte = (attaques[u.modele] ??= {});
+  compte[actionId] = (compte[actionId] ?? 0) + 1;
+}
+
 function simuler(niveau, graine) {
   const hasard = C.creerHasard(graine);
   const heros = equipe.map((id) => {
@@ -202,6 +211,7 @@ function simuler(niveau, graine) {
       continue;
     }
     const choix = u.camp === 'heros' ? jouer(etat, u, objets) : C.choisirActionIA(etat, u.id);
+    if (o.attaques && u.camp !== 'heros' && choix?.actionId) noter(u, choix.actionId);
     if (choix?.objet) {
       C.utiliserObjet(etat, { acteurId: u.id, ...choix });
       objets[choix.objet.id] -= 1;
@@ -234,3 +244,8 @@ for (const niveau of niveaux) {
   console.log(`| ${niveau} | ${pc(gagnes.length / essais)} | ${pc(moyenne(gagnes, (x) => x.pv))} | ${moyenne(gagnes, (x) => x.ko)?.toFixed(1) ?? '–'} | ${moyenne(gagnes, (x) => x.tours)?.toFixed(1) ?? '–'} |`);
 }
 if (sansFin) console.log(`\n⚠ ${sansFin} combats jamais finis (600 tours) : personne ne peut gagner, ou le joueur automatique tourne en rond.`);
+for (const [ennemi, compte] of Object.entries(attaques)) {
+  const total = Object.values(compte).reduce((a, b) => a + b, 0);
+  const parts = Object.entries(compte).sort(([, a], [, b]) => b - a).map(([id, n]) => `${actions[id].nom} ${Math.round((n / total) * 100)} %`);
+  console.log(`\n${E[ennemi]?.nom ?? ennemi} : ${parts.join(', ')}`);
+}

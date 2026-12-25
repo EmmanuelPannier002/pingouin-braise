@@ -97,9 +97,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   jamais critique : environ 80 PV à Lucy sans protection, 60 avec Plue, 30 si elle se défend en plus, demande d'Emmanuel : elle ne doit
   pas tomber d'un coup avec une résistance ; les autres prennent 25 %), Fouet de la protubérance
   (atteint en vol, plus fort contre Happy), Douche écarlate (feu sur tous : environ la moitié du Crâne écarlate à chacun), Crâne écarlate (feu, très fort).
-  Il ne lance pas de feu sur Natsu. Au bateau, les deux derniers seulement sous la moitié de ses PV (`iaAffaibli`).
+  Il ne lance pas de feu sur Natsu, mais la petite résistance de Happy ne l'arrête pas (`tetu`). **Tapis écarlate reste rare** (demande d'Emmanuel) :
+  environ une attaque sur dix au port, une sur six au bateau. Au bateau, les deux derniers seulement sous la moitié de ses PV (`iaAffaibli`).
   Au port, toutes ses attaques servent dès le début et restent variées même sur une cible qui résiste au feu
-  (`attaquesVariees`), et sous 30 % de ses PV il fait deux actions par tour (`doubleAction`), sans jamais redécoller juste après avoir atterri.
+  (`attaquesVariees`), et sous 35 % de ses PV il entre en furie : deux actions par tour (`doubleAction`), jamais deux Crânes écarlates dans le même tour, sans jamais redécoller juste après avoir atterri.
   Résiste au feu, un peu faible à l'eau. On ne peut fuir aucun des deux combats.
   Phase 1 sur le pont du bateau (fond `fond_pont_bateau`) : Natsu a le **mal des transports**, il est hors combat ;
   Lucy (niveau 1) et Happy se battent seuls, il faut Happy au moins niveau 2 pour avoir une chance (réglé par simulation).
