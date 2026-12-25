@@ -2206,9 +2206,8 @@ function sceneHauteurs(jeu, params) {
   const T = hakobe.textes;
   return sceneMontagne(jeu, 'hauteurs', params, {
     inviteSortie: T.redescendre,
-    interactifs: (decor, P) => [
-      { x: P.grotte.x, z: P.grotte.z + 1.4, portee: 2.2, invite: T.entrerGrotte, regard: 'haut', action: (api) => api.partir(() => aller('grotte', {})) },
-    ],
+    // On entre en avançant sous la voûte, comme pour les autres passages.
+    passage: { invite: T.entrerGrotte, action: () => aller('grotte', {}) },
     sortir: () => aller('hakobe', { arrivee: { x: 0, z: -48 } }),
   });
 }
