@@ -25,7 +25,7 @@ import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
 import peche from '../../../content/fairy/peche.json';
 import { actualiserGroupes, creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRodeur, renvoyerRodeur, repousserRodeur, vaincreRodeur } from '../../progression/rodeurs.js';
-import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
+import { attribuerHeros, attribuerPourCombat, autreRole, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
 import { construireCabane, POINTS_CABANE } from './cabanePecheurs.js';
 import { construireDecorCascade } from './cascadeCombat.js';
 import { creerSceneCle } from './cleTombee.js';
@@ -340,18 +340,17 @@ function optionsAttribution() {
       };
     },
     attribuer: (id, qui) => demander({ id, role: qui === 'moi' ? role() : autreRole(role()) }),
-    diriger: (id) => demander({ id, role: role(), diriger: true }),
     info: () => (session.personnagesFixes ? guilde.textes.attribution.plusTard : null),
   };
 }
 
 /** Hôte (ou seul) : applique un changement, le sauvegarde et le montre aux deux joueurs. */
-function changerAttribution({ id, role, diriger }) {
+function changerAttribution({ id, role }) {
   // Trop tard : le combat ou « Qui joue qui ? » a commencé.
   if (COMBATS.includes(session.scene) || session.choixRoles) return;
   let choix;
   if (session.mode !== 'duo') choix = partie.equipe.includes(id) ? { ...session.choix, hote: id } : session.choix;
-  else choix = (diriger ? dirigerHeros : attribuerHeros)(session.choix, partie.equipe, id, role);
+  else choix = attribuerHeros(session.choix, partie.equipe, id, role);
   recevoirAttribution(choix);
   if (session.id) enregistrerPartie(session.id, { roles: { ...choix } });
   session.reseau?.envoyer('attribution', choix);
@@ -2484,76 +2483,60 @@ async function sceneNaufrage(jeu) {
 }
 
 /**
- * Jeu à 2 : qui joue qui ? Avant les combats de l'histoire (Lucy arrive, Natsu revient…), chacun prend
- * les personnages qu'il veut jouer : un clic prend la carte, un 2e clic la laisse. Ceux que personne
- * ne prend sont joués par l'hôte, qui lance le combat. Le choix est gardé pour les combats suivants.
+ * Jeu à 2 : qui joue qui ? Avant les combats de l'histoire (Lucy arrive, Natsu revient…), chacun prend ou donne
+ * les personnages d'un clic, même ceux de l'autre. L'hôte décide (l'invité lui demande) et lance le combat.
+ * Le choix est gardé pour les combats suivants.
  * Renvoie une promesse : vrai si c'est à ce navigateur de lancer le combat (solo ou hôte).
  */
 function choisirRoles(ids, combat) {
   if (session.mode !== 'duo') return Promise.resolve(true);
   if (session.choixRoles) return session.choixRoles;
   const TH = hargeon.textes;
-  const { reseau } = session;
-  const autre = session.role === 'hote' ? 'invite' : 'hote';
-  // Par défaut, chacun garde le héros avec lequel il se promène.
-  const roles = (session.choix.combat ??= {});
-  if (session.role === 'hote') {
-    for (const role of ['hote', 'invite']) {
-      const id = session.choix[role];
-      if (id && ids.includes(id) && !roles[id]) roles[id] = role;
-    }
-  }
+  const { reseau, role } = session;
+  const hote = role === 'hote';
+  // Tous ont un joueur dès l'ouverture : on peut lancer le combat sans rien toucher.
+  if (hote) session.choix = { ...session.choix, combat: normaliserRoles(session.choix, ids).combat };
   session.choixRoles = new Promise((resoudre) => {
     let fenetre = null;
     const finir = (lancer) => {
       fenetre.fermer();
       arreter();
       session.choixRoles = null;
-      if (session.role === 'hote' && session.id) enregistrerPartie(session.id, { roles: { ...session.choix } });
+      if (hote && session.id) enregistrerPartie(session.id, { roles: { ...session.choix } });
       resoudre(lancer);
+    };
+    const attribuer = (d) => {
+      if (!hote) return reseau.envoyer('roles', { attribuer: d });
+      session.choix = attribuerPourCombat(session.choix, ids, d.id, d.role);
+      reseau.envoyer('roles', { choix: session.choix });
+      fenetre.rafraichir();
     };
     fenetre = creerChoixHeros({
       titre: TH.choixTitre,
       texte: combat === 'colosse_2' ? hakobe.textes.choixEsprit : TH.choixTexte,
       heros: ids.map((id) => ({ id, nom: H[id].nom, couleur: H[id].couleur, portrait: portrait(id) })),
-      role: session.role,
+      role,
       attente: TH.choixAttente,
-      etat: () => ({ proprietaire: (id) => (roles[id] === session.role ? 'moi' : roles[id] === autre ? 'ami' : null) }),
-      choisir: (id) => {
-        if (session.role === 'hote') basculer(id, 'hote');
-        else reseau.envoyer('roles', { basculer: { id, role: 'invite' } });
-      },
+      proprietaire: (id) => (joueurDuHeros(session.choix, id) === role ? 'moi' : 'ami'),
+      attribuer: (id, qui) => attribuer({ id, role: qui === 'moi' ? role : autreRole(role) }),
       commencer: {
         texte: TH.choixCommencer,
         action: () => {
-          reseau.envoyer('roles', { fermer: true, choix: { ...roles } });
+          reseau.envoyer('roles', { fermer: true, choix: session.choix });
           finir(true);
         },
       },
     });
-    // Hôte : prendre ou laisser un personnage, puis prévenir l'autre.
-    const basculer = (id, role) => {
-      if (roles[id] && roles[id] !== role) return;
-      if (roles[id] === role) delete roles[id];
-      else roles[id] = role;
-      reseau.envoyer('roles', { choix: { ...roles } });
-      fenetre.rafraichir();
-    };
-    const remplacer = (choix) => {
-      for (const k of Object.keys(roles)) delete roles[k];
-      Object.assign(roles, choix);
-    };
     const arreter = reseau.sur('roles', (d) => {
-      if (d.basculer && session.role === 'hote') basculer(d.basculer.id, d.basculer.role);
-      if (d.choix && session.role === 'invite') {
-        remplacer(d.choix);
+      if (hote) return d.attribuer && attribuer(d.attribuer);
+      if (d.choix) {
+        session.choix = d.choix;
         fenetre.rafraichir();
       }
-      if (d.fermer && session.role === 'invite') finir(false);
+      if (d.fermer) finir(false);
     });
     session.jeu.ui.append(fenetre.element);
-    if (session.role === 'hote') reseau.envoyer('roles', { ouvrir: true, ids, combat, choix: { ...roles } });
-    else reseau.envoyer('roles', { ouvrir: true, ids, combat });
+    reseau.envoyer('roles', { ouvrir: true, ids, combat, ...(hote && { choix: session.choix }) });
   });
   return session.choixRoles;
 }
@@ -2590,7 +2573,7 @@ function lancerCombatHistoire(combat, ennemis) {
 function ecouterChoixRoles(reseau) {
   reseau.sur('roles', (d) => {
     if (!d.ouvrir || !session) return;
-    if (d.choix && session.role === 'invite') session.choix.combat = { ...d.choix };
+    if (d.choix && session.role === 'invite') session.choix = d.choix;
     const enCours = session.choixRoles;
     const choix = choisirRoles(d.ids, d.combat);
     if (!enCours && d.combat) choix.then((lancer) => lancer && lancerCombatHistoire(d.combat));

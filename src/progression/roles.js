@@ -41,23 +41,27 @@ export function normaliserRoles(choix, equipe) {
 }
 
 /**
- * Donne un héros à un joueur. Si l'autre n'a plus personne, il reçoit en échange le héros
+ * Donne un héros à un joueur, qui le dirige aussitôt (en combat comme en promenade). Si l'autre n'a plus personne, il reçoit en échange le héros
  * avec lequel ce joueur se promenait : personne ne se retrouve sans personnage.
  */
 export function attribuerHeros(choix, equipe, id, role) {
   const c = normaliserRoles(choix, equipe);
-  if (!equipe.includes(id) || !ROLES.includes(role) || c.combat[id] === role) return c;
+  if (!equipe.includes(id) || !ROLES.includes(role)) return c;
+  if (c.combat[id] === role) return { ...c, [role]: id };
   const perdant = autreRole(role);
   const combat = { ...c.combat, [id]: role };
   if (!herosDe(combat, equipe, perdant).length) combat[c[role]] = perdant;
-  return normaliserRoles({ ...c, combat }, equipe);
+  return normaliserRoles({ ...c, [role]: id, combat }, equipe);
 }
 
-/** Se promener avec un autre de ses héros. */
-export function dirigerHeros(choix, equipe, id, role) {
-  const c = normaliserRoles(choix, equipe);
-  if (!equipe.includes(id) || c.combat[id] !== role) return c;
-  return { ...c, [role]: id };
+/**
+ * La même chose juste avant un combat où seuls certains héros se battent (`ids`) : celui qui ne vient pas
+ * de recevoir un héros continue de se promener avec le sien, même s'il ne se bat pas cette fois (Natsu malade).
+ */
+export function attribuerPourCombat(choix, ids, id, role) {
+  const c = attribuerHeros(choix, ids, id, role);
+  const autre = autreRole(role);
+  return c.combat[choix[autre]] === autre ? { ...c, [autre]: choix[autre] } : c;
 }
 
 /** Qui joue ce héros en combat ? Sans choix, chacun joue le sien et l'hôte joue les autres. */

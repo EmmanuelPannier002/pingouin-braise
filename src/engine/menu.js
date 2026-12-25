@@ -149,7 +149,7 @@ function creerFenetre(fermer, classe = '') {
  * @param {(idObjet, idHeros) => { ok, texte }} [o.equiper]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.desequiper]
  * @param {object} [o.attribution]  onglet « Attribuer personnages » : { duo, heros() → [{ id, nom, couleur, portrait?,
- *                                      joueur: 'moi'|'ami', dirige: 'moi'|'ami'|null }], attribuer(id, 'moi'|'ami'), diriger(id), info?() }
+ *                                      joueur: 'moi'|'ami', dirige: 'moi'|'ami'|null }], attribuer(id, 'moi'|'ami'), info?() }
  * @param {string} [o.monnaie]  nom de la monnaie (« J »…)
  * @param {() => void} fermer
  */
@@ -348,27 +348,30 @@ export function creerMenu(o, fermer) {
         'p',
         'attribution-aide',
         a.duo
-          ? "Choisis qui joue chaque personnage en combat, et avec lequel tu te promènes. Chacun garde toujours au moins un personnage : si besoin, vous échangez."
+          ? "Clique sur « Moi » pour jouer un personnage tout de suite, sur « Mon ami » pour le lui donner. Chacun garde toujours au moins un personnage : si besoin, vous échangez."
           : 'Choisis le personnage avec lequel tu te promènes. En combat, tu joues toute l\'équipe.',
       ),
     );
     for (const h of a.heros()) {
       const ligne = el('div', 'ligne-objet attribution-ligne');
       const nom = el('div', 'fiche-nom', h.nom);
-      if (h.dirige === 'ami') nom.append(el('small', '', 'Ton ami se promène avec'));
+      if (a.duo && h.dirige) nom.append(el('small', '', h.dirige === 'moi' ? '🚶 Tu te promènes avec' : '🚶 Ton ami se promène avec'));
       const boutons = el('div', 'menu-cibles');
       if (a.duo) {
         for (const [qui, texte] of [['moi', 'Moi'], ['ami', 'Mon ami']]) {
           const b = el('button', `menu-action attribution-choix${h.joueur === qui ? ' choisi' : ''}`, texte);
           b.setAttribute('aria-pressed', String(h.joueur === qui));
-          b.addEventListener('click', () => h.joueur !== qui && a.attribuer(h.id, qui));
+          // Déjà à lui mais il se promène avec un autre : le clic le lui fait diriger.
+          b.addEventListener('click', () => h.dirige !== qui && a.attribuer(h.id, qui));
           boutons.append(b);
         }
+        ligne.append(portraitHeros(h), nom, boutons);
+        page.append(ligne);
+        continue;
       }
       const marcher = el('button', `menu-action attribution-choix${h.dirige === 'moi' ? ' choisi' : ''}`, h.dirige === 'moi' ? '🚶 Avec toi' : '🚶 Diriger');
-      marcher.disabled = h.joueur !== 'moi';
       marcher.title = `Se promener avec ${h.nom}`;
-      marcher.addEventListener('click', () => h.dirige !== 'moi' && a.diriger(h.id));
+      marcher.addEventListener('click', () => h.dirige !== 'moi' && a.attribuer(h.id, 'moi'));
       boutons.append(marcher);
       ligne.append(portraitHeros(h), nom, boutons);
       page.append(ligne);
