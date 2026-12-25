@@ -92,7 +92,8 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - `teinte` : une forte rotation tache les cheveux roux, bruns ou blonds (pris pour de la peau) ; rester sous 30°.
 
 - Cinématique (`src/engine/cinematique.js`, exemple `naufrage.js`) : viser bas, car les répliques couvrent le bas de l'image ; éclairer les
-  personnages de face (lampe basse, au sud) ; vérifier avec des captures toutes les 0,5 s, et à 2 (chacun la voit, l'hôte attend l'autre).
+  personnages de face (lampe basse, au sud) ; les poser avec `poserActeur()` (`acteurs.js`), sans que deux se
+  chevauchent à l'image (demande d'Emmanuel : « espace les personnages ») ; vérifier avec des captures toutes les 0,5 s, et à 2 (chacun la voit, l'hôte attend l'autre).
 - **Quand un personnage s'adresse à un autre, ils se regardent, sauf si Emmanuel dit le contraire** (sa demande). `src/engine/regards.js` s'en
   charge à chaque réplique : on répond à celui qui vient de parler. Quand ce n'est pas lui, préciser `"a"` dans la réplique (`"a": "Lucy"`,
   `"a": ["Natsu", "Happy"]`, ou `"a": ""` pour une pensée). Relire chaque nouvelle scène en se demandant à qui parle chacun. Un groupe qui

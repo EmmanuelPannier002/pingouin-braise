@@ -10,9 +10,9 @@
 import * as THREE from 'three';
 import { creerCinematique } from '../../engine/cinematique.js';
 import { gerbe } from '../../engine/decor.js';
-import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, TAILLES_CASE } from '../../engine/formatSprites.js';
-import { SpriteAnime } from '../../engine/spriteAnime.js';
+import { LIGNE_AFFAIBLI } from '../../engine/formatSprites.js';
 import { chargerTextures } from '../../engine/textures.js';
+import { poserActeur } from './acteurs.js';
 import { construireDecorPontBateau } from './decorCombat.js';
 import { construirePortHargeon, NAVIRE_PORT, navireDeBora } from './decorHargeon.js';
 import { jouerScene } from './hargeon.js';
@@ -67,12 +67,7 @@ export async function creerSceneNaufrage(jeu, { hargeon, feuilles, esprit, surFi
   pont.scene.add(face);
   const sprites = [];
   const personnage = (cle, place, taille = 'normal') => {
-    const image = feuilles[cle];
-    const cote = TAILLES_CASE[taille];
-    const lignes = image.height / cote > FEUILLE_COMBAT.lignes.length ? [...FEUILLE_COMBAT.lignes, LIGNE_AFFAIBLI] : FEUILLE_COMBAT.lignes;
-    const s = new SpriteAnime(image, { taille: cote, colonnes: FEUILLE_COMBAT.colonnes, lignes });
-    s.objet.position.set(place[0], 0, place[1]);
-    pont.scene.add(s.objet);
+    const s = poserActeur(pont.scene, feuilles[cle], place, taille);
     sprites.push(s);
     return s;
   };
