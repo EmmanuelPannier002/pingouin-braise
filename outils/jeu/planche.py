@@ -1,7 +1,7 @@
 """
 Examine une planche de sprites (reçue de ChatGPT, ou déjà recalée) avant de la mettre dans le jeu.
 
-  python3 .claude/skills/graphismes/scripts/planche.py recue_combat.png [autre.png …] --sortie /tmp/planches [--case 128]
+  python3 outils/jeu/planche.py recue_combat.png [autre.png …] --sortie /tmp/planches [--case 128]
 
 Écrit ce qui cloche (taille, fond opaque, dessin qui déborde, pieds, pose affaiblie déjà couchée), les options à donner
 à outils/recaler_sprites.py, et une image agrandie avec le nom de chaque ligne et la ligne des pieds : l'OUVRIR pour
@@ -26,7 +26,7 @@ def verifier_style(image, case, case_voulue):
     part = pareils / max(1, len(opaques))
     print(f'  style : {couleurs} couleurs, {part:.0%} des pixels sur la grille de {facteur} × {facteur}')
     if couleurs > 64 or part < 0.6:
-        print('  ✗ PAS LE STYLE DU JEU (pixels trop fins ou dégradés) : ne pas la livrer telle quelle, voir « Même style » dans contenu.md.')
+        print('  ✗ PAS LE STYLE DU JEU (pixels trop fins ou dégradés) : ne pas la livrer telle quelle, voir « Même style » dans le skill personnages-et-sprites.')
 
 
 def examiner(chemin, case_voulue, sortie):

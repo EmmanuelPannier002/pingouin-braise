@@ -1,7 +1,7 @@
 /**
  * Vérifie que le jeu en ligne est bien la dernière version de main. À lancer après une fusion.
  *
- *   git fetch origin main && node .claude/skills/graphismes/scripts/en-ligne.mjs --textes "Tauros,Horlogium" --images taurus_combat,sapin_neige
+ *   git fetch origin main && node outils/jeu/en-ligne.mjs --textes "Tauros,Horlogium" --images taurus_combat,sapin_neige
  *
  *   --textes a,b   textes nouveaux qui doivent être dans le jeu publié
  *   --images a,b   images nouvelles (sans .png) : celles du site doivent être identiques à celles de main

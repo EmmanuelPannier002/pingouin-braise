@@ -3,7 +3,7 @@
  * que la caméra bouge. Une capture fixe ne le montre pas.
  *
  *   npm run dev -- --port 5173          (dans un autre terminal)
- *   node .claude/skills/graphismes/scripts/sols.mjs [lieu …]          (tous les lieux par défaut)
+ *   node outils/jeu/sols.mjs [lieu …]          (tous les lieux par défaut)
  */
 import { ADRESSE, lancerNavigateur } from './commun.mjs';
 

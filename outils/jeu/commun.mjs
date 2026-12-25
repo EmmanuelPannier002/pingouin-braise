@@ -1,4 +1,4 @@
-/** Outils communs aux scripts du skill : navigateur sans écran, et jeu accéléré. */
+/** Outils communs aux scripts de ce dossier : navigateur sans écran, et jeu accéléré. */
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';

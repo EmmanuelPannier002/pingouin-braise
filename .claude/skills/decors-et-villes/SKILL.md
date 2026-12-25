@@ -1,15 +1,16 @@
 ---
-name: graphismes
-description: Concevoir le jeu Pingouin Braisé sans repartir de zéro. À utiliser avant de coder et avant de livrer, dès qu'une tâche touche à une image, un décor, un meuble ou un bâtiment, une planche de sprites reçue, un ennemi, un boss, un esprit, un fond de combat, l'équilibrage, le jeu à deux ou la mise en ligne.
+name: decors-et-villes
+description: Construire ou corriger un lieu du jeu Pingouin Braisé. À utiliser avant de coder et avant de livrer, dès qu'une tâche touche à une ville, une maison, une boutique, un intérieur, un arbre, un sol, un meuble, un bateau, une grotte, la carte du monde, une texture, le relief, l'éclairage ou la caméra d'un lieu.
 ---
 
-# Concevoir le jeu : graphismes et contenu
+# Décors et villes
 
-**Planche de sprites reçue, ennemi, esprit, fond de combat, équilibrage, test à 2 joueurs, publication :** suivre la recette de
-[`references/contenu.md`](references/contenu.md), qui donne aussi les outils déjà prêts. La suite de cette page concerne les décors.
+Comment poser les images dans la scène 3D pour que ce soit beau **vu par le joueur**, et comment le vérifier.
+Fond de combat : skill `combats-et-equilibrage`. Personnages et feuilles de sprites : skill `personnages-et-sprites`.
 
-Le format des feuilles de sprites est dans `docs/SPRITES.md`. Ici : comment poser les images
-dans la scène 3D pour que ce soit beau **vu par le joueur**, et comment le vérifier.
+**Ce qu'Emmanuel aime** : un mélange de 2D et de 3D façon Octopath Traveler, avec le plus de relief possible, des lieux vivants (eau, feuillages,
+passants, drapeaux) et remplis, mais jamais encombrés. Modèles qu'il a validés : le port et ses bateaux (« magnifique »), Magnolia, Shirotsume, l'armurerie, l'appartement de Lucy.
+Pour un grand changement de style, lui montrer d'abord une image de proposition.
 
 ## 1. Volume ou panneau plat ?
 
@@ -23,7 +24,6 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Une image dessinée en perspective (on y voit déjà le dessus) posée debout paraît trop haute, chevauche la rangée
   de derrière et cache les personnages. C'était le bug des tables de la guilde : augmenter l'espacement ne suffit
   pas, il faut passer en volume.
-
 - Petit objet dessiné vu d'en haut, posé sur une table (assiette, chope, pile) : image **penchée face à la caméra**, avec
   `vaisselle()` / `tablee()` (`src/worlds/fairy/vaisselle.js`). La liste `VAISSELLE` est réutilisable sur toute table ;
   hors des intérieurs de Hargeon, régler `pente` selon la caméra du lieu. Le plat d'un client : `plat` dans `hargeon.json`.
@@ -67,7 +67,7 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   les décaler de 0,02.
 - Rues pavées qui se croisent (retour d'Emmanuel : « le sol au milieu tremble ») : chacune à sa hauteur, et la même texture calée
   sur le monde avec `calerAuMonde()`, pour que le croisement ne se voie pas. Aucune capture fixe ne montre ce défaut : après tout
-  changement de sol, lancer `node .claude/skills/graphismes/scripts/sols.mjs [lieu …]`, qui liste les sols superposés.
+  changement de sol, lancer `node outils/jeu/sols.mjs [lieu …]`, qui liste les sols superposés.
 - Bout de chemin (retour d'Emmanuel : « il s'arrête de manière un peu brute ») : jamais de coupure ni de bout arrondi dans l'herbe. Sur la carte du
   royaume, ajouter la route à `fondus` (`content/fairy/monde.json`) : elle continue jusqu'au lieu (montagne, bois) en s'effaçant par taches.
 - Herbe contre pavés ou terre (retour d'Emmanuel : « la frontière est trop nette ») : jamais de ligne droite. `creerLisiere()`
@@ -81,32 +81,11 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 - Tout bâtiment qui peut se trouver entre la caméra et le joueur doit s'effacer : `creerEffaceur()` (`decorVille.js`,
   utilisé à Hargeon et au port) ou `masquables` avec `devant` (Magnolia). L'enseigne s'efface avec son bâtiment.
 - Ne pas bloquer la caméra (`cadrer`) pour éviter un toit : le joueur sortirait de l'écran.
-- PNJ assis : `assis: true` et `feuilleAssise()` (`src/engine/assis.js`) fabriquent la pose à partir de la feuille debout.
-  Clients de la taverne : `taverne.clients` dans `hargeon.json` (table + côté), places dans `TABLES_TAVERNE`.
-- Objet tenu en main : ne pas le redessiner en quelques pixels dans la feuille (retour d'Emmanuel : bières « pauvres », et à moitié dans la
-  table). C'est la vraie image posée sur la table qui va dans la main (`animerChope()`, `MAINS` dans `assis.js`), toujours plus haut que le plateau.
 - Un personnage éclairé seulement par derrière est tout noir : prévoir une lampe côté caméra (sud) près de lui.
 - Intérieur en plein jour (retour d'Emmanuel : « trop sombre, il fait jour dehors ») : plusieurs fenêtres, dont une sur chaque mur visible,
   taches de soleil au sol, parquet et lambris clairs, et l'option `jour` de `piece()` (lumière blanche du ciel, lampes orange presque
   éteintes). Exemple : `appartementLucy.js`. Puis vérifier que rien n'éblouit : cheminée (`chemineeImage(o, 0.25)`), murs presque blancs.
-- `teinte` : une forte rotation tache les cheveux roux, bruns ou blonds (pris pour de la peau) ; rester sous 30°.
-
-- Cinématique (`src/engine/cinematique.js`, exemple `naufrage.js`) : viser bas, car les répliques couvrent le bas de l'image ; éclairer les
-  personnages de face (lampe basse, au sud) ; les poser avec `poserActeur()` (`acteurs.js`), sans que deux se
-  chevauchent à l'image (demande d'Emmanuel : « espace les personnages ») ; vérifier avec des captures toutes les 0,5 s, et à 2 (chacun la voit, l'hôte attend l'autre).
-- **Quand un personnage s'adresse à un autre, ils se regardent, sauf si Emmanuel dit le contraire** (sa demande). `src/engine/regards.js` s'en
-  charge à chaque réplique : on répond à celui qui vient de parler. Quand ce n'est pas lui, préciser `"a"` dans la réplique (`"a": "Lucy"`,
-  `"a": ["Natsu", "Happy"]`, ou `"a": ""` pour une pensée). Relire chaque nouvelle scène en se demandant à qui parle chacun. Un groupe qui
-  parle d'une seule voix : `voix` dans sa fiche. Un public captivé (les admiratrices de Bora) : `regarde: '<id>'`, il ne quitte pas l'autre des
-  yeux ; sans cela, un PNJ immobile tourne la tête au hasard. Cinématique (feuilles de combat, d'un seul côté) : `sprite.retourner()`.
-- Personnages collés pendant un dialogue (retour d'Emmanuel : « Natsu est vraiment collé dans Lucy ») : `espacement.js` écarte tout seul le joueur et ses
-  compagnons à chaque dialogue. Une place posée à la main (`placerCompagnon(…, true)`, PNJ, cinématique) n'est pas corrigée : au moins 1,35 unité côte à
-  côte, 2,2 l'un derrière l'autre. Ajouter la scène à `tests/engine/espacement.test.js`.
-- Personnage dont on parle dans une scène (retour d'Emmanuel : Lucy absente de son propre enlèvement) : il doit être **à l'image**, même s'il vient de
-  quitter l'équipe. Le remettre en PNJ le temps de la scène ; modèle : `enlevement.js`.
-- Scène entre personnages dans un lieu normal (exemple `retrouvailles` dans `index.js`) : sans mise en place, l'équipe et la bulle cachent
-  tout. Faire un court fondu, poser chacun autour (`placerJoueur`, `placerCompagnon(…, true)`), serrer le cadre avec `plan`, et cacher les
-  passants entre la caméra et la scène.
+- PNJ assis, objet tenu en main, recoloration d'un habitant : skill `personnages-et-sprites`. Scène entre personnages : `cinematiques-et-dialogues`.
 
 ## 5. Aucune face oubliée
 
@@ -149,8 +128,7 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
   couleur dans `PEINTURES`, sans nouvelle image. La méthode sert pour tout grand objet dessiné de côté : projeter le dessin sur une forme
   galbée, puis refaire en vrai ce qui dépasse (lisses, balustres, mâts, voiles, toit), le tout placé en pixels du dessin.
 - **Fond de combat : toujours un sol en relief, pour chaque nouveau fond** (demande d'Emmanuel). Recette et modèles dans
-  [`references/contenu.md`](references/contenu.md), « Un fond de combat ».
-
+  le skill `combats-et-equilibrage`, « Un fond de combat ».
 - Extérieur : un sol vallonné avec un chemin creusé et des talus (`reliefForet.js`, `epouserRelief()`), à déclarer dans `carte.hauteurSol`.
   Assombrir les creux et éclairer les bosses par sommet : vu de haut, le relief seul se devine à peine.
 - Arbres, buissons, étals et lampadaires (retour d'Emmanuel : « collé et en 2D, c'est moyen ») : `volumesVille.js` les bâtit à partir de
@@ -211,59 +189,29 @@ Un bâtiment caché en partie sur le dessin se complète avec `ajouts` (bas de m
 Les ombres portées (`shadowMap`) ne sont allumées que sur cette carte, chez Lucy et à l'armurerie.
 Un sol ou une mer qui disparaît d'un coup = une erreur de shader : lire la console du navigateur, pas seulement `pageerror`.
 
-## 7. Sens des sprites
-
-- Exploration : lignes bas, gauche, droite, haut ; vérifier que gauche et droite ne sont pas inversées.
-- Combat : héros et ennemis doivent se faire face **à l'écran**. Regarder si le jeu retourne déjà la feuille
-  (`src/worlds/fairy/sprites.js`) avant de la retourner soi-même.
-- **Hyper important (demande d'Emmanuel) : pour chaque sprite de combat, se demander à chaque fois « de quel côté est-il tourné ? ».** Un
-  ennemi est à gauche de l'écran et regarde à droite, vers l'équipe, dans **toutes** ses poses : garde, attaque, magie, dégâts, affaibli,
-  et aussi quand il tombe et meurt.
-- Le piège de la mort : regarder si le personnage est couché **sur le ventre ou sur le dos** (choix d'Emmanuel). Dans `assets/`, avant le
-  retournement fait par le jeu :
-  - **sur le ventre**, il est tombé en avant : tête à **gauche** (bandit, faux mage, Natsu, balkan). En combat, l'ennemi a la tête vers l'équipe ;
-  - **sur le dos**, il est tombé en arrière : tête à **droite**, pieds devant (Bora). En combat, l'ennemi a les pieds vers l'équipe.
-  Bora, sur le dos, avait la tête à gauche : il mourait comme un héros. Corrigé avec `outils/recaler_sprites.py --retourner-ko`.
-  Ne pas retourner pour autant les bandits et les faux mages : essayé, refusé.
-- Nouvel ennemi : ouvrir les six images de `combat.mjs`, surtout `ko`, et vérifier ce sens pour chacun avant de livrer.
-- Groupes de 3 ou 4 en combat : photographier avec le bouton « Fuir » (menu plus haut) ; personne ne cache une tête ni ne
-  passe sous le menu (`PLACES_GROUPE` dans `sceneCombat.js`).
-- Bateau, animal, enseigne : l'avant va dans le sens du déplacement, et aucun texte ne se lit à l'envers.
-
-## 8. Cohérence 2D / 3D
+## 7. Cohérence 2D / 3D
 
 Même palette, même taille de pixels, même lumière (d'en haut à gauche) et même contour sombre que les voisins.
 Pas de volume lisse et uni à côté de pixel art : l'habiller d'un morceau d'image. S'il manque une image, le dire à
 Emmanuel avec le message prêt pour ChatGPT, plutôt que de livrer un bloc de couleur sans prévenir.
 
-Interface de l'écran de victoire (choix d'Emmanuel : « plus net et moins pixelisé ») : cadres lissés de `assets/interface/net/`, faits par
-`outils/lisser_interface.py`. Les têtes gardent leurs pixels (lissées, elles perdent leurs yeux), agrandies d'un nombre **entier** de fois :
-choisir d'abord la taille à l'écran, puis le cadrage dans la feuille. Une carte habillée d'une image a une hauteur fixe : un `min-height` oublié l'étire.
-
-Fenêtres de dialogue (choix d'Emmanuel : « notre design sombre ») : cadre `cadre-nuit` sur fond de nuit, comme l'ordre des tours, règle `.interface-nette .dialogue`.
-Elle ne doit jamais cacher un personnage (retour d'Emmanuel : « ça masque Natsu ») : `remonteeDialogue()` (`cadrageDialogue.js`) remonte l'image juste assez.
-Vérifier un dialogue avec le joueur tout en bas du lieu (porte de la guilde, entrée de Magnolia), pas seulement au milieu.
-
-Interface de combat : même famille (`cadre-uni`, `cadre-nuit`), section « Combat (choix d'Emmanuel) » de `src/style.css`. Ni l'équipe ni les commandes ne
-doivent cacher les pieds d'un combattant : vérifier à 3 et à 4 (Tauros invoqué), en 1280 × 720 et en 1440 × 810.
-
-## 9. Vérifier depuis la caméra du joueur (obligatoire)
+## 8. Vérifier depuis la caméra du joueur (obligatoire)
 
 La caméra ne tourne pas : c'est en déplaçant le joueur qu'on change d'angle. Photographier **au moins 4 endroits** :
 devant l'objet, à sa gauche, à sa droite (pignons et côtés), et derrière lui.
 
 ```
 npm run dev -- --port 5173
-node .claude/skills/graphismes/scripts/captures.mjs hargeon /tmp/captures "-13,-8" "-20,-8" "-5,-8" "-13,-20"
+node outils/jeu/captures.mjs hargeon /tmp/captures "-13,-8" "-20,-8" "-5,-8" "-13,-20"
 ```
 
 Le script prévient si un point est inaccessible au joueur : en choisir un autre. Pour un combat : `combat.mjs`
-(voir `references/contenu.md`), qui photographie le menu et toutes les poses.
+(skill `combats-et-equilibrage`), qui photographie le menu et toutes les poses.
 Avant de livrer, faire aussi **la visite complète** (tous les lieux, une à deux minutes) : une brique de
 `decorVille.js` sert dans plusieurs lieux.
 
 ```
-node .claude/skills/graphismes/scripts/captures.mjs tour /tmp/tour
+node outils/jeu/captures.mjs tour /tmp/tour
 ```
 
 Quand Emmanuel signale un bug que la visite n'a pas montré : ajouter le point dans `TOUR` (dans le script) et la leçon ici.
@@ -275,7 +223,7 @@ modifié. Corriger, reprendre les captures, recommencer.
 Ensuite, marcher dans le jeu jusqu'aux PNJ et aux portes voisines si les collisions ont changé, puis `npm test` et
 `npm run build`.
 
-## 10. Liste de contrôle d'une ville (demande d'Emmanuel : « fais bien attention à tous les détails »)
+## 9. Liste de contrôle d'une ville (demande d'Emmanuel : « fais bien attention à tous les détails »)
 
 Chaque ligne vient d'une de ses remarques. À passer en revue pour **chaque nouvelle ville**, et pour toute zone modifiée :
 
@@ -299,7 +247,8 @@ Chaque ligne vient d'une de ses remarques. À passer en revue pour **chaque nouv
 - [ ] **Un bâtiment qui domine la ville se voit dès l'entrée** : régler `vue` (la caméra lève les yeux) et la brume, qui l'effaçait.
 - [ ] **Maison d'une autre ville reprise** : la repeindre (`repeindre.js`), sinon on croit être dans la même ville.
 
-## 11. Livrer
+## 10. Livrer
 
 Relire la demande d'Emmanuel phrase par phrase et ses captures, zone par zone : chaque remarque est corrigée, ou
 signalée comme non faite. Joindre une capture après correction prise du même point de vue que la sienne.
+Publication : skill `jeu-a-deux-et-mise-en-ligne`.

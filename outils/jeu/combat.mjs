@@ -2,8 +2,8 @@
  * Photographie un combat : le menu ouvert, puis chaque pose de tous les combattants.
  *
  *   npm run dev -- --port 5173          (dans un autre terminal)
- *   node .claude/skills/graphismes/scripts/combat.mjs --sortie /tmp/combat --ennemis ours_blanc,tigre_sabre,mini_yeti --lieu hakobe
- *   node .claude/skills/graphismes/scripts/combat.mjs --sortie /tmp/combat --combat colosse_3 --equipe natsu,happy,lucy --niveau 4
+ *   node outils/jeu/combat.mjs --sortie /tmp/combat --ennemis ours_blanc,tigre_sabre,mini_yeti --lieu hakobe
+ *   node outils/jeu/combat.mjs --sortie /tmp/combat --combat colosse_3 --equipe natsu,happy,lucy --niveau 4
  *
  *   --combat <id>   combat de l'histoire, ou --ennemis a,b avec --lieu (port, hakobe, hauteurs, grotte ; sinon la clairière)
  *   --ecran 1920x540  taille de la fenêtre (1280x720) ; à essayer en large pour tout fond de combat
