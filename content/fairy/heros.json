@@ -18,16 +18,16 @@
       "vitesse": 12
     },
     "croissance": {
-      "pv": 22,
-      "pm": 5,
-      "force": 4,
-      "defense": 2,
-      "magie": 3,
-      "esprit": 2,
-      "resistance": 1,
-      "precision": 1,
-      "chance": 1,
-      "vitesse": 1
+      "pv": [24, 20, 22, 22, 26, 18, 22],
+      "pm": [5, 6, 4, 5, 6, 4, 5],
+      "force": [3, 3, 3, 2, 3, 3, 3],
+      "defense": [2, 3, 2, 2, 3, 2, 2],
+      "magie": [3, 2, 3, 3, 2, 3, 2],
+      "esprit": [3, 2, 2, 3, 2, 3, 2],
+      "resistance": [1, 2, 1, 2, 1, 2, 1],
+      "precision": [1, 1, 2, 1, 1, 2, 1],
+      "chance": [1, 2, 1, 1, 2, 1, 1],
+      "vitesse": [1, 2, 0, 1, 2, 0, 1]
     },
     "actions": [
       "coup_de_poing",
@@ -86,16 +86,16 @@
       "vitesse": 11
     },
     "croissance": {
-      "pv": 18,
-      "pm": 6,
-      "force": 2,
-      "defense": 2,
-      "magie": 4,
-      "esprit": 3,
-      "resistance": 1,
-      "precision": 1,
-      "chance": 1,
-      "vitesse": 1
+      "pv": [18, 21, 15, 18, 21, 15, 18],
+      "pm": [6, 6, 7, 5, 6, 7, 5],
+      "force": [3, 1, 2, 2, 3, 1, 2],
+      "defense": [2, 2, 3, 1, 2, 3, 1],
+      "magie": [4, 5, 3, 4, 5, 3, 4],
+      "esprit": [4, 2, 3, 3, 4, 2, 3],
+      "resistance": [1, 1, 2, 0, 1, 2, 0],
+      "precision": [1, 2, 0, 1, 2, 0, 1],
+      "chance": [2, 0, 1, 1, 2, 0, 1],
+      "vitesse": [1, 1, 2, 0, 1, 2, 0]
     },
     "actions": [
       "attaque",
@@ -124,16 +124,16 @@
       "vitesse": 15
     },
     "croissance": {
-      "pv": 18,
-      "pm": 6,
-      "force": 2,
-      "defense": 2,
-      "magie": 4,
-      "esprit": 3,
-      "resistance": 1,
-      "precision": 1,
-      "chance": 1,
-      "vitesse": 1
+      "pv": [18, 18, 21, 15, 18, 21, 15],
+      "pm": [7, 5, 6, 6, 7, 5, 6],
+      "force": [2, 3, 1, 2, 3, 1, 2],
+      "defense": [3, 1, 2, 2, 3, 1, 2],
+      "magie": [4, 4, 5, 3, 4, 5, 3],
+      "esprit": [3, 4, 2, 3, 4, 2, 3],
+      "resistance": [2, 0, 1, 1, 2, 0, 1],
+      "precision": [1, 1, 2, 0, 1, 2, 0],
+      "chance": [1, 2, 0, 1, 2, 0, 1],
+      "vitesse": [2, 0, 1, 1, 2, 0, 1]
     },
     "actions": [
       "attaque",
@@ -162,23 +162,15 @@
       "vitesse": 20
     },
     "croissance": {
-      "pv": 10,
-      "pm": 4,
-      "force": [
-        1,
-        2,
-        2,
-        1,
-        2,
-        1,
-        2
-      ],
-      "defense": 1,
-      "magie": 2,
-      "esprit": 1,
-      "resistance": 1,
-      "precision": 1,
-      "chance": 2,
+      "pv": [13, 7, 10, 10, 13, 7, 10],
+      "pm": [4, 5, 3, 4, 5, 3, 4],
+      "force": [1, 2, 2, 1, 2, 1, 2],
+      "defense": [1, 2, 0, 1, 2, 0, 1],
+      "magie": [3, 1, 2, 2, 3, 1, 2],
+      "esprit": [1, 1, 2, 0, 1, 2, 0],
+      "resistance": [1, 2, 0, 1, 2, 0, 1],
+      "precision": [2, 0, 1, 1, 2, 0, 1],
+      "chance": [2, 2, 3, 1, 2, 3, 1],
       "vitesse": [2, 2, 1, 2, 1, 1, 1]
     },
     "actions": [
@@ -237,15 +229,15 @@
     },
     "croissance": {
       "pv": [12, 12, 24, 24, 18, 18, 18],
-      "pm": 13,
-      "force": 1,
-      "defense": 1,
-      "magie": 5,
-      "esprit": 4,
-      "resistance": 1,
-      "precision": 1,
-      "chance": 1,
-      "vitesse": 1
+      "pm": [13, 14, 12, 13, 14, 12, 13],
+      "force": [2, 0, 1, 1, 2, 0, 1],
+      "defense": [1, 1, 2, 0, 1, 2, 0],
+      "magie": [5, 6, 4, 5, 6, 4, 5],
+      "esprit": [5, 3, 4, 4, 5, 3, 4],
+      "resistance": [1, 1, 2, 0, 1, 2, 0],
+      "precision": [1, 2, 0, 1, 2, 0, 1],
+      "chance": [2, 0, 1, 1, 2, 0, 1],
+      "vitesse": [1, 1, 1, 1, 2, 0, 1]
     },
     "actions": [
       "coup_de_fouet",
@@ -304,16 +296,16 @@
       "vitesse": 11
     },
     "croissance": {
-      "pv": 17,
-      "pm": 8,
-      "force": 2,
-      "defense": 2,
-      "magie": 4,
-      "esprit": 3,
-      "resistance": 1,
-      "precision": 1,
-      "chance": 1,
-      "vitesse": 1
+      "pv": [17, 17, 20, 14, 17, 20, 14],
+      "pm": [9, 7, 8, 8, 9, 7, 8],
+      "force": [2, 2, 3, 2, 2, 2, 2],
+      "defense": [3, 1, 2, 2, 3, 1, 2],
+      "magie": [3, 3, 2, 3, 3, 2, 3],
+      "esprit": [3, 4, 2, 3, 4, 2, 3],
+      "resistance": [2, 0, 1, 1, 2, 0, 1],
+      "precision": [1, 1, 2, 0, 1, 2, 0],
+      "chance": [1, 2, 0, 1, 2, 0, 1],
+      "vitesse": [2, 0, 1, 1, 2, 0, 1]
     },
     "actions": [
       "coup_de_poing",
@@ -351,7 +343,18 @@
     "couleur": "#a8713f",
     "cheveux": "#e07a22",
     "stats": { "pv": 88, "pm": 28, "force": 19, "defense": 7, "magie": 9, "esprit": 8, "resistance": 8, "precision": 10, "chance": 10, "vitesse": 18 },
-    "croissance": { "pv": 13, "pm": 6, "force": 3, "defense": 1, "magie": 1, "esprit": 2, "resistance": 1, "precision": 1, "chance": 1, "vitesse": 2 },
+    "croissance": {
+      "pv": [16, 10, 13, 13, 16, 10, 13],
+      "pm": [6, 7, 5, 6, 7, 5, 6],
+      "force": [3, 3, 4, 2, 3, 4, 2],
+      "defense": [1, 2, 0, 1, 2, 0, 1],
+      "magie": [2, 0, 1, 1, 2, 0, 1],
+      "esprit": [2, 2, 3, 1, 2, 3, 1],
+      "resistance": [1, 2, 0, 1, 2, 0, 1],
+      "precision": [2, 0, 1, 1, 2, 0, 1],
+      "chance": [1, 1, 2, 0, 1, 2, 0],
+      "vitesse": [2, 3, 1, 2, 3, 1, 2]
+    },
     "attaque": "attaque",
     "actions": ["attaque", "defense"],
     "competences": [{ "action": "dash_jet", "niveau": 2 }, { "action": "hermes", "niveau": 5 }],
@@ -364,7 +367,18 @@
     "couleur": "#34324e",
     "cheveux": "#15131f",
     "stats": { "pv": 125, "pm": 34, "force": 15, "defense": 10, "magie": 17, "esprit": 10, "resistance": 10, "precision": 11, "chance": 7, "vitesse": 9 },
-    "croissance": { "pv": 20, "pm": 6, "force": 2, "defense": 2, "magie": 3, "esprit": 2, "resistance": 1, "precision": 1, "chance": 1, "vitesse": 1 },
+    "croissance": {
+      "pv": [20, 23, 17, 20, 23, 17, 20],
+      "pm": [6, 6, 7, 5, 6, 7, 5],
+      "force": [3, 1, 2, 2, 3, 1, 2],
+      "defense": [2, 2, 3, 1, 2, 3, 1],
+      "magie": [3, 4, 2, 3, 4, 2, 3],
+      "esprit": [3, 1, 2, 2, 3, 1, 2],
+      "resistance": [1, 1, 2, 0, 1, 2, 0],
+      "precision": [1, 2, 0, 1, 2, 0, 1],
+      "chance": [2, 0, 1, 1, 2, 0, 1],
+      "vitesse": [1, 1, 2, 0, 1, 2, 0]
+    },
     "resistances": { "feu": -25 },
     "attaque": "attaque",
     "actions": ["attaque", "petite_graine", "defense"],
@@ -380,7 +394,18 @@
     "cheveux": "#4f9bd8",
     "finesse": 2,
     "stats": { "pv": 82, "pm": 48, "force": 8, "defense": 6, "magie": 24, "esprit": 15, "resistance": 10, "precision": 12, "chance": 10, "vitesse": 12 },
-    "croissance": { "pv": 13, "pm": 9, "force": 1, "defense": 1, "magie": 5, "esprit": 3, "resistance": 1, "precision": 1, "chance": 1, "vitesse": 1 },
+    "croissance": {
+      "pv": [13, 13, 16, 10, 13, 16, 10],
+      "pm": [11, 7, 9, 9, 11, 7, 9],
+      "force": [1, 2, 0, 1, 2, 0, 1],
+      "defense": [2, 0, 1, 1, 2, 0, 1],
+      "magie": [5, 5, 6, 4, 5, 6, 4],
+      "esprit": [3, 4, 2, 3, 4, 2, 3],
+      "resistance": [2, 0, 1, 1, 2, 0, 1],
+      "precision": [1, 1, 2, 0, 1, 2, 0],
+      "chance": [1, 2, 0, 1, 2, 0, 1],
+      "vitesse": [2, 0, 1, 1, 2, 0, 1]
+    },
     "attaque": "attaque",
     "actions": ["attaque", "script_silence", "defense"],
     "competences": [{ "action": "script_feu", "niveau": 3 }, { "action": "script_foudre", "niveau": 4 }, { "action": "script_pierre", "niveau": 5 }],
