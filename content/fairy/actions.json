@@ -670,6 +670,7 @@
     "cible": "ennemi",
     "cout": 0,
     "rang": 1,
+    "cibleSecrete": true,
     "effet": {
       "type": "envol",
       "puis": {

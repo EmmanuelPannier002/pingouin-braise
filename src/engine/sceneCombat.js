@@ -1411,7 +1411,7 @@ export function creerSceneCombat(jeu, options) {
     if (action.effet.type === 'envol') {
       // On voit qui un ennemi va frapper en retombant : le temps de se défendre ou de léviter.
       const vise = acteur.camp === 'ennemis' && action.effet.puis.type === 'degats' && act.cibles[0];
-      if (vise) message(`${acteur.nom} : ${action.nom} ! Il vise ${unite(etat, vise).nom}.`);
+      if (vise) message(`${acteur.nom} : ${action.nom} ! ${action.cibleSecrete ? 'Sur qui va-t-il retomber ?' : `Il vise ${unite(etat, vise).nom}.`}`);
       await senvoler(act.acteur);
       return finDAction(graines);
     }

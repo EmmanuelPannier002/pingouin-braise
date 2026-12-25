@@ -216,7 +216,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   pendant un tour le **Poing de l'avalanche** (énorme sur un héros, un quart sur les autres : il faut se défendre). Il ne peut pas être sonné.
   **Attaques de terre** (demande d'Emmanuel : que la Lévitation de Happy serve) : **Séisme** (nouveau, toute l'équipe, 3e combat seulement),
   Bond de la falaise et Poing de l'avalanche. **Marteler** : une seule fois par tour, même en furie (`uneFoisParTour`). Le Souffle de givre reste de glace ; Poing de colosse et Marteler restent sans élément, pour que la
-  Lévitation ne pare pas tout. Le jeu dit qui Balkan vise en sautant ; léviter et se défendre se cumulent (un quart des dégâts). Il est `tetu` : il
+  Lévitation ne pare pas tout. Le jeu ne dit pas qui Balkan vise en sautant (demande d'Emmanuel, `cibleSecrete`) ; léviter et se défendre se cumulent (un quart des dégâts). Il est `tetu` : il
   continue ses attaques de terre sur un héros qui lévite. Le Bond est deux fois moins fréquent qu'avant (demande d'Emmanuel), dans les deux combats.
   Visé : infaisable ou presque au niveau 3, très dur au niveau 4 (66 % en jouant bien), difficile mais faisable au niveau 5 (environ 90 %).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
