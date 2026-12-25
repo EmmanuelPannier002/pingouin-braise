@@ -11,14 +11,17 @@
 import * as THREE from 'three';
 import { bloque, chemin, glisser, ligneLibre } from './collisions.js';
 import { flaner } from './flanerie.js';
-import { FEUILLE_EXPLORATION, TAILLES_CASE } from './formatSprites.js';
+import { FEUILLE_EXPLORATION, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
 import { remonteeDialogue } from './cadrageDialogue.js';
 import { regards, repondAuNom, versDirection } from './regards.js';
 import { SpriteAnime } from './spriteAnime.js';
+import { placeEcartee } from './espacement.js';
+import { hauteurDessin } from './hauteurDessin.js';
 
 const VITESSE = 4.5;
 const VITESSE_PASSANT = 1.5;
 const DISTANCE_PARLER = 1.9;
+const HAUTEUR_NORMALE = TAILLES_CASE.normal / PIXELS_PAR_UNITE;
 
 export function el(tag, classe, texte) {
   const e = document.createElement(tag);
@@ -184,6 +187,8 @@ export function creerSceneExploration(jeu, o) {
     return [x, z];
   }
   let joueurBouge = false;
+  // Pendant un dialogue : le pas que fait le joueur pour ne pas se confondre avec celui à qui il parle.
+  const ecartJoueur = { but: null, essais: 0 };
 
   const pnj = o.pnj.map(({ def, feuille }) => {
     const sprite = nouveauSprite(feuille);
@@ -285,6 +290,7 @@ export function creerSceneExploration(jeu, o) {
    */
   function ouvrirDialogue(lignes, surFin, { chacun = false } = {}) {
     fermerDialogue();
+    for (const p of [ecartJoueur, ...compagnons]) p.essais = 0;
     const indice = pnj.indexOf(pnjQuiParle);
     dialogue = { lignes, index: 0, element: el('div', 'dialogue'), surFin, chacun, pnj: indice };
     dialogue.element.addEventListener('click', avancerDialogue);
@@ -524,7 +530,7 @@ export function creerSceneExploration(jeu, o) {
         x: p.x,
         z: p.z,
         dir: directionJoueur,
-        bouge: joueurBouge,
+        bouge: joueurBouge || Boolean(ecartJoueur.but),
         fenetre: Boolean(fenetre || o.occupe?.()),
         // Ceux qui le suivent, pour que l'autre joueur les voie aussi.
         suite: compagnons.map((c) => ({ x: c.sprite.objet.position.x, z: c.sprite.objet.position.z, dir: c.dir, bouge: c.bouge })),
@@ -578,6 +584,8 @@ export function creerSceneExploration(jeu, o) {
       if (!c) return;
       c.fige = fige;
       c.sprite.objet.position.set(x, 0, z);
+      c.but = null;
+      c.pause = false;
       if (direction) {
         c.dir = direction;
         c.sprite.jouer(direction);
@@ -587,6 +595,7 @@ export function creerSceneExploration(jeu, o) {
     placerJoueur(x, z, direction) {
       joueur.objet.position.set(x, 0, z);
       trajet = [];
+      ecartJoueur.but = null;
       if (direction) {
         directionJoueur = direction;
         joueur.jouer(direction);
@@ -763,6 +772,71 @@ export function creerSceneExploration(jeu, o) {
     return ray.intersectPlane(plan, new THREE.Vector3());
   }
 
+  // ---------- Pendant un dialogue, chacun s'écarte des autres (voir espacement.js) ----------
+  const FOND_FACE_A_FACE = 1.6; // on parle à quelqu'un de plus près, sinon il faudrait le contourner
+  const ESSAIS_MAX = 3; // un personnage qui ne trouve pas mieux ne piétine pas
+  const auSol = (sprite, but) => ({ ...(but ?? { x: sprite.objet.position.x, z: sprite.objet.position.z }), l: (sprite.hauteur * sprite.objet.scale.y) / HAUTEUR_NORMALE });
+  const horsSorties = (p) => !sorties.some((s) => s.franchie(new THREE.Vector3(p.x, 0, p.z)));
+
+  function chercherPlace(qui, sprite, autres, options = { permis: horsSorties }) {
+    if (qui.but || qui.essais >= ESSAIS_MAX) return;
+    qui.but = placeEcartee(auSol(sprite), autres, carte, options);
+    if (qui.but) qui.essais += 1;
+  }
+
+  function sEcarter() {
+    // Dès qu'on repart, les compagnons nous suivent comme d'habitude.
+    if (joueurBouge) {
+      ecartJoueur.but = null;
+      for (const c of compagnons) {
+        c.but = null;
+        c.pause = false;
+      }
+      return;
+    }
+    const pos = joueur.objet.position;
+    compagnons.forEach((c, i) => {
+      const loin = c.sprite.objet.position.distanceTo(pos);
+      // Encore en route vers nous : il arrive d'abord. Ensuite il garde sa place, même entre deux dialogues.
+      c.pause = !c.fige && loin < 4 + i && (c.pause || Boolean(dialogue && loin < 2.5 + i));
+      if (!c.pause) c.but = null;
+    });
+    if (!dialogue) return;
+    const parle = (p) => dialogue.lignes.some(({ qui }) => qui && repondAuNom(p.def, qui));
+    const visibles = pnj.filter((p) => p.sprite.objet.visible);
+    const amis = distants.filter((d) => d.sprite.objet.visible).map((d) => auSol(d.sprite));
+    // Le joueur ne bouge que pour celui à qui il parle (à 2, l'invité laisse aussi la place à l'hôte), sans s'éloigner au point
+    // de ne plus pouvoir lui parler. Un plan de l'histoire l'a déjà bien placé.
+    if (vitesseMarche && joueur.objet.visible && !o.plan?.()) {
+      const debout = visibles.filter((p) => parle(p) && !p.def.assis && !p.def.hauteur);
+      const aPortee = interactifs.filter((i) => debout.includes(i.pnj) && Math.hypot(pos.x - i.x, pos.z - i.z) < i.portee);
+      const permis = (p) => horsSorties(p) && aPortee.every((i) => Math.hypot(p.x - i.x, p.z - i.z) < i.portee * 0.95);
+      chercherPlace(ecartJoueur, joueur, [...debout.map((p) => auSol(p.sprite)), ...(lien && !lien.autorite ? amis : [])], { permis, fond: FOND_FACE_A_FACE });
+    }
+    const presents = [
+      ...(joueur.objet.visible ? [auSol(joueur, ecartJoueur.but)] : []),
+      ...amis,
+      ...rodeurs.filter((r) => r.sprite.objet.visible).map((r) => auSol(r.sprite)),
+      ...visibles.filter((p) => !mobile(p.def) || parle(p)).map((p) => auSol(p.sprite)),
+    ];
+    for (const c of compagnons) {
+      if (!c.sprite.objet.visible) continue;
+      const autres = compagnons.filter((a) => a !== c && a.sprite.objet.visible).map((a) => auSol(a.sprite, a.but));
+      if (c.pause) chercherPlace(c, c.sprite, [...presents, ...autres]);
+    }
+  }
+
+  /** Un pas tranquille vers sa place ; il s'arrête une fois arrivé. */
+  function rejoindrePlace(qui, pos, dt) {
+    const [dx, dz] = [qui.but.x - pos.x, qui.but.z - pos.z];
+    const reste = Math.hypot(dx, dz);
+    const part = Math.min(1, (vitesseMarche * 0.6 * dt) / (reste || 1));
+    pos.x += dx * part;
+    pos.z += dz * part;
+    if (part === 1) qui.but = null;
+    return versDirection(dx, dz);
+  }
+
   // ---------- Compagnons ----------
   function suivre(dt) {
     let devant = joueur.objet.position;
@@ -772,7 +846,11 @@ export function creerSceneExploration(jeu, o) {
       const dir = new THREE.Vector3(devant.x - pos.x, 0, devant.z - pos.z);
       const ecart = dir.length();
       let bouge = false;
-      if (ecart > 1.1 && !c.fige) {
+      if (c.but) {
+        bouge = true;
+        c.dir = rejoindrePlace(c, pos, dt);
+        c.sprite.jouer(c.dir);
+      } else if (ecart > 1.1 && !c.fige && !c.pause) {
         // Plus il est loin, plus il se dépêche.
         const vitesse = vitesseMarche * Math.min(1.6, 0.6 + (ecart - 1.1));
         dir.normalize().multiplyScalar(Math.min(vitesse * dt, ecart - 1.1));
@@ -784,7 +862,7 @@ export function creerSceneExploration(jeu, o) {
       }
       c.bouge = bouge;
       // Trop loin (téléporté, coincé) : il rejoint d'un coup.
-      if (ecart > 8 && !c.fige) pos.set(devant.x + 0.8, 0, devant.z + 0.6);
+      if (ecart > 8 && !c.fige && !c.pause) pos.set(devant.x + 0.8, 0, devant.z + 0.6);
       c.sprite.mettreAJour(dt, bouge);
       devant = pos;
     }
@@ -965,7 +1043,10 @@ export function creerSceneExploration(jeu, o) {
         if (bouge && Math.abs(versLeSud) > 0.5) descend = versLeSud > 0;
       }
       joueurBouge = bouge;
-      joueur.mettreAJour(dt, bouge);
+      sEcarter();
+      const recule = Boolean(ecartJoueur.but); // il garde les yeux sur celui à qui il parle
+      if (recule) rejoindrePlace(ecartJoueur, pos, dt);
+      joueur.mettreAJour(dt, bouge || recule);
       suivre(dt);
       for (const d of distants) {
         if (d.cible) {
@@ -1100,7 +1181,7 @@ export function creerSceneExploration(jeu, o) {
         // Un personnage caché par une scène n'a pas de nom à l'écran.
         for (const c of [{ sprite: joueur, etiquette: joueur.etiquette }, ...compagnons, ...distants]) c.etiquette.hidden = !c.sprite.objet.visible;
         placer(joueur.etiquette, pos.clone().add(new THREE.Vector3(0, 2.05, 0)));
-        for (const c of compagnons) placer(c.etiquette, c.sprite.objet.position.clone().add(new THREE.Vector3(0, 1.4, 0)));
+        for (const c of compagnons) placer(c.etiquette, c.sprite.objet.position.clone().add(new THREE.Vector3(0, Math.max(1.4, hauteurDessin(c.sprite.texture.image) + 0.15), 0)));
         for (const d of distants) placer(d.etiquette, d.sprite.objet.position.clone().add(new THREE.Vector3(0, 2.05, 0)));
         for (const r of rodeurs) {
           r.etiquette.hidden = !r.sprite.objet.visible;

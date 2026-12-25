@@ -1766,7 +1766,7 @@ async function sceneRestaurant(jeu, { arrivee } = {}) {
     surDemarrer: async (api) => {
       apiScene = api;
       if (!aTable) return;
-      j.suite.forEach((def, i) => api.placerCompagnon(i, ...place(def.id, POINTS_REPAS.happy), 'droite'));
+      j.suite.forEach((def, i) => api.placerCompagnon(i, ...place(def.id, POINTS_REPAS.happy), 'droite', 'depart'));
       if (!histoire.meneurDeScene) {
         // Jeu à 2 : l'invité voit la scène que l'hôte lance (les dialogues arrivent par le réseau).
         if (reveil) enCinematique = false;

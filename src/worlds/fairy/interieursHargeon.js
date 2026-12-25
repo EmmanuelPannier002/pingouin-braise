@@ -30,8 +30,8 @@ const SORTIE = 6.4;
 /** Points de la scène du repas (la table est dans le coin ouest de la salle). */
 export const POINTS_REPAS = {
   table: { x: -4.3, z: 1.4 },
-  natsu: [-5.8, 1.2],
-  happy: [-5.6, 2.1],
+  natsu: [-5.8, 0.65],
+  happy: [-5.75, 2],
   lucy: [-2.8, 1.4],
   // La nuit, la vieille dame entre réveiller Natsu et Happy endormis à table.
   vieille: [-3.4, 3.4],

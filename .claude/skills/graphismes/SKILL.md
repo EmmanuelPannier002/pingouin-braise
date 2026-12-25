@@ -98,6 +98,9 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   `"a": ["Natsu", "Happy"]`, ou `"a": ""` pour une pensée). Relire chaque nouvelle scène en se demandant à qui parle chacun. Un groupe qui
   parle d'une seule voix : `voix` dans sa fiche. Un public captivé (les admiratrices de Bora) : `regarde: '<id>'`, il ne quitte pas l'autre des
   yeux ; sans cela, un PNJ immobile tourne la tête au hasard. Cinématique (feuilles de combat, d'un seul côté) : `sprite.retourner()`.
+- Personnages collés pendant un dialogue (retour d'Emmanuel : « Natsu est vraiment collé dans Lucy ») : `espacement.js` écarte tout seul le joueur et ses
+  compagnons à chaque dialogue. Une place posée à la main (`placerCompagnon(…, true)`, PNJ, cinématique) n'est pas corrigée : au moins 1,35 unité côte à
+  côte, 2,2 l'un derrière l'autre. Ajouter la scène à `tests/engine/espacement.test.js`.
 - Personnage dont on parle dans une scène (retour d'Emmanuel : Lucy absente de son propre enlèvement) : il doit être **à l'image**, même s'il vient de
   quitter l'équipe. Le remettre en PNJ le temps de la scène ; modèle : `enlevement.js`.
 - Scène entre personnages dans un lieu normal (exemple `retrouvailles` dans `index.js`) : sans mise en place, l'équipe et la bulle cachent
