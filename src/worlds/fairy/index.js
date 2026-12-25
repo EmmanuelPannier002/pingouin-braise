@@ -28,6 +28,7 @@ import { actualiserGroupes, creerRodeurs, etatRodeurs, mettreAJourRodeurs, nomRo
 import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../progression/roles.js';
 import { construireCabane, POINTS_CABANE } from './cabanePecheurs.js';
 import { construireDecorCascade } from './cascadeCombat.js';
+import { creerSceneCle } from './cleTombee.js';
 import { PLANS_HAKOBE } from './decorHakobe.js';
 import { creerEnlevement } from './enlevement.js';
 import { creerSceneSentier } from './foret.js';
@@ -64,6 +65,7 @@ import {
   modeLibre,
   chargerDonnees,
   coffreOuvert,
+  trouverCle,
   ouvrirCoffre,
   preparerLucy,
   quitterEquipe,
@@ -2199,7 +2201,7 @@ function sceneHakobe(jeu, params) {
   });
 }
 
-/** Les hauteurs : encore le blizzard, la clé d'or au bord du chemin, et l'entrée de la grotte. */
+/** Les hauteurs : encore le blizzard, et l'entrée de la grotte. */
 function sceneHauteurs(jeu, params) {
   const T = hakobe.textes;
   return sceneMontagne(jeu, 'hauteurs', params, {
@@ -2234,8 +2236,8 @@ async function metamorphose(api, avant, apres) {
 
 /**
  * La grotte. Au fond, Lucy est enfermée derrière un mur de glace :
- *  1. on lui passe la clé d'or (drapeau « lucy_retrouvee ») : elle apparaît dans l'onglet Équipement ;
- *  2. on revient la voir : son combat avec l'esprit (elle prend la clé elle-même si on l'a oubliée) ;
+ *  1. Balkan fait tomber une clé d'or, qu'elle ramasse (drapeau « lucy_retrouvee ») : elle apparaît dans l'onglet Équipement ;
+ *  2. on revient la voir : son combat avec l'esprit (elle prend la clé elle-même si on a oublié de l'équiper) ;
  *  3. le mur est brisé (« colosse_2_vaincu ») : le colosse attend toute l'équipe.
  */
 function sceneGrotte(jeu, params) {
@@ -2245,17 +2247,46 @@ function sceneGrotte(jeu, params) {
   const finDuSort = params.recit === 'malediction';
   const histoire = optionsHistoire();
   let enCours = false;
+  const D = hakobe.grotte.sceneCle;
+  const sceneCle = creerSceneCle({
+    D,
+    api: () => session.apiPromenade,
+    balkan: 'colosse_blesse',
+    prisonniere: 'lucy',
+    // Chacun pose les siens ; ceux de l'ami suivent par le réseau.
+    placerEquipe: (api) => {
+      const { meneur, suite } = session.joueurs;
+      [meneur, ...suite].forEach((d, i) => {
+        const place = D.equipe[partie.equipe.indexOf(d.id)];
+        if (!place) return;
+        if (i === 0) api.placerJoueur(...place);
+        else api.placerCompagnon(i - 1, ...place, true);
+      });
+    },
+  });
+  // Après la scène, les compagnons nous suivent de nouveau.
+  const finCle = () => {
+    sceneCle.effets.finCle();
+    const api = session.apiPromenade;
+    session.joueurs.suite.forEach((_, i) => {
+      const p = api?.positionPersonnage(i + 1);
+      if (p) api.placerCompagnon(i, p.x, p.z);
+    });
+  };
+  // Avant le combat, Balkan n'est pas encore revenu.
+  const miseEnPlaceCombat = () => {
+    sceneCle.effets.miseEnPlace();
+    session.apiPromenade?.cacherPnj('colosse_blesse');
+  };
   const approcher = async (api) => {
     // À 2, c'est l'hôte qui mène la scène : l'invité lui demande de la lancer.
     if (!histoire.meneurDeScene) return void envoyerRecit('effet', { nom: 'mur' });
     if (enCours) return;
     enCours = true;
-    const suite = { raconter: raconterPartage, fondu: fonduPartage };
+    const suite = { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage };
     if (!partie.histoire.lucy_retrouvee) {
-      // La clé a pu rester dans son coffre, plus haut : Happy l'avait ramassée.
-      if (!coffreOuvert(hakobe.coffreCle)) ouvrirCoffre(hakobe.coffreCle, hakobe.hauteurs.coffres[hakobe.coffreCle]);
       await jouerScene(api, hakobe, 'retrouvailles', suite);
-      histoire.marquer('lucy_retrouvee');
+      trouverCle(hakobe.cle.objet, hakobe.cle.drapeau);
     } else {
       await jouerScene(api, hakobe, 'colosse_2', suite);
       await preparerCombatHistoire('colosse_2');
@@ -2265,10 +2296,16 @@ function sceneGrotte(jeu, params) {
   return sceneMontagne(jeu, 'grotte', params, {
     inviteSortie: T.redescendre,
     optionsDecor: { mur: !libre },
-    effets: { mur: () => histoire.meneurDeScene && session.api && approcher(session.api) },
+    plan: sceneCle.plan,
+    effets: { ...sceneCle.effets, finCle, miseEnPlaceCombat, mur: () => histoire.meneurDeScene && session.api && approcher(session.api) },
     rodeurs: [...hakobe.grotte.rodeurs, ...(libre && !h.colosse_vaincu ? [hakobe.grotte.boss] : [])],
     pnj: [
-      ...(libre ? [] : [{ ...H.lucy, position: [0, -28.2], direction: 'bas', fixe: true, portee: 0, dialogue: ['…'] }]),
+      ...(libre
+        ? []
+        : [
+            { ...H.lucy, position: D.prisonniere.slice(0, 2), direction: 'droite', fixe: true, portee: 0, dialogue: ['…'] },
+            { ...E.colosse_blesse, position: D.balkan.slice(0, 2), direction: 'gauche', fixe: true, portee: 0, dialogue: ['…'], cache: Boolean(h.lucy_retrouvee) },
+          ]),
       // Balkan, vaincu, à genoux ; puis Macao à sa place, sonné (« metamorphose »).
       ...(finDuSort
         ? [E.colosse_furieux, { ...H.mauvefeu, cache: true }].map((d) => ({ ...d, position: [1.3, -30.2], pose: 'affaibli', fixe: true, portee: 0, dialogue: ['…'] }))
@@ -2537,7 +2574,7 @@ function lancerCombatHistoire(combat, ennemis) {
   // (sinon les deux navigateurs ne jouent plus le même combat, et le jeu se bloque au tour de Lucy).
   if (combat === 'bateau') preparerLucy();
   if (combat === 'colosse_2') {
-    garantirCle('lucy', 'cle_tonnecorne');
+    garantirCle('lucy', hakobe.cle.objet);
     preparerLucy();
     // Perdu : on recommence de la grotte, même sans avoir touché la lacryma.
     if (partie.histoire.point_controle !== 'grotte_fond') avancerHistoire('point_controle', 'grotte');

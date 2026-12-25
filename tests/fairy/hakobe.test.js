@@ -13,7 +13,7 @@ import { bloque, chemin } from '../../src/engine/collisions.js';
 import { POINTS_VILLE, ZONES_VILLE } from '../../src/worlds/fairy/decorVille.js';
 import { COFFRES_GROTTE, horsGrotte, POINTS_GROTTE } from '../../src/worlds/fairy/decorGrotte.js';
 import { PLANS_HAKOBE } from '../../src/worlds/fairy/decorHakobe.js';
-import { appliquerAction, chargerDonnees, nouvellesDonnees, partie } from '../../src/worlds/fairy/partie.js';
+import { appliquerAction, chargerDonnees, exporterDonnees, nouvellesDonnees, partie } from '../../src/worlds/fairy/partie.js';
 
 const E = Object.fromEntries(ennemis.map((e) => [e.id, e]));
 
@@ -89,18 +89,67 @@ describe('Mont Hakobe', () => {
       ...(mur ? [{ x: 0, z: mur + 1.2 }] : []),
     ];
     for (const b of buts) expect(chemin({ x, z }, { x: b.x, z: b.z }, carte, { limite: 40000 }), JSON.stringify(b)).toBeTruthy();
+    // Au bord : hors du passage, dos au décor.
+    for (const [id, c] of Object.entries(coffres)) expect(hors(c.x, c.z), id).toBeGreaterThan(-0.75);
     expect(Object.keys(donnees.coffres).sort()).toEqual(Object.keys(coffres).sort());
     const connus = new Set([...objets, ...equipements].map((o) => o.id));
     for (const c of Object.values(donnees.coffres)) for (const id of Object.keys(c)) expect(connus.has(id)).toBe(true);
   });
 
-  it("sans avoir ouvert le coffre ni équipé la clé, Lucy l'a quand même pour son combat, et garde Aquarius dans le sac", () => {
+  it("sans avoir équipé la clé, Lucy l'a quand même pour son combat, et garde Aquarius dans le sac", () => {
     chargerDonnees({ ...nouvellesDonnees(), equipe: ['natsu', 'happy'] });
     for (let k = 0; k < 2; k++) appliquerAction({ type: 'garantirCle', heros: 'lucy', cle: 'cle_tonnecorne' });
     expect(partie.heros.lucy.equipement).toContain('cle_tonnecorne');
     expect(partie.heros.lucy.equipement).not.toContain('cle_aquarius');
     expect(partie.objets.cle_aquarius).toBe(1);
     expect(partie.objets.cle_tonnecorne ?? 0).toBe(0);
+  });
+
+  describe("la clé de Tauros tombe devant Lucy : elle n'est plus dans un coffre", () => {
+    const CLE = 'cle_tonnecorne';
+    const combien = () => (partie.objets[CLE] ?? 0) + Object.values(partie.heros).filter((e) => e.equipement.includes(CLE)).length;
+    const partieAvec = (histoire, { sac = {}, portee = false } = {}) => {
+      const d = nouvellesDonnees();
+      d.objets = { potion: 7, pin_givre: 1, ...sac };
+      d.heros.lucy = { ...d.heros.lucy, niveau: 3, xp: 900, equipement: portee ? [CLE, 'cle_plue', 'fouet_cuir'] : d.heros.lucy.equipement };
+      chargerDonnees({ ...d, equipe: ['natsu', 'happy'], histoire: { ...d.histoire, lucy_enlevee: true, ...histoire } });
+    };
+
+    it('aucun coffre ne la contient', () => {
+      for (const l of [hakobe, hakobe.hauteurs, hakobe.grotte]) expect(JSON.stringify(l.coffres)).not.toContain(CLE);
+    });
+
+    it('coffre ouvert, Lucy pas encore retrouvée : la clé quitte le sac, et rien d’autre ne bouge', () => {
+      partieAvec({ 'coffre:hauteurs_cle': true, 'coffre:hauteurs_est': true, point_controle: 'grotte' }, { sac: { [CLE]: 1 } });
+      expect(combien()).toBe(0);
+      expect(partie.esprits.tonnecorne).toBeUndefined();
+      expect(partie.objets).toMatchObject({ potion: 7, pin_givre: 1 });
+      expect(partie.histoire).toMatchObject({ 'coffre:hauteurs_est': true, point_controle: 'grotte', lucy_enlevee: true });
+      // La scène la donne, une seule fois, avec un esprit au niveau de Lucy ; elle reste au prochain chargement.
+      for (let k = 0; k < 2; k++) appliquerAction({ type: 'trouverCle', cle: CLE, drapeau: 'lucy_retrouvee' });
+      expect(combien()).toBe(1);
+      expect(partie.esprits.tonnecorne.niveau).toBe(3);
+      chargerDonnees(exporterDonnees());
+      expect(combien()).toBe(1);
+      expect(partie.histoire.lucy_retrouvee).toBe(true);
+    });
+
+    it('coffre jamais ouvert : pas de clé avant la scène', () => {
+      partieAvec({});
+      expect(combien()).toBe(0);
+    });
+
+    it.each([['lucy_retrouvee'], ['colosse_2_vaincu'], ['colosse_vaincu'], ['mage_rentre']])('scène déjà passée (%s) : la clé est gardée, ou reçue si elle manque, jamais en double', (drapeau) => {
+      const h = { [drapeau]: true, 'coffre:hauteurs_cle': true };
+      partieAvec(h, { sac: { [CLE]: 1 } });
+      expect(combien()).toBe(1);
+      partieAvec(h, { portee: true });
+      expect(combien()).toBe(1);
+      expect(partie.heros.lucy.equipement).toContain(CLE);
+      partieAvec({ [drapeau]: true });
+      expect(combien()).toBe(1);
+      expect(partie.esprits.tonnecorne.niveau).toBe(3);
+    });
   });
 
   it('le blizzard retire 25 % aux dégâts de feu, et seulement au feu', () => {

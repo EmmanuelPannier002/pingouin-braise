@@ -129,50 +129,100 @@
     ],
     "retrouvailles": [
       {
+        "fondu": " ",
+        "duree": 0.6
+      },
+      {
+        "effet": "miseEnPlace"
+      },
+      {
         "qui": "Happy",
         "a": "Natsu",
-        "texte": "Natsu ! De la lumière, derrière la glace ! C'est Lucy !"
+        "texte": "Natsu ! Là, derrière la glace ! C'est Lucy… et Balkan est avec elle !"
+      },
+      {
+        "qui": "Balkan",
+        "a": "Lucy",
+        "texte": "Petite lumière reste ici. Moi, chercher à manger."
+      },
+      {
+        "qui": "Lucy",
+        "a": "Balkan",
+        "texte": "À manger ? Et… le repas, ce ne serait pas moi, par hasard ?!"
+      },
+      {
+        "effet": "cleTombe"
+      },
+      {
+        "qui": "Happy",
+        "a": ["Natsu", "Lucy"],
+        "texte": "Aye ! Quelque chose est tombé de ses poils ! Ça brille !"
+      },
+      {
+        "effet": "ramasserCle"
       },
       {
         "qui": "Lucy",
         "a": ["Natsu", "Happy"],
-        "texte": "Vous en avez mis du temps ! Il est parti chercher à manger… et je crois que le repas, c'est moi !"
+        "texte": "Une clé d'or ! C'est celle de Tauros, le Taureau ! Je n'y crois pas, j'en rêvais !"
+      },
+      {
+        "qui": "Clé d'or",
+        "a": "",
+        "texte": "Lucy obtient la Clé de Tauros !"
+      },
+      {
+        "effet": "rangerCle"
       },
       {
         "qui": "Natsu",
-        "texte": "Recule, je fais fondre ce mur !"
+        "a": "Lucy",
+        "texte": "Un monstre veut te manger, et toi, tu sautes de joie ? … Bon, recule, je fais fondre ce mur !"
       },
       {
         "qui": "Lucy",
-        "texte": "Attends ! Si le plafond tombe, on est tous dessous. Il y a une fente, là. Tu as quelque chose à me passer ?"
-      },
-      {
-        "qui": "Happy",
-        "texte": "Aye ! On a trouvé une clé dans la neige. Elle est lourde, et elle sent l'étable."
-      },
-      {
-        "qui": "Lucy",
-        "texte": "Une clé d'or ! Celle de Tauros ! Je veux l'essayer : sans eau, Aquarius ne me servira pas à grand-chose ici."
+        "a": "Natsu",
+        "texte": "Surtout pas ! Si le plafond tombe, on est tous dessous. Et maintenant, j'ai de quoi me battre : sans eau, Aquarius ne me servait pas à grand-chose ici."
       },
       {
         "qui": "Lucy",
         "a": ["Natsu", "Happy"],
-        "texte": "Équipez-la-moi dans le menu, puis revenez me voir. Si vous oubliez, je me débrouillerai !"
+        "texte": "Équipez-moi la clé dans le menu, onglet Équipement, puis revenez me voir. Si vous oubliez, je me débrouillerai !"
+      },
+      {
+        "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
+        "texte": "Et quand Balkan reviendra, ce sera Invocation, puis Clé d'or, puis Tauros. Il va voir !"
+      },
+      {
+        "effet": "finCle"
       }
     ],
     "colosse_2": [
+      {
+        "fondu": " ",
+        "duree": 0.6
+      },
+      {
+        "effet": "miseEnPlaceCombat"
+      },
       {
         "qui": "Lucy",
         "a": ["Natsu", "Happy"],
         "texte": "Chut… Il revient."
       },
       {
+        "effet": "retourBalkan"
+      },
+      {
         "qui": "Balkan",
-        "texte": "Petite lumière… Encore debout ?"
+        "texte": "Petite lumière… Encore debout ?",
+        "a": "Lucy"
       },
       {
         "qui": "Lucy",
-        "texte": "Debout, et pas toute seule ! Ouvre-toi, porte du Taureau de cuivre !"
+        "texte": "Debout, et pas toute seule ! Ouvre-toi, porte du Taureau de cuivre !",
+        "a": "Balkan"
       }
     ],
     "arriveeNatsu": [
@@ -407,7 +457,11 @@
       "nom": "Balkan"
     }
   ],
-  "coffreCle": "hauteurs_cle",
+  "cle": {
+    "objet": "cle_tonnecorne",
+    "drapeau": "lucy_retrouvee",
+    "ancienCoffre": "hauteurs_cle"
+  },
   "hauteurs": {
     "groupeSansLucy": "betes_a_deux",
     "nom": "Hauteurs du mont Hakobe",
@@ -426,9 +480,6 @@
     "coffres": {
       "hauteurs_bracelet": {
         "bracelet_feu": 1
-      },
-      "hauteurs_cle": {
-        "cle_tonnecorne": 1
       },
       "hauteurs_est": {
         "super_potion": 2,
@@ -460,6 +511,32 @@
     ]
   },
   "grotte": {
+    "sceneCle": {
+      "balkan": [2.3, -28.7, "gauche"],
+      "prisonniere": [-1.7, -28, "droite"],
+      "cle": [0.5, -27.3],
+      "hauteurCle": 2.05,
+      "equipe": [
+        [-2.4, -23.4, "haut"],
+        [1.7, -23.2, "haut"],
+        [-3.6, -22.9, "haut"],
+        [2.8, -22.9, "haut"]
+      ],
+      "plans": {
+        "large": {
+          "position": [0.1, 6.2, -12.5],
+          "cible": [0.1, 0.5, -26]
+        },
+        "cle": {
+          "position": [0.7, 2.6, -23.4],
+          "cible": [0.8, 0.6, -27.5]
+        },
+        "joie": {
+          "position": [0, 2.4, -20.7],
+          "cible": [0, 1.2, -27.4]
+        }
+      }
+    },
     "groupeSansLucy": "betes_a_deux",
     "nom": "Grotte du mont Hakobe",
     "meteo": {

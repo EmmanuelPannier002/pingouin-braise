@@ -44,7 +44,7 @@ const PLANS = {
     defile: -8,
     points: { arrivee: [0, 31], sortie: 36, lacryma: { x: -3.6, z: 29.6 }, corniche: { x: 0, z: -52.4 }, passage: -52.6 },
     bornes: { x1: -24, x2: 24, z1: -54, z2: 38 },
-    coffres: { hakobe_pins: { x: 8, z: 21.4 }, hakobe_fouet: { x: -8.2, z: -32 }, hakobe_est: { x: 19, z: 16.6 }, hakobe_ouest: { x: -20, z: -3.4 }, hakobe_haut: { x: 19, z: -20.4 } },
+    coffres: { hakobe_pins: { x: 7.2, z: 16.7 }, hakobe_fouet: { x: -8.7, z: -33.1 }, hakobe_est: { x: 19.6, z: 15.2 }, hakobe_ouest: { x: -20.6, z: -4.8 }, hakobe_haut: { x: 19.6, z: -21.8 } },
   },
   hauteurs: {
     lignes: [
@@ -63,8 +63,7 @@ const PLANS = {
     defile: 60,
     points: { arrivee: [0, 31], sortie: 36, grotte: { x: 0, z: -35.6 } },
     bornes: { x1: -24, x2: 24, z1: -37, z2: 38 },
-    // La clé est au bord du chemin, on passe forcément devant.
-    coffres: { hauteurs_bracelet: { x: -3.6, z: -19.6 }, hauteurs_cle: { x: 9.6, z: -10.6 }, hauteurs_est: { x: 20, z: 3.6 } },
+    coffres: { hauteurs_bracelet: { x: -4.2, z: -20.4 }, hauteurs_est: { x: 20.6, z: 2.2 } },
   },
 };
 for (const plan of Object.values(PLANS)) Object.assign(plan, creerSentier({ lignes: plan.lignes, largeur: 2.8, clairieres: plan.clairieres }));
@@ -129,6 +128,8 @@ function degagerSapins(fond, pierres, permis) {
  * d'objet en plus : chacun remplace au moins un caillou, et le reste du décor ne bouge pas.
  */
 export function semerHakobe({ hors, defile, points, bornes, coffres }, { varier = true } = {}) {
+  /** Un caillou devant un coffre, ou dedans : les coffres sont au bord du chemin, on doit les voir en entier. */
+  const surCoffre = (x, z, e) => Object.values(coffres).some((c) => Math.abs(c.x - x) < 0.75 + (LARGEURS.rocher_neige * e) / 2 && z - c.z > -0.55 && z - c.z < 2.2);
   const hasard = hasardGraine(271);
   const bout = points.corniche ?? points.grotte;
   const grotte = (x, z) => Math.abs(x - bout.x) < 5 && Math.abs(z - bout.z) < 3;
@@ -154,6 +155,7 @@ export function semerHakobe({ hors, defile, points, bornes, coffres }, { varier 
       fond.push({ nom: roche ? 'rocher_neige' : 'sapin_neige', x, z, e: roche ? 1 + Math.min(1.1, d * 0.09) + hasard() * 0.3 : 0.85 + hasard() * 0.4 });
     }
   }
+  for (let k = pierres.length - 1; k >= 0; k--) if (surCoffre(pierres[k].x, pierres[k].z, pierres[k].e)) pierres.splice(k, 1);
   degagerSapins(fond, pierres, (x, z) => hors(x, z) >= 2.1 && !grotte(x, z));
   // La montagne du bout (entrée de la grotte ou chemin de la corniche) prend la place de quelques rochers ; les autres ne bougent pas.
   const garder = (o) => !(points.corniche ? dansCorniche : dansEntree)(o.x - bout.x, o.z - bout.z, (LARGEURS[o.nom] * o.e) / 2);

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { coffre, objetsDecor } from './decorHargeon.js';
 import { briques } from './decorVille.js';
 import { lacryma } from './interieursHargeon.js';
-import { textureCristaux, textureMurGlace, textureParoi, textureSolGrotte } from './neige.js';
+import { textureCristaux, textureParoi, textureSolGrotte } from './neige.js';
 import { calqueSentier, creerBordure, creerSentier } from './sentier.js';
 
 const { creerEffaceur, hasardGraine, panneau } = briques;
@@ -27,7 +27,39 @@ const { distance, hors } = creerSentier({ lignes: LIGNES, largeur: 2.5, clairier
 export const horsGrotte = hors;
 export const POINTS_GROTTE = { arrivee: [0, 19], sortie: 23.5, lacrymaEntree: { x: 2.7, z: 17.8, cote: -1 }, lacryma: { x: -4.4, z: -18.4 }, mur: -25.4 };
 export const BORNES_GROTTE = { x1: -20, x2: 22, z1: -35, z2: 25 };
-export const COFFRES_GROTTE = { grotte_ouest: { x: 15, z: -2.4 } };
+export const COFFRES_GROTTE = { grotte_ouest: { x: 15.5, z: -3.6 } };
+
+/**
+ * Le mur de glace, en volume : deux rangs de gros prismes taillés en pointe, serrés d'une paroi à l'autre, et des
+ * éclats à leur pied. Translucide : on voit Lucy au travers.
+ */
+function murDeGlace(z) {
+  const hasard = hasardGraine(77);
+  const g = new THREE.Group();
+  const matiere = (couleur, opacity) => new THREE.MeshPhongMaterial({ color: couleur, emissive: 0x0f3352, specular: 0x4a7896, shininess: 24, flatShading: true, transparent: true, opacity, depthWrite: false });
+  const [fond, devant, pied] = [matiere(0x3f8fcc, 0.42), matiere(0x78bfe8, 0.34), matiere(0x9fd4ee, 0.85)];
+  const aretes = new THREE.LineBasicMaterial({ color: 0xe6f8ff, transparent: true, opacity: 0.22, depthWrite: false });
+  const prisme = (x, dz, rayon, haut, m) => {
+    const pointe = haut * (0.16 + hasard() * 0.12);
+    const forme = new THREE.LatheGeometry([[rayon * 0.92, 0], [rayon, haut * 0.3], [rayon * 0.94, haut - pointe], [0, haut]].map(([r, y]) => new THREE.Vector2(r, y)), 6).toNonIndexed();
+    // Pointe de travers, comme un vrai cristal.
+    const p = forme.getAttribute('position');
+    const biais = (hasard() - 0.5) * rayon;
+    for (let k = 0; k < p.count; k++) if (p.getY(k) > haut - 0.01) p.setX(k, biais);
+    forme.computeVertexNormals();
+    const bloc = new THREE.Mesh(forme, m);
+    bloc.position.set(x, 0, dz);
+    bloc.rotation.set(0, hasard() * 1.05, (hasard() - 0.5) * 0.12);
+    bloc.scale.z = 0.7;
+    if (m === devant) bloc.add(new THREE.LineSegments(new THREE.EdgesGeometry(forme, 20), aretes));
+    g.add(bloc);
+  };
+  for (let x = -9; x <= 9; x += 1.15) prisme(x + hasard() * 0.3, -0.35, 0.78 + hasard() * 0.15, 3 + hasard() * 1.1, fond);
+  for (let x = -8.6; x <= 8.8; x += 1.3) prisme(x + hasard() * 0.3, 0.15, 0.7 + hasard() * 0.2, 2.3 + hasard() * 1.1, devant);
+  for (let x = -8.8; x <= 8.8; x += 0.62) prisme(x + hasard() * 0.3, 0.75 + hasard() * 0.25, 0.14 + hasard() * 0.16, 0.25 + hasard() * 0.5, pied);
+  g.position.z = z;
+  return g;
+}
 
 /** @returns {{ carte, coffres, lacryma, lacrymaEntree, mettreAJour(dt, joueur, camera) }} */
 export function construireGrotte(scene, { textures = {}, mur = true }) {
@@ -119,13 +151,7 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
   }
 
   if (mur) {
-    // Le mur de glace : on voit Lucy au travers.
-    const paroiGlace = new THREE.Mesh(
-      new THREE.PlaneGeometry(18, 3.4),
-      new THREE.MeshBasicMaterial({ map: textureMurGlace(), transparent: true, opacity: 0.62, depthWrite: false, fog: false }),
-    );
-    paroiGlace.position.set(0, 1.7, POINTS_GROTTE.mur - 0.4);
-    scene.add(paroiGlace);
+    scene.add(murDeGlace(POINTS_GROTTE.mur - 0.4));
   }
 
   let temps = 0;
