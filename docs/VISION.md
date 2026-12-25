@@ -226,6 +226,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   celui de Lucy. Il gagne la même XP que les héros à chaque combat gagné où il apparaît (même s'il est tombé), et il ne lui en faut que 75 %
   par niveau. Au plafond, sa barre se remplit et attend Lucy. Une clé trouvée en route donne un esprit au niveau de Lucy.
   **Un seul esprit de clé d'or à la fois** (demande d'Emmanuel) : tant que Tauros ou Cancer est là, Lucy ne peut appeler ni l'autre ni Aquarius.
+  Si Lucy tombe, ses esprits disparaissent aussitôt, sauf si Horlogium la sauve du coup (demande d'Emmanuel).
+  Dans l'horloge d'Horlogium, dès son apparition (même au milieu de Marteler), aucun ennemi ne peut plus viser ni toucher celui qu'elle abrite ;
+  une attaque déjà lancée sur lui se perd.
   **Un tour d'attente** (demande d'Emmanuel, `TOURS_REPOS`) : reparti, tombé ou passé en coup de vent (Aquarius), un esprit de clé d'or ne revient
   qu'après un tour de Lucy sans lui ; ses autres clés restent libres. Un esprit venu se battre se tient **derrière Lucy**, pour ne pas la cacher.
   Les invoquer coûte plus cher à chaque niveau de l'esprit (`coutParNiveau`, un nombre ou des paliers). **L'esprit taureau** coûte environ la moitié
@@ -235,7 +238,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   À garder : au niveau 3, Lucy doit pouvoir appeler l'esprit taureau deux fois, sinon `colosse_2` devient impossible sans objets.
   Mêmes statistiques de base que Lucy (sans son équipement), sauf Aquarius (magie +4, puis +1 par niveau) et l'esprit taureau
   (force +18, puis +3 par niveau ; PV +20, puis +4 ; défense +3 ; vitesse -2). Les clés d'argent n'ont pas de niveau : leurs effets et leur coût sont fixes.
-  **Meuh love** (taureau, niveau 4, 30 PM, effet `garde`) : il prend tous les dégâts de Lucy jusqu'à son prochain tour ; impossible à
+  **Meuh love** (taureau, niveau 4, 15 PM **pris à Lucy**, `payeInvocateur`, effet `garde`) : il encaisse toutes les attaques qui visent un personnage féminin de l'équipe
+  (Lucy, Reby ; `genre: "feminin"` dans `heros.json`, à mettre sur chaque nouvelle héroïne), jusqu'à son prochain tour ; impossible à
   son dernier tour. **Tous les 10 niveaux de l'invocatrice**, un esprit venu se battre (Tauros, Cancer) reste 1 tour de plus : 4 tours au
   niveau 10 (`dureeRenfort`). C'est déjà codé, mais sans effet tant que le niveau maximum est 8. Plus tard, Aquarius pourra rester en combat : lui donner des `actions` et un effet `renfort`.
 - **Kross, Lyra et Cancer** : trois clés vendues une fois la mission du mont Hakobe accomplie, à l'armurier de Magnolia et chez la vendeuse

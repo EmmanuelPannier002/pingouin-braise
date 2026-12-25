@@ -37,8 +37,9 @@
  *   | { type: 'renfort', unite: id, duree }              un esprit vient se battre `duree` de ses propres tours (voir dureeRenfort), avec ses PV
  *        et ses attaques (définitions : `renforts` de creerCombat) ; un seul esprit des `renforts` (clés d'or) à la fois
  *        Reparti ou tombé, un esprit des `renforts` ne peut être rappelé qu'après un tour de l'invocateur (TOURS_REPOS)
- *   | { type: 'garde' }                              un esprit se place devant son invocateur et prend tous les dégâts à sa
- *        place, jusqu'à son propre prochain tour (impossible à son dernier tour, ou si l'invocateur est tombé)
+ *   | { type: 'garde', genre? }                      un esprit prend tous les coups à la place de ses alliés de ce genre (Meuh love :
+ *        'feminin'), ou de son seul invocateur sans `genre`, jusqu'à son propre prochain tour (impossible à son dernier tour, ou s'il
+ *        n'y a personne à protéger)
  *   | { type: 'graine', multiplicateur }             plante une graine sur la cible jusqu'à la fin du combat : à la fin de chacun de
  *        ses tours elle perd magie du lanceur × multiplicateur, et le lanceur regagne autant de PV (une seule graine par cible)
  *   Options d'un effet de dégâts : bonusContre: { idModele: multiplicateur } (Fouet contre Happy).
@@ -46,6 +47,7 @@
  *   rejoue : true = le lanceur rejoue aussitôt, mais cette action est bloquée pendant ce tour en plus (Dash de Jet),
  *   uneFoisParTour : true = un ennemi en furie, qui joue deux fois, ne peut pas l'enchaîner dans le même tour (Marteler),
  *   cibleSecrete : true = un ennemi qui s'envole n'annonce pas qui il vise (Bond de la falaise),
+ *   payeInvocateur : true = les PM sont pris à celui qui a invoqué cet esprit, pas à l'esprit (Meuh love : Lucy paie),
  *   invocation ({ id… } de l'esprit invoqué, pour l'affichage). S'il est dans les `renforts` de creerCombat,
  *   l'action utilise ses statistiques à lui, pas celles de l'invocateur (Aquarius a son propre niveau).
  * }
@@ -85,6 +87,7 @@
  *   ia?: { idAction: poids }, xp?,
  *   tetu?: true : il ne retient pas qu'une cible résiste à un élément, et continue de l'attaquer avec (Balkan : la Lévitation sert
  *        donc à chaque coup). Une cible qui ne craint rien du tout (100 et plus) est quand même évitée
+ *   genre?: 'feminin'                    qui un esprit protège avec Meuh love
  *   accelerationSeul?: vitesse gagnée, une seule fois, quand tous ses alliés sont tombés (Bora au port) }
  */
 import {
@@ -241,7 +244,8 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     analyse: false, // vrai une fois scanné : l'interface montre ses PV, PM, faiblesses et résistances
     envol: null,
     charge: null,
-    garde: null, // id de l'unité qu'il protège (effet 'garde')
+    genre: def.genre ?? null,
+    garde: null, // ids des unités dont il prend les coups (effet 'garde')
     ia: def.ia ? { ...def.ia } : null,
     // IA quand il reste moins de la moitié des PV (Bora devient plus dangereux).
     iaAffaibli: def.iaAffaibli ? { ...def.iaAffaibli } : null,
@@ -397,8 +401,8 @@ export function actionsDisponibles(etat, id) {
     const bloquee = actionBloquee(u, idAction);
     const present = espritEnPlace(etat, u, def);
     const enRepos = espritEnRepos(u, def);
-    const utilisable = !epuisee && !bloquee && u.pm >= cout && !present && !enRepos && !gardeImpossible(etat, u, def.effet);
-    return { id: idAction, ...def, cout, epuisee, bloquee, espritEnPlace: present?.nom ?? null, enRepos, utilisable };
+    const utilisable = !epuisee && !bloquee && payeurDe(etat, u, def).pm >= cout && !present && !enRepos && !gardeImpossible(etat, u, def.effet);
+    return { id: idAction, ...def, cout, epuisee, bloquee, espritEnPlace: present?.nom ?? null, enRepos, payeur: def.payeInvocateur ? payeurDe(etat, u, def).nom : null, utilisable };
   });
 }
 
@@ -442,14 +446,25 @@ function invocateurDe(etat, u) {
   return etat.unites.find((x) => u.invocateur && x.camp === u.camp && x.modele === u.invocateur && !x.invocateur && estVivant(x));
 }
 
+/** Celui dont les PM paient cette action : l'invocateur de l'esprit (`payeInvocateur`), sinon le lanceur. */
+function payeurDe(etat, u, action) {
+  return (action.payeInvocateur && invocateurDe(etat, u)) || u;
+}
+
 /** À son dernier tour, il repart aussitôt : il ne protégerait personne. */
 function gardeImpossible(etat, u, effet) {
-  return effet.type === 'garde' && (u.toursRestants === 0 || !invocateurDe(etat, u));
+  return effet.type === 'garde' && (u.toursRestants === 0 || !protegesPar(etat, u, effet).length);
+}
+
+/** Les unités dont cet esprit prendrait les coups. */
+function protegesPar(etat, u, effet) {
+  if (!effet.genre) return [invocateurDe(etat, u)].filter(Boolean);
+  return camp(etat, u.camp).filter((x) => x !== u && x.genre === effet.genre && estVivant(x));
 }
 
 /** Celui qui prend les dégâts à la place de cette unité (ou null). */
 export function gardienDe(etat, u) {
-  return etat.unites.find((g) => g.garde === u.id && estVivant(g)) ?? null;
+  return etat.unites.find((g) => g.garde?.includes(u.id) && estVivant(g)) ?? null;
 }
 
 /** Tours d'un esprit sur le terrain : ceux de l'action, plus un tous les 10 niveaux de l'invocateur. */
@@ -552,6 +567,7 @@ export function ciblesPossibles(etat, acteurId, idAction) {
     case 'tous_ennemis':
       // On ne peut pas viser quelqu'un qui s'est envolé (sauf avec une attaque qui atteint en vol).
       return camp(etat, campAdverse(acteur.camp))
+        .filter((u) => !aLAbri(u))
         .filter((u) => estCiblable(u) || (action.atteintEnVol && estVivant(u) && u.envol))
         // Inutile de scanner deux fois le même ennemi.
         .filter((u) => action.effet.type !== 'analyse' || !u.analyse)
@@ -677,6 +693,20 @@ function infliger(etat, cible, montant, details, evenements) {
     mettreAuRepos(etat, cible);
     viderStatuts(cible);
     evenements.push({ type: 'ko', cible: cible.id });
+    // Sauvé par l'horloge, on n'arrive pas ici : ses esprits restent.
+    renvoyerEsprits(etat, cible, evenements);
+  }
+}
+
+/** L'invocateur est tombé : les esprits qu'il avait appelés repartent aussitôt. */
+function renvoyerEsprits(etat, invocateur, evenements) {
+  if (invocateur.invocateur) return;
+  for (const u of etat.unites) {
+    if (u.invocateur !== invocateur.modele || u.camp !== invocateur.camp || !estVivant(u)) continue;
+    u.pv = 0;
+    u.parti = true;
+    viderStatuts(u);
+    evenements.push({ type: 'depart', cible: u.id, sansInvocateur: true });
   }
 }
 
@@ -690,6 +720,20 @@ function apprendreResistance(etat, nomCamp, cibleId, element) {
 /** Le camp `nomCamp` sait-il que `cibleId` résiste à `element` ? */
 export function resistanceConnue(etat, nomCamp, cibleId, element) {
   return Boolean(element && etat.connaissances?.[nomCamp]?.[cibleId]?.includes(element));
+}
+
+/** Enfermé dans l'horloge : aucun ennemi ne peut plus le viser ni le toucher. */
+function aLAbri(u) {
+  return u.statuts.horloge > 0;
+}
+
+/** Ceux vers qui part vraiment une attaque, pour l'affichage : le gardien plutôt que celui qu'il protège. */
+function ciblesVisibles(etat, acteur, cibles, effet) {
+  if (effet.type !== 'degats') return cibles;
+  return [...new Set(cibles.map((id) => {
+    const u = unite(etat, id);
+    return (u.camp !== acteur.camp && gardienDe(etat, u)?.id) || id;
+  }))];
 }
 
 function appliquerEffet(etat, acteur, cible, effet, evenements) {
@@ -734,15 +778,12 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
       evenements.push({ type: 'chute', cible: cible.id });
     }
     infliger(etat, cible, montant, { faiblesse, resiste, critique }, evenements);
-    if (effet.statut && !brisee && estVivant(cible)) appliquerEffet(etat, acteur, cible, { type: 'statut', ...effet.statut }, evenements);
+    if (effet.statut && !brisee && estVivant(cible) && !aLAbri(cible)) appliquerEffet(etat, acteur, cible, { type: 'statut', ...effet.statut }, evenements);
     if (effet.eclaboussure && montant > 0) {
       // Une partie des dégâts touche aussi les autres membres de son camp.
       const eclat = Math.max(1, Math.round(montant * effet.eclaboussure));
       for (const voisin of camp(etat, cible.camp).filter((u) => u !== cible && estCiblable(u))) {
-        if (voisin.statuts.horloge > 0) {
-          evenements.push({ type: 'protege', cible: voisin.id });
-          continue;
-        }
+        if (aLAbri(voisin)) continue;
         const autre = gardienDe(etat, voisin) ?? voisin;
         if (!estVivant(autre)) continue;
         const r = resistance(autre, effet.element);
@@ -792,7 +833,7 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
     const u = appelerRenfort(etat, acteur, effet);
     evenements.push({ type: 'renfort', cible: u.id, duree: u.toursRestants });
   } else if (effet.type === 'garde') {
-    acteur.garde = invocateurDe(etat, acteur).id;
+    acteur.garde = protegesPar(etat, acteur, effet).map((x) => x.id);
     evenements.push({ type: 'garde', cible: acteur.id, protege: acteur.garde });
   } else {
     throw new Error(`Effet inconnu : ${effet.type}`);
@@ -823,11 +864,13 @@ export function atterrir(etat, acteurId) {
   const action = etat.actions[actionId];
   const effet = action.effet.puis;
   const allies = effet.type === 'soin';
-  const candidats = camp(etat, allies ? acteur.camp : campAdverse(acteur.camp)).filter(estCiblable);
+  const candidats = camp(etat, allies ? acteur.camp : campAdverse(acteur.camp)).filter((u) => estCiblable(u) && (allies || !aLAbri(u)));
   let cible = candidats.find((u) => u.id === cibleId);
+  // Sa cible s'est mise à l'abri dans l'horloge : l'attaque se perd, elle ne se reporte sur personne.
+  const perdue = !allies && aLAbri(unite(etat, cibleId));
   if (!cible && allies) cible = acteur; // l'allié est tombé : il se soigne lui-même
-  if (!cible) cible = candidats.length ? choisir(etat.hasard, candidats) : null;
-  const evenements = [{ type, acteur: acteur.id, action: actionId, cibles: cible ? [cible.id] : [], ...(reste ? { reste } : {}) }];
+  if (!cible && !perdue) cible = candidats.length ? choisir(etat.hasard, candidats) : null;
+  const evenements = [{ type, acteur: acteur.id, action: actionId, cibles: cible ? ciblesVisibles(etat, acteur, [cible.id], effet) : [], ...(reste ? { reste } : {}) }];
   if (cible) appliquerEffet(etat, acteur, cible, effet, evenements);
   replacerApresAction(acteur, 1);
   accelererDernier(etat, evenements);
@@ -897,8 +940,8 @@ export function passerTour(etat, acteurId) {
  *  { type: 'graine', cible, montant }        (une graine est plantée ; elle prendra `montant` PV à la fin de chacun de ses tours)
  *  { …, graine: true }                       (dégâts, soin ou K.O. dus à une graine, après l'action du tour)
  *  { type: 'renfort', cible, duree }          (un esprit entre sur le terrain ; `cible` : son identifiant)
- *  { type: 'depart', cible }                  (il a joué son dernier tour)
- *  { type: 'garde', cible, protege }          (un esprit se place devant son invocateur)
+ *  { type: 'depart', cible, sansInvocateur? } (il a joué son dernier tour, ou son invocateur vient de tomber)
+ *  { type: 'garde', cible, protege }          (un esprit prend les coups à la place de `protege` : liste d'ids)
  *  { type: 'interpose', cible, protege }      (il prend le coup suivant à sa place)
  *  { type: 'fin', issue }
  */
@@ -912,7 +955,8 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   }
   if (actionBloquee(acteur, actionId)) throw new Error(`${acteur.nom} ne peut pas utiliser « ${action.nom} » ce tour-ci`);
   const cout = coutAction(action, etat.renforts, acteur.pmMax);
-  if (acteur.pm < cout) throw new Error(`${acteur.nom} n'a pas assez de PM`);
+  const payeur = payeurDe(etat, acteur, action);
+  if (payeur.pm < cout) throw new Error(`${payeur.nom} n'a pas assez de PM`);
   const present = espritEnPlace(etat, acteur, action);
   if (present) throw new Error(`${present.nom} est déjà sur le terrain`);
   if (espritEnRepos(acteur, action)) throw new Error(`${action.nom} se repose encore`);
@@ -928,8 +972,8 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     cibles = [cibleId];
   }
 
-  acteur.pm -= cout;
-  const evenements = [{ type: 'action', acteur: acteur.id, action: actionId, cibles }];
+  payeur.pm -= cout;
+  const evenements = [{ type: 'action', acteur: acteur.id, action: actionId, cibles: ciblesVisibles(etat, acteur, cibles, action.effet) }];
   let effet = action.effet;
   if (effet.type === 'hasard') {
     // Un seul tirage pour toute l'équipe : l'effet tiré se joue comme s'il était celui de l'action.
@@ -955,7 +999,8 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   } else if (effet.coups) {
     for (let coup = 0; coup < effet.coups; coup++) {
       // Un ennemi tombé en route ne reçoit plus rien : les coups suivants vont aux autres.
-      const debout = cibles.map((id) => unite(etat, id)).filter(estVivant);
+      // Et celui que l'horloge vient de sauver n'est plus touché non plus.
+      const debout = cibles.map((id) => unite(etat, id)).filter((u) => estVivant(u) && !aLAbri(u));
       if (!debout.length) break;
       const evts = [];
       appliquerEffet(etat, acteur, choisir(etat.hasard, debout), effet, evts);

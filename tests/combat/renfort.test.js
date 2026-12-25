@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import actions from '../../content/fairy/actions.json';
 import heros from '../../content/fairy/heros.json';
 import esprits from '../../content/fairy/esprits.json';
-import { actionsDisponibles, ciblesPossibles, creerCombat, creerHasard, debuterTour, executerAction, frise, unite } from '../../src/combat/index.js';
+import { actionsDisponibles, atterrir, ciblesPossibles, creerCombat, creerHasard, debuterTour, executerAction, frise, unite } from '../../src/combat/index.js';
 import { espritsAuCombat, statsEsprit } from '../../src/progression/esprits.js';
 
-const lucy = { id: 'lucy', nom: 'Lucy', stats: { pv: 500, pm: 200, magie: 30, vitesse: 11 }, actions: ['tonnecorne', 'defense'] };
+const lucy = { id: 'lucy', nom: 'Lucy', genre: 'feminin', stats: { pv: 500, pm: 200, magie: 30, vitesse: 11 }, actions: ['tonnecorne', 'defense'] };
 const mur = { id: 'mur', nom: 'Mur', stats: { pv: 9999, force: 1, vitesse: 5 }, actions: ['attaque'] };
 const LUCY = heros.find((h) => h.id === 'lucy');
 const taureau = esprits.find((e) => e.id === 'tonnecorne');
@@ -82,6 +82,23 @@ describe("esprit en renfort", () => {
     expect(Array.from({ length: 9 }, () => jouer(c).id)).toEqual(prevu);
   });
 
+  it("si Lucy tombe, son esprit disparaît aussitôt ; sauvée par l'horloge, elle le garde", () => {
+    const natsu = { id: 'natsu', nom: 'Natsu', stats: { pv: 9999, vitesse: 1 }, actions: ['defense'] };
+    for (const horlogeAuto of [false, true]) {
+      const c = creerCombat({ heros: [{ ...lucy, horlogeAuto }, natsu], ennemis: [mur], actions, hasard: creerHasard(3), renforts: renforts(1) });
+      const id = invoquer(c).find((e) => e.type === 'renfort').cible;
+      unite(c, 'lucy').pv = 1;
+      unite(c, 'lucy').stats.chance = 0;
+      unite(c, 'mur').stats = { ...unite(c, 'mur').stats, force: 500, vitesse: 11 };
+      while (debuterTour(c).id !== 'mur') executerAction(c, { acteurId: c.actifId, actionId: 'defense' });
+      const evts = executerAction(c, { acteurId: 'mur', actionId: 'attaque', cibleId: 'lucy' });
+      expect(evts.some((e) => e.type === 'depart' && e.cible === id)).toBe(!horlogeAuto);
+      expect(unite(c, id).pv > 0).toBe(horlogeAuto);
+      expect(frise(c, 8).includes(id)).toBe(horlogeAuto);
+      expect(c.issue).toBe(null);
+    }
+  });
+
   it("si Lucy tombe, l'esprit ne continue pas seul", () => {
     const c = combat();
     invoquer(c);
@@ -118,11 +135,17 @@ describe('Meuh love', () => {
     expect(renforts(4).tonnecorne.actions).toContain('meuh_love');
   });
 
-  it("prend les dégâts de Lucy jusqu'à son prochain tour, et coûte des PM", () => {
+  it("prend les dégâts de Lucy jusqu'à son prochain tour, et coûte des PM à Lucy, pas à lui", () => {
     const { c, id } = preparer(4, [{ ...mur, stats: { ...mur.stats, vitesse: 30 } }]);
-    const pm = unite(c, id).pm;
+    const { cout } = actions.meuh_love;
+    const [pm, pmLucy] = [unite(c, id).pm, unite(c, 'lucy').pm];
+    unite(c, 'lucy').pm = cout - 1;
+    expect(actionsDisponibles(c, id).find((a) => a.id === 'meuh_love')).toMatchObject({ utilisable: false, payeur: 'Lucy' });
+    expect(() => executerAction(c, { acteurId: id, actionId: 'meuh_love' })).toThrow("Lucy n'a pas assez de PM");
+    unite(c, 'lucy').pm = pmLucy;
     executerAction(c, { acteurId: id, actionId: 'meuh_love' });
-    expect(unite(c, id).pm).toBe(pm - actions.meuh_love.cout);
+    expect(unite(c, id).pm).toBe(pm);
+    expect(unite(c, 'lucy').pm).toBe(pmLucy - cout);
     const pv = unite(c, 'lucy').pv;
     const evts = jusquA(c, id);
     expect(evts.some((e) => e.type === 'interpose' && e.protege === 'lucy')).toBe(true);
@@ -130,6 +153,35 @@ describe('Meuh love', () => {
     expect(unite(c, 'lucy').pv).toBe(pv);
     // Son tour est arrivé : il ne la protège plus.
     expect(unite(c, id).garde).toBe(null);
+  });
+
+  it("prend les coups qui visent toutes les filles de l'équipe, pas ceux qui visent les garçons", () => {
+    const H = Object.fromEntries(heros.map((h) => [h.id, h]));
+    expect(['lucy', 'levy', 'wendy', 'natsu', 'happy', 'mauvefeu', 'jet', 'droy', 'grey'].filter((id) => H[id].genre === 'feminin')).toEqual(['lucy', 'levy', 'wendy']);
+    const allie = (id) => ({ id, nom: id, genre: H[id].genre, stats: { pv: 9999, vitesse: 1, chance: 0 }, actions: ['defense'] });
+    const c = creerCombat({ heros: [lucy, allie('levy'), allie('natsu')], ennemis: [{ ...mur, stats: { ...mur.stats, vitesse: 30 } }], actions, hasard: creerHasard(3), renforts: renforts(4) });
+    const id = invoquer(c).find((e) => e.type === 'renfort').cible;
+    unite(c, id).stats = { ...unite(c, id).stats, vitesse: 0, chance: 0 };
+    jusquA(c, id);
+    const garde = executerAction(c, { acteurId: id, actionId: 'meuh_love' }).find((e) => e.type === 'garde');
+    expect(garde).toMatchObject({ cible: id, protege: ['lucy', 'levy'] });
+    const touche = (cibleId) => {
+      Object.assign(c, { actifId: 'mur' });
+      const evts = executerAction(c, { acteurId: 'mur', actionId: 'attaque', cibleId });
+      return [evts[0].cibles[0], evts.find((e) => e.type === 'degats')?.cible];
+    };
+    expect(['lucy', 'levy', 'natsu'].map(touche)).toEqual([[id, id], [id, id], ['natsu', 'natsu']]);
+  });
+
+  it("prend aussi le coup d'un ennemi qui retombe d'un bond, et se lance pendant qu'il est en l'air", () => {
+    const { c, id } = preparer(4, [{ ...mur, stats: { ...mur.stats, vitesse: 30 }, actions: ['attaque', 'bond_colosse'] }]);
+    unite(c, id).stats = { ...unite(c, id).stats, vitesse: 0, chance: 0 };
+    unite(c, 'mur').envol = { actionId: 'bond_colosse', cibleId: 'lucy' };
+    expect(actionsDisponibles(c, id).find((a) => a.id === 'meuh_love').utilisable).toBe(true);
+    executerAction(c, { acteurId: id, actionId: 'meuh_love' });
+    const evts = atterrir(c, 'mur');
+    expect(evts[0]).toMatchObject({ type: 'atterrissage', cibles: [id] });
+    expect(evts.find((e) => e.type === 'degats').cible).toBe(id);
   });
 
   it("une attaque sur toute l'équipe le touche deux fois, et une seule s'il tombe", () => {
