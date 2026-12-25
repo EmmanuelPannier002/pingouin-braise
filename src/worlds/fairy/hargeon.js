@@ -245,9 +245,9 @@ export async function creerSceneHargeon(jeu, o) {
     // La caméra suit le joueur partout : les maisons qui le cachent deviennent transparentes (creerEffaceur).
     cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -16, 16), z: Math.min(pos.z, 20) }),
     flou: [0.45, 3],
-    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: directionDepart },
-    compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
-    distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
+    joueur: { id: meneur.id, feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: directionDepart },
+    compagnons: suite.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesSuite[i] })),
+    distants: distants.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesDistants[i] })),
     chaqueImage: synchro.chaqueImage,
     surQuitter: () => {
       synchro.surQuitter?.();
@@ -389,9 +389,9 @@ export async function creerScenePort(jeu, o) {
     cadrer: (pos) => ({ x: cadrerPort(pos.x), z: Math.min(pos.z, 24) }),
     plan: () => plan,
     flou: [0.45, 3],
-    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: reprendre({ x: depart[0] + decalage[0], z: depart[1] + decalage[1] }), direction: 'haut' },
-    compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
-    distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
+    joueur: { id: meneur.id, feuille: feuilleJoueur, nom: meneur.nom, position: reprendre({ x: depart[0] + decalage[0], z: depart[1] + decalage[1] }), direction: 'haut' },
+    compagnons: suite.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesSuite[i] })),
+    distants: distants.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesDistants[i] })),
     rodeurs: rodeurs?.rodeurs,
     chaqueImage: (api, dt) => {
       synchro.chaqueImage?.(api, dt);

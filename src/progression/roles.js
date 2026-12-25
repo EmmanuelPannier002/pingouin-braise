@@ -39,17 +39,25 @@ export function normaliserRoles(choix, equipe) {
     const siens = herosDe(combat, equipe, role);
     return siens.includes(choix[role]) ? choix[role] : siens[0];
   };
-  const meneur = (role) => sien(role) ?? equipe.find((id) => id !== sien(autreRole(role))) ?? choix[role];
+  // Sans héros à lui, il garde celui avec lequel il se promène déjà, si l'autre ne le prend pas.
+  const meneur = (role) => {
+    const libres = equipe.filter((id) => id !== sien(autreRole(role)));
+    return sien(role) ?? (libres.includes(choix[role]) ? choix[role] : libres[0]) ?? choix[role];
+  };
   return { ...choix, hote: meneur('hote'), invite: meneur('invite'), combat, equipe: [...equipe] };
 }
 
-/** Donne un héros à un joueur, qui le dirige aussitôt (en combat comme en promenade). Aucun autre héros ne change de joueur. */
+/**
+ * Donne un héros à un joueur : il le joue en combat, et le héros le suit en promenade. Aucun autre héros ne change de joueur.
+ * Le joueur ne se promène avec lui que s'il n'en avait pas d'autre à lui, ou si ce héros était déjà le sien (2e clic).
+ */
 export function attribuerHeros(choix, equipe, id, role) {
   const c = normaliserRoles(choix, equipe);
   if (!id || !ROLES.includes(role)) return c;
   const combat = { ...c.combat, [id]: role };
+  const prend = c.combat[id] === role || c.combat[c[role]] !== role;
   // Pas dans l'équipe (Lucy, juste avant qu'elle la rejoigne) : il ne se promène avec personne.
-  return normaliserRoles({ ...c, ...(equipe.includes(id) && { [role]: id }), combat }, equipe);
+  return normaliserRoles({ ...c, ...(prend && equipe.includes(id) && { [role]: id }), combat }, equipe);
 }
 
 /** Qui joue ce héros en combat ? Sans choix, chacun joue le sien et l'hôte joue les autres. */

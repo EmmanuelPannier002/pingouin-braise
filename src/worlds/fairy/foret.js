@@ -68,9 +68,9 @@ export async function creerSceneSentier(jeu, o) {
     cadrer: (pos) => ({ x: pos.x, z: Math.min(pos.z, D.camera) }),
     flou: [0.45, 3],
     plan: o.plan,
-    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [place.x, place.z], direction: 'haut' },
-    compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
-    distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
+    joueur: { id: meneur.id, feuille: feuilleJoueur, nom: meneur.nom, position: [place.x, place.z], direction: 'haut' },
+    compagnons: suite.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesSuite[i] })),
+    distants: distants.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesDistants[i] })),
     rodeurs: rodeurs.rodeurs,
     chaqueImage: (api, dt) => {
       synchro.chaqueImage?.(api, dt);
