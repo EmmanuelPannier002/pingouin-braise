@@ -243,6 +243,8 @@ D'autres mondes pourront s'ajouter comme des modules.
     Soin de renaissance capillaire : 80 % des PV et 50 % des PM d'un allié, pour tous ses PM (jauge pleine exigée). À garder : l'invoquer coûte plus que la moitié des
     PM de Lucy, sinon il lui rendrait plus de magie qu'il n'en coûte.
   Leurs planches ont été accordées à celles des héros (cases de 64, 24 couleurs, contour sombre, tête agrandie).
+- **Combat au clavier** : flèches ou ZQSD pour choisir, Espace ou Entrée pour valider, Échap (ou gauche) pour revenir, 1 à 9 en
+  raccourci. Souris et clavier partagent le même curseur (`curseur.js`) : une seule entrée en surbrillance. La souris et le doigt suffisent toujours.
 - **PV des ennemis cachés** : on ne voit que leur barre de vie. Toucher un ennemi (ou son nom) ouvre son panneau (`panneauEnnemi.js`) ; PV, PM,
   faiblesses et résistances n'y sont écrits que s'il a été analysé par Kross.
 - **Macao, le mage retrouvé** (`heros.json`, identifiant `mauvefeu` gardé pour les sauvegardes) : c'est lui, sous un mauvais sort,

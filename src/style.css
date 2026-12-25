@@ -132,6 +132,20 @@ html, body {
 .commande-nom { flex: 1; }
 .commande-detail { font-size: 12px; color: #9fd0ff; }
 .commande.retour { margin-top: 6px; justify-content: center; }
+/* L'entrée choisie, au clavier comme à la souris : une seule à la fois, en relief, avec sa flèche. */
+.combat-commandes .commande { position: relative; }
+.combat-commandes .commande:not(.choisie):hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); border-color: rgba(233, 216, 166, 0.35); }
+.combat-commandes .commande.choisie, .combat-commandes .commande.choisie:hover:not(:disabled) {
+  background: linear-gradient(rgba(255, 220, 130, 0.5), rgba(190, 125, 35, 0.42)); border-color: var(--or);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 210, 0.75), inset 0 -2px 0 rgba(70, 35, 0, 0.55), 0 2px 5px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+}
+.combat-commandes .commande.choisie::before {
+  content: '▶'; position: absolute; left: -13px; top: 50%; transform: translateY(-50%);
+  font-size: 15px; color: var(--or); text-shadow: 0 1px 0 #7a4a10, 0 2px 3px #000;
+}
+.commandes-clavier { margin-top: 6px; font-size: 11px; text-align: center; opacity: 0.6; }
+@media (hover: none), (max-width: 700px) { .commandes-clavier { display: none; } }
 
 /* ---------- Combat : équipe ---------- */
 .combat-equipe {

@@ -35,6 +35,7 @@ import {
   utiliserObjet,
 } from '../combat/index.js';
 import { feuilleAvecAbrite, REDUCTION_ABRI } from './abri.js';
+import { entreeDeDepart, entreeVoisine } from './curseur.js';
 import { creerEcranVictoire } from './finCombat.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
@@ -227,8 +228,10 @@ export function creerSceneCombat(jeu, options) {
   // ---------- Interface ----------
 
   function construireUI() {
-    ui = {};
+    ui = { souvenirs: {} };
     ui.racine = el('div', 'combat');
+    // Espace est déjà pris en compte à l'appui (surTouche) : le relâcher ne doit pas cliquer une 2e fois.
+    ui.racine.addEventListener('keyup', (e) => e.code === 'Space' && !ui.panneau.el.contains(e.target) && e.preventDefault());
     ui.frise = el('div', 'combat-frise');
     ui.message = el('div', 'combat-message');
     ui.commandes = el('div', 'combat-commandes');
@@ -469,36 +472,51 @@ export function creerSceneCombat(jeu, options) {
 
   // ---------- Choix du joueur ----------
 
+  /**
+   * Un menu : `options` (nom, detail, aide, desactive, choisir, et `cible` pour un combattant à viser), puis « Retour ».
+   * Une seule entrée est choisie à la fois (ui.selection), au clavier comme à la souris.
+   */
   function boutons(titre, options, retour) {
     ui.commandes.replaceChildren();
     ui.commandes.append(el('div', 'commandes-titre', titre));
     const aide = el('div', 'commandes-aide');
     const liste = el('div', 'commandes-liste');
-    options.forEach((opt, i) => {
-      const b = el('button', 'commande');
-      b.append(el('span', 'commande-touche', String(i + 1)), el('span', 'commande-nom', opt.nom));
-      if (opt.detail) b.append(el('span', 'commande-detail', opt.detail));
+    const entrees = [...options, ...(retour ? [{ choisir: retour }] : [])];
+    const montrerAide = (i) => (aide.textContent = entrees[i]?.aide ?? '');
+    ui.selection = -1;
+    ui.selectionner = (i) => {
+      if (i < 0 || i === ui.selection) return;
+      elements[ui.selection]?.classList.remove('choisie');
+      ui.selection = i;
+      if (i < options.length) ui.souvenirs[titre] = i; // jamais « Retour » : on ferait des allers-retours
+      elements[i].classList.add('choisie');
+      elements[i].focus({ preventScroll: true });
+      montrerAide(i);
+      viser(entrees[i].cible ?? null);
+    };
+    const elements = entrees.map((opt, i) => {
+      const estRetour = i === options.length;
+      const b = el('button', estRetour ? 'commande retour' : 'commande', estRetour ? '← Retour' : undefined);
+      if (!estRetour) {
+        b.append(el('span', 'commande-touche', String(i + 1)), el('span', 'commande-nom', opt.nom));
+        if (opt.detail) b.append(el('span', 'commande-detail', opt.detail));
+      }
       b.disabled = opt.desactive ?? false;
       b.addEventListener('click', opt.choisir);
-      const montrer = () => {
-        aide.textContent = opt.aide ?? '';
-        opt.survol?.();
-      };
-      b.addEventListener('pointerenter', montrer);
-      b.addEventListener('focus', montrer);
-      b.addEventListener('pointerleave', () => opt.quitter?.());
-      liste.append(b);
+      // « pointermove » et pas « pointerenter » : une souris posée là sans bouger ne doit pas voler le curseur du clavier.
+      b.addEventListener('pointermove', () => (b.disabled ? montrerAide(i) : ui.selectionner(i)));
+      b.addEventListener('pointerleave', () => montrerAide(ui.selection));
+      b.addEventListener('focus', () => ui.selectionner(i));
+      return b;
     });
-    ui.commandes.append(liste, aide);
-    if (retour) {
-      const r = el('button', 'commande retour', '← Retour');
-      r.addEventListener('click', retour);
-      ui.commandes.append(r);
-    }
+    liste.append(...elements.slice(0, options.length));
+    ui.commandes.append(liste, aide, ...elements.slice(options.length));
+    ui.commandes.append(el('div', 'commandes-clavier', `↑ ↓ choisir · Espace valider${retour ? ' · Échap retour' : ''}`));
     ui.options = options;
+    ui.entrees = entrees;
     ui.retour = retour;
     ui.commandes.hidden = false;
-    liste.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+    ui.selectionner(entreeDeDepart(entrees, ui.souvenirs[titre]));
   }
 
   function viser(id) {
@@ -515,6 +533,7 @@ export function creerSceneCombat(jeu, options) {
         ui.commandes.hidden = true;
         resoudre(choix);
       };
+      ui.souvenirs = {}; // à chaque tour, le curseur repart d'en haut
       menuActions(acteur);
     });
   }
@@ -556,6 +575,7 @@ export function creerSceneCombat(jeu, options) {
       detail: contenu.length ? '›' : '—',
       aide: contenu.length ? menu.aide ?? '' : menu.aideVide ?? menu.aide ?? 'Rien à utiliser pour l\'instant.',
       desactive: contenu.length === 0,
+      sousMenu: true,
       choisir: ouvrir,
     };
   }
@@ -591,6 +611,7 @@ export function creerSceneCombat(jeu, options) {
         detail: sac.length ? '' : 'vide',
         aide: 'Utiliser une potion ou un éther sur un allié.',
         desactive: sac.length === 0,
+        sousMenu: true,
         choisir: () => menuObjets(acteur),
       };
       if (defense >= 0) opts.splice(defense, 0, commande);
@@ -630,12 +651,11 @@ export function creerSceneCombat(jeu, options) {
       return {
         nom: u.nom,
         detail: objet.effet.pm && !objet.effet.pv ? `${u.pm}/${u.pmMax} PM` : `${u.pv}/${u.pvMax} PV`,
-        survol: () => viser(id),
+        cible: id,
         choisir: () => choisir(id),
       };
     });
     boutons(`${objet.nom} : sur qui ?`, opts, () => menuObjets(acteur));
-    viser(ids[0]);
   }
 
   function menuCibles(acteur, action, retour = () => menuActions(acteur)) {
@@ -655,12 +675,11 @@ export function creerSceneCombat(jeu, options) {
       return {
         nom: u.nom,
         detail: u.camp === acteur.camp || u.analyse ? `${u.pv}/${u.pvMax} PV` : '',
-        survol: () => viser(id),
+        cible: id,
         choisir: () => choixEnAttente({ acteurId: acteur.id, actionId: action.id, cibleId: id }),
       };
     });
     boutons(`${action.nom} : sur qui ?`, opts, retour);
-    viser(ids[0]);
   }
 
   function surPointeur(e) {
@@ -683,19 +702,48 @@ export function creerSceneCombat(jeu, options) {
   function surDeplacement(e) {
     if (!choixEnAttente || ciblesCliquables.length === 0) return;
     const t = jeu.rendu.rayon(e).intersectObjects(ciblesCliquables.map((c) => c.maillage), false)[0];
-    if (t) viser(t.object.userData.idUnite);
+    if (t) ui.selectionner(ui.options.findIndex((opt) => opt.cible === t.object.userData.idUnite));
   }
 
+  /**
+   * Tout le combat se joue au clavier : flèches ou ZQSD pour choisir, Espace ou Entrée pour valider, Échap pour revenir.
+   * Dans un menu, gauche revient et droite ouvre ; pour viser quelqu'un, les quatre directions changent de cible.
+   */
   function surTouche(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // Cmd+S, Ctrl+Z… : au navigateur
     if (e.key === 'Escape' && ui?.panneau.id) return ui.panneau.fermer();
+    const direction = ['haut', 'bas', 'gauche', 'droite'].find((d) => jeu.entrees.est(e, d));
+    const valider = jeu.entrees.est(e, 'valider');
+    // Un autre bouton atteint avec Tab (fermer le panneau d'un ennemi…) garde sa validation normale.
+    if (valider && ui?.panneau.el.contains(document.activeElement)) return;
+    if (direction || valider) e.preventDefault(); // ni défilement de la page, ni double clic du navigateur
+    const fin = ui?.racine.querySelector('.combat-fin');
+    if (fin) return toucheDeFin(fin, direction, valider && !e.repeat);
     if (!ui?.options || ui.commandes.hidden) return;
     const n = Number.parseInt(e.key, 10);
+    const choisie = ui.entrees[ui.selection];
+    const viseQuelquUn = ui.options.some((opt) => opt.cible);
     if (n >= 1 && n <= ui.options.length) {
       const opt = ui.options[n - 1];
       if (!opt.desactive) opt.choisir();
-    } else if ((e.key === 'Escape' || e.key === 'Backspace') && ui.retour) {
-      ui.retour();
+    } else if (valider) {
+      // Une touche restée enfoncée ne valide qu'une fois : elle ne traverse pas les menus.
+      if (!e.repeat) choisie?.choisir();
+    } else if (direction === 'haut' || direction === 'bas' || (direction && viseQuelquUn)) {
+      ui.selectionner(entreeVoisine(ui.entrees, ui.selection, direction === 'bas' || direction === 'droite' ? 1 : -1));
+    } else if (direction === 'droite') {
+      if (!e.repeat && choisie?.sousMenu) choisie.choisir();
+    } else if ((direction === 'gauche' && !e.repeat) || e.key === 'Escape' || e.key === 'Backspace') {
+      ui.retour?.();
     }
+  }
+
+  /** Victoire ou défaite : les flèches passent d'un bouton à l'autre, Espace ou Entrée valide. */
+  function toucheDeFin(fin, direction, valider) {
+    const liste = [...fin.querySelectorAll('button')];
+    const ici = liste.indexOf(document.activeElement);
+    if (direction) liste[entreeVoisine(liste, ici, direction === 'bas' || direction === 'droite' ? 1 : -1)]?.focus({ preventScroll: true });
+    else if (valider) (liste[ici] ?? liste[0])?.click();
   }
 
   /**
