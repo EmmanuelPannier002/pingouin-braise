@@ -11,7 +11,7 @@ Les outils sont dans `.claude/skills/graphismes/scripts/` (mode d'emploi en haut
 | Taux de victoire par niveau | `equilibrage.mjs` | 1 s |
 | Combat à 2 joué tout seul, comparé tour par tour | `deux-joueurs.mjs` | 25 s à 1 min |
 | Voir un lieu | `captures.mjs` | quelques secondes par point |
-| Quitter, reprendre, recharger à 2, avec la vraie connexion (après tout changement de `reseau.js` ou du salon) | `reprise-a-deux.mjs --suite reprise`, `combat` et `choix` (qui joue qui) | 1 min chacune |
+| Quitter, reprendre, recharger à 2, avec la vraie connexion (après tout changement de `reseau.js` ou du salon) | `reprise-a-deux.mjs --suite reprise`, `combat`, `choix` (qui joue qui) et `chenille` (qui suit qui) | 1 min chacune |
 | Contrôler le jeu publié | `en-ligne.mjs` | 3 s |
 
 Relancer `npm run dev` après avoir modifié le code et avant un test à 2 : sinon la page charge des modules en double et les combats diffèrent à tort.

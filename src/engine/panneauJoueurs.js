@@ -24,7 +24,7 @@ export function panneauJoueurs({ heros, moi, attribuer, actif = true }) {
     if (h.couleur) portrait.style.setProperty('--couleur', h.couleur);
     if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
     const nom = el('div', 'fiche-nom', h.nom);
-    if (h.dirige === h.joueur) nom.append(el('small', '', `🚶 ${nomJoueur(h.dirige)} se promène avec`));
+    nom.append(el('small', '', h.dirige ? `🚶 ${nomJoueur(h.dirige)} se promène avec` : `Suit le ${nomJoueur(h.joueur)}`));
     ligne.append(portrait, nom);
     for (const n of [1, 2]) {
       const pris = h.joueur === n;

@@ -402,7 +402,7 @@ async function recomposerPromenade() {
   if (nouveaux.cle === actuels.cle) return;
   // Les scènes gardent cet objet : elles savent toujours qui est qui.
   Object.assign(actuels, nouveaux);
-  const fiche = async (d) => ({ nom: d.nom, feuille: await feuilleExploration(d) });
+  const fiche = async (d) => ({ id: d.id, nom: d.nom, feuille: await feuilleExploration(d) });
   const [joueur, compagnons, distants] = await Promise.all([
     fiche(nouveaux.meneur),
     Promise.all(nouveaux.suite.map(fiche)),
@@ -434,10 +434,10 @@ function composerPromenade() {
   }
   const moi = session.choix[session.role];
   const ami = session.choix[autreRole(session.role)];
-  // Les héros avec lesquels personne ne se promène (Lucy) suivent l'hôte ; l'invité les voit aussi.
-  const autres = equipe.filter((id) => id !== moi && id !== ami).map((id) => H[id]);
-  const hote = session.role === 'hote';
-  return { meneur: H[moi], suite: hote ? autres : [], distants: [H[ami], ...(hote ? [] : autres)] };
+  // Les autres suivent le joueur qui les a choisis. Chacun fait marcher les siens ; ceux de l'ami arrivent par le réseau.
+  const autres = equipe.filter((id) => id !== moi && id !== ami);
+  const suiveurs = (role) => autres.filter((id) => joueurDuHeros(session.choix, id) === role).map((id) => H[id]);
+  return { meneur: H[moi], suite: suiveurs(session.role), distants: [H[ami], ...suiveurs(autreRole(session.role))] };
 }
 
 /** Les personnages du lieu, et ce qui les anime (horloge, réseau). */
@@ -570,8 +570,7 @@ function synchroPositions() {
       arreter = reseau.sur('pos', (p) => {
         session.posAmi = p;
         if (p.lieu !== lieu) return;
-        api.deplacerDistant(0, p);
-        p.suite?.forEach((c, i) => api.deplacerDistant(i + 1, c));
+        for (const d of [p, ...(p.suite ?? [])]) api.deplacerDistant(d);
       });
       // Un clic ouvre directement « Qui joue qui ? ».
       bandeau = el('button', 'bandeau-duo');
@@ -1470,7 +1469,7 @@ function sceneShirotsume(jeu, { arrivee }) {
       const { x, z } = LIEUX_SHIROTSUME.melon;
       const pas = session.role === 'invite' ? -0.6 : 0.6;
       api.placerJoueur(x + pas, z + 2.9, 'haut');
-      j.suite.forEach((def, i) => api.placerCompagnon(i, x + (i ? 1.8 : -0.6), z + 3 + i * 0.1, 'haut', true));
+      j.suite.forEach((def, i) => api.placerCompagnon(i, x + (session.mode === 'duo' ? pas * (3 + 2 * i) : i ? 1.8 : -0.6), z + 3 + i * 0.1, 'haut', true));
       api.cacherPnj(client.id, false);
     },
   });
@@ -1952,8 +1951,10 @@ async function sceneAppartement(jeu) {
       if (!api) return;
       session.personnagesFixes = false;
       const [cx, cz] = P.milieu;
-      api.placerJoueur(cx + (session.role === 'invite' ? 1.2 : 0), cz, 'bas');
-      j.suite.forEach((def, i) => api.placerCompagnon(i, cx - 1.1 * (i + 1), cz + 0.3, 'bas'));
+      const invite = session.role === 'invite';
+      const [mx, cote] = invite ? [cx + 1.2, 1.1] : [cx, -1.1];
+      api.placerJoueur(mx, cz, 'bas');
+      j.suite.forEach((def, i) => api.placerCompagnon(i, mx + cote * (i + 1), cz + 0.3, 'bas'));
       recomposerPromenade();
     },
   });

@@ -929,9 +929,9 @@ export async function creerSceneInterieur(jeu, o) {
     recentrage: (c) => THREE.MathUtils.clamp(4 - c.z, 0, 2.5),
     avanceCamera: 0.5,
     flou: [0.45, 2.5],
-    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: o.direction ?? 'haut' },
-    compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
-    distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
+    joueur: { id: meneur.id, feuille: feuilleJoueur, nom: meneur.nom, position: [depart[0] + decalage[0], depart[1] + decalage[1]], direction: o.direction ?? 'haut' },
+    compagnons: suite.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesSuite[i] })),
+    distants: distants.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesDistants[i] })),
     chaqueImage: (api, dt) => {
       synchro.chaqueImage?.(api, dt);
       o.chaqueImage?.(api, dt);

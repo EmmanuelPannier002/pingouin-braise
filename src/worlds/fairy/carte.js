@@ -471,9 +471,9 @@ export async function creerSceneCarte(jeu, options) {
     recentrage: 0,
     cameraCentree: true,
     flou: [0.5, 1.2],
-    joueur: { feuille: feuilleJoueur, nom: meneur.nom, position: depart, direction: 'bas' },
-    compagnons: suite.map((def, i) => ({ nom: def.nom, feuille: feuillesSuite[i] })),
-    distants: distants.map((def, i) => ({ nom: def.nom, feuille: feuillesDistants[i] })),
+    joueur: { id: meneur.id, feuille: feuilleJoueur, nom: meneur.nom, position: depart, direction: 'bas' },
+    compagnons: suite.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesSuite[i] })),
+    distants: distants.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesDistants[i] })),
     rodeurs: rodeurs?.rodeurs,
     chaqueImage: (api, dt) => {
       synchro.chaqueImage?.(api, dt);

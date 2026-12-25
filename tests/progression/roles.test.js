@@ -22,8 +22,8 @@ describe('Qui joue quel personnage', () => {
   it("un joueur peut tout prendre : l'autre se promène avec un héros différent, et ça tient d'un lieu à l'autre", () => {
     let c = attribuerHeros(depart, TROIS, 'happy', 'hote');
     expect(c.combat).toEqual({ natsu: 'hote', happy: 'hote', lucy: 'hote' });
-    expect(c.hote).toBe('happy');
-    expect(c.invite).not.toBe('happy');
+    // Personne ne change de place : l'hôte garde Natsu, et l'autre se promène toujours avec Happy.
+    expect(c).toMatchObject({ hote: 'natsu', invite: 'happy' });
     c = normaliserRoles(c, TROIS);
     expect(Object.values(c.combat)).toEqual(['hote', 'hote', 'hote']);
     // Même quand l'équipe change.
@@ -61,13 +61,16 @@ describe('Qui joue quel personnage', () => {
     }
   });
 
-  it('un clic suffit : on dirige aussitôt le héros pris, et on peut le rendre', () => {
+  it('un héros pris suit son nouveau joueur, qui garde son meneur ; un 2e clic le fait diriger', () => {
     let c = attribuerHeros(depart, TROIS, 'lucy', 'invite');
-    expect(c).toMatchObject({ hote: 'natsu', invite: 'lucy' });
+    expect(c).toMatchObject({ hote: 'natsu', invite: 'happy', combat: { lucy: 'invite' } });
+    expect(attribuerHeros(c, TROIS, 'lucy', 'invite').invite).toBe('lucy');
     c = attribuerHeros(c, TROIS, 'lucy', 'hote');
-    expect(c).toMatchObject({ hote: 'lucy', invite: 'happy' });
-    // Déjà à lui, mais il se promenait avec Lucy.
-    expect(attribuerHeros(c, TROIS, 'natsu', 'hote').hote).toBe('natsu');
+    expect(c).toMatchObject({ hote: 'natsu', invite: 'happy', combat: { lucy: 'hote' } });
+  });
+
+  it("celui qui n'avait plus personne dirige aussitôt le héros qu'on lui donne", () => {
+    let c = attribuerHeros(depart, TROIS, 'happy', 'hote');
     c = attribuerHeros(c, TROIS, 'lucy', 'invite');
     expect(c).toMatchObject({ hote: 'natsu', invite: 'lucy' });
   });
