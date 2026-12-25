@@ -86,7 +86,7 @@ Leçon : une image refusée se corrige sur son défaut précis (ici le visage et
 Trois entrées : l'action (`actions.json`), la clé (`equipements.json` : `type: "cle"`, `rang`, `action`, `pour`) et, s'il a ses
 propres statistiques ou reste sur le terrain, `esprits.json` (format en haut de `src/progression/esprits.js` ou, à défaut, `creerCombat`).
 - Il passe et repart : `invocation: { id, nom… }` dans l'action ; feuille `<id>_combat.png` (en cases de 64 ou de 128, rien à déclarer).
-- Il reste se battre : effet `renfort` avec `unite` et `duree`.
+- Il reste se battre : effet `renfort` avec `unite` et `duree`. Il se place derrière Lucy (`DERRIERE_INVOCATEUR`) ; vérifier avec `combat.mjs --commandes "Invocation>Clé d'or>…"`.
 - Un seul esprit de `esprits.json` (clés d'or) sur le terrain à la fois ; le moteur grise les autres.
 - Le menu « Invocation » de Lucy se remplit tout seul d'après les clés portées. Prévoir où l'on trouve la clé (coffre, boutique ; `arrivage` d'un marchand pour ne la vendre qu'après une mission).
 - À 2, l'esprit est joué par le joueur de Lucy, sauf dans `colosse_2` : essayer ce combat avec `deux-joueurs.mjs --commandes "Invocation>Clé d'or>…"`.

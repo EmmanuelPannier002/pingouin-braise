@@ -187,6 +187,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Mont Hakobe** (`content/fairy/hakobe.json`, `decorHakobe.js`, `neige.js`, scène commune avec le bois dans `foret.js`) :
   au nord de Magnolia. **Blizzard** : tous les dégâts de feu −25 %, pour les deux camps (`meteo`, rappelé sous l'ordre des tours).
   Dans la **grotte**, le froid fait la même chose (`grotte.meteo`, demande d'Emmanuel), combats de l'histoire compris (`meteoDe`).
+  **Sorts** (dont ceux de glace) : l'esprit de la cible n'en arrête jamais plus de la moitié (`ESPRIT_ARRETE_MAX`), sinon ils ne faisaient que 2 à Lucy. Souffle de givre ×1,2 et Boule de neige ×1,5 (demande d'Emmanuel). En échange,
+  Balkan (150 PV) et ses deux mini-yétis (100 PV) sont moins endurants dans `colosse_2`, qui reste à peu près aussi dur qu'avant.
   Bêtes : mini-yéti (beaucoup de PV ; force 20 et magie 18 depuis qu'Emmanuel l'a trouvé trop doux, sauf les deux du combat de Lucy et Tauros, `mini_yeti_frele`), tigre à dents de sabre (très rapide, fragile, griffe et morsure), ours blanc
   (gros PV, vitesse normale, trois attaques). Combats ordinaires **au hasard** (règle d'Emmanuel, `groupes.betes` dans `hakobe.json`) :
   2 bêtes (15 %), 3 (65 %) ou 4 (20 %), l'ours, plus puissant, un peu plus rare (29 %, contre 36 % pour chacune des deux autres), dont toujours celle qu'on a touchée sur la carte ; chaque retour sur la carte retire
@@ -213,8 +215,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   **Furie** (demande d'Emmanuel : dur, « pas juste un sac à PV ») : sous 60 % de ses 640 PV (750 avant que le froid n'affaiblisse Natsu), il joue deux fois par tour ; sous la moitié, il prépare
   pendant un tour le **Poing de l'avalanche** (énorme sur un héros, un quart sur les autres : il faut se défendre). Il ne peut pas être sonné.
   **Attaques de terre** (demande d'Emmanuel : que la Lévitation de Happy serve) : **Séisme** (nouveau, toute l'équipe, 3e combat seulement),
-  Bond de la falaise et Poing de l'avalanche. Le Souffle de givre reste de glace ; Poing de colosse et Marteler restent sans élément, pour que la
-  Lévitation ne pare pas tout. Le jeu dit qui Balkan vise en sautant ; léviter et se défendre se cumulent (un quart des dégâts). Il est `tetu` : il
+  Bond de la falaise et Poing de l'avalanche. **Marteler** : une seule fois par tour, même en furie (`uneFoisParTour`). Le Souffle de givre reste de glace ; Poing de colosse et Marteler restent sans élément, pour que la
+  Lévitation ne pare pas tout. Le jeu ne dit pas qui Balkan vise en sautant (demande d'Emmanuel, `cibleSecrete`) ; léviter et se défendre se cumulent (un quart des dégâts). Il est `tetu` : il
   continue ses attaques de terre sur un héros qui lévite. Le Bond est deux fois moins fréquent qu'avant (demande d'Emmanuel), dans les deux combats.
   Visé : infaisable ou presque au niveau 3, très dur au niveau 4 (66 % en jouant bien), difficile mais faisable au niveau 5 (environ 90 %).
 - **Esprit en renfort** (`content/fairy/esprits.json`, effet `renfort` d'une action) : il se bat pendant `duree` de **ses** tours avec ses
@@ -224,6 +226,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   celui de Lucy. Il gagne la même XP que les héros à chaque combat gagné où il apparaît (même s'il est tombé), et il ne lui en faut que 75 %
   par niveau. Au plafond, sa barre se remplit et attend Lucy. Une clé trouvée en route donne un esprit au niveau de Lucy.
   **Un seul esprit de clé d'or à la fois** (demande d'Emmanuel) : tant que Tauros ou Cancer est là, Lucy ne peut appeler ni l'autre ni Aquarius.
+  **Un tour d'attente** (demande d'Emmanuel, `TOURS_REPOS`) : reparti, tombé ou passé en coup de vent (Aquarius), un esprit de clé d'or ne revient
+  qu'après un tour de Lucy sans lui ; ses autres clés restent libres. Un esprit venu se battre se tient **derrière Lucy**, pour ne pas la cacher.
   Les invoquer coûte plus cher à chaque niveau de l'esprit (`coutParNiveau`, un nombre ou des paliers). **L'esprit taureau** coûte environ la moitié
   des PM de Lucy du niveau 3 au niveau 15 (45 PM au niveau 1, 49 au 3, 62 au 5, 81 au 8, 127 au 15), puis seulement +2 par niveau : il restera
   utile et bon marché quand des esprits plus forts arriveront (idée d'Emmanuel). Aquarius : +2 par niveau, de 40 à 54 PM, tant qu'elle ne fait

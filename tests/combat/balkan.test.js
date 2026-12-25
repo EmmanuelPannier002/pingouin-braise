@@ -80,6 +80,25 @@ describe('Balkan, troisième combat', () => {
     expect(debuterTour(c)).toBe(balkan);
   });
 
+  it('en furie, il ne peut faire Marteler qu\'une fois par tour, et le retrouve au tour suivant', () => {
+    const { c, balkan } = combat();
+    balkan.pv = Math.floor(balkan.pvMax * 0.55);
+    const choix = () => new Set(Array.from({ length: 80 }, () => choisirActionIA(c, balkan.id).actionId));
+    tourDe(c, balkan);
+    expect(choix()).toContain('marteler');
+    executerAction(c, { acteurId: balkan.id, actionId: 'marteler', cibleId: 'a' });
+    expect(debuterTour(c)).toBe(balkan);
+    expect(choix()).not.toContain('marteler');
+    expect(() => executerAction(c, { acteurId: balkan.id, actionId: 'marteler', cibleId: 'a' })).toThrow();
+    executerAction(c, { acteurId: balkan.id, actionId: 'poing_colosse', cibleId: 'a' });
+    tourDe(c, balkan);
+    expect(choix()).toContain('marteler');
+    // Une autre attaque d'abord : Marteler reste possible en deuxième.
+    executerAction(c, { acteurId: balkan.id, actionId: 'poing_colosse', cibleId: 'a' });
+    debuterTour(c);
+    expect(choix()).toContain('marteler');
+  });
+
   it("le Poing de l'avalanche n'arrive que sous la moitié de ses PV, un tour après avoir été annoncé", () => {
     const { c, balkan } = combat();
     const choix = () => Array.from({ length: 80 }, () => choisirActionIA(c, balkan.id).actionId);

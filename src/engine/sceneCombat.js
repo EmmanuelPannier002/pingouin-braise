@@ -69,8 +69,9 @@ const STATUTS = {
   malade: { texte: 'Mal des transports…', couleur: 0x9be37d, classe: 'malade', icone: 'malade', genre: 'malus', nom: 'Mal des transports', aide: () => 'Ne peut pas jouer de tout le combat, mais personne ne peut le viser.' },
 };
 const NB_FRISE = 10;
-/** Où se place un esprit venu en renfort : devant l'équipe. */
-const POSITION_RENFORT = [0.9, 0.5];
+/** Où se place un esprit venu en renfort : derrière son invocateur (décalage [x, z]), pour ne pas le cacher. */
+const DERRIERE_INVOCATEUR = [1.3, -0.9];
+const placeRenfort = ([x, z]) => [x + DERRIERE_INVOCATEUR[0], z + DERRIERE_INVOCATEUR[1]];
 /** Où il se met pour protéger quelqu'un : juste devant lui, côté ennemis (décalage). */
 const DEVANT_PROTEGE = [-2.1, 0, 0.35];
 
@@ -117,7 +118,7 @@ const PLACES_GROUPE = {
 /** Toutes les places [x, z] où un combattant peut se tenir au sol (pas celles des poissons, en l'air) : un sol de combat n'y met ni bosse ni objet. */
 export function placesDeCombat() {
   const ennemis = [1, 2, 3].flatMap((n) => ['normal', 'grand'].flatMap((taille) => positionsEnnemis(Array(n).fill({ taille }))));
-  return [...POSITIONS_HEROS, ...POSITIONS_HEROS_4, POSITION_RENFORT, ...Object.values(PLACES_GROUPE).flat().filter(([, , altitude]) => !altitude), ...ennemis];
+  return [...POSITIONS_HEROS, ...POSITIONS_HEROS_4, ...[...POSITIONS_HEROS, ...POSITIONS_HEROS_4].map(placeRenfort), ...Object.values(PLACES_GROUPE).flat().filter(([, , altitude]) => !altitude), ...ennemis];
 }
 
 function positionsEnnemis(defs) {
@@ -545,7 +546,7 @@ export function creerSceneCombat(jeu, options) {
     const toutAnalyse = a.effet.type === 'analyse' && etat.unites.every((u) => u.camp === acteur.camp || u.pv <= 0 || u.analyse);
     return {
       nom: a.nom,
-      detail: a.epuisee ? 'déjà servi' : a.espritEnPlace ? `${a.espritEnPlace} est là` : a.bloquee ? 'bloqué ce tour' : toutAnalyse ? 'déjà analysé' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
+      detail: a.epuisee ? 'déjà servi' : a.espritEnPlace ? `${a.espritEnPlace} est là` : a.enRepos ? 'se repose 1 tour' : a.bloquee ? 'bloqué ce tour' : toutAnalyse ? 'déjà analysé' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
       aide: a.description,
       desactive: !a.utilisable || personne,
       choisir: () => menuCibles(acteur, a, retour),
@@ -1073,10 +1074,16 @@ export function creerSceneCombat(jeu, options) {
     sprite.liberer();
   }
 
+  /** La place d'un esprit venu se battre : derrière celui qui l'a invoqué. */
+  function placeDe(u) {
+    const { base } = Object.entries(visuels).find(([id]) => unite(etat, id).modele === u.invocateur && !unite(etat, id).invocateur)[1];
+    return placeRenfort([base.x, base.z]);
+  }
+
   /** Un esprit vient se battre : il apparaît dans une gerbe d'étoiles, avec sa ligne dans l'équipe. */
   async function entrerEnRenfort(id) {
     const u = unite(etat, id);
-    creerVisuel(u, options.renforts[u.modele], POSITION_RENFORT);
+    creerVisuel(u, options.renforts[u.modele], placeDe(u));
     ajouterFiche(u);
     majEquipe();
     const { sprite, base } = visuels[id];
@@ -1106,9 +1113,11 @@ export function creerSceneCombat(jeu, options) {
 
   /** Un esprit qui ne protège plus personne reprend sa place. */
   async function finirLaGarde(u) {
+    if (!u.invocateur || u.garde) return;
     const v = visuels[u.id];
-    const place = new THREE.Vector3(POSITION_RENFORT[0], 0, POSITION_RENFORT[1]);
-    if (u.invocateur && !u.garde && !v.base.equals(place)) await deplacer(v, place);
+    const [x, z] = placeDe(u);
+    const place = new THREE.Vector3(x, 0, z);
+    if (!v.base.equals(place)) await deplacer(v, place);
   }
 
   /** Il s'en va (dernier tour joué, ou K.O.) : il s'efface, et sa ligne aussi. */
@@ -1227,7 +1236,7 @@ export function creerSceneCombat(jeu, options) {
     for (const evt of suite.filter((e) => e.type === 'depart')) await repartir(evt.cible);
 
     for (const evt of suite.filter((e) => e.type === 'acceleration')) popup(evt.cible, 'Accélère !', 'statut hate');
-    for (const evt of suite.filter((e) => e.type === 'rejoue')) popup(evt.cible, unite(etat, evt.cible).bloquee ? 'Rejoue !' : 'Deuxième action !', 'statut hate');
+    for (const evt of suite.filter((e) => e.type === 'rejoue')) popup(evt.cible, actions[unite(etat, evt.cible).bloquee]?.rejoue ? 'Rejoue !' : 'Deuxième action !', 'statut hate');
 
     const kos = suite.filter((e) => e.type === 'ko');
     await Promise.all(
@@ -1402,7 +1411,7 @@ export function creerSceneCombat(jeu, options) {
     if (action.effet.type === 'envol') {
       // On voit qui un ennemi va frapper en retombant : le temps de se défendre ou de léviter.
       const vise = acteur.camp === 'ennemis' && action.effet.puis.type === 'degats' && act.cibles[0];
-      if (vise) message(`${acteur.nom} : ${action.nom} ! Il vise ${unite(etat, vise).nom}.`);
+      if (vise) message(`${acteur.nom} : ${action.nom} ! ${action.cibleSecrete ? 'Sur qui va-t-il retomber ?' : `Il vise ${unite(etat, vise).nom}.`}`);
       await senvoler(act.acteur);
       return finDAction(graines);
     }
