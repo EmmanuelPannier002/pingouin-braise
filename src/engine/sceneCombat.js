@@ -334,7 +334,7 @@ export function creerSceneCombat(jeu, options) {
     if (u.toursRestants >= 0) {
       liste.push({ icone: 'esprit_invoque', genre: 'neutre', nom: 'Esprit invoqué', aide: 'Se bat avec l\'équipe, puis repart.', tours: u.toursRestants, duree: u.toursRestants ? `Encore ${pluriel(u.toursRestants)}.` : 'C\'est son dernier tour.' });
     }
-    if (u.garde) liste.push({ icone: 'protecteur', genre: 'bonus', nom: `Protège ${unite(etat, u.garde).nom}`, aide: `Prend tous les dégâts à la place de ${unite(etat, u.garde).nom}.`, duree: `S'arrête au prochain tour de ${u.nom}.` });
+    if (u.garde?.length) liste.push({ icone: 'protecteur', genre: 'bonus', nom: `Protège ${u.garde.map((id) => unite(etat, id).nom).join(' et ')}`, aide: `Prend tous les dégâts à la place de ${u.garde.map((id) => unite(etat, id).nom).join(' et ')}.`, duree: `S'arrête au prochain tour de ${u.nom}.` });
     const gardien = gardienDe(etat, u);
     if (gardien) liste.push({ icone: 'protege', genre: 'bonus', nom: `Derrière ${gardien.nom}`, aide: `${gardien.nom} prend tous les dégâts à sa place.`, duree: `S'arrête au prochain tour de ${gardien.nom}.` });
     if (u.graine) liste.push({ icone: 'poison', genre: 'malus', nom: 'Graine', aide: `Perd ${u.graine.montant} PV chaque fois qu'il joue, et ${unite(etat, u.graine.source).nom} les récupère.`, duree: 'Jusqu\'à la fin du combat.' });
@@ -1112,12 +1112,15 @@ export function creerSceneCombat(jeu, options) {
   }
 
   /** Il se place devant celui qu'il protège, et y reste jusqu'à son prochain tour. */
-  async function prendreLaGarde(id, protege) {
+  async function prendreLaGarde(id, proteges) {
+    // Devant son invocatrice si elle est protégée, sinon devant la première.
+    const { invocateur } = unite(etat, id);
+    const protege = proteges.find((p) => unite(etat, p).modele === invocateur) ?? proteges[0];
     const v = visuels[id];
     v.sprite.jouer('magie', { redemarrer: true });
     await animateur.attendre(0.5);
     await deplacer(v, visuels[protege].base.clone().add(new THREE.Vector3(...DEVANT_PROTEGE)));
-    popup(protege, 'Protégé !', 'statut defense');
+    for (const p of proteges) popup(p, unite(etat, p).genre === 'feminin' ? 'Protégée !' : 'Protégé !', 'statut defense');
     await gerbe(scene, animateur, v.base.clone().add(new THREE.Vector3(0, 0.4, 0.2)), { couleur: 0xff8fc0, nombre: 45, vitesse: 2, gravite: -1.5 });
   }
 
@@ -1202,7 +1205,7 @@ export function creerSceneCombat(jeu, options) {
       } else if (evt.type === 'garde') {
         coups.push(prendreLaGarde(evt.cible, evt.protege));
       } else if (evt.type === 'interpose') {
-        popup(evt.protege, 'Protégé', 'info');
+        popup(evt.protege, unite(etat, evt.protege).genre === 'feminin' ? 'Protégée' : 'Protégé', 'info');
       } else if (evt.type === 'rate') {
         popup(evt.cible, 'Raté', 'info');
       } else if (evt.type === 'immunise') {
@@ -1223,7 +1226,7 @@ export function creerSceneCombat(jeu, options) {
         coups.push(
           animateur.attendre(0.35).then(() => {
             const esprit = Object.values(actions).find((a) => a.effet.statut === 'horloge')?.invocation?.nom;
-            popup(evt.cible, esprit ? `${esprit} le protège !` : 'Protégé !', 'statut horloge');
+            popup(evt.cible, esprit ? `${esprit} ${unite(etat, evt.cible).genre === 'feminin' ? 'la' : 'le'} protège !` : 'Protégé !', 'statut horloge');
             if (!espritAbri()) vc.sprite.opacite = 0.55;
             return gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, 0.6, 0.1)), { couleur: 0xffd34a, nombre: 50, vitesse: 2, gravite: -1 });
           }),
@@ -1250,7 +1253,7 @@ export function creerSceneCombat(jeu, options) {
       if (evt.type === 'liberation') await sortirDeLAbri(evt.cible);
     }
     for (const evt of suite.filter((e) => e.type === 'renfort')) await entrerEnRenfort(evt.cible);
-    for (const evt of suite.filter((e) => e.type === 'depart')) await repartir(evt.cible);
+    for (const evt of suite.filter((e) => e.type === 'depart' && !e.sansInvocateur)) await repartir(evt.cible);
 
     for (const evt of suite.filter((e) => e.type === 'acceleration')) popup(evt.cible, 'Accélère !', 'statut hate');
     for (const evt of suite.filter((e) => e.type === 'rejoue')) popup(evt.cible, actions[unite(etat, evt.cible).bloquee]?.rejoue ? 'Rejoue !' : 'Deuxième action !', 'statut hate');
@@ -1271,6 +1274,8 @@ export function creerSceneCombat(jeu, options) {
         }
       }),
     );
+    // Son invocatrice est à terre : l'esprit s'efface juste après.
+    for (const evt of suite.filter((e) => e.type === 'depart' && e.sansInvocateur)) await repartir(evt.cible);
   }
 
   /** La pousse au pied de chaque ennemi qui porte une graine. */
