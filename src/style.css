@@ -808,18 +808,11 @@ html, body {
 .salon-lien { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 14px; }
 .salon-etat { margin: 6px 0; font-weight: bold; color: #a04a00; }
 .salon-etat.ok { color: #1f7a32; }
-.salon-heros { display: flex; gap: 12px; justify-content: center; margin: 8px 0 14px; }
-.salon-carte {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 16px; cursor: pointer;
-  font: inherit; color: var(--texte); background: rgba(255, 255, 255, 0.05); border: 2px solid rgba(233, 216, 166, 0.4); border-radius: 8px;
-}
-.salon-carte.choisi { border-color: var(--or); background: rgba(240, 199, 94, 0.18); }
-.salon-carte.pris { opacity: 0.45; }
-.salon-carte:disabled { cursor: default; }
 .bandeau-duo {
   position: absolute; top: 60px; right: 18px; padding: 5px 10px; font-size: 13px; border-radius: 6px;
-  background: var(--fond); border: 1px solid var(--bord); pointer-events: none;
+  background: var(--fond); border: 1px solid var(--bord); color: inherit; font-family: inherit; cursor: pointer;
 }
+button.bandeau-duo:is(:hover, :focus-visible) { border-color: #ffd27f; }
 .bandeau-duo.coupe { color: #ff8a8a; }
 /* Jeu à 2 : le dialogue de l'autre joueur (en haut, sans bloquer) et ce qu'il achète ou utilise */
 .dialogue.suivi { top: 14px; bottom: auto; width: min(440px, 46vw); padding: 8px 12px 6px; pointer-events: none; border-color: #ffd27f; }
@@ -924,15 +917,31 @@ html, body {
 .vote-lucy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); z-index: 25; }
 .vote-lucy .fin-boite { text-align: center; }
 
-/* Onglet « Attribuer personnages » du menu */
+/* « Qui joue qui ? » à 2 : salon, menu et avant un combat. Une couleur par joueur. */
+.joueur-1 { --joueur: #1f5fbf; --joueur-clair: #4d92ee; }
+.joueur-2 { --joueur: #b8431a; --joueur-clair: #ec7a3c; }
+.panneau-joueurs { display: flex; flex-direction: column; gap: 6px; width: min(640px, 100%); margin: 6px auto; text-align: left; }
+.joueurs-tetes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 4px; }
+.joueur-badge { padding: 5px 12px; font-size: 14px; color: #fff; background: linear-gradient(var(--joueur-clair), var(--joueur)); border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 rgba(0, 0, 0, 0.35); }
+span.joueur-badge { opacity: 0.8; }
+.joueurs-ligne { grid-template-columns: 56px 1fr 118px 118px; color: #3a1f06; }
+.joueurs-ligne .fiche-portrait, .interface-images .joueurs-ligne .fiche-portrait { width: 56px; height: 56px; font-size: 22px; }
+.joueurs-ligne .fiche-nom small { font-size: 12px; font-weight: normal; }
+.joueur-bouton {
+  min-height: 44px; font: inherit; font-size: 15px; font-weight: bold; cursor: pointer; color: var(--joueur); border-radius: 5px;
+  background: linear-gradient(#fffaf0, #ecd9ae); border: 2px solid var(--joueur); box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(58, 31, 6, 0.35);
+}
+.joueur-bouton:is(:hover, :focus-visible):not(:disabled) { filter: brightness(1.07); outline: 2px solid var(--joueur-clair); }
+.joueur-bouton.choisi { color: #fff; background: linear-gradient(var(--joueur-clair), var(--joueur)); box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.35); transform: translateY(2px); }
+.joueur-bouton:disabled { cursor: default; opacity: 0.6; }
+.joueurs-note { margin: 4px 0 0; font-size: 14px; text-align: center; }
+@media (max-width: 700px) { .joueurs-ligne { grid-template-columns: 44px 1fr 88px 88px; gap: 6px; } .joueur-bouton { font-size: 13px; } }
+
+/* Onglet « Attribuer personnages » du menu (seul) */
 .attribution-aide { margin: 4px 0 8px; font-size: 14px; opacity: 0.85; }
 .attribution-ligne { grid-template-columns: 56px 1fr auto; }
 .attribution-ligne .fiche-portrait, .interface-images .attribution-ligne .fiche-portrait { width: 56px; height: 56px; font-size: 22px; }
 .attribution-ligne .fiche-nom small { font-size: 12px; font-weight: normal; }
-.salon-carte.partage { cursor: default; }
-.salon-carte.partage .menu-cibles { justify-content: center; margin-top: 6px; flex-wrap: nowrap; }
-/* Boutons clairs sur fond sombre : le texte reste foncé. */
-.salon-carte.partage .attribution-choix { color: #3a1f06; }
 .attribution-choix.choisi { background: linear-gradient(#ffdf82, #f0ac3a); color: #3a1f06; font-weight: bold; cursor: default; }
 @media (max-width: 700px) {
   .attribution-ligne { grid-template-columns: 56px 1fr; }

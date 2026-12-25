@@ -326,10 +326,12 @@ D'autres mondes pourront s'ajouter comme des modules.
   Hargeon ; au retour, il fait jour et il n'y a plus de faux mages. Pour continuer, il faut parler à
   **Maître Makarov** à la guilde : la mission est rendue (récompense) et Lucy entre dans la guilde.
   L'avancée est dans `partie.histoire` (sauvegardée).
-- **Jeu à 2 : qui joue qui ?** Au salon, un clic sur une carte prend le personnage, un 2e clic le laisse.
-  Avant chaque combat de l'histoire (au bateau : Happy et Lucy ; au port : Natsu, Happy et Lucy), une
-  fenêtre s'ouvre chez les deux joueurs : sous chaque personnage, « Moi » le prend et « Mon ami » le donne, même si
-  l'autre l'avait ; il n'y a rien à libérer d'abord. L'hôte lance le combat (quel que soit le joueur qui a parlé au bateau ou à Bora). Le choix est gardé pour les combats suivants.
+- **Jeu à 2 : qui joue qui ?** L'hôte est le Joueur 1, l'invité le Joueur 2. Un seul panneau, le même partout et chez les
+  deux joueurs (`src/engine/panneauJoueurs.js`) : au salon, dans le menu (ou en cliquant sur « À 2 » en haut à droite) et
+  avant chaque combat de l'histoire. Une ligne par personnage, deux boutons : « Joueur 1 », « Joueur 2 ». Un clic est
+  appliqué tout de suite et **ne change que ce personnage** : jamais d'échange automatique (demande d'Emmanuel). Un joueur
+  peut tout prendre ; l'autre regarde alors les combats. Les boutons marchent pour les deux joueurs, et le choix est sauvegardé.
+  L'hôte lance le combat (quel que soit le joueur qui a parlé au bateau ou à Bora).
   Lucy arrive au niveau 1. Les deux navigateurs jouent le même combat : toute donnée qui change avant un
   combat doit être modifiée avant le changement de lieu (sinon ils se désynchronisent et le jeu se bloque).
   En solo, on dirige tout le monde.
@@ -337,10 +339,9 @@ D'autres mondes pourront s'ajouter comme des modules.
   le lien ne sert que la première fois. L'ordre d'arrivée ne compte pas, et toute coupure se répare seule (`src/engine/reseau.js`).
   Une partie ouverte dans une 2e page s'arrête dans la première. Celui qui revient pendant un combat attend la fin
   (l'hôte joue pour lui), puis rejoint le lieu suivant. Deux versions différentes du jeu : on demande de recharger.
-- **Attribuer personnages** : dans le menu, un onglet permet de changer à tout moment, hors combat, qui joue quel
-  héros (seul : le meneur). À 2, un seul clic suffit : « Moi » et je le dirige aussitôt, en promenade comme en combat ; « Mon ami » et c'est lui. Le changement se voit tout de suite chez les deux joueurs et
-  il est sauvegardé. Chaque joueur garde toujours au moins un héros (sinon, échange) ; un nouveau venu va à celui qui en a
-  le moins ; un héros absent retrouve son joueur en revenant ; un esprit invoqué suit son invocateur (`src/progression/roles.js`).
+- **Attribution, les détails** (`src/progression/roles.js`) : on se promène avec le dernier personnage qu'on a pris (recliquer pour
+  en changer). Un nouveau venu va à celui qui en a le moins ; quand l'équipe change, chacun retrouve au moins un héros ; un héros
+  absent retrouve son joueur en revenant ; un esprit invoqué suit son invocateur. Seul, l'onglet « Attribuer personnages » choisit le meneur.
   Tout ce qu'un joueur fait se voit chez l'autre : dialogues de l'histoire, dialogues des PNJ (en haut de l'écran
   de l'autre, sans l'arrêter), écran noir de l'auberge, coffres, achats, habitants et pigeons. Une nouveauté visible
   passe par `raconterPartage`, `fonduPartage`, `effetPartage`, ou `userData.partage` pour un objet animé du décor.

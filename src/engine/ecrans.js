@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { el } from './exploration.js';
+import { panneauJoueurs } from './panneauJoueurs.js';
 
 function fondEtoile() {
   const scene = new THREE.Scene();
@@ -114,59 +115,17 @@ export function creerEcranParties(jeu, o) {
 }
 
 /**
- * Cartes de personnages à choisir (jeu à 2) : un clic prend le personnage, un 2e clic le laisse.
- * `proprietaire(id)` → 'moi' | 'ami' | null. Une carte prise par l'ami est grisée.
- */
-export function cartesHeros(heros, proprietaire, { actif = true, choisir }) {
-  const cartes = el('div', 'salon-heros');
-  for (const h of heros) {
-    const qui = proprietaire(h.id);
-    const carte = el('button', `salon-carte${qui === 'moi' ? ' choisi' : ''}${qui === 'ami' ? ' pris' : ''}`);
-    const portrait = el('div', 'fiche-portrait');
-    if (h.couleur) portrait.style.setProperty('--couleur', h.couleur);
-    if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
-    carte.append(portrait, el('div', 'fiche-nom', h.nom));
-    carte.append(el('small', '', qui === 'moi' ? 'Toi (reclique pour la laisser)' : qui === 'ami' ? 'Ton ami' : 'Libre'));
-    carte.disabled = qui === 'ami' || !actif;
-    carte.addEventListener('click', () => choisir(h.id));
-    cartes.append(carte);
-  }
-  return cartes;
-}
-
-/** Cartes « Qui joue qui ? » : sur chacune, « Moi » et « Mon ami ». On peut prendre celui de l'ami, ou lui en donner un. */
-function cartesPartage(heros, proprietaire, attribuer) {
-  const cartes = el('div', 'salon-heros');
-  for (const h of heros) {
-    const joueur = proprietaire(h.id);
-    const carte = el('div', `salon-carte partage${joueur === 'moi' ? ' choisi' : ''}`);
-    const portrait = el('div', 'fiche-portrait');
-    if (h.couleur) portrait.style.setProperty('--couleur', h.couleur);
-    if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
-    const boutons = el('div', 'menu-cibles');
-    for (const [qui, texte] of [['moi', 'Moi'], ['ami', 'Mon ami']]) {
-      const b = el('button', `menu-action attribution-choix${joueur === qui ? ' choisi' : ''}`, texte);
-      b.setAttribute('aria-pressed', String(joueur === qui));
-      b.addEventListener('click', () => joueur !== qui && attribuer(h.id, qui));
-      boutons.append(b);
-    }
-    carte.append(portrait, el('div', 'fiche-nom', h.nom), boutons);
-    cartes.append(carte);
-  }
-  return cartes;
-}
-
-/**
  * Fenêtre de choix de personnages en cours de partie (jeu à 2), par-dessus le jeu.
- * @param {{ titre, texte, heros, proprietaire: (id) => 'moi'|'ami', attribuer(id, 'moi'|'ami'), role, commencer?, attente }} o
+ * @param {{ titre, texte?, joueurs: () => object, role, commencer?, attente }} o  joueurs : voir panneauJoueurs
  * @returns {{ element, rafraichir(), fermer() }}
  */
 export function creerChoixHeros(o) {
   const element = el('div', 'vote-lucy');
   function rafraichir() {
     const boite = el('div', 'fin-boite');
-    boite.append(el('h2', '', o.titre), el('p', 'fin-detail', o.texte));
-    boite.append(cartesPartage(o.heros, o.proprietaire, o.attribuer));
+    boite.append(el('h2', '', o.titre));
+    if (o.texte) boite.append(el('p', 'fin-detail', o.texte));
+    boite.append(panneauJoueurs(o.joueurs()));
     if (o.role === 'hote') {
       const go = el('button', 'commande', o.commencer.texte);
       go.addEventListener('click', o.commencer.action);
@@ -184,9 +143,8 @@ export function creerChoixHeros(o) {
  * @param {'hote'|'invite'} o.role
  * @param {string} o.titre
  * @param {string} [o.lien]                 lien d'invitation (hôte)
- * @param {() => { id, nom, couleur, portrait? }[]} o.heros   relu à chaque affichage : l'invité reçoit la partie après être entré
- * @param {() => { connecte, choix: { hote, invite }, message? }} o.etat
- * @param {(idHeros) => void} o.choisir
+ * @param {() => object} o.joueurs         voir panneauJoueurs ; relu à chaque affichage
+ * @param {() => { connecte, message? }} o.etat
  * @param {() => void} [o.commencer]       hôte : lancer la partie
  * @param {() => void} o.retour
  * @returns scène, avec rafraichir() à appeler quand l'état change
@@ -234,25 +192,18 @@ export function creerSalon(jeu, o) {
       ),
     );
 
-    const heros = o.heros();
+    const joueurs = o.joueurs();
     // L'invité n'a pas encore reçu la partie : pas de personnages à montrer.
-    if (heros.length) boite.append(el('h3', 'parties-titre', 'Choisis ton personnage (reclique pour le laisser)'));
-    const moi = e.choix[o.role];
-    const autre = e.choix[o.role === 'hote' ? 'invite' : 'hote'];
-    const cartes = cartesHeros(heros, (id) => (id === moi ? 'moi' : id === autre ? 'ami' : null), {
-      actif: e.connecte,
-      choisir: o.choisir,
-    });
-    boite.append(cartes);
+    if (joueurs.heros.length) boite.append(panneauJoueurs({ ...joueurs, actif: e.connecte }));
 
     if (o.role === 'hote') {
-      const pret = e.connecte && e.choix.hote && e.choix.invite;
-      const go = el('button', 'menu-action gros', pret ? '▶ Commencer la partie' : 'En attente des deux choix…');
+      const pret = e.connecte;
+      const go = el('button', 'menu-action gros', pret ? '▶ Commencer la partie' : 'En attente de ton ami…');
       go.disabled = !pret;
       go.addEventListener('click', () => o.commencer());
       boite.append(go);
     } else {
-      boite.append(el('p', 'menu-note', e.choix.hote && e.choix.invite ? 'Prêt ! Ton ami va lancer la partie.' : ''));
+      boite.append(el('p', 'menu-note', joueurs.heros.length ? 'Ton ami va lancer la partie.' : ''));
     }
     ui.append(boite);
   }
