@@ -158,10 +158,16 @@ html, body {
 .membre.ko { opacity: 0.45; }
 .membre-nom { font-weight: bold; font-size: 14px; display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
 .membre-statuts { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-/* À quatre et plus (ou avec un esprit) : PV et PM côte à côte, pour ne pas cacher les combattants. */
-.combat-equipe:has(.membre:nth-child(4)) { gap: 2px; padding: 5px 8px; }
-.combat-equipe:has(.membre:nth-child(4)) .membre { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; padding: 2px 5px; }
-.combat-equipe:has(.membre:nth-child(4)) .membre-nom { grid-column: 1 / -1; font-size: 13px; }
+/* Portrait à gauche, nom et barres à droite. */
+.membre { display: flex; align-items: center; gap: 9px; }
+.membre-corps { flex: 1; min-width: 0; }
+.membre-tete {
+  flex: none; width: 60px; height: 60px; overflow: hidden; border: 3px solid #241428; border-radius: 3px; box-shadow: 0 0 0 2px #e79a34, 0 3px 4px rgba(40, 20, 0, 0.55);
+  background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--couleur) 45%, #fff), var(--couleur));
+}
+.membre-tete img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+/* À quatre et plus (ou avec un esprit) : deux par deux (choix d'Emmanuel), pour ne pas cacher les combattants. */
+.combat-equipe:has(.membre:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; width: min(690px, 100vw - 312px); }
 .jauge { display: flex; align-items: center; gap: 6px; font-size: 11px; }
 .jauge-lib { width: 18px; opacity: 0.8; }
 .jauge-barre { flex: 1; height: 7px; background: #2a2438; border-radius: 3px; overflow: hidden; }
@@ -548,6 +554,89 @@ html, body {
 .interface-nette .victoire .victoire-carte :is(.jauge-barre, .xp-barre) { border-image: var(--net-barre-xp) 0 28 fill / 0 14px; }
 .interface-nette .victoire .victoire-carte .jauge.pv .jauge-barre { border-image-source: var(--net-barre-pv); }
 .interface-nette .victoire .victoire-carte .jauge.pm .jauge-barre { border-image-source: var(--net-barre-pm); }
+
+/* Combat (choix d'Emmanuel) : commandes et équipe sur parchemin, ordre des tours dans le même cadre doré mais sur fond de nuit.
+   Le fond est peint sous le cadre : aucune ligne claire entre ses morceaux étirés. */
+.interface-nette :is(.combat-frise, .combat-commandes, .combat-equipe) {
+  border: 0 solid; border-radius: 0; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45));
+  background: linear-gradient(var(--fond-cadre), var(--fond-cadre)) center / calc(100% - 22px) calc(100% - 22px) no-repeat; border-image: var(--net-cadre-uni) 72 fill / 36px;
+}
+.interface-nette .combat-frise { --fond-cadre: rgba(26, 19, 36, 0.92); top: 6px; padding: 19px 26px 18px; border-image-source: var(--net-cadre-nuit); }
+.interface-nette .frise-titre { color: var(--or); font-weight: bold; opacity: 1; }
+.interface-nette .combat-frise ~ .combat-message { top: 116px; }
+.interface-nette .combat-frise:has(.frise-meteo) ~ .combat-message { top: 138px; }
+.interface-nette :is(.combat-commandes, .combat-equipe) { --fond-cadre: #ffe8b6; --texte: #3a2412; --or: #8a4a00; color: var(--texte); }
+.interface-nette .combat-commandes { left: 12px; bottom: 12px; width: min(276px, 46vw); padding: 20px 20px 19px; }
+.interface-nette .commandes-titre { font-size: 15px; margin-bottom: 4px; }
+.interface-nette .commandes-liste { gap: 3px; }
+.interface-nette .commandes-aide { margin-top: 4px; line-height: 1.25; min-height: 2.5em; opacity: 1; }
+.interface-nette .commandes-clavier { margin-top: 3px; opacity: 0.75; }
+.interface-nette .combat-commandes .commande { gap: 6px; min-height: 28px; padding: 3px 9px; font-size: 14px; }
+.interface-nette .combat-commandes .commande:not(.choisie), .interface-nette .combat-commandes .commande:not(.choisie):hover:not(:disabled) {
+  background: #fff3d2; border-color: #d9ab58; box-shadow: inset 0 1px 0 #fffbea, 0 1px 2px rgba(90, 50, 10, 0.35);
+}
+.interface-nette .combat-commandes .commande.choisie, .interface-nette .combat-commandes .commande.choisie:hover:not(:disabled) {
+  min-height: 32px; width: calc(100% + 8px); margin: 0 -4px; padding: 0 0 2px; color: #5a2c08; font-weight: bold; text-shadow: 0 1px 0 #fff0b0;
+  background: none; border: 0 solid; border-width: 0 24px; border-image: var(--net-bouton) 0 68 fill / 0 24px; box-shadow: none;
+}
+.interface-nette .combat-commandes .commande.choisie::before { display: none; }
+.interface-nette .combat-commandes .commande-detail { color: #1d5f9a; }
+.interface-nette .combat-commandes .commande.choisie .commande-detail { color: #17466f; margin-right: 5px; }
+.interface-nette .combat-equipe { right: 12px; bottom: 12px; padding: 19px 20px 17px; gap: 3px; }
+.interface-nette .combat-equipe:has(.membre:nth-child(4)) { gap: 6px 12px; }
+.interface-nette .combat-equipe .membre { padding: 3px 6px; }
+.interface-nette .combat-equipe .membre.actif { background: #ffe08e; border-color: #c8862a; box-shadow: inset 0 1px 0 #fff3c4, 0 1px 3px rgba(90, 50, 10, 0.4); }
+/* Jusqu'à trois (l'un sous l'autre), ou cinq avec un esprit (trois rangées) : assez serrés pour ne pas cacher les pieds de l'équipe. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) { padding: 18px 20px 16px; gap: 2px 12px; }
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .membre { padding: 1px 6px; }
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .membre-tete { width: 50px; height: 50px; border-width: 2px; }
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .membre-tete img { width: 54px; height: 54px; margin: -4px; } /* rogné, jamais réduit : pixels entiers */
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .membre-nom { height: 18px; }
+  .interface-nette .combat-equipe:is(:not(:has(.membre:nth-child(4))), :has(.membre:nth-child(5))) .jauge { height: 17px; }
+}
+/* Les icônes d'état tiennent dans la ligne du nom, sans l'agrandir. */
+.interface-nette .combat-equipe .membre-nom { flex-wrap: nowrap; height: 20px; font-size: 15px; white-space: nowrap; }
+.interface-nette .combat-equipe .membre-statuts { flex-wrap: nowrap; gap: 7px; margin: -6px 0 -6px 2px; }
+.interface-nette .combat-equipe .membre-statuts:has(.icone-etat:nth-child(6)) { gap: 0; }
+.interface-nette .combat-equipe .icone-etat { width: 20px; height: 20px; }
+.interface-nette .combat-equipe .icone-tours { right: -6px; bottom: -3px; font-size: 9px; line-height: 10px; }
+.interface-nette .combat-equipe .jauge { height: 18px; font-size: 13px; }
+.interface-nette .combat-equipe .jauge-val { width: 58px; font-weight: bold; }
+.interface-nette .combat-equipe .jauge-barre {
+  height: 18px; padding: 5px 0; overflow: visible; background: none; border: 0 solid; border-width: 0 13px; border-radius: 0; image-rendering: auto;
+  border-image: var(--net-barre-pv) 0 28 fill / 0 13px;
+}
+.interface-nette .combat-equipe .jauge.pm .jauge-barre { border-image-source: var(--net-barre-pm); }
+@media (max-width: 1000px) {
+  .combat-equipe:has(.membre:nth-child(4)) .membre-tete { display: none; }
+}
+/* Téléphone couché : très peu de hauteur. */
+@media (max-height: 500px) {
+  .membre-tete, .commandes-clavier { display: none; }
+  .interface-nette .combat-frise { padding: 13px 20px 12px; border-image-width: 24px; background-size: calc(100% - 16px) calc(100% - 16px); }
+  .interface-nette .combat-frise .frise-titre { display: none; }
+  .interface-nette .combat-frise .frise-meteo { margin-top: 3px; }
+  .interface-nette :is(.combat-commandes, .combat-equipe) { bottom: 4px; padding: 12px 14px; border-image-width: 24px; background-size: calc(100% - 16px) calc(100% - 16px); }
+  .interface-nette .combat-commandes .commande { min-height: 24px; padding: 1px 8px; }
+  .interface-nette .combat-commandes .commande.choisie, .interface-nette .combat-commandes .commande.choisie:hover:not(:disabled) { min-height: 28px; }
+  .interface-nette .combat-equipe { width: 300px; }
+  .interface-nette .combat-equipe:has(.membre:nth-child(4)) { width: min(500px, 100vw - 312px); gap: 2px 8px; }
+}
+/* Téléphone : cadres plus fins, une seule colonne, sans portraits. */
+@media (max-width: 760px) {
+  .membre-tete { display: none; }
+  .combat-equipe:has(.membre:nth-child(4)) { display: flex; width: min(384px, 46vw); }
+  .interface-nette :is(.combat-commandes, .combat-equipe) { border-image-width: 22px; padding: 11px 12px; background-size: calc(100% - 14px) calc(100% - 14px); }
+  .interface-nette .combat-commandes { left: 6px; bottom: 6px; width: 48vw; }
+  .interface-nette .combat-equipe, .interface-nette .combat-equipe:has(.membre:nth-child(4)) { right: 6px; bottom: 6px; width: min(384px, 48vw); gap: 1px; }
+  .interface-nette .combat-equipe .membre { padding: 1px 3px; }
+  .interface-nette .combat-equipe .jauge { gap: 3px; height: 15px; font-size: 11px; }
+  .interface-nette .combat-equipe .jauge-lib { width: 13px; }
+  .interface-nette .combat-equipe .jauge-val { width: 48px; }
+  .interface-nette .combat-equipe .jauge-barre { height: 14px; padding: 4px 0; border-width: 0 9px; border-image-width: 0 9px; }
+  .interface-nette .combat-commandes .commande { font-size: 13px; }
+}
 
 @keyframes monteeNiveau {
   0% { opacity: 0; transform: scale(0.7); }
