@@ -9,10 +9,11 @@
  * et ce qui se passe quand on interagit.
  */
 import * as THREE from 'three';
-import { bloque, chemin, glisser, ligneLibre } from './collisions.js';
+import { bloque, chemin, glisser, ligneLibre, placeLibre } from './collisions.js';
 import { flaner } from './flanerie.js';
 import { FEUILLE_EXPLORATION, TAILLES_CASE } from './formatSprites.js';
 import { remonteeDialogue } from './cadrageDialogue.js';
+import { courirVers } from './rejoindre.js';
 import { regards, repondAuNom, versDirection } from './regards.js';
 import { SpriteAnime } from './spriteAnime.js';
 
@@ -52,8 +53,8 @@ const mobile = (def) => Boolean(def.balade || def.flane);
  *        joueur descend, pour voir ce qui arrive devant lui (4 par défaut ; `cadre` : le point rendu par cadrer)
  * @param {boolean} [o.cameraCentree]      la caméra suit le joueur de près, relief compris : il reste au milieu de l'écran
  * @param {number} [o.vitesse]              vitesse de marche (plus rapide sur la carte du monde)
- * @param {{ feuille, nom, position: [x, z], direction }} o.joueur  le personnage qu'on dirige
- * @param {{ feuille, nom }[]} [o.compagnons]  ceux qui le suivent (Happy…)
+ * @param {{ id, feuille, nom, position: [x, z], direction }} o.joueur  le personnage qu'on dirige
+ * @param {{ id, feuille, nom }[]} [o.compagnons]  ceux qui le suivent (Happy…)
  * @param {{ def, feuille }[]} o.pnj        def : { nom, position, dialogue[], hauteur?, echelle?, portee?, balade?, flane?,
  *        assis? (feuille « assise » de assis.js), voix? (autres noms dans les dialogues, voir regards.js),
  *        regarde? (id d'un PNJ : il ne le quitte pas des yeux tant qu'il est là) }
@@ -65,8 +66,8 @@ const mobile = (def) => Boolean(def.balade || def.flane);
  * @param {(e: KeyboardEvent) => boolean} [o.surTouche]  touche gérée par le monde
  * @param {{ texte, ouvrir(fermer) => HTMLElement }} [o.menu]  bouton « Menu » (et touche Échap / M) :
  *        ouvrir() construit la fenêtre, fermer() la referme
- * @param {{ feuille, nom }[]} [o.distants]  personnages dirigés par un autre joueur (jeu à 2) : on les place
- *        avec api.deplacerDistant(i, { x, z, dir, bouge }), ils glissent en douceur vers ce point
+ * @param {{ id, feuille, nom }[]} [o.distants]  personnages dirigés par un autre joueur (jeu à 2) : on les place
+ *        avec api.deplacerDistant({ id, x, z, dir, bouge }), ils glissent en douceur vers ce point
  * @param {{ feuille, nom }[]} [o.rodeurs]  ennemis visibles (le monde les fait bouger) : on les place avec
  *        api.placerRodeur(i, { x, z, dir, bouge, vivant }) ; vivant: false les cache
  * @param {(api, dt) => void} [o.chaqueImage]  appelé à chaque image (envoyer sa position au réseau…)
@@ -171,6 +172,7 @@ export function creerSceneExploration(jeu, o) {
   });
   let rodeursCaches = false;
   let directionJoueur = o.joueur.direction ?? 'bas';
+  let idJoueur = o.joueur.id;
   function pointLibre(x, z) {
     if (!bloque(x, z, carte, 0.4)) return [x, z];
     for (let r = 0.5; r <= 8; r += 0.5) {
@@ -245,6 +247,7 @@ export function creerSceneExploration(jeu, o) {
   // ---------- État de la scène ----------
   let ui = null;
   let trajet = [];
+  const optionsChemin = { ...(o.limiteChemin && { limite: o.limiteChemin }), ...(o.pasChemin && { pas: o.pasChemin }) };
   let aFaireEnArrivant = null;
   let dialogue = null; // { lignes, index, element, surFin }
   let proche = null;
@@ -464,6 +467,7 @@ export function creerSceneExploration(jeu, o) {
         return;
       }
       groupe[i].sprite.changerFeuille(n.feuille);
+      groupe[i].id = n.id;
       groupe[i].nom = n.nom;
       groupe[i].etiquette.textContent = n.nom;
     });
@@ -486,15 +490,47 @@ export function creerSceneExploration(jeu, o) {
     jouerScene: (action) => lancer(action),
     brancherPartage,
     /**
-     * On change de personnages en pleine promenade : chacun garde sa place et prend l'apparence du nouveau.
-     * @param {{ joueur: { feuille, nom }, compagnons: { feuille, nom }[], distants: { feuille, nom }[] }} n
+     * On change de personnages en pleine promenade. Aucun ne saute d'un endroit à l'autre : on prend la main là où se
+     * tient le personnage, et ceux qui changent de joueur courent le rejoindre.
+     * @param {{ joueur: { id, feuille, nom }, compagnons: { id, feuille, nom }[], distants: { id, feuille, nom }[] }} n
      */
     recomposer(n) {
       if (!ui) return;
+      const pos = joueur.objet.position;
+      const places = new Map([{ id: idJoueur, sprite: joueur, dir: directionJoueur }, ...compagnons, ...distants].map((c) => [
+        c.id,
+        { x: c.sprite.objet.position.x, z: c.sprite.objet.position.z, dir: c.dir ?? c.cible?.dir ?? 'bas', fige: c.fige },
+      ]));
+      const pris = places.get(n.joueur.id);
+      if (pris && n.joueur.id !== idJoueur) {
+        // Il suivait peut-être de trop près un mur, ou se tenait sur le pas d'une sortie : on ne s'y retrouve pas bloqué, ni dehors.
+        const libre = placeLibre(pris.x, pris.z, carte, { portee: 3 });
+        const ici = libre && !sorties.some((s) => s.franchie(new THREE.Vector3(libre.x, 0, libre.z)));
+        if (ici) pos.set(libre.x, 0, libre.z);
+        directionJoueur = pris.dir;
+        api.arreter();
+      }
+      idJoueur = n.joueur.id;
       joueur.changerFeuille(n.joueur.feuille);
+      joueur.jouer(directionJoueur);
       joueur.etiquette.textContent = n.joueur.nom;
       recomposerGroupe(compagnons, n.compagnons, creerCompagnon, 'etiquette-joueur');
       recomposerGroupe(distants, n.distants, creerDistant, 'etiquette-joueur distant');
+      for (const c of compagnons) {
+        const place = places.get(c.id);
+        if (!place) continue;
+        c.sprite.objet.position.set(place.x, 0, place.z);
+        c.dir = place.dir;
+        c.fige = place.fige;
+        c.sprite.jouer(c.dir);
+        c.course = !c.fige && Math.hypot(place.x - pos.x, place.z - pos.z) > 3 ? {} : null;
+      }
+      for (const d of distants) {
+        const place = places.get(d.id);
+        // Il attend là où on le voyait, jusqu'à la prochaine nouvelle de l'autre joueur.
+        if (place) d.sprite.objet.position.set(place.x, 0, place.z);
+        d.cible = place ? { x: place.x, z: place.z, dir: place.dir, bouge: false } : null;
+      }
     },
     /** Position au sol d'un personnage : le joueur, ses compagnons, puis ceux de l'autre joueur (même ordre qu'à la création). */
     positionPersonnage(i) {
@@ -523,15 +559,17 @@ export function creerSceneExploration(jeu, o) {
       return {
         x: p.x,
         z: p.z,
+        id: idJoueur,
         dir: directionJoueur,
         bouge: joueurBouge,
         fenetre: Boolean(fenetre || o.occupe?.()),
         // Ceux qui le suivent, pour que l'autre joueur les voie aussi.
-        suite: compagnons.map((c) => ({ x: c.sprite.objet.position.x, z: c.sprite.objet.position.z, dir: c.dir, bouge: c.bouge })),
+        suite: compagnons.map((c) => ({ id: c.id, x: c.sprite.objet.position.x, z: c.sprite.objet.position.z, dir: c.dir, bouge: c.bouge })),
       };
     },
-    deplacerDistant(i, etat) {
-      const d = distants[i];
+    /** `etat.id` : son personnage. Juste après un changement, l'autre joueur peut encore parler d'un personnage passé chez nous : on l'ignore. */
+    deplacerDistant(etat) {
+      const d = distants.find((c) => c.id === etat.id);
       if (!d) return;
       // Trop loin (téléportation, changement de lieu) : on le pose directement.
       if (!d.cible || Math.hypot(etat.x - d.sprite.objet.position.x, etat.z - d.sprite.objet.position.z) > 6) {
@@ -577,6 +615,7 @@ export function creerSceneExploration(jeu, o) {
       const c = compagnons[i];
       if (!c) return;
       c.fige = fige;
+      c.course = null;
       c.sprite.objet.position.set(x, 0, z);
       if (direction) {
         c.dir = direction;
@@ -586,6 +625,7 @@ export function creerSceneExploration(jeu, o) {
     /** Pose le joueur. */
     placerJoueur(x, z, direction) {
       joueur.objet.position.set(x, 0, z);
+      for (const c of compagnons) c.course = null;
       trajet = [];
       if (direction) {
         directionJoueur = direction;
@@ -698,8 +738,7 @@ export function creerSceneExploration(jeu, o) {
     const b = o.bornes;
     x = THREE.MathUtils.clamp(x, b.x1, b.x2);
     z = THREE.MathUtils.clamp(z, b.z1, b.z2);
-    const options = { ...(o.limiteChemin && { limite: o.limiteChemin }), ...(o.pasChemin && { pas: o.pasChemin }) };
-    trajet = (chemin({ x: pos.x, z: pos.z }, { x, z }, carte, options) ?? []).map((p) => new THREE.Vector3(p.x, 0, p.z));
+    trajet = (chemin({ x: pos.x, z: pos.z }, { x, z }, carte, optionsChemin) ?? []).map((p) => new THREE.Vector3(p.x, 0, p.z));
   }
 
   function surTouche(e) {
@@ -769,6 +808,18 @@ export function creerSceneExploration(jeu, o) {
     for (const c of compagnons) {
       if (c.fige === 'depart' && joueurBouge) c.fige = false;
       const pos = c.sprite.objet.position;
+      // Il vient de changer de joueur : il court le rejoindre. Personne ne le suit tant qu'il n'est pas arrivé.
+      if (c.course) {
+        const but = joueur.objet.position;
+        const loin = Math.hypot(but.x - pos.x, but.z - pos.z);
+        const vitesse = vitesseMarche * Math.min(4, Math.max(1.9, loin / 8));
+        const { dx, dz, arrive } = courirVers(pos, but, carte, c.course, { dt, vitesse, options: optionsChemin });
+        c.bouge = Math.hypot(dx, dz) > 1e-4;
+        if (c.bouge) c.sprite.jouer((c.dir = versDirection(dx, dz)));
+        if (arrive) c.course = null;
+        c.sprite.mettreAJour(dt, c.bouge);
+        continue;
+      }
       const dir = new THREE.Vector3(devant.x - pos.x, 0, devant.z - pos.z);
       const ecart = dir.length();
       let bouge = false;
@@ -917,7 +968,14 @@ export function creerSceneExploration(jeu, o) {
       jeu.entrees.surTouche = surTouche;
       o.surDemarrer?.(api);
       // En développement seulement : accès depuis la console pour tester (téléporter le joueur…).
-      if (import.meta.env?.DEV) window.__exploration = { api, carte, scene, camera, avancer: (dt) => this.mettreAJour(dt) };
+      if (import.meta.env?.DEV) {
+        /** Où est chacun à l'écran, et comment on l'y fait marcher. */
+        const personnages = () =>
+          [[{ id: idJoueur, sprite: joueur }], compagnons, distants].flatMap((liste, k) =>
+            liste.map((c) => ({ id: c.id, sorte: ['joueur', 'compagnon', 'distant'][k], x: c.sprite.objet.position.x, z: c.sprite.objet.position.z })),
+          );
+        window.__exploration = { api, carte, scene, camera, personnages, avancer: (dt) => this.mettreAJour(dt) };
+      }
     },
 
     mettreAJour(dt) {

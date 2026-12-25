@@ -339,8 +339,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   le lien ne sert que la première fois. L'ordre d'arrivée ne compte pas, et toute coupure se répare seule (`src/engine/reseau.js`).
   Une partie ouverte dans une 2e page s'arrête dans la première. Celui qui revient pendant un combat attend la fin
   (l'hôte joue pour lui), puis rejoint le lieu suivant. Deux versions différentes du jeu : on demande de recharger.
-- **Attribution, les détails** (`src/progression/roles.js`) : on se promène avec le dernier personnage qu'on a pris (recliquer pour
-  en changer). Un nouveau venu va à celui qui en a le moins ; celui dont le seul héros quitte l'équipe en retrouve un ; un héros
+- **Attribution, les détails** (`src/progression/roles.js`) : les personnages qu'un joueur a pris le suivent
+  en promenade, derrière celui qu'il dirige (2e clic sur un personnage à soi : on le dirige). Donné à l'autre pendant la promenade, un personnage
+  **court le rejoindre** en contournant les obstacles (`src/engine/rejoindre.js`), aussi loin soit-il (demande d'Emmanuel). Changer ne téléporte personne : on
+  prend la main là où se tient le personnage. Chaque joueur fait marcher les siens et envoie leurs positions. Un nouveau venu va à celui qui en a le moins ; celui dont le seul héros quitte l'équipe en retrouve un ; un héros
   absent retrouve son joueur en revenant ; un esprit invoqué suit son invocateur. Seul, l'onglet « Attribuer personnages » choisit le meneur.
   Tout ce qu'un joueur fait se voit chez l'autre : dialogues de l'histoire, dialogues des PNJ (en haut de l'écran
   de l'autre, sans l'arrêter), écran noir de l'auberge, coffres, achats, habitants et pigeons. Une nouveauté visible
