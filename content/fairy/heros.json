@@ -237,7 +237,7 @@
       "resistance": [1, 1, 2, 0, 1, 2, 0],
       "precision": [1, 2, 0, 1, 2, 0, 1],
       "chance": [2, 0, 1, 1, 2, 0, 1],
-      "vitesse": [1, 1, 2, 0, 1, 2, 0]
+      "vitesse": [1, 1, 1, 1, 2, 0, 1]
     },
     "actions": [
       "coup_de_fouet",
