@@ -89,6 +89,32 @@ def cadre(panneau, avec_joyau):
     return Image.fromarray(np.concatenate([gauche, a[np.ix_(lignes, [BORD])], droite], 1))
 
 
+def fond_du_cadre(cadre, nuit):
+    """
+    Cadre du combat, sans les petits traits du parchemin (étirés près d'un texte, ils ressemblent à des tirets).
+    nuit : le parchemin devient transparent, le style peint un fond sombre dessous.
+    """
+    a = np.array(cadre)
+    h, l = a.shape[:2]
+    clair = (a[..., 3] > 200) & (a[..., 0] > 215) & (a[..., 1] > 180) & (a[..., 2] > 125)
+
+    def remplir(depart, permis):
+        vus, pile = np.zeros((h, l), bool), [depart]
+        while pile:
+            y, x = pile.pop()
+            if 0 <= y < h and 0 <= x < l and permis[y, x] and not vus[y, x]:
+                vus[y, x] = True
+                pile += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+        return vus
+
+    parchemin = remplir((h // 2, l // 2), clair)
+    traits = ~parchemin & ~remplir((0, 0), ~parchemin)
+    a[traits] = a[h // 2, l // 2]
+    if nuit:
+        a[parchemin | traits] = (26, 19, 36, 0)
+    return Image.fromarray(a)
+
+
 def bouton(ruban, panneau):
     """Même découpe que bouton() dans habillageInterface.js."""
     haut, plaque, coin = 25, 15, 4
@@ -133,6 +159,8 @@ def main():
         'cadre-joyau': etirable(cadre(m['panneau'], True), COIN, COIN),
         'bouton': etirable(bouton(m['ruban'], m['panneau']), BOUT),
     }
+    images['cadre-uni'] = fond_du_cadre(images['cadre'], nuit=False)
+    images['cadre-nuit'] = fond_du_cadre(images['cadre'], nuit=True)
     SORTIE.mkdir(exist_ok=True)
     for nom, image in images.items():
         image.save(SORTIE / f'{nom}.png')

@@ -445,6 +445,8 @@ officiellement (l'App Store, par exemple, refuserait un jeu Fairy Tail sans lice
      d'XP qui se remplit), la bourse qui augmente, puis une annonce par niveau gagné avec tout ce qu'il débloque.
      Cadres tirés de `assets/interface/interface_victoire.png` (`src/engine/habillageInterface.js`).
      Sur l'écran de victoire, ces cadres sont lissés, sans escaliers (`outils/lisser_interface.py`), et les portraits montrent le buste.
+   - ✅ Interface de combat dans le même style (choix d'Emmanuel) : commandes (petites, pour voir les ennemis) et équipe sur
+     parchemin avec portraits, ordre des tours sur fond de nuit. À 4 : deux par deux ; jusqu'à 3 : l'un sous l'autre.
    - ✅ Menu, boutique, écrans de partie et grande carte dans le même style : parchemin, bordures dorées, gemmes bleues.
    - ✅ Niveaux, stats, objets, boutique, auberge, menu ; kits de Natsu et Happy ; carte du royaume et entrée de Hargeon.
    - ✅ **Jouer à 2** par lien (choix des personnages, une sauvegarde par partie).

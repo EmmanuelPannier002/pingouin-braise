@@ -264,7 +264,9 @@ export function creerSceneCombat(jeu, options) {
       nom.append(statuts);
       const pv = jauge('PV', 'pv');
       const pm = jauge('PM', 'pm');
-      ligne.append(nom, pv.el, ...(u.pmMax ? [pm.el] : []));
+      const corps = el('div', 'membre-corps');
+      corps.append(nom, pv.el, ...(u.pmMax ? [pm.el] : []));
+      ligne.append(teteMembre(u.id), corps);
       ui.equipe.append(ligne);
       ui.lignesEquipe[u.id] = { ligne, pv, pm, statuts };
     } else {
@@ -281,6 +283,21 @@ export function creerSceneCombat(jeu, options) {
       ui.etiquettes.append(bloc);
       ui.barresEnnemis[u.id] = { bloc, rempli, trace, valeur, statuts };
     }
+  }
+
+  /** Le portrait encadré d'un héros ou d'un esprit : 54 px à l'écran, donc 27 ou 54 px de sa feuille (agrandis un nombre entier de fois). */
+  function teteMembre(id) {
+    const cadre = el('div', 'membre-tete');
+    const heros = options.feuilles?.[id];
+    cadre.style.setProperty('--couleur', visuels[id].def.couleur);
+    const source = heros ? portrait(heros, heros.width / FEUILLE_COMBAT.colonnes, heros.finesse > 1 ? 54 : 27) : visuels[id].portrait;
+    if (source) {
+      const img = el('img');
+      img.src = source;
+      img.alt = '';
+      cadre.append(img);
+    }
+    return cadre;
   }
 
   function jauge(libelle, classe) {
