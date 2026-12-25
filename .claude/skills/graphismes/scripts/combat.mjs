@@ -8,14 +8,16 @@
  *   --combat <id>   combat de l'histoire, ou --ennemis a,b avec --lieu (port, hakobe, hauteurs, grotte ; sinon la clairière)
  *   --ecran 1920x540  taille de la fenêtre (1280x720) ; à essayer en large pour tout fond de combat
  *   --equipe a,b    (natsu,happy,lucy)   --niveau n (5)   --cles cle_tonnecorne,cle_plue (clés de Lucy)
+ *   --commandes "Invocation>Clé d'or>Tauros"  joue d'abord ces commandes (les autres attaquent), puis photographie au menu suivant
+ *   --poses menu,ko   seulement ces images
  *
  * Images : menu, attaque, magie, degats, affaibli, ko.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { accelerateur, ADRESSE, lancerNavigateur, lireOptions, ouvrirPage, preparerEquipe } from './commun.mjs';
+import { accelerateur, ADRESSE, jouerTour, lancerNavigateur, lireCommandes, lireOptions, ouvrirPage, preparerEquipe } from './commun.mjs';
 
-const o = lireOptions(['sortie', 'combat', 'ennemis', 'lieu', 'equipe', 'niveau', 'cles', 'ecran']);
+const o = lireOptions(['sortie', 'combat', 'ennemis', 'lieu', 'equipe', 'niveau', 'cles', 'ecran', 'commandes', 'poses']);
 if (!o.sortie || (!o.combat && !o.ennemis)) {
   console.error('Usage : combat.mjs --sortie <dossier> --combat <id> | --ennemis a,b [--lieu hakobe] [--equipe …] [--niveau n] [--cles …]');
   process.exit(1);
@@ -38,8 +40,18 @@ try {
     : ['rencontre', { ennemis: o.ennemis.split(','), graine: 1, position: { x: 0, z: 0 }, retour: o.lieu && { nom: o.lieu, params: {} } }];
   await page.evaluate(([n, p]) => void window.__aller(n, p), [nom, params]);
   await page.waitForSelector('.combat-commandes:not([hidden]) button', { timeout: 90000 });
+  let restent = lireCommandes(o.commandes);
+  for (let k = 0; restent.length && k < 1200; k++) {
+    const choix = await page.evaluate(jouerTour, restent);
+    if (choix) restent = restent.filter((c) => !choix.endsWith(` : ${c.join(' > ')}`));
+    await page.waitForTimeout(50);
+  }
+  if (restent.length) throw new Error(`Commandes jamais possibles : ${restent.map((c) => c.join('>')).join(', ')}`);
+  await page.waitForSelector('.combat-commandes:not([hidden]) button', { timeout: 60000 });
   await page.evaluate(() => (window.__test.rapide = false));
+  const poses = o.poses?.split(',');
   const photo = async (vue) => {
+    if (poses && !poses.includes(vue)) return;
     await page.waitForTimeout(1500); // quelques vraies images, sans l'accélérateur
     const fichier = join(o.sortie, `${o.combat ?? o.ennemis.replaceAll(',', '+')}_${vue}.png`);
     await page.screenshot({ path: fichier });

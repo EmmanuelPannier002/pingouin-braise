@@ -36,6 +36,7 @@
  *   | { type: 'hasard', tirages: [{ nom, poids, effet }] }  un seul effet, tiré au sort, pour toutes les cibles (Lyra)
  *   | { type: 'renfort', unite: id, duree }              un esprit vient se battre `duree` de ses propres tours (voir dureeRenfort), avec ses PV
  *        et ses attaques (définitions : `renforts` de creerCombat) ; un seul esprit des `renforts` (clés d'or) à la fois
+ *        Reparti ou tombé, un esprit des `renforts` ne peut être rappelé qu'après un tour de l'invocateur (TOURS_REPOS)
  *   | { type: 'garde' }                              un esprit se place devant son invocateur et prend tous les dégâts à sa
  *        place, jusqu'à son propre prochain tour (impossible à son dernier tour, ou si l'invocateur est tombé)
  *   | { type: 'graine', multiplicateur }             plante une graine sur la cible jusqu'à la fin du combat : à la fin de chacun de
@@ -109,6 +110,8 @@ export const BONUS_ESQUIVE_CELERITE = 0.15;
 export const ESQUIVE_MAX_CELERITE = 0.4;
 export const REDUCTION_DEFENSE = 0.5;
 export const BONUS_CRITIQUE = 1.5;
+/** L'esprit (défense magique) n'arrête jamais plus que cette part d'un sort : sinon les sorts de glace ne font plus que 2 à Lucy. */
+export const ESPRIT_ARRETE_MAX = 0.5;
 
 /** Éléments du jeu. */
 export const ELEMENTS = ['feu', 'glace', 'foudre', 'terre', 'eau'];
@@ -124,6 +127,8 @@ export const BONUS_CHANT_DEFENSE = 0.5;
 export const BONUS_CHANT_ESQUIVE = 0.15;
 /** Un esprit venu se battre reste un tour de plus tous les 10 niveaux de son invocateur. */
 export const NIVEAUX_PAR_TOUR = 10;
+/** Tours que l'invocateur joue sans un esprit de clé d'or, une fois celui-ci reparti, avant de pouvoir le rappeler. */
+export const TOURS_REPOS = 1;
 /** Part des PV max récupérée à chaque tour passé dans l'horloge. */
 export const SOIN_HORLOGE = 0.2;
 /**
@@ -245,6 +250,7 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     tetu: def.tetu ?? false,
     rejoue: false, // vrai entre sa première et sa deuxième action du même tour
     bloquee: null, // action interdite pendant un tour gagné avec elle (`rejoue` d'une action)
+    repos: {}, // { idEsprit: tours } : esprits de clé d'or repartis, à attendre avant de les rappeler
     graine: null, // { source, montant } : graine plantée sur lui (effet 'graine')
     premiereDifferee: false, // vrai si la première était un atterrissage ou la fin d'une charge
     // Menus de commandes du héros (« Magie », « Invocation »…) et attaque de base.
@@ -388,8 +394,9 @@ export function actionsDisponibles(etat, id) {
     const cout = coutAction(def, etat.renforts, u.pmMax);
     const bloquee = actionBloquee(u, idAction);
     const present = espritEnPlace(etat, u, def);
-    const utilisable = !epuisee && !bloquee && u.pm >= cout && !present && !gardeImpossible(etat, u, def.effet);
-    return { id: idAction, ...def, cout, epuisee, bloquee, espritEnPlace: present?.nom ?? null, utilisable };
+    const enRepos = espritEnRepos(u, def);
+    const utilisable = !epuisee && !bloquee && u.pm >= cout && !present && !enRepos && !gardeImpossible(etat, u, def.effet);
+    return { id: idAction, ...def, cout, epuisee, bloquee, espritEnPlace: present?.nom ?? null, enRepos, utilisable };
   });
 }
 
@@ -415,6 +422,17 @@ function horlogeEpuisee(etat, u, effet) {
 function espritEnPlace(etat, acteur, action) {
   if (!etat.renforts[espritDe(action)]) return null;
   return etat.unites.find((u) => u.invocateur && u.camp === acteur.camp && estVivant(u)) ?? null;
+}
+
+/** L'esprit de clé d'or vient de repartir : son invocateur doit d'abord jouer un tour sans lui. */
+function espritEnRepos(u, action) {
+  return u.repos[espritDe(action)] > 0;
+}
+
+/** Un esprit de clé d'or venu se battre quitte le terrain (dernier tour ou K.O.) : il se repose un tour de son invocateur. */
+function mettreAuRepos(etat, esprit) {
+  const invocateur = invocateurDe(etat, esprit);
+  if (invocateur) invocateur.repos[esprit.modele] = TOURS_REPOS;
 }
 
 /** L'unité que cet esprit protégerait : son invocateur, s'il est debout. */
@@ -482,10 +500,15 @@ function finDeTour(etat, acteur, evenements) {
   }
   acteur.rejoue = false;
   acteur.bloquee = null;
+  for (const id of Object.keys(acteur.repos)) acteur.repos[id] = Math.max(0, acteur.repos[id] - 1);
+  // Un esprit de clé d'or qui ne fait que passer (Aquarius) est déjà reparti : son repos commence maintenant.
+  const passage = idAction && etat.actions[idAction].invocation?.id;
+  if (etat.renforts[passage]) acteur.repos[passage] = TOURS_REPOS;
   if (acteur.graine && estVivant(acteur)) nourrirGraine(etat, acteur, evenements);
   if (doitPartir(acteur)) {
     acteur.pv = 0;
     acteur.parti = true;
+    mettreAuRepos(etat, acteur);
     viderStatuts(acteur);
     evenements.push({ type: 'depart', cible: acteur.id });
   }
@@ -557,7 +580,9 @@ export function calculerDegats(acteur, cible, effet, hasard, meteo = null) {
   const attaque = statDuMoment(acteur, magique ? 'magie' : 'force');
   const protection = statDuMoment(cible, magique ? 'esprit' : 'defense');
   const bonus = effet.bonusContre?.[cible.modele] ?? 1;
-  let degats = attaque * effet.puissance * bonus - protection * 0.5;
+  const brut = attaque * effet.puissance * bonus;
+  let degats = brut - protection * 0.5;
+  if (magique) degats = Math.max(degats, brut * (1 - ESPRIT_ARRETE_MAX));
   degats *= effet.part ?? 1;
   if (magique) degats *= 1 + (acteur.bonusMagie?.[effet.element] ?? 0) / 100;
   degats *= meteo?.elements?.[effet.element] ?? 1;
@@ -646,6 +671,7 @@ function infliger(etat, cible, montant, details, evenements) {
   evenements.push({ type: 'degats', cible: cible.id, montant, ...details, ...(pm > 0 ? { pm } : {}) });
   if (fatal && sauverParHorloge(etat, cible, evenements)) return;
   if (!estVivant(cible)) {
+    mettreAuRepos(etat, cible);
     viderStatuts(cible);
     evenements.push({ type: 'ko', cible: cible.id });
   }
@@ -886,6 +912,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   if (acteur.pm < cout) throw new Error(`${acteur.nom} n'a pas assez de PM`);
   const present = espritEnPlace(etat, acteur, action);
   if (present) throw new Error(`${present.nom} est déjà sur le terrain`);
+  if (espritEnRepos(acteur, action)) throw new Error(`${action.nom} se repose encore`);
   if (horlogeEpuisee(etat, acteur, action.effet)) throw new Error(`${action.nom} a déjà servi pendant ce combat`);
   if (gardeImpossible(etat, acteur, action.effet)) throw new Error(`${acteur.nom} ne peut protéger personne`);
 

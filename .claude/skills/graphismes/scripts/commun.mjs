@@ -83,6 +83,40 @@ export async function preparerEquipe({ equipe, niveau, cles }) {
   chargerDonnees({ ...exporterDonnees(), esprits: undefined });
 }
 
+/** « Magie>Poing de feu,Invocation>Clé d'or>Tauros » : la liste des chemins à essayer dans les menus. */
+export const lireCommandes = (texte) => (texte ?? '').split(',').filter(Boolean).map((c) => c.split('>').map((x) => x.trim()));
+
+/** Dans la page : joue le tour si c'est à ce joueur. Renvoie ce qu'il a choisi, ou null. À passer à page.evaluate. */
+export function jouerTour(chemins) {
+  const menu = document.querySelector('.combat-commandes');
+  if (!menu || menu.hidden) return null;
+  const nom = (b) => b.querySelector('.commande-nom')?.textContent;
+  const boutons = () => [...menu.querySelectorAll('.commandes-liste button')];
+  const titre = () => menu.querySelector('.commandes-titre')?.textContent;
+  const acteur = titre();
+  const cliquer = (texte) => {
+    const b = boutons().find((x) => nom(x) === texte && !x.disabled);
+    b?.click();
+    return Boolean(b);
+  };
+  const viser = () => {
+    if (!menu.hidden) boutons().find((b) => !b.disabled)?.click();
+  };
+  for (const chemin of chemins) {
+    const complet = chemin.every((etape) => cliquer(etape));
+    if (complet) {
+      viser();
+      return `${acteur} : ${chemin.join(' > ')}`;
+    }
+    // Chemin impossible ce tour-ci : retour au menu principal.
+    for (let k = 0; k < 4 && titre() !== acteur; k++) menu.querySelector('.retour')?.click();
+  }
+  // Personne à frapper (Bora s'est envolé) et plus de PM : la défense, sinon il tourne en rond dans les menus.
+  if (!cliquer('Attaque') && !cliquer('Défense')) boutons().find((b) => !b.disabled)?.click();
+  viser();
+  return `${acteur} : Attaque`;
+}
+
 /** Lecture simple des options : --nom valeur. */
 export function lireOptions(noms) {
   const args = process.argv.slice(2);
