@@ -12,7 +12,8 @@ import * as THREE from 'three';
 import { bloque, chemin, glisser, ligneLibre } from './collisions.js';
 import { flaner } from './flanerie.js';
 import { FEUILLE_EXPLORATION, TAILLES_CASE } from './formatSprites.js';
-import { regards, versDirection } from './regards.js';
+import { remonteeDialogue } from './cadrageDialogue.js';
+import { regards, repondAuNom, versDirection } from './regards.js';
 import { SpriteAnime } from './spriteAnime.js';
 
 const VITESSE = 4.5;
@@ -93,6 +94,34 @@ export function creerSceneExploration(jeu, o) {
     const sol = o.cameraCentree ? camera.position.y - decalage.y : 0;
     const cible = new THREE.Vector3(camera.position.x, sol + hauteurVisee, camera.position.z - decalage.z - avanceCamera);
     camera.lookAt(dernierPlan ? cible.lerp(dernierPlan.cible, partPlan) : cible);
+  }
+  // Pendant un dialogue, l'image remonte pour que la fenêtre ne cache ni le joueur, ni ses compagnons, ni ceux qui parlent.
+  let remontee = 0; // en part de la hauteur de l'écran
+  let remonteeVisee = 0;
+  let resteRemontee = 0; // elle attend un peu avant de redescendre : deux dialogues qui s'enchaînent ne font pas de va-et-vient
+  function remonterImage(dt) {
+    const { clientWidth: l, clientHeight: h } = jeu.rendu.conteneur;
+    if (!l || !h) return;
+    const f = dialogue?.element;
+    if (o.plan?.()) remonteeVisee = 0; // un plan de l'histoire a déjà son cadrage
+    else if (f?.offsetHeight) {
+      dialogue.hauteur = Math.max(dialogue.hauteur ?? 0, f.offsetHeight); // une réplique plus courte ne fait pas redescendre l'image
+      const parle = (def) => dialogue.lignes.some(({ qui }) => qui && repondAuNom(def, qui));
+      const sprites = [joueur, ...compagnons.map((c) => c.sprite), ...pnj.filter((p) => !p.cache && parle(p.def)).map((p) => p.sprite)];
+      const personnages = sprites.filter((s) => s.objet.visible).map((s) => {
+        const pieds = jeu.rendu.versEcran(s.objet.position);
+        const tete = jeu.rendu.versEcran(s.objet.position.clone().add(new THREE.Vector3(0, s.hauteur, 0)));
+        return { x: pieds.x, pieds: pieds.y + remontee * h, tete: tete.y + remontee * h };
+      });
+      const gauche = (l - f.offsetWidth) / 2;
+      const haut = f.offsetTop + f.offsetHeight - dialogue.hauteur;
+      remonteeVisee = remonteeDialogue(personnages, { gauche, droite: l - gauche, haut }, h) / h;
+      resteRemontee = 0.4;
+    } else if ((resteRemontee -= dt) <= 0) remonteeVisee = 0;
+    remontee += (remonteeVisee - remontee) * (1 - Math.exp(-dt * 6));
+    if (!remonteeVisee && remontee < 0.0005) remontee = 0;
+    if (remontee) camera.setViewOffset(l, h, 0, remontee * h, l, h);
+    else if (camera.view?.enabled) camera.clearViewOffset();
   }
   const vitesseMarche = o.vitesse ?? VITESSE;
   const avanceCamera = o.avanceCamera ?? 4; // la caméra regarde un peu devant le joueur (vers le nord)
@@ -1032,6 +1061,8 @@ export function creerSceneExploration(jeu, o) {
       }
       camera.position.lerp(vise, 1 - Math.exp(-dt * (o.cameraCentree ? 16 : 5)));
       regarder();
+      camera.updateMatrixWorld();
+      remonterImage(dt);
 
       o.mettreAJourDecor?.(dt, pos, camera.position);
       marqueur.material.opacity = 0.5 + Math.sin(performance.now() / 150) * 0.2;

@@ -54,7 +54,7 @@ async function visiter(lieu, points) {
     page.on('pageerror', (e) => console.error('Erreur dans le jeu :', e.message));
     await page.goto(`${process.env.JEU ?? 'http://localhost:5173/'}?monde=fairy&lieu=${lieu}`);
     await page.waitForFunction(() => window.__exploration, null, { timeout: 90000 });
-    await page.addStyleTag({ content: '.dialogue { visibility: hidden !important; }' }); // la bulle cacherait le bas de l'image
+    await page.addStyleTag({ content: '.dialogue { display: none !important; }' }); // la bulle cacherait le bas de l'image
     // Pas de combat ni de sortie pendant les photos : on reste dans ce lieu.
     await page.evaluate(() => (window.__exploration.api.partir = () => {}));
     for (const point of points) {
