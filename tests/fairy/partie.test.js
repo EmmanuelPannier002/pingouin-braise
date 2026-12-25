@@ -317,3 +317,22 @@ describe('Partie : scène du début, devant la guilde', () => {
     expect(debutAJouer()).toBe(false);
   });
 });
+
+describe('Partie commencée avant la règle « un seul exemplaire du même pin »', () => {
+  it('rien ne se perd : les pins en trop vont dans le sac, une seule fois, et les PV suivent le nouveau maximum', () => {
+    const d = nouvellesDonnees();
+    d.objets = { pin_force: 1 };
+    d.heros.happy = { ...d.heros.happy, pv: 170, equipement: Array(5).fill('pin_endurance') };
+    d.heros.natsu = { ...d.heros.natsu, equipement: ['pin_force', 'pin_force', 'pin_garde', 'bracelet_pierre', 'bracelet_pierre'] };
+    chargerDonnees(d);
+    const verifier = () => {
+      expect(partie.heros.happy.equipement).toEqual(['pin_endurance']);
+      expect(partie.heros.happy.pv).toBe(90);
+      expect(partie.heros.natsu.equipement).toEqual(['pin_force', 'pin_garde', 'bracelet_pierre', 'bracelet_pierre']);
+      expect(partie.objets).toMatchObject({ pin_endurance: 4, pin_force: 2 });
+    };
+    verifier();
+    chargerDonnees(exporterDonnees());
+    verifier();
+  });
+});

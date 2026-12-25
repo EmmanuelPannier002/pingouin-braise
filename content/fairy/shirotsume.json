@@ -146,7 +146,7 @@
   },
   "magasinVetements": {
     "personnages": [
-      { "id": "couturiere_shirotsume", "nom": "Couturière", "service": "tenue", "sprite": "passante_2", "teinte": { "rotation": 15, "saturation": 1, "luminosite": 1.05 }, "position": [0, -4.4], "direction": "bas", "dialogue": ["Bienvenue ! Regardez tout ce que vous voulez, touchez même les étoffes !", "Je couds surtout sur commande : des robes, des manteaux, et même des tenues de travail."] },
+      { "id": "couturiere_shirotsume", "nom": "Couturière", "service": "tenue", "sprite": "passante_2", "teinte": { "rotation": 15, "saturation": 1, "luminosite": 1.05 }, "position": [0, -4.4], "direction": "bas", "titre": "Magasin de vêtements", "accueil": "Bienvenue ! Touchez donc cette étoffe : un foulard tout douillet, à la taille d'un chat. J'en ai cousu un seul !", "articles": ["foulard_douillet"], "dialogue": ["Bienvenue ! Regardez tout ce que vous voulez, touchez même les étoffes !", "Je couds surtout sur commande : des robes, des manteaux, et même des tenues de travail."] },
       { "id": "cliente_shirotsume", "nom": "Cliente indécise", "sprite": "villageoise_chale", "position": [-1.8, 0.8], "flane": {}, "dialogue": ["La verte ou la rouge ? La rouge ou la verte ?", "Je crois que je vais demander à voir la bleue."] }
     ]
   }
