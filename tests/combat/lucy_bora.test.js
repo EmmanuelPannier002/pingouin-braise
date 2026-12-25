@@ -352,6 +352,18 @@ describe('Bora de Prominens', () => {
     expect(b.stats.vitesse).toBe(14);
   });
 
+  it('Douche écarlate se sent sur Lucy et Happy, sans dépasser le Crâne écarlate', () => {
+    for (const [bora, niveau] of [[E.bora, 1], [E.bora, 3], [E.bora_furieux, 3], [E.bora_furieux, 5]]) {
+      const etat = combat({ heros: ['happy', 'lucy'].map((id) => definitionCombat(H[id], { ...creerEtatHeros(H[id]), niveau, pv: 999 }, EQ)), ennemis: [bora] });
+      for (const id of ['happy', 'lucy']) {
+        const cible = unite(etat, id);
+        const degats = (action) => calculerDegats(unite(etat, bora.id), cible, actions[action].effet, () => 0.5).montant;
+        expect(degats('douche_ecarlate')).toBeGreaterThanOrEqual(cible.pvMax * 0.09);
+        expect(degats('douche_ecarlate')).toBeLessThan(degats('crane_ecarlate') * 0.7);
+      }
+    }
+  });
+
   it('Fouet de la protubérance atteint Happy en plein vol', () => {
     const etat = combat({ heros: [definitionCombat(H.happy, creerEtatHeros(H.happy))], ennemis: [E.bora] });
     forcerTour(etat, 'happy');

@@ -12,6 +12,7 @@
  *   --equipement lucy:cle_tonnecorne+cle_plue,natsu:…    remplace l'équipement de départ
  *   --objets id:n,…   objets utilisables pendant le combat
  *   --niveaux 1,2,3   --essais 400
+ *   --niveaux-fixes lucy:1    ces héros gardent ce niveau, --niveaux ne vaut que pour les autres
  *
  *   --parade oui      le héros visé par une attaque chargée se défend (bon joueur)
  *   --levitation annonce  Happy (niveau 4) fait flotter celui que vise une attaque de terre annoncée (envol, charge)
@@ -28,7 +29,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values: o } = parseArgs({
-  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'essais', 'parade', 'levitation'].map((n) => [n, { type: 'string' }])),
+  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'niveaux-fixes', 'essais', 'parade', 'levitation'].map((n) => [n, { type: 'string' }])),
 });
 if (!o.combat && !o.ennemis && !o.groupe) {
   console.error('Usage : equilibrage.mjs --combat <id> | --ennemis a,b | --groupe <lieu>:<nom>   (détails en haut du script)');
@@ -84,6 +85,7 @@ const equipement = Object.fromEntries(paires(o.equipement).map(([id, liste]) => 
 // Le jeu donne toujours cette clé avant ce combat (garantirCle).
 if (['colosse_2', 'colosse_3'].includes(o.combat) && !equipement.lucy) equipement.lucy = ['cle_tonnecorne', 'cle_plue'];
 for (const id of Object.values(equipement).flat()) trouver(EQ, id, 'Équipement');
+const niveauxFixes = Object.fromEntries(paires(o['niveaux-fixes']).map(([id, n]) => [trouver(H, id, 'Héros').id, Number(n)]));
 const objetsDepart = Object.fromEntries(paires(o.objets).map(([id, n]) => [trouver(OBJETS, id, 'Objet').id, Number(n ?? 1)]));
 
 // ---------- Le joueur automatique ----------
@@ -176,7 +178,7 @@ function jouer(etat, u, objets) {
 function simuler(niveau, graine) {
   const hasard = C.creerHasard(graine);
   const heros = equipe.map((id) => {
-    const etat = { ...P.creerEtatHeros(trouver(H, id, 'Héros')), niveau, pv: 9999, pm: 9999 };
+    const etat = { ...P.creerEtatHeros(trouver(H, id, 'Héros')), niveau: niveauxFixes[id] ?? niveau, pv: 9999, pm: 9999 };
     if (equipement[id]) etat.equipement = equipement[id];
     return P.definitionCombat(H[id], etat, EQ);
   });
@@ -187,7 +189,7 @@ function simuler(niveau, graine) {
     hasard,
     meteo,
     // Un esprit dont on trouve la clé arrive au niveau de Lucy.
-    renforts: ESPRITS ? ESPRITS.espritsAuCombat(esprits, Object.fromEntries(esprits.map((e) => [e.id, { niveau, xp: 0 }])), H) : parId(esprits),
+    renforts: ESPRITS ? ESPRITS.espritsAuCombat(esprits, Object.fromEntries(esprits.map((e) => [e.id, { niveau: niveauxFixes.lucy ?? niveau, xp: 0 }])), H) : parId(esprits),
   });
   const objets = { ...objetsDepart };
   let toursHeros = 0;

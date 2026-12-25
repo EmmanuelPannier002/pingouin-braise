@@ -96,7 +96,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Enfer de la protubérance (son attaque ultime : un tour de charge où l'on voit qui est visé, puis un rayon,
   jamais critique : environ 80 PV à Lucy sans protection, 60 avec Plue, 30 si elle se défend en plus, demande d'Emmanuel : elle ne doit
   pas tomber d'un coup avec une résistance ; les autres prennent 25 %), Fouet de la protubérance
-  (atteint en vol, plus fort contre Happy), Douche écarlate (feu sur tous, faible), Crâne écarlate (feu, très fort).
+  (atteint en vol, plus fort contre Happy), Douche écarlate (feu sur tous : environ la moitié du Crâne écarlate à chacun), Crâne écarlate (feu, très fort).
   Il ne lance pas de feu sur Natsu. Au bateau, les deux derniers seulement sous la moitié de ses PV (`iaAffaibli`).
   Au port, toutes ses attaques servent dès le début et restent variées même sur une cible qui résiste au feu
   (`attaquesVariees`), et sous 30 % de ses PV il fait deux actions par tour (`doubleAction`), sans jamais redécoller juste après avoir atterri.
