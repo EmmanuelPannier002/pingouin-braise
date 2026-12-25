@@ -173,10 +173,11 @@ describe('Lucy et ses clés', () => {
     executerAction(etat, { acteurId: 'lucy', actionId: 'horologium', cibleId: 'happy' });
     expect(happy.statuts.horloge).toBe(1);
     expect(ciblesObjet(etat, 'lucy')).not.toContain('happy');
-    // Le bandit frappe Happy : protégé.
+    // Le bandit ne peut même pas viser Happy.
     forcerTour(etat, 'bandit');
-    const evts = executerAction(etat, { acteurId: 'bandit', actionId: 'attaque', cibleId: 'happy' });
-    expect(evts.some((e) => e.type === 'protege')).toBe(true);
+    expect(ciblesPossibles(etat, 'bandit', 'attaque')).toEqual(['lucy']);
+    expect(() => executerAction(etat, { acteurId: 'bandit', actionId: 'attaque', cibleId: 'happy' })).toThrow();
+    executerAction(etat, { acteurId: 'bandit', actionId: 'attaque', cibleId: 'lucy' });
     expect(happy.pv).toBe(20);
     // Son tour est sauté, avec un soin.
     forcerTour(etat, 'happy');
@@ -218,6 +219,26 @@ describe('Lucy et ses clés', () => {
     forcerTour(etat, 'bandit');
     executerAction(etat, { acteurId: 'bandit', actionId: 'attaque', cibleId: 'happy' });
     expect(happy.pv).toBe(0);
+  });
+
+  it("sauvée au milieu de Marteler, Lucy ne reçoit plus aucun coup ; une attaque déjà lancée sur elle se perd", () => {
+    for (let graine = 1; graine <= 40; graine++) {
+      const etat = creerCombat({ heros: [lucy(['cle_horologium'])], ennemis: [E.colosse_furieux], actions, hasard: creerHasard(graine) });
+      const cible = unite(etat, 'lucy');
+      cible.pv = 1;
+      cible.stats.chance = 0;
+      forcerTour(etat, 'colosse_furieux');
+      const evts = executerAction(etat, { acteurId: 'colosse_furieux', actionId: 'marteler', cibleId: 'lucy' });
+      const sauvee = evts.findIndex((e) => e.type === 'horloge');
+      if (sauvee < 0) continue; // trois esquives
+      expect(evts.slice(sauvee + 1).filter((e) => e.cible === 'lucy')).toEqual([]);
+      expect(ciblesPossibles(etat, 'colosse_furieux', 'souffle_givre')).toEqual([]);
+      const colosse = unite(etat, 'colosse_furieux');
+      colosse.charge = { actionId: 'poing_avalanche', cibleId: 'lucy' };
+      forcerTour(etat, 'colosse_furieux');
+      expect(atterrir(etat, 'colosse_furieux')[0].cibles).toEqual([]);
+      expect(cible.pv).toBe(1);
+    }
   });
 });
 
