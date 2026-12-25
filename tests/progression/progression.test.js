@@ -161,6 +161,16 @@ describe('gains différents selon le niveau', () => {
     for (const [stat, [base, gain]] of Object.entries(avant)) courbe(stat).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(base + gain * i));
   });
 
+  it('chaque héros a des gains qui varient, et la liste recommence au-delà de sa fin', () => {
+    for (const def of Object.values(H)) {
+      for (const [stat, gains] of Object.entries(def.croissance)) {
+        expect(gains, `${def.id} ${stat}`).toHaveLength(NIVEAU_MAX - 1);
+        expect(new Set(gains).size, `${def.id} ${stat}`).toBeGreaterThan(1);
+      }
+    }
+    expect(statsAuNiveau({ stats: { force: 10 }, croissance: { force: [1, 3] } }, 6).force).toBe(19);
+  });
+
   it('la force de Happy suit la liste de ses gains', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8].map((n) => statsAuNiveau(H.happy, n).force)).toEqual([6, 7, 9, 11, 12, 14, 15, 17]);
   });

@@ -560,7 +560,7 @@
     "sprite": "balkan",
     "tetu": true,
     "stats": {
-      "pv": 475,
+      "pv": 500,
       "pm": 0,
       "force": 31,
       "defense": 12,
@@ -643,7 +643,7 @@
     "sprite": "balkan",
     "tetu": true,
     "stats": {
-      "pv": 580,
+      "pv": 640,
       "pm": 0,
       "force": 44,
       "defense": 12,

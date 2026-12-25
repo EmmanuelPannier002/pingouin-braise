@@ -5,7 +5,7 @@
  * Dans les données d'un héros (content/<monde>/heros.json) :
  *   stats        statistiques au niveau 1
  *   croissance   gain de chaque statistique à chaque niveau : un nombre, ou la liste des gains
- *                aux niveaux 2, 3, 4… (force de Happy : [1, 2, 2, 1])
+ *                aux niveaux 2, 3, 4… (force de Happy : [1, 2, 2, 1…]) ; au-delà, la liste recommence
  *   actions      actions connues dès le départ
  *   competences  [{ action, niveau }] : actions apprises en atteignant ce niveau
  *   resistances  résistances élémentaires au niveau 1
@@ -38,11 +38,19 @@ export function niveauPourXp(xp) {
   return niveau;
 }
 
+/** Total gagné en `nombre` montées de niveau. Une liste plus courte que le nombre de montées recommence au début. */
+function cumulGains(gain, nombre) {
+  if (!Array.isArray(gain)) return gain * nombre;
+  let total = 0;
+  for (let i = 0; i < nombre; i += 1) total += gain[i % gain.length];
+  return total;
+}
+
 /** Statistiques d'un héros à un niveau donné. */
 export function statsAuNiveau(def, niveau) {
   const stats = { ...def.stats };
   for (const [cle, gain] of Object.entries(def.croissance ?? {})) {
-    const total = Array.isArray(gain) ? gain.slice(0, niveau - 1).reduce((s, n) => s + n, 0) : gain * (niveau - 1);
+    const total = cumulGains(gain, niveau - 1);
     stats[cle] = (stats[cle] ?? 0) + total;
   }
   return stats;

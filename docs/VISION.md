@@ -44,9 +44,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   (400 / 1 200 / 2 800 / 5 600 / 10 000 / 16 400 / 25 200 XP au total). Seuls les héros partis au combat et encore debout gagnent
   l'expérience (pas de partage). Chaque héros a ses gains par niveau (`croissance`) et apprend des techniques
   à certains niveaux (`competences`). Logique pure dans `src/progression/`.
-  **Natsu** (demande d'Emmanuel : une progression plus douce, et des gains qui varient) : gains fixés d'avance pour chaque niveau, sans hasard,
-  +3 en force et +2 en magie en moyenne (avant : +4 et +3 à chaque niveau). Force 20, 22, 26, 29, 32, 34, 38, 41 ; magie 16, 19, 20, 22, 24, 27, 28, 30.
-  Ses PV, PM, défense et esprit varient aussi, sans jamais passer sous l'ancienne courbe : une partie commencée n'y perd rien.
+  **Gains variés** (demande d'Emmanuel) : chaque héros a pour chaque statistique une liste de gains fixée d'avance, sans hasard, qui recommence
+  après sa fin. Sa statistique dominante monte le plus : Force pour Natsu, Magie pour Lucy, Reby, Grey, Wendy et Macao, Vitesse pour Happy et Jet, PV et
+  Défense pour Droy. Le total au niveau 8 est celui des anciens gains réguliers, et aucun niveau n'est en dessous : une partie commencée n'y perd rien.
+  Seul **Natsu** a été adouci (demande d'Emmanuel) : +3 en force et +2 en magie en moyenne (avant : +4 et +3).
 - **Statistiques** : PV, PM, Force (attaque physique), Défense, Magie (attaque magique et soins),
   Esprit (défense magique), Résistance (contre les altérations), Précision (réussir les altérations),
   Chance (coups critiques), Vitesse (frise des tours).
@@ -215,7 +216,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   Natsu et Happy repartent sans elle de l'entrée de la grotte), Natsu brise le mur de glace sous nos yeux et Lucy les rejoint (`murBrise.js`, `grotte.sceneMur`), toute l'équipe soignée, puis `colosse_3`. Perdre le 3e combat ne fait pas refaire le 2e.
   Dans ce 3e combat seulement (demande d'Emmanuel), Balkan a deux attaques de plus : **Cri de guerre** (+15 % d'attaque physique
   pour lui et ses ours pendant 3 passages du sablier, jamais relancé tant qu'il l'a) et **Marteler** (3 coups, chacun sur un héros au hasard).
-  **Furie** (demande d'Emmanuel : dur, « pas juste un sac à PV ») : sous 60 % de ses 580 PV (640 avant que la progression de Natsu ne soit adoucie ; 500 → 475 PV dans le 1er combat), il joue deux fois par tour ; sous la moitié, il prépare
+  **Furie** (demande d'Emmanuel : dur, « pas juste un sac à PV ») : sous 60 % de ses 640 PV (750 avant que le froid n'affaiblisse Natsu), il joue deux fois par tour ; sous la moitié, il prépare
   pendant un tour le **Poing de l'avalanche** (énorme sur un héros, un quart sur les autres : il faut se défendre). Il ne peut pas être sonné.
   **Attaques de terre** (demande d'Emmanuel : que la Lévitation de Happy serve) : **Séisme** (nouveau, toute l'équipe, 3e combat seulement),
   Bond de la falaise et Poing de l'avalanche. **Marteler** : une seule fois par tour, même en furie (`uneFoisParTour`). Le Souffle de givre reste de glace ; Poing de colosse et Marteler restent sans élément, pour que la
