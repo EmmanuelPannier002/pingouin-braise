@@ -107,6 +107,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   le toucher lance la scène puis le combat, très dur (pensé pour une équipe de niveau 3 à 4). Il a 350 PV, et sa
   vitesse passe de 12 à 14 quand ses deux faux mages sont tombés (`accelerationSeul`).
 - **Faux mages de Fairy Tail** (port de Hargeon) : feu, glace, foudre, terre, plus forts que les bandits.
+  À la première visite du port, Natsu et Happy sont seuls : ils ont **95 PV** (`faux_mage_*_frele`, dans `rodeursPort`). Dès que Lucy
+  rejoint l'équipe, ils en ont **115** (`faux_mage_*`, dans `rodeursRuines` et avec Bora). Tout le reste est identique.
 - **Esquive** : contre les attaques physiques, selon la vitesse (par rapport à l'attaquant) et la chance, 30 % au plus.
 - **Ennemis visibles** (décembre 2026, à la place des combats aléatoires) : sur la carte du royaume (bandits)
   et au port de Hargeon (faux mages), on voit les ennemis. Ils se baladent, foncent sur un joueur qui passe près

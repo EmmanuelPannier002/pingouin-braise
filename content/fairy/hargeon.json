@@ -635,10 +635,10 @@
       "z": 10,
       "groupe": {
         "parmi": [
-          "faux_mage_feu",
-          "faux_mage_glace",
-          "faux_mage_foudre",
-          "faux_mage_terre"
+          "faux_mage_feu_frele",
+          "faux_mage_glace_frele",
+          "faux_mage_foudre_frele",
+          "faux_mage_terre_frele"
         ],
         "min": 2,
         "max": 2
@@ -652,10 +652,10 @@
       "z": -2,
       "groupe": {
         "parmi": [
-          "faux_mage_feu",
-          "faux_mage_glace",
-          "faux_mage_foudre",
-          "faux_mage_terre"
+          "faux_mage_feu_frele",
+          "faux_mage_glace_frele",
+          "faux_mage_foudre_frele",
+          "faux_mage_terre_frele"
         ],
         "min": 2,
         "max": 2
@@ -669,10 +669,10 @@
       "z": -18,
       "groupe": {
         "parmi": [
-          "faux_mage_feu",
-          "faux_mage_glace",
-          "faux_mage_foudre",
-          "faux_mage_terre"
+          "faux_mage_feu_frele",
+          "faux_mage_glace_frele",
+          "faux_mage_foudre_frele",
+          "faux_mage_terre_frele"
         ],
         "min": 2,
         "max": 2
@@ -686,10 +686,10 @@
       "z": -28,
       "groupe": {
         "parmi": [
-          "faux_mage_feu",
-          "faux_mage_glace",
-          "faux_mage_foudre",
-          "faux_mage_terre"
+          "faux_mage_feu_frele",
+          "faux_mage_glace_frele",
+          "faux_mage_foudre_frele",
+          "faux_mage_terre_frele"
         ],
         "min": 3,
         "max": 3
@@ -704,10 +704,10 @@
       "rayon": 1.5,
       "groupe": {
         "parmi": [
-          "faux_mage_feu",
-          "faux_mage_glace",
-          "faux_mage_foudre",
-          "faux_mage_terre"
+          "faux_mage_feu_frele",
+          "faux_mage_glace_frele",
+          "faux_mage_foudre_frele",
+          "faux_mage_terre_frele"
         ],
         "min": 3,
         "max": 3
@@ -724,10 +724,10 @@
       "rayon": 2,
       "groupe": {
         "parmi": [
-          "faux_mage_feu",
-          "faux_mage_glace",
-          "faux_mage_foudre",
-          "faux_mage_terre"
+          "faux_mage_feu_frele",
+          "faux_mage_glace_frele",
+          "faux_mage_foudre_frele",
+          "faux_mage_terre_frele"
         ],
         "min": 3,
         "max": 3
