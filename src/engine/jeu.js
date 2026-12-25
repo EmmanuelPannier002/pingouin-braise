@@ -22,9 +22,15 @@ export class Jeu {
     this.enTransition = false;
     this.entreeEnCours = false;
     this.enAttente = null;
+    this.fige = false;
     this.horloge = performance.now();
     this.boucle = this.boucle.bind(this);
     requestAnimationFrame(this.boucle);
+  }
+
+  /** La partie est finie : la scène reste affichée jusqu'à la suivante, mais elle n'avance plus. */
+  figer() {
+    this.fige = true;
   }
 
   /** Un changement de scène demandé maintenant serait ignoré (l'ancienne scène est en train de se fermer). */
@@ -53,11 +59,13 @@ export class Jeu {
       }
       this.ui.replaceChildren();
       this.sceneActive = nouvelle;
+      this.fige = false;
       this.rendu.utiliser(nouvelle.scene, nouvelle.camera);
       nouvelle.demarrer();
       this.entreeEnCours = true;
       await this.fondu(0);
     } finally {
+      this.fige = false;
       this.enTransition = false;
       this.entreeEnCours = false;
     }
@@ -72,12 +80,13 @@ export class Jeu {
   }
 
   boucle(maintenant) {
+    // Demandée d'abord : une erreur dans une image n'arrête pas le jeu pour de bon.
+    requestAnimationFrame(this.boucle);
     const dt = Math.min(0.05, (maintenant - this.horloge) / 1000);
     this.horloge = maintenant;
     if (this.sceneActive) {
-      this.sceneActive.mettreAJour(dt);
+      if (!this.fige) this.sceneActive.mettreAJour(dt);
       this.rendu.dessiner();
     }
-    requestAnimationFrame(this.boucle);
   }
 }

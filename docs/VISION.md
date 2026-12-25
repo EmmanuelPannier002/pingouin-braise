@@ -333,6 +333,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   Lucy arrive au niveau 1. Les deux navigateurs jouent le même combat : toute donnée qui change avant un
   combat doit être modifiée avant le changement de lieu (sinon ils se désynchronisent et le jeu se bloque).
   En solo, on dirige tout le monde.
+- **Se retrouver à 2** : la partie est sauvegardée chez l'hôte. L'ami en garde une copie dans sa liste, avec « Rejoindre » :
+  le lien ne sert que la première fois. L'ordre d'arrivée ne compte pas, et toute coupure se répare seule (`src/engine/reseau.js`).
+  Une partie ouverte dans une 2e page s'arrête dans la première. Celui qui revient pendant un combat attend la fin
+  (l'hôte joue pour lui), puis rejoint le lieu suivant. Deux versions différentes du jeu : on demande de recharger.
 - **Attribuer personnages** : dans le menu, un onglet permet de changer à tout moment, hors combat, qui joue quel
   héros (seul : le meneur). À 2, un seul clic suffit : « Moi » et je le dirige aussitôt, en promenade comme en combat ; « Mon ami » et c'est lui. Le changement se voit tout de suite chez les deux joueurs et
   il est sauvegardé. Chaque joueur garde toujours au moins un héros (sinon, échange) ; un nouveau venu va à celui qui en a

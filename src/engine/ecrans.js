@@ -72,8 +72,8 @@ export function creerEcranParties(jeu, o) {
     for (const p of parties) {
       const ligne = el('div', 'ligne-objet');
       const info = el('div', '', `${p.mode === 'duo' ? '👥 ' : ''}${p.nom}`);
-      info.append(el('small', '', `${p.mode === 'duo' ? 'À 2 · ' : 'Solo · '}${p.resume ?? ''} · ${date(p.modifiee)}`));
-      const jouer = el('button', 'menu-action', 'Reprendre');
+      info.append(el('small', '', `${p.invite ? 'Partie de ton ami · ' : p.mode === 'duo' ? 'À 2, créée par toi · ' : 'Solo · '}${p.resume ?? ''} · ${date(p.modifiee)}`));
+      const jouer = el('button', 'menu-action', p.invite ? 'Rejoindre' : 'Reprendre');
       jouer.addEventListener('click', () => o.reprendre(p));
       const suppr = el('button', 'menu-action', '🗑');
       suppr.title = 'Supprimer cette sauvegarde';
@@ -209,7 +209,7 @@ export function creerSalon(jeu, o) {
 
     if (o.role === 'hote') {
       const bloc = el('div', 'salon-lien');
-      bloc.append(el('div', '', 'Envoie ce lien à ton ami : en l\'ouvrant, il rejoint cette partie.'));
+      bloc.append(el('div', '', 'Envoie ce lien à ton ami : en l\'ouvrant, il rejoint cette partie. Ensuite, il la retrouve aussi dans sa liste de parties (« Rejoindre »).'));
       const champ = el('input', 'parties-nom');
       champ.value = o.lien;
       champ.readOnly = true;
@@ -234,10 +234,12 @@ export function creerSalon(jeu, o) {
       ),
     );
 
-    boite.append(el('h3', 'parties-titre', 'Choisis ton personnage (reclique pour le laisser)'));
+    const heros = o.heros();
+    // L'invité n'a pas encore reçu la partie : pas de personnages à montrer.
+    if (heros.length) boite.append(el('h3', 'parties-titre', 'Choisis ton personnage (reclique pour le laisser)'));
     const moi = e.choix[o.role];
     const autre = e.choix[o.role === 'hote' ? 'invite' : 'hote'];
-    const cartes = cartesHeros(o.heros(), (id) => (id === moi ? 'moi' : id === autre ? 'ami' : null), {
+    const cartes = cartesHeros(heros, (id) => (id === moi ? 'moi' : id === autre ? 'ami' : null), {
       actif: e.connecte,
       choisir: o.choisir,
     });

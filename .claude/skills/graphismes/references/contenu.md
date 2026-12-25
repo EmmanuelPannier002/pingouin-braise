@@ -11,6 +11,7 @@ Les outils sont dans `.claude/skills/graphismes/scripts/` (mode d'emploi en haut
 | Taux de victoire par niveau | `equilibrage.mjs` | 1 s |
 | Combat à 2 joué tout seul, comparé tour par tour | `deux-joueurs.mjs` | 25 s à 1 min |
 | Voir un lieu | `captures.mjs` | quelques secondes par point |
+| Quitter, reprendre, recharger à 2, avec la vraie connexion (après tout changement de `reseau.js` ou du salon) | `reprise-a-deux.mjs --suite reprise`, puis `combat` | 1 min chacune |
 | Contrôler le jeu publié | `en-ligne.mjs` | 3 s |
 
 Ne pas réécrire ces outils dans un script jetable : s'il manque une option, l'ajouter ici.
