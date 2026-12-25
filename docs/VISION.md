@@ -45,9 +45,11 @@ D'autres mondes pourront s'ajouter comme des modules.
   l'expérience (pas de partage). Chaque héros a ses gains par niveau (`croissance`) et apprend des techniques
   à certains niveaux (`competences`). Logique pure dans `src/progression/`.
   **Gains variés** (demande d'Emmanuel) : chaque héros a pour chaque statistique une liste de gains fixée d'avance, sans hasard, qui recommence
-  après sa fin. Sa statistique dominante monte le plus : Force pour Natsu, Magie pour Lucy, Reby, Grey, Wendy et Macao, Vitesse pour Happy et Jet, PV et
-  Défense pour Droy. Le total au niveau 8 est celui des anciens gains réguliers, et aucun niveau n'est en dessous : une partie commencée n'y perd rien.
-  Seul **Natsu** a été adouci (demande d'Emmanuel) : +3 en force et +2 en magie en moyenne (avant : +4 et +3).
+  après sa fin. Profils voulus par Emmanuel : **Natsu** complet, solide partout et sans faiblesse, force et magie proches ; **Macao**, un Natsu en moins
+  fort, bon en magie mais loin derrière Lucy et Reby ; **Lucy et Reby** en magie ; **Happy et Jet** en vitesse ; **Droy** en PV et défense.
+  Natsu (niveaux 1 à 8) : force 20, 23, 26, 29, 31, 34, 37, 40 (avant : +4 par niveau) ; magie 16, 19, 21, 24, 27, 29, 32, 34 (avant : +3 par niveau) ;
+  un peu plus de défense, d'esprit et de résistance. Macao : +2,7 en magie en moyenne (avant : +4). Pour les autres statistiques et les autres héros,
+  le total au niveau 8 est au moins celui des anciens gains réguliers et aucun niveau n'est en dessous.
 - **Statistiques** : PV, PM, Force (attaque physique), Défense, Magie (attaque magique et soins),
   Esprit (défense magique), Résistance (contre les altérations), Précision (réussir les altérations),
   Chance (coups critiques), Vitesse (frise des tours).

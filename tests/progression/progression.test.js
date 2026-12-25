@@ -152,13 +152,20 @@ describe('gains différents selon le niveau', () => {
     for (const n of [4, 5, 6, 7, 8]) expect(pv('lucy', n)).toBeLessThan(pv('natsu', n));
   });
 
-  it('les gains de Natsu varient, avec +3 en force et +2 en magie en moyenne', () => {
+  it('Natsu est complet : force et magie montent presque autant, avec des gains qui varient', () => {
     const courbe = (stat) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => statsAuNiveau(H.natsu, n)[stat]);
-    expect(courbe('force')).toEqual([20, 22, 26, 29, 32, 34, 38, 41]);
-    expect(courbe('magie')).toEqual([16, 19, 20, 22, 24, 27, 28, 30]);
+    expect(courbe('force')).toEqual([20, 23, 26, 29, 31, 34, 37, 40]);
+    expect(courbe('magie')).toEqual([16, 19, 21, 24, 27, 29, 32, 34]);
     // Une partie commencée ne perd ni PV, ni PM, ni défense, ni esprit par rapport à l'ancienne courbe régulière.
     const avant = { pv: [120, 22], pm: [30, 5], defense: [11, 2], esprit: [10, 2] };
     for (const [stat, [base, gain]] of Object.entries(avant)) courbe(stat).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(base + gain * i));
+  });
+
+  it('Macao est un Natsu en moins fort, et sa magie reste loin derrière celle de Lucy et de Reby', () => {
+    const [natsu, macao, lucy, reby] = ['natsu', 'mauvefeu', 'lucy', 'levy'].map((id) => statsAuNiveau(H[id], NIVEAU_MAX));
+    for (const stat of ['pv', 'force', 'defense']) expect(macao[stat]).toBeLessThan(natsu[stat]);
+    expect(macao.force + macao.magie).toBeLessThan(natsu.force + natsu.magie);
+    expect(macao.magie).toBeLessThan(Math.min(lucy.magie, reby.magie) * 0.7);
   });
 
   it('chaque héros a des gains qui varient, et la liste recommence au-delà de sa fin', () => {
