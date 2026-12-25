@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chargerPartie, copierPartie, creerPartie, enregistrerPartie, listerParties, nouvelIdentifiant, supprimerPartie } from '../../src/engine/sauvegardes.js';
+import { chargerPartie, copierPartie, creerPartie, enregistrerPartie, garderPartieAmi, listerParties, nouvelIdentifiant, supprimerPartie } from '../../src/engine/sauvegardes.js';
 
 function faux() {
   const d = {};
@@ -18,6 +18,20 @@ describe('sauvegardes des parties', () => {
     expect(chargerPartie(b.id, s).donnees.joyaux).toBe(50);
     supprimerPartie(a.id, s);
     expect(listerParties('fairy', s).map((p) => p.id)).toEqual([b.id]);
+  });
+
+  it("l'invité retrouve la partie de son ami, sans jamais remplacer une partie à lui", () => {
+    const s = faux();
+    const ami = { id: 'abc', monde: 'fairy', nom: 'Chez Dana', donnees: { joyaux: 1 } };
+    garderPartieAmi(ami, s);
+    garderPartieAmi({ ...ami, donnees: { joyaux: 5 } }, s);
+    expect(listerParties('fairy', s)).toHaveLength(1);
+    expect(chargerPartie('abc', s)).toMatchObject({ mode: 'duo', invite: true, donnees: { joyaux: 5 } });
+    const mienne = creerPartie({ monde: 'fairy', nom: 'À moi', mode: 'duo', donnees: { joyaux: 9 } }, s);
+    expect(garderPartieAmi({ ...ami, id: mienne.id }, s)).toBeNull();
+    expect(chargerPartie(mienne.id, s)).toEqual(mienne);
+    // Une copie devient une partie à soi.
+    expect(copierPartie('abc', undefined, s).invite).toBeUndefined();
   });
 
   it('les identifiants tiennent dans une adresse', () => {

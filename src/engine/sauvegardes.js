@@ -2,7 +2,8 @@
  * Sauvegardes des parties, dans le navigateur (localStorage) en attendant les comptes Supabase.
  * Chaque partie (solo ou à 2) a sa propre sauvegarde ; à 2, c'est l'hôte qui la garde.
  *
- * Partie : { id, monde, nom, mode: 'solo'|'duo', creee, modifiee, donnees, roles? }
+ * Partie : { id, monde, nom, mode: 'solo'|'duo', creee, modifiee, donnees, roles?, invite? }
+ * invite : partie d'un ami, rejointe par son lien. Ce n'est qu'une copie : la vraie est chez l'hôte.
  * `stockage` est injectable pour les tests (par défaut : localStorage).
  */
 
@@ -56,6 +57,17 @@ export function enregistrerPartie(id, changements, stockage = stockageParDefaut(
   toutes[i] = { ...toutes[i], ...changements, modifiee: Date.now() };
   ecrire(toutes, stockage);
   return toutes[i];
+}
+
+/**
+ * L'invité garde une copie de la partie de son ami, pour la retrouver dans sa liste et la rejoindre sans le lien.
+ * Une partie créée dans ce navigateur n'est jamais remplacée.
+ */
+export function garderPartieAmi({ id, monde, nom, donnees }, stockage = stockageParDefaut()) {
+  const deja = chargerPartie(id, stockage);
+  if (deja && !deja.invite) return null;
+  if (!deja) creerPartie({ id, monde, nom, mode: 'duo', donnees }, stockage);
+  return enregistrerPartie(id, { nom, donnees, invite: true }, stockage);
 }
 
 export function chargerPartie(id, stockage = stockageParDefaut()) {
