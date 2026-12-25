@@ -44,6 +44,7 @@
  *   Options d'un effet de dégâts : bonusContre: { idModele: multiplicateur } (Fouet contre Happy).
  *   Options d'une action : atteintEnVol (peut viser une unité envolée, qui retombe),
  *   rejoue : true = le lanceur rejoue aussitôt, mais cette action est bloquée pendant ce tour en plus (Dash de Jet),
+ *   uneFoisParTour : true = un ennemi en furie, qui joue deux fois, ne peut pas l'enchaîner dans le même tour (Marteler),
  *   invocation ({ id… } de l'esprit invoqué, pour l'affichage). S'il est dans les `renforts` de creerCombat,
  *   l'action utilise ses statistiques à lui, pas celles de l'invocateur (Aquarius a son propre niveau).
  * }
@@ -493,6 +494,7 @@ function finDeTour(etat, acteur, evenements) {
   const aAgi = !['passe', 'tour_horloge', 'malade', 'tour_sonne'].includes(evenements[0].type);
   if (aAgi && deuxiemeActionPossible(acteur) && !enAttente(acteur) && camp(etat, campAdverse(acteur.camp)).some(estVivant)) {
     acteur.rejoue = true;
+    if (etat.actions[idAction]?.uneFoisParTour) acteur.bloquee = idAction;
     acteur.premiereDifferee = ['atterrissage', 'declenchement'].includes(evenements[0].type);
     evenements.push({ type: 'rejoue', cible: acteur.id });
     etat.actifId = null;

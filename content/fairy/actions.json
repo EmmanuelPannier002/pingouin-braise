@@ -698,6 +698,7 @@
     "cible": "tous_ennemis",
     "cout": 0,
     "rang": 1.2,
+    "uneFoisParTour": true,
     "effet": {
       "type": "degats",
       "base": "force",
