@@ -530,11 +530,59 @@
         "texte": "Beurk. Ton feu a un goût de vieille chaussette. Mais merci pour le repas : maintenant, je suis tout feu tout flamme !"
       }
     ],
-    "fin": [
+    "defaiteBora": [
+      {
+        "effet": "chute"
+      },
       {
         "qui": "Bora",
         "texte": "Im… possible…"
       },
+      {
+        "effet": "bora"
+      },
+      {
+        "qui": "Bora",
+        "texte": "Moi… le grand Bora… à terre ? Non… C'est impossible…"
+      },
+      {
+        "effet": "equipe"
+      },
+      {
+        "qui": "Happy",
+        "texte": "Aye ! Et pourtant, tu es bien couché par terre."
+      },
+      {
+        "qui": "Natsu",
+        "texte": "La prochaine fois, fais-toi un nom à toi, au lieu de voler celui des autres."
+      },
+      {
+        "qui": "Lucy",
+        "texte": "Et plus jamais tu ne piégeras personne avec ton sourire et tes sorts de charme !"
+      },
+      {
+        "effet": "bora"
+      },
+      {
+        "qui": "Bora",
+        "texte": "J'avais un navire… des hommes… un plan parfait… Tout ça, réduit en miettes par vous ?!"
+      },
+      {
+        "effet": "etincelles"
+      },
+      {
+        "qui": "Bora",
+        "texte": "Hein ? Mes flammes… Elles ne m'obéissent plus…"
+      },
+      {
+        "qui": "Bora",
+        "texte": "Arrêtez… Pas moi ! C'est… IMPOSSIBLE !"
+      },
+      {
+        "effet": "disparition"
+      }
+    ],
+    "fin": [
       {
         "qui": "Natsu",
         "a": ["Happy", "Lucy"],

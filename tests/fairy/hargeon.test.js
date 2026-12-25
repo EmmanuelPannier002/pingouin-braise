@@ -89,7 +89,7 @@ describe('Hargeon (contenu)', () => {
   });
 
   it('toutes les scènes de dialogue existent', () => {
-    for (const cle of ['arrivee', 'foule', 'restaurant', 'enlevement', 'port', 'entreeBateau', 'bateau', 'naufrage', 'apresBateau', 'ruines', 'fin', 'defaite']) {
+    for (const cle of ['arrivee', 'foule', 'restaurant', 'enlevement', 'port', 'entreeBateau', 'bateau', 'naufrage', 'apresBateau', 'ruines', 'defaiteBora', 'fin', 'defaite']) {
       expect(hargeon.scenes[cle]?.length).toBeGreaterThan(0);
     }
   });
@@ -100,7 +100,7 @@ describe('Hargeon (contenu)', () => {
   });
 
   it("pas de boîte « Narration » : les scènes n'ont que des répliques, des fondus et des effets connus", () => {
-    const effets = new Set(['flammesMain', 'disparition', 'assiettes', 'departLucy', 'flammesNatsu', 'bora', 'lucy', 'cle', 'verseau', 'vague', 'naufrage']);
+    const effets = new Set(['flammesMain', 'disparition', 'assiettes', 'departLucy', 'flammesNatsu', 'bora', 'lucy', 'cle', 'verseau', 'vague', 'naufrage', 'chute', 'equipe', 'etincelles']);
     for (const lignes of Object.values(hargeon.scenes)) {
       for (const l of lignes) {
         expect(l.qui).not.toBe('Narration');
@@ -114,6 +114,14 @@ describe('Hargeon (contenu)', () => {
     expect(effets).toEqual(['bora', 'lucy', 'cle', 'verseau', 'vague', 'naufrage']);
     expect(hargeon.scenes.naufrage.at(-1).effet).toBe('naufrage');
     expect(hargeon.scenes.apresBateau.some((l) => /porte du Verseau/.test(l.texte ?? ''))).toBe(false);
+  });
+
+  it('Bora vaincu : il tombe, parle à terre, et ne disparaît qu\'à la toute fin ; le récit du port ne le fait plus parler', () => {
+    const scene = hargeon.scenes.defaiteBora;
+    expect(scene[0].effet).toBe('chute');
+    expect(scene.at(-1).effet).toBe('disparition');
+    expect(scene.filter((l) => l.effet === 'disparition')).toHaveLength(1);
+    expect(hargeon.scenes.fin.some((l) => l.qui === 'Bora')).toBe(false);
   });
 
   it('le marchand ne vend que des objets ; le magasin de magie, des pins et Horologium', () => {

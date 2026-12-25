@@ -27,9 +27,10 @@ function texture() {
 
 /**
  * @param {THREE.Scene} scene
- * @param {{ couleur?: string, coeur?: string }} [options] couleur des flammes et de leur cœur (plus clair)
+ * @param {{ couleur?: string, coeur?: string, ordre?: number }} [options] couleur des flammes et de leur cœur (plus clair) ;
+ *   ordre : ordre de dessin (au-delà de 20, les flammes passent devant les personnages)
  */
-export function creerFlammes(scene, { couleur = '#b05bff', coeur = '#f0d8ff' } = {}) {
+export function creerFlammes(scene, { couleur = '#b05bff', coeur = '#f0d8ff', ordre = 0 } = {}) {
   const groupe = new THREE.Group();
   scene.add(groupe);
   const gerbes = [];
@@ -39,6 +40,7 @@ export function creerFlammes(scene, { couleur = '#b05bff', coeur = '#f0d8ff' } =
   function particule(gerbe) {
     const materiau = new THREE.SpriteMaterial({ map: texture(), color: teinteBord.clone(), transparent: true, depthWrite: false });
     const s = new THREE.Sprite(materiau);
+    s.renderOrder = ordre;
     const angle = Math.random() * Math.PI * 2;
     const rayon = Math.random() * 0.5 * gerbe.taille;
     s.position.set(gerbe.x + Math.cos(angle) * rayon, gerbe.hauteur, gerbe.z + Math.sin(angle) * rayon);
