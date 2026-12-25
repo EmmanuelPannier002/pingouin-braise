@@ -588,7 +588,7 @@
     "effet": {
       "type": "degats",
       "base": "magie",
-      "puissance": 1.2,
+      "puissance": 1.5,
       "element": "glace"
     }
   },
@@ -733,7 +733,7 @@
     "effet": {
       "type": "degats",
       "base": "magie",
-      "puissance": 0.9,
+      "puissance": 1.2,
       "element": "glace"
     }
   },

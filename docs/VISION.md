@@ -187,8 +187,8 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Mont Hakobe** (`content/fairy/hakobe.json`, `decorHakobe.js`, `neige.js`, scène commune avec le bois dans `foret.js`) :
   au nord de Magnolia. **Blizzard** : tous les dégâts de feu −25 %, pour les deux camps (`meteo`, rappelé sous l'ordre des tours).
   Dans la **grotte**, le froid fait la même chose (`grotte.meteo`, demande d'Emmanuel), combats de l'histoire compris (`meteoDe`).
-  **Sorts** (dont ceux de glace) : l'esprit de la cible n'en arrête jamais plus de la moitié (`ESPRIT_ARRETE_MAX`), sinon ils ne faisaient que 2 à Lucy. En échange,
-  Balkan (150 PV) et ses deux mini-yétis (100 PV) sont moins endurants dans `colosse_2`, qui reste aussi dur qu'avant.
+  **Sorts** (dont ceux de glace) : l'esprit de la cible n'en arrête jamais plus de la moitié (`ESPRIT_ARRETE_MAX`), sinon ils ne faisaient que 2 à Lucy. Souffle de givre ×1,2 et Boule de neige ×1,5 (demande d'Emmanuel). En échange,
+  Balkan (150 PV) et ses deux mini-yétis (100 PV) sont moins endurants dans `colosse_2`, qui reste à peu près aussi dur qu'avant.
   Bêtes : mini-yéti (beaucoup de PV ; force 20 et magie 18 depuis qu'Emmanuel l'a trouvé trop doux, sauf les deux du combat de Lucy et Tauros, `mini_yeti_frele`), tigre à dents de sabre (très rapide, fragile, griffe et morsure), ours blanc
   (gros PV, vitesse normale, trois attaques). Combats ordinaires **au hasard** (règle d'Emmanuel, `groupes.betes` dans `hakobe.json`) :
   2 bêtes (15 %), 3 (65 %) ou 4 (20 %), l'ours, plus puissant, un peu plus rare (29 %, contre 36 % pour chacune des deux autres), dont toujours celle qu'on a touchée sur la carte ; chaque retour sur la carte retire
