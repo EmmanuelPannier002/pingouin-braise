@@ -556,12 +556,17 @@ html, body {
 .interface-nette .victoire .victoire-carte .jauge.pm .jauge-barre { border-image-source: var(--net-barre-pm); }
 
 /* Combat (choix d'Emmanuel) : commandes et équipe sur parchemin, ordre des tours dans le même cadre doré mais sur fond de nuit.
+   Les dialogues reprennent le cadre de nuit de l'ordre des tours (demande d'Emmanuel), en plus opaque : on y lit des phrases.
    Le fond est peint sous le cadre : aucune ligne claire entre ses morceaux étirés. */
-.interface-nette :is(.combat-frise, .combat-commandes, .combat-equipe) {
+.interface-nette :is(.combat-frise, .combat-commandes, .combat-equipe, .dialogue) {
   border: 0 solid; border-radius: 0; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45));
   background: linear-gradient(var(--fond-cadre), var(--fond-cadre)) center / calc(100% - 22px) calc(100% - 22px) no-repeat; border-image: var(--net-cadre-uni) 72 fill / 36px;
 }
 .interface-nette .combat-frise { --fond-cadre: rgba(26, 19, 36, 0.92); top: 6px; padding: 19px 26px 18px; border-image-source: var(--net-cadre-nuit); }
+.interface-nette .dialogue { --fond-cadre: rgba(26, 19, 36, 0.95); bottom: 8px; width: min(690px, 96vw); padding: 24px 34px 21px; border-image-source: var(--net-cadre-nuit); }
+.interface-nette .dialogue-qui { font-size: 17px; letter-spacing: 0.3px; text-shadow: 0 1px 0 #000; }
+.interface-nette .dialogue-suite { color: var(--or); opacity: 0.9; }
+.interface-nette .dialogue.suivi { width: min(470px, 46vw); padding: 19px 26px 16px; }
 .interface-nette .frise-titre { color: var(--or); font-weight: bold; opacity: 1; }
 .interface-nette .combat-frise ~ .combat-message { top: 116px; }
 .interface-nette .combat-frise:has(.frise-meteo) ~ .combat-message { top: 138px; }
@@ -614,6 +619,7 @@ html, body {
 /* Téléphone couché : très peu de hauteur. */
 @media (max-height: 500px) {
   .membre-tete, .commandes-clavier { display: none; }
+  .interface-nette .dialogue { padding: 14px 22px 12px; border-image-width: 24px; background-size: calc(100% - 16px) calc(100% - 16px); }
   .interface-nette .combat-frise { padding: 13px 20px 12px; border-image-width: 24px; background-size: calc(100% - 16px) calc(100% - 16px); }
   .interface-nette .combat-frise .frise-titre { display: none; }
   .interface-nette .combat-frise .frise-meteo { margin-top: 3px; }
@@ -625,6 +631,7 @@ html, body {
 }
 /* Téléphone : cadres plus fins, une seule colonne, sans portraits. */
 @media (max-width: 760px) {
+  .interface-nette .dialogue, .interface-nette .dialogue.suivi { width: 96vw; padding: 15px 20px 13px; border-image-width: 24px; background-size: calc(100% - 16px) calc(100% - 16px); }
   .membre-tete { display: none; }
   .combat-equipe:has(.membre:nth-child(4)) { display: flex; width: min(384px, 46vw); }
   .interface-nette :is(.combat-commandes, .combat-equipe) { border-image-width: 22px; padding: 11px 12px; background-size: calc(100% - 14px) calc(100% - 14px); }
