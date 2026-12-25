@@ -34,12 +34,25 @@ describe('Hargeon (contenu)', () => {
     expect([ponton.groupe.min, ponton.groupe.max]).toEqual([3, 3]);
     // Les 4 éléments sont possibles partout, et la carte ne révèle pas ceux du groupe.
     for (const r of [...hargeon.rodeursPort, ...hargeon.rodeursRuines]) {
-      expect([...r.groupe.parmi].sort()).toEqual(['faux_mage_feu', 'faux_mage_foudre', 'faux_mage_glace', 'faux_mage_terre']);
+      const types = r.groupe.parmi.map((id) => id.replace('_frele', ''));
+      expect(types.sort()).toEqual(['faux_mage_feu', 'faux_mage_foudre', 'faux_mage_glace', 'faux_mage_terre']);
       if (!r.boss) expect(hargeon.personnages[r.apparence]).toBeTruthy();
     }
     expect(ponton.unique).toBe(true);
     const tailles = Object.fromEntries(hargeon.rodeursPort.filter((x) => x !== ponton).map((r) => [r.id, [r.groupe.min, r.groupe.max]]));
     expect(tailles).toEqual({ faux_1: [2, 2], faux_2: [2, 2], faux_3: [2, 2], faux_4: [3, 3], faux_6: [3, 3] });
+  });
+
+  it('les faux mages ont 95 PV tant que Natsu et Happy sont seuls, 115 dès que Lucy est là, et rien d\'autre ne change', () => {
+    const E = Object.fromEntries(ennemis.map((e) => [e.id, e]));
+    const pv = (rodeurs) => [...new Set(rodeurs.flatMap((r) => r.groupe.parmi).map((id) => E[id].stats.pv))];
+    expect(pv(hargeon.rodeursPort)).toEqual([95]);
+    expect(pv(hargeon.rodeursRuines)).toEqual([115]);
+    for (const id of ['faux_mage_feu', 'faux_mage_glace', 'faux_mage_foudre', 'faux_mage_terre']) {
+      const fort = E[id];
+      expect(E[`${id}_frele`]).toEqual({ ...fort, id: `${id}_frele`, stats: { ...fort.stats, pv: 95 } });
+      expect(fort.stats.pv).toBe(115);
+    }
   });
 
   it('les clients de la taverne ont chacun leur place à une table, et la nuit il en reste', () => {

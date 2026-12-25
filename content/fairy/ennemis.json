@@ -322,6 +322,154 @@
     }
   },
   {
+    "id": "faux_mage_feu_frele",
+    "sprite": "faux_mage",
+    "nom": "Faux mage du feu",
+    "couleur": "#c8452a",
+    "taille": "normal",
+    "stats": {
+      "pv": 95,
+      "pm": 36,
+      "force": 19,
+      "defense": 8,
+      "magie": 22,
+      "esprit": 9,
+      "resistance": 7,
+      "precision": 9,
+      "chance": 5,
+      "vitesse": 11
+    },
+    "actions": [
+      "attaque",
+      "flamme_factice"
+    ],
+    "ia": {
+      "attaque": 1,
+      "flamme_factice": 2
+    },
+    "xp": 60,
+    "joyaux": 220,
+    "resistances": {
+      "feu": 50,
+      "eau": -50
+    }
+  },
+  {
+    "id": "faux_mage_glace_frele",
+    "sprite": "faux_mage",
+    "teinte": {
+      "rotation": 195,
+      "saturation": 0.9,
+      "luminosite": 1.15
+    },
+    "nom": "Faux mage de glace",
+    "couleur": "#6fb7d8",
+    "taille": "normal",
+    "stats": {
+      "pv": 95,
+      "pm": 36,
+      "force": 19,
+      "defense": 8,
+      "magie": 22,
+      "esprit": 9,
+      "resistance": 7,
+      "precision": 9,
+      "chance": 5,
+      "vitesse": 11
+    },
+    "actions": [
+      "attaque",
+      "givre_factice"
+    ],
+    "ia": {
+      "attaque": 1,
+      "givre_factice": 2
+    },
+    "xp": 60,
+    "joyaux": 220,
+    "resistances": {
+      "glace": 50,
+      "feu": -50
+    }
+  },
+  {
+    "id": "faux_mage_foudre_frele",
+    "sprite": "faux_mage",
+    "teinte": {
+      "rotation": 50,
+      "saturation": 1.0,
+      "luminosite": 1.25
+    },
+    "nom": "Faux mage de la foudre",
+    "couleur": "#d8c23a",
+    "taille": "normal",
+    "stats": {
+      "pv": 95,
+      "pm": 36,
+      "force": 19,
+      "defense": 8,
+      "magie": 22,
+      "esprit": 9,
+      "resistance": 7,
+      "precision": 9,
+      "chance": 5,
+      "vitesse": 11
+    },
+    "actions": [
+      "attaque",
+      "eclair_factice"
+    ],
+    "ia": {
+      "attaque": 1,
+      "eclair_factice": 2
+    },
+    "xp": 60,
+    "joyaux": 220,
+    "resistances": {
+      "foudre": 50,
+      "terre": -50
+    }
+  },
+  {
+    "id": "faux_mage_terre_frele",
+    "sprite": "faux_mage",
+    "teinte": {
+      "rotation": 25,
+      "saturation": 0.55,
+      "luminosite": 0.8
+    },
+    "nom": "Faux mage de la terre",
+    "couleur": "#8a6a3a",
+    "taille": "normal",
+    "stats": {
+      "pv": 95,
+      "pm": 36,
+      "force": 19,
+      "defense": 8,
+      "magie": 22,
+      "esprit": 9,
+      "resistance": 7,
+      "precision": 9,
+      "chance": 5,
+      "vitesse": 11
+    },
+    "actions": [
+      "attaque",
+      "roc_factice"
+    ],
+    "ia": {
+      "attaque": 1,
+      "roc_factice": 2
+    },
+    "xp": 60,
+    "joyaux": 220,
+    "resistances": {
+      "terre": 50,
+      "foudre": 25,
+      "eau": -50
+    }
+  },
+  {
     "id": "bora",
     "stats": {
       "pv": 200,
