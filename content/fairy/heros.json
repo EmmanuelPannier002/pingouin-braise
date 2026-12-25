@@ -18,12 +18,12 @@
       "vitesse": 12
     },
     "croissance": {
-      "pv": 22,
-      "pm": 5,
-      "force": 4,
-      "defense": 2,
-      "magie": 3,
-      "esprit": 2,
+      "pv": [24, 20, 22, 22, 26, 18, 22],
+      "pm": [5, 6, 4, 5, 6, 4, 5],
+      "force": [2, 4, 3, 3, 2, 4, 3],
+      "defense": [2, 3, 1, 2, 3, 1, 2],
+      "magie": [3, 1, 2, 2, 3, 1, 2],
+      "esprit": [2, 3, 1, 2, 2, 3, 1],
       "resistance": 1,
       "precision": 1,
       "chance": 1,

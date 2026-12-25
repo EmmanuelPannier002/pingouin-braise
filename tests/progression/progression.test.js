@@ -39,8 +39,8 @@ describe('niveaux et expérience', () => {
     const { etat, montees } = gagnerXp(H.natsu, depart, XP_NIVEAUX[1]);
     expect(etat.niveau).toBe(2);
     expect(montees).toHaveLength(1);
-    expect(montees[0].gains.force).toBe(H.natsu.croissance.force);
-    expect(etat.pv).toBe(depart.pv + H.natsu.croissance.pv);
+    expect(montees[0].gains.force).toBe(H.natsu.croissance.force[0]);
+    expect(etat.pv).toBe(depart.pv + H.natsu.croissance.pv[0]);
     expect(depart.niveau).toBe(1); // l'ancien état n'est pas modifié
   });
 
@@ -150,6 +150,15 @@ describe('gains différents selon le niveau', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8].map((n) => pv('lucy', n))).toEqual([80, 92, 104, 128, 152, 170, 188, 206]);
     for (const n of [5, 6, 7, 8]) expect(pv('lucy', n)).toBeGreaterThan(pv('happy', n) + 2 * 20);
     for (const n of [4, 5, 6, 7, 8]) expect(pv('lucy', n)).toBeLessThan(pv('natsu', n));
+  });
+
+  it('les gains de Natsu varient, avec +3 en force et +2 en magie en moyenne', () => {
+    const courbe = (stat) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => statsAuNiveau(H.natsu, n)[stat]);
+    expect(courbe('force')).toEqual([20, 22, 26, 29, 32, 34, 38, 41]);
+    expect(courbe('magie')).toEqual([16, 19, 20, 22, 24, 27, 28, 30]);
+    // Une partie commencée ne perd ni PV, ni PM, ni défense, ni esprit par rapport à l'ancienne courbe régulière.
+    const avant = { pv: [120, 22], pm: [30, 5], defense: [11, 2], esprit: [10, 2] };
+    for (const [stat, [base, gain]] of Object.entries(avant)) courbe(stat).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(base + gain * i));
   });
 
   it('la force de Happy suit la liste de ses gains', () => {
