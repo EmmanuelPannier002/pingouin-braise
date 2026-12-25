@@ -200,9 +200,10 @@ D'autres mondes pourront s'ajouter comme des modules.
   Le boss est **Balkan** (`balkan_combat.png` et `balkan_exploration.png` d'Emmanuel, cases de 128 : il est deux fois plus grand
   sur la carte aussi) ; ses identifiants restent `colosse_*`.
   Une image nommée d'après leur `id` ou leur `sprite` (`balkan_combat.png`…) remplace toujours le dessin en code.
-- **Mont Hakobe, suite** : une fois Lucy enlevée, l'éboulis se contourne vers les **hauteurs** (`PLANS_HAKOBE` dans
-  `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls : tant que Lucy est prisonnière, groupes de 2 (60 %) ou 3 (40 %) ici et dans la grotte, puis les groupes de base partout,
-  `groupeSansLucy`, demande d'Emmanuel), puis la **grotte** (`decorGrotte.js`, sans blizzard mais avec le froid, lacryma au fond).
+- **Mont Hakobe, suite** : Balkan charge Lucy sur son épaule et s'enfuit par le **chemin de la corniche** (`enlevement.js`, `cheminCorniche.js`),
+  qui mène aux **hauteurs** (`PLANS_HAKOBE` dans `decorHakobe.js`, encore le blizzard, Natsu et Happy seuls : tant que Lucy est prisonnière, groupes
+  de 2 (60 %) ou 3 (40 %) ici et dans la grotte, puis les groupes de base partout, `groupeSansLucy`, demande d'Emmanuel), puis la **grotte** (entrée :
+  `entreeGrotte.js` ; dedans : `decorGrotte.js`, sans blizzard mais avec le froid, une lacryma dès l'entrée et une au fond).
   La **clé de Tauros** n'est plus dans un coffre (demande d'Emmanuel) : quand on retrouve Lucy, Balkan est avec elle, la clé tombe de ses poils et
   Lucy la ramasse (`cleTombee.js`, `grotte.sceneCle`). Les parties qui l'avaient prise dans l'ancien coffre la rendent jusqu'à cette scène ;
   celles qui l'ont déjà passée la gardent (`corrigerCleGrotte`). Lucy l'équipe elle-même si on a oublié de le faire (`garantirCle`) : on ne peut pas rester bloqué. Ensuite `colosse_2` (Lucy et l'esprit),

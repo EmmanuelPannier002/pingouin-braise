@@ -29,6 +29,8 @@ import { attribuerHeros, autreRole, dirigerHeros, joueurDuHeros, normaliserRoles
 import { construireCabane, POINTS_CABANE } from './cabanePecheurs.js';
 import { construireDecorCascade } from './cascadeCombat.js';
 import { creerSceneCle } from './cleTombee.js';
+import { PLANS_HAKOBE } from './decorHakobe.js';
+import { creerEnlevement } from './enlevement.js';
 import { creerSceneSentier } from './foret.js';
 import { LIEUX_SHIROTSUME } from './planShirotsume.js';
 import { creerSceneShirotsume } from './shirotsume.js';
@@ -152,7 +154,9 @@ export async function creerScene(jeu, { retourHub }) {
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
     if (['auberge', 'vetements', 'melon', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'cabane', 'cascade'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     if (params.get('lieu') === 'guilde') return fabriquer('guilde', { arrivee: params.get('arrivee') ?? 'porte' });
-    return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') });
+    // &recit=enlevement&place=0,-43 : une scène jouée à l'arrivée, et où l'on se tient.
+    const [x, z] = params.get('place')?.split(',').map(Number) ?? [];
+    return fabriquer(params.get('lieu'), { arrivee: x === undefined ? params.get('arrivee') ?? (params.get('lieu') === 'port' ? 'ville' : 'carte') : { x, z }, recit: params.get('recit') ?? undefined });
   }
   // En développement seulement : …&lieu=mission&mission=<id> lance directement un combat.
   if (import.meta.env?.DEV && params.get('lieu') === 'mission') {
@@ -753,7 +757,8 @@ function allerAuberge({ debut = false } = {}) {
   if (macaoEnRetour() && !partie.equipe.includes('mauvefeu')) return aller('grotte', FIN_DU_SORT);
   // Point de sauvegarde de la lacryma, dans le bateau de Bora (tant que le bateau existe).
   if (partie.histoire.point_controle === 'bateau' && etapeHargeon() === 'enlevement') return aller('bateau', {});
-  // Lacrymas du mont Hakobe (au pied, et au fond de la grotte).
+  // Lacrymas du mont Hakobe (au pied, à l'entrée de la grotte, et au fond).
+  if (partie.histoire.point_controle === 'grotte_fond') return aller('grotte', { arrivee: { x: -3.2, z: -17.4 } });
   if (['hakobe', 'grotte'].includes(partie.histoire.point_controle)) return aller(partie.histoire.point_controle, {});
   // Lacryma du bois, devant le camp des bandits (tant que cette équipe peut y aller).
   if (partie.histoire.point_controle === 'foret_fond' && foretPermise()) return aller('foret_fond', { arrivee: { x: 7.4, z: -26 } });
@@ -2171,29 +2176,32 @@ const lacrymaDuLieu = (lieu, decor, P, textes = hakobe.textes) => ({
   },
 });
 
-/** Le bas de la montagne : les bêtes rôdent, une lacryma au pied, le colosse devant la grotte bouchée. */
+/** Le bas de la montagne : les bêtes rôdent, une lacryma au pied, le colosse devant le chemin de la corniche, libre une fois qu'il s'est enfui. */
 function sceneHakobe(jeu, params) {
   const T = hakobe.textes;
+  const libre = Boolean(partie.histoire[hakobe.drapeauEnlevement]);
+  const enlevement = params.recit === 'enlevement' && creerEnlevement({ colosse: E.colosse_neige, captive: H.lucy, bout: PLANS_HAKOBE.hakobe.points.corniche, second: session.role === 'invite' });
   return sceneMontagne(jeu, 'hakobe', params, {
+    ...(enlevement && { pnj: enlevement.pnj, effetsRecit: enlevement.effets, plan: enlevement.plan }),
+    ...(libre && { passage: { invite: T.corniche, action: () => aller('hauteurs', {}) } }),
     interactifs: (decor, P) => [
       lacrymaDuLieu('hakobe', decor, P),
-      {
-        x: P.grotte.x,
-        z: P.grotte.z + 1.6,
-        portee: 2.2,
-        invite: T.grotte,
-        regard: 'haut',
-        action: (api) =>
-          partie.histoire[hakobe.drapeauEnlevement]
-            ? api.partir(() => aller('hauteurs', {}))
-            : api.ouvrirDialogue(T.grotteFermee.map((texte) => ({ qui: T.grotteQui, texte }))),
-      },
+      ...(libre
+        ? []
+        : [{
+            x: P.corniche.x,
+            z: P.corniche.z + 1.6,
+            portee: 2.2,
+            invite: T.corniche,
+            regard: 'haut',
+            action: (api) => api.ouvrirDialogue(T.cornicheFermee.map((texte) => ({ qui: T.cornicheQui, texte }))),
+          }]),
     ],
     sortir: () => aller('carte', { arrivee: 'hakobe' }),
   });
 }
 
-/** Les hauteurs : encore le blizzard, et l'autre entrée de la grotte. */
+/** Les hauteurs : encore le blizzard, et l'entrée de la grotte. */
 function sceneHauteurs(jeu, params) {
   const T = hakobe.textes;
   return sceneMontagne(jeu, 'hauteurs', params, {
@@ -2304,7 +2312,8 @@ function sceneGrotte(jeu, params) {
         : []),
     ],
     interactifs: (decor, P) => [
-      lacrymaDuLieu('grotte', decor, P),
+      lacrymaDuLieu('grotte', { lacryma: decor.lacrymaEntree }, { lacryma: P.lacrymaEntree }),
+      lacrymaDuLieu('grotte_fond', decor, P),
       ...(libre ? [] : [{ x: 0, z: P.mur + 1.2, portee: 2.6, invite: T.mur, regard: 'haut', action: approcher }]),
     ],
     effetsRecit: { metamorphose: (api) => metamorphose(api, 'colosse_furieux', 'mauvefeu') },
@@ -2382,7 +2391,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
         return { texte: texteFinHistoire(issue, combat), bilan };
       }
       if (issue === 'victoire' && combat === 'colosse_1') {
-        // Le colosse s'enfuit dans la grotte avec Lucy : elle quitte l'équipe jusqu'à ce qu'on la retrouve.
+        // Le colosse s'enfuit par la corniche avec Lucy : elle quitte l'équipe jusqu'à ce qu'on la retrouve.
         avancerHistoire(hakobe.drapeauEnlevement, true);
         quitterEquipe('lucy');
         sauvegarder();
@@ -2568,7 +2577,7 @@ function lancerCombatHistoire(combat, ennemis) {
     garantirCle('lucy', hakobe.cle.objet);
     preparerLucy();
     // Perdu : on recommence de la grotte, même sans avoir touché la lacryma.
-    avancerHistoire('point_controle', 'grotte');
+    if (partie.histoire.point_controle !== 'grotte_fond') avancerHistoire('point_controle', 'grotte');
   }
   return aller('histoire', { combat, graine: Date.now(), ennemis });
 }

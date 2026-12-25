@@ -25,7 +25,7 @@ const CLAIRIERES = [
 ];
 const { distance, hors } = creerSentier({ lignes: LIGNES, largeur: 2.5, clairieres: CLAIRIERES });
 export const horsGrotte = hors;
-export const POINTS_GROTTE = { arrivee: [0, 19], sortie: 23.5, lacryma: { x: -4.4, z: -18.4 }, mur: -25.4 };
+export const POINTS_GROTTE = { arrivee: [0, 19], sortie: 23.5, lacrymaEntree: { x: 2.7, z: 17.8, cote: -1 }, lacryma: { x: -4.4, z: -18.4 }, mur: -25.4 };
 export const BORNES_GROTTE = { x1: -20, x2: 22, z1: -35, z2: 25 };
 export const COFFRES_GROTTE = { grotte_ouest: { x: 15.5, z: -3.6 } };
 
@@ -61,7 +61,7 @@ function murDeGlace(z) {
   return g;
 }
 
-/** @returns {{ carte, coffres, lacryma, mettreAJour(dt, joueur, camera) }} */
+/** @returns {{ carte, coffres, lacryma, lacrymaEntree, mettreAJour(dt, joueur, camera) }} */
 export function construireGrotte(scene, { textures = {}, mur = true }) {
   const tx = { ...textures };
   tx.paroi_grotte ??= textureParoi();
@@ -103,7 +103,8 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
     }),
   );
 
-  const cristal = poser(lacryma(o), POINTS_GROTTE.lacryma.x, POINTS_GROTTE.lacryma.z, 0.6);
+  // Une lacryma dès l'entrée, une autre au fond, devant la salle du colosse.
+  const [lacrymaEntree, cristal] = [POINTS_GROTTE.lacrymaEntree, POINTS_GROTTE.lacryma].map(({ x, z }) => poser(lacryma(o), x, z, 0.6));
   const coffres = {};
   for (const [id, p] of Object.entries(COFFRES_GROTTE)) coffres[id] = poser(coffre(), p.x, p.z, 0.55);
 
@@ -158,10 +159,11 @@ export function construireGrotte(scene, { textures = {}, mur = true }) {
     carte,
     coffres,
     lacryma: cristal,
+    lacrymaEntree,
     mettreAJour(dt, joueur, camera) {
       temps += dt;
       effaceur.mettreAJour(dt, joueur, camera);
-      cristal.userData.cristal.position.y = (cristal.userData.hauteurCristal ?? 1.25) + Math.sin(temps * 2) * 0.08;
+      for (const l of [cristal, lacrymaEntree]) l.userData.cristal.position.y = (l.userData.hauteurCristal ?? 1.25) + Math.sin(temps * 2) * 0.08;
       lueurs.forEach((l, k) => (l.intensity = 7 + Math.sin(temps * 1.3 + k * 1.7) * 1.6));
       if (!joueur) return;
       clarte.position.set(joueur.x - 6, 14, joueur.z + 12);

@@ -98,6 +98,8 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
   `"a": ["Natsu", "Happy"]`, ou `"a": ""` pour une pensée). Relire chaque nouvelle scène en se demandant à qui parle chacun. Un groupe qui
   parle d'une seule voix : `voix` dans sa fiche. Un public captivé (les admiratrices de Bora) : `regarde: '<id>'`, il ne quitte pas l'autre des
   yeux ; sans cela, un PNJ immobile tourne la tête au hasard. Cinématique (feuilles de combat, d'un seul côté) : `sprite.retourner()`.
+- Personnage dont on parle dans une scène (retour d'Emmanuel : Lucy absente de son propre enlèvement) : il doit être **à l'image**, même s'il vient de
+  quitter l'équipe. Le remettre en PNJ le temps de la scène ; modèle : `enlevement.js`.
 - Scène entre personnages dans un lieu normal (exemple `retrouvailles` dans `index.js`) : sans mise en place, l'équipe et la bulle cachent
   tout. Faire un court fondu, poser chacun autour (`placerJoueur`, `placerCompagnon(…, true)`), serrer le cadre avec `plan`, et cacher les
   passants entre la caméra et la scène.
@@ -178,6 +180,9 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
   dans `carte.hauteurSol` pour que les ombres restent dessus. Jamais de grands aplats de couleur.
 - Meuble dessiné avec son dessus (bureau, carton) : le découper et rebâtir plateau, face et pieds. Une seule image debout met les pieds
   du fond « dans le mur » (bug du bureau de Lucy).
+- Paroi rocheuse, entrée de grotte, défilé (retour d'Emmanuel sur l'ancienne arche de rochers empilés : « très moche ») : jamais des images de rochers
+  superposées devant un rond noir. `panDeMontagne()` (`pansMontagne.js`) bâtit un pan de blocs à facettes enneigés à partir d'une liste ; modèles :
+  `entreeGrotte.js` (vraie ouverture, tunnel qui s'éteint, glaçons) et `cheminCorniche.js` (chemin qui grimpe entre plusieurs pans, du fond vers l'avant).
 - Murs : plinthe, cimaise, corniche, lattes en saillie. Les ombres portées (`ombres: true` dans `creerSceneInterieur`) font ressortir
   le tout ; ce qui est accroché au mur d'où vient le soleil ne doit pas en porter.
 

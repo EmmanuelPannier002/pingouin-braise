@@ -24,10 +24,10 @@
     "lacryma": "Toucher la lacryma (Entrée)",
     "lacrymaQui": "Lacryma",
     "lacrymaTexte": "Une douce chaleur vous enveloppe. Toute l'équipe est soignée, et vous reviendrez ici en cas de défaite.",
-    "grotte": "Contourner l'éboulis par la corniche (Entrée)",
-    "grotteQui": "Grotte",
-    "grotteFermee": [
-      "Un éboulis de neige et de glace bouche l'entrée. Par où est passé ce colosse ?"
+    "corniche": "Suivre le chemin de la corniche (Entrée)",
+    "cornicheQui": "Chemin de la corniche",
+    "cornicheFermee": [
+      "Le chemin grimpe entre les rochers, vers la corniche. Mais quelque chose d'énorme rôde tout près : impossible de passer pour l'instant."
     ],
     "entrerGrotte": "Entrer dans la grotte (Entrée)",
     "mur": "S'approcher du mur de glace (Entrée)",
@@ -90,16 +90,23 @@
     ],
     "enlevement": [
       {
+        "effet": "enlevementPlaces"
+      },
+      {
         "qui": "Balkan",
+        "a": ["Natsu", "Happy", "Lucy"],
         "texte": "Assez ! La fille à la lumière dorée vient avec moi !"
       },
       {
+        "effet": "saisir"
+      },
+      {
         "qui": "Lucy",
+        "a": ["Natsu", "Happy"],
         "texte": "Hein ?! Lâche-moi, espèce de tapis géant ! NATSUUU !"
       },
       {
-        "fondu": "Le colosse s'enfonce dans la montagne…",
-        "duree": 2.2
+        "effet": "bond"
       },
       {
         "qui": "Natsu",
@@ -108,11 +115,16 @@
       },
       {
         "qui": "Happy",
-        "texte": "Il a fait tomber la neige derrière lui ! La grotte est bouchée !"
+        "a": "Natsu",
+        "texte": "Ouah ! Il s'est barré ! Trois bonds, et hop, plus personne ! Il est hyper rapide !"
       },
       {
         "qui": "Natsu",
-        "texte": "Alors on trouvera un autre passage. Tiens bon, Lucy. On arrive."
+        "a": "Happy",
+        "texte": "Il a filé par le chemin de la corniche ! Vite, Happy, on le rattrape ! Tiens bon, Lucy, on arrive !"
+      },
+      {
+        "effet": "finEnlevement"
       }
     ],
     "retrouvailles": [
@@ -461,7 +473,7 @@
         },
         {
           "qui": "Natsu",
-          "texte": "Tu pèses trois kilos. Allez : on trouve l'autre entrée, et on récupère Lucy."
+          "texte": "Tu pèses trois kilos. Regarde, ses traces ! Elles suivent la corniche. Vite, on le rattrape et on récupère Lucy !"
         }
       ]
     },

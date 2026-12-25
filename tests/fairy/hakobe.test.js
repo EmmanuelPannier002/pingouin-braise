@@ -75,9 +75,10 @@ describe('Mont Hakobe', () => {
     hauteurs: { ...PLANS_HAKOBE.hauteurs, donnees: hakobe.hauteurs },
     grotte: { hors: horsGrotte, points: POINTS_GROTTE, coffres: COFFRES_GROTTE, donnees: { ...hakobe.grotte, rodeurs: [...hakobe.grotte.rodeurs, hakobe.grotte.boss] } },
   };
-  it.each(Object.keys(LIEUX))("%s : on peut aller à pied à chaque bête, chaque coffre, la lacryma et la grotte", (nom) => {
+  it.each(Object.keys(LIEUX))("%s : on peut aller à pied à chaque bête, chaque coffre, la lacryma, la corniche et la grotte", (nom) => {
     const { hors, points, coffres, donnees } = LIEUX[nom];
-    const { lacryma, grotte, mur } = points;
+    const { lacryma, mur } = points;
+    const grotte = points.grotte ?? points.corniche;
     const carte = { zones: [], obstacles: lacryma ? [{ ...lacryma, r: 0.6 }] : [], libre: (x, z) => hors(x, z) < 0 };
     const [x, z] = points.arrivee;
     const buts = [
