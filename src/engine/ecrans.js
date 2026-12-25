@@ -134,18 +134,39 @@ export function cartesHeros(heros, proprietaire, { actif = true, choisir }) {
   return cartes;
 }
 
+/** Cartes « Qui joue qui ? » : sur chacune, « Moi » et « Mon ami ». On peut prendre celui de l'ami, ou lui en donner un. */
+function cartesPartage(heros, proprietaire, attribuer) {
+  const cartes = el('div', 'salon-heros');
+  for (const h of heros) {
+    const joueur = proprietaire(h.id);
+    const carte = el('div', `salon-carte partage${joueur === 'moi' ? ' choisi' : ''}`);
+    const portrait = el('div', 'fiche-portrait');
+    if (h.couleur) portrait.style.setProperty('--couleur', h.couleur);
+    if (h.portrait) portrait.style.backgroundImage = `url(${h.portrait})`;
+    const boutons = el('div', 'menu-cibles');
+    for (const [qui, texte] of [['moi', 'Moi'], ['ami', 'Mon ami']]) {
+      const b = el('button', `menu-action attribution-choix${joueur === qui ? ' choisi' : ''}`, texte);
+      b.setAttribute('aria-pressed', String(joueur === qui));
+      b.addEventListener('click', () => joueur !== qui && attribuer(h.id, qui));
+      boutons.append(b);
+    }
+    carte.append(portrait, el('div', 'fiche-nom', h.nom), boutons);
+    cartes.append(carte);
+  }
+  return cartes;
+}
+
 /**
  * Fenêtre de choix de personnages en cours de partie (jeu à 2), par-dessus le jeu.
- * @param {{ titre, texte, heros, etat: () => { proprietaire(id), pret? }, choisir(id), role, commencer?, attente }} o
+ * @param {{ titre, texte, heros, proprietaire: (id) => 'moi'|'ami', attribuer(id, 'moi'|'ami'), role, commencer?, attente }} o
  * @returns {{ element, rafraichir(), fermer() }}
  */
 export function creerChoixHeros(o) {
   const element = el('div', 'vote-lucy');
   function rafraichir() {
-    const e = o.etat();
     const boite = el('div', 'fin-boite');
     boite.append(el('h2', '', o.titre), el('p', 'fin-detail', o.texte));
-    boite.append(cartesHeros(o.heros, e.proprietaire, { choisir: o.choisir }));
+    boite.append(cartesPartage(o.heros, o.proprietaire, o.attribuer));
     if (o.role === 'hote') {
       const go = el('button', 'commande', o.commencer.texte);
       go.addEventListener('click', o.commencer.action);

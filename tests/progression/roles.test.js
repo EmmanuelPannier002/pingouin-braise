@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attribuerHeros, dirigerHeros, joueurDuHeros, normaliserRoles } from '../../src/progression/roles.js';
+import { attribuerHeros, attribuerPourCombat, joueurDuHeros, normaliserRoles } from '../../src/progression/roles.js';
 
 const TROIS = ['natsu', 'happy', 'lucy'];
 const depart = { hote: 'natsu', invite: 'happy' };
@@ -43,9 +43,23 @@ describe('Qui joue quel personnage', () => {
     }
   });
 
-  it("on ne dirige que ses propres héros", () => {
-    expect(dirigerHeros(depart, TROIS, 'lucy', 'hote').hote).toBe('lucy');
-    expect(dirigerHeros(depart, TROIS, 'happy', 'hote').hote).toBe('natsu');
+  it('un clic suffit : on dirige aussitôt le héros pris, et on peut le rendre', () => {
+    let c = attribuerHeros(depart, TROIS, 'lucy', 'invite');
+    expect(c).toMatchObject({ hote: 'natsu', invite: 'lucy' });
+    c = attribuerHeros(c, TROIS, 'lucy', 'hote');
+    expect(c).toMatchObject({ hote: 'lucy', invite: 'happy' });
+    // Déjà à lui, mais il se promenait avec Lucy.
+    expect(attribuerHeros(c, TROIS, 'natsu', 'hote').hote).toBe('natsu');
+    c = attribuerHeros(c, TROIS, 'lucy', 'invite');
+    expect(c).toMatchObject({ hote: 'natsu', invite: 'lucy' });
+  });
+
+  it("avant un combat sans Natsu, son joueur continue de se promener avec lui", () => {
+    const ids = ['happy', 'lucy'];
+    let c = attribuerPourCombat(depart, ids, 'lucy', 'invite');
+    expect(c.combat).toMatchObject({ happy: 'hote', lucy: 'invite' });
+    c = attribuerPourCombat({ ...depart, combat: { natsu: 'hote', happy: 'invite', lucy: 'hote' } }, ids, 'lucy', 'invite');
+    expect(c).toMatchObject({ hote: 'natsu', invite: 'lucy', combat: { natsu: 'hote', happy: 'hote', lucy: 'invite' } });
   });
 
   it('sans choix, chacun joue le sien et l\'hôte joue les autres', () => {

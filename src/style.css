@@ -929,6 +929,10 @@ html, body {
 .attribution-ligne { grid-template-columns: 56px 1fr auto; }
 .attribution-ligne .fiche-portrait, .interface-images .attribution-ligne .fiche-portrait { width: 56px; height: 56px; font-size: 22px; }
 .attribution-ligne .fiche-nom small { font-size: 12px; font-weight: normal; }
+.salon-carte.partage { cursor: default; }
+.salon-carte.partage .menu-cibles { justify-content: center; margin-top: 6px; flex-wrap: nowrap; }
+/* Boutons clairs sur fond sombre : le texte reste foncé. */
+.salon-carte.partage .attribution-choix { color: #3a1f06; }
 .attribution-choix.choisi { background: linear-gradient(#ffdf82, #f0ac3a); color: #3a1f06; font-weight: bold; cursor: default; }
 @media (max-width: 700px) {
   .attribution-ligne { grid-template-columns: 56px 1fr; }

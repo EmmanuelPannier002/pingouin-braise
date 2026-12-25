@@ -327,14 +327,14 @@ D'autres mondes pourront s'ajouter comme des modules.
   **Maître Makarov** à la guilde : la mission est rendue (récompense) et Lucy entre dans la guilde.
   L'avancée est dans `partie.histoire` (sauvegardée).
 - **Jeu à 2 : qui joue qui ?** Au salon, un clic sur une carte prend le personnage, un 2e clic le laisse.
-  Avant chaque combat de l'histoire (au bateau : Happy et Lucy ; au port : Natsu, Happy et Lucy), la même
-  sélection s'ouvre chez les deux joueurs ; ceux que personne ne prend sont joués par l'hôte, qui lance le
-  combat (quel que soit le joueur qui a parlé au bateau ou à Bora). Le choix est gardé pour les combats suivants.
+  Avant chaque combat de l'histoire (au bateau : Happy et Lucy ; au port : Natsu, Happy et Lucy), une
+  fenêtre s'ouvre chez les deux joueurs : sous chaque personnage, « Moi » le prend et « Mon ami » le donne, même si
+  l'autre l'avait ; il n'y a rien à libérer d'abord. L'hôte lance le combat (quel que soit le joueur qui a parlé au bateau ou à Bora). Le choix est gardé pour les combats suivants.
   Lucy arrive au niveau 1. Les deux navigateurs jouent le même combat : toute donnée qui change avant un
   combat doit être modifiée avant le changement de lieu (sinon ils se désynchronisent et le jeu se bloque).
   En solo, on dirige tout le monde.
 - **Attribuer personnages** : dans le menu, un onglet permet de changer à tout moment, hors combat, qui joue quel
-  héros et avec lequel on se promène (seul : le meneur). Le changement se voit tout de suite chez les deux joueurs et
+  héros (seul : le meneur). À 2, un seul clic suffit : « Moi » et je le dirige aussitôt, en promenade comme en combat ; « Mon ami » et c'est lui. Le changement se voit tout de suite chez les deux joueurs et
   il est sauvegardé. Chaque joueur garde toujours au moins un héros (sinon, échange) ; un nouveau venu va à celui qui en a
   le moins ; un héros absent retrouve son joueur en revenant ; un esprit invoqué suit son invocateur (`src/progression/roles.js`).
   Tout ce qu'un joueur fait se voit chez l'autre : dialogues de l'histoire, dialogues des PNJ (en haut de l'écran
