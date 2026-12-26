@@ -19,13 +19,13 @@ import { volumeImage } from './decorCarte.js';
 import { briques, declarerFacade, reglerTexturesDecor } from './decorVille.js';
 import { objetsDecor } from './decorHargeon.js';
 import { creerLisiere } from './lisiere.js';
-import { construireCloture, construireClotureBasse, construireManoir, construirePetitManoir, pilier } from './manoir.js';
+import { blocTaille, construireCloture, construireClotureBasse, construireManoir, construirePetitManoir, pilier } from './manoir.js';
 import { enRelief } from './relief.js';
 import { repeindre } from './repeindre.js';
 import { etalEnVolume, ombreDouce, piedArbre } from './volumesVille.js';
 import { HAUT, hauteurShirotsume, LIEUX_SHIROTSUME as L } from './planShirotsume.js';
 
-const { maison, enseigneEnVolume, creerEffaceur, reverbere, fumees, plat, ombres, boite, hasardGraine, image, panneau, vegetal, pigeons, herbeHaute, avancerTemps, matPierre } = briques;
+const { maison, enseigneEnVolume, creerEffaceur, reverbere, fumees, plat, ombres, boite, hasardGraine, image, panneau, vegetal, pigeons, herbeHaute, avancerTemps } = briques;
 
 // ---------- Les couleurs du sud ----------
 
@@ -70,17 +70,17 @@ function murDeSoutenement(x1, x2, textures) {
   const g = new THREE.Group();
   const l = x2 - x1;
   const milieu = (x1 + x2) / 2;
-  const mur = boite(l, HAUT, 0.8, matPierre(l, HAUT, '#b8a888'));
+  const mur = blocTaille(l, HAUT, 0.8);
   mur.position.set(milieu, HAUT / 2, L.murZ - 0.4);
-  const socle = boite(l, 0.5, 1.1, matPierre(l, 0.5, '#a89878'));
+  const socle = blocTaille(l, 0.5, 1.1);
   socle.position.set(milieu, 0.25, L.murZ - 0.35);
-  const bord = boite(l, 0.2, 1.05, matPierre(l, 0.3, '#d9cfbc'));
+  const bord = blocTaille(l, 0.2, 1.05);
   bord.position.set(milieu, HAUT + 0.02, L.murZ - 0.35);
   g.add(mur, socle, bord);
   const n = Math.max(1, Math.round(l / 4.6));
   for (let k = 0; k <= n; k++) {
     const x = x1 + (k * l) / n;
-    const contrefort = boite(0.8, HAUT - 0.2, 0.42, matPierre(0.8, HAUT, '#a89878'));
+    const contrefort = blocTaille(0.8, HAUT - 0.2, 0.42);
     contrefort.position.set(x, HAUT / 2 - 0.1, L.murZ + 0.12);
     const tablette = boite(0.96, 0.16, 0.56, '#cfc4ae');
     tablette.position.set(x, HAUT - 0.24, L.murZ + 0.14);
@@ -140,7 +140,7 @@ function escalier() {
       const z1 = bas - (k * (bas - haut)) / 4;
       const p = (bas - haut) / 4;
       const h = ((k + 1) * HAUT) / 4 + 0.55;
-      const muret = boite(0.6, h, p, matPierre(p, h, '#b8a888'));
+      const muret = blocTaille(0.6, h, p);
       muret.position.set(s * (demi + 0.3), h / 2, z1 - p / 2);
       const dessus = boite(0.8, 0.13, p + 0.08, '#d9cfbc');
       dessus.position.set(s * (demi + 0.3), h + 0.05, z1 - p / 2);
@@ -303,7 +303,7 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
   L.maisons.forEach(({ x, z, l, p, etages, face, couleur }, k) => poserMaison({ l, p, etages, face, graine: 7 + k * 3, facades: [MAISONS_SUD[couleur]] }, x, z));
 
   // L'auberge : pierre dorée et boiseries vertes, deux stores, une terrasse.
-  const nomAuberge = enseigneEnVolume(textes.enseigneAuberge, '#f4e7c8');
+  const nomAuberge = enseigneEnVolume('auberge');
   const auberge = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 77, facades: ['facade_auberge'], rayures: ['#a8322c', '#f4ead4'] }, L.auberge.x, L.auberge.z, [nomAuberge]);
   nomAuberge.position.set(L.auberge.x, 3.62, L.auberge.z + 3.12);
   scene.add(nomAuberge);
@@ -320,7 +320,7 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
   }
 
   // Le magasin de vêtements : ses mannequins sont dans les vitrines (pas d'étal devant).
-  const nomVetements = enseigneEnVolume(textes.enseigneVetements, '#f0dcea');
+  const nomVetements = enseigneEnVolume('vetements');
   const vetements = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 78, facades: ['facade_tailleur'], etalage: 'vitrine_vetements', rayures: ['#8a4a86', '#f6e8ee'] }, L.vetements.x, L.vetements.z, [nomVetements]);
   nomVetements.position.set(L.vetements.x, 3.62, L.vetements.z + 3.12);
   scene.add(nomVetements);

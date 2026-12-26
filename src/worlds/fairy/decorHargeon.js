@@ -11,7 +11,7 @@ import { calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { etalEnVolume, lampadaire, ombreDouce } from './volumesVille.js';
 import { arbre } from '../../engine/decor.js';
 import { creerLisiere } from './lisiere.js';
-import { briques, enseigne, reglerTexturesDecor } from './decorVille.js';
+import { briques, reglerTexturesDecor } from './decorVille.js';
 import { enRelief } from './relief.js';
 import { amarre, barqueEnVolume, navire, sillage } from './navires.js';
 import { bloque } from '../../engine/collisions.js';
@@ -754,7 +754,7 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: graine++, toit: toits[graine % 4] }, -21, -14);
   graine++;
   // Le magasin de magie (Magie & Esprits) : toit violet et enseigne.
-  const panneauMagie = enseigneEnVolume(textes.enseigneMagie, '#e8dcff');
+  const panneauMagie = enseigneEnVolume('magie');
   const magie = poserMaison({ l: 6.5, p: 5, etages: 2, face: 'sud', graine: 91, couleur: '#e4dcf0', toit: '#5a3a9a', etalage: 'vitrine_potions', rayures: ['#6b46b4', '#efe6f4'] }, P.magie.x, P.magie.z, [panneauMagie]);
   panneauMagie.position.set(P.magie.x, 3.55, P.magie.z + 2.6);
   scene.add(panneauMagie);
@@ -765,7 +765,7 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   poserMaison({ l: 7, p: 5, etages: 2, face: 'nord', graine: graine++, toit: '#4f6a8f' }, -13, 12);
 
   // Le restaurant : grande maison à enseigne, terrasse.
-  const panneau = enseigneEnVolume(textes.enseigneRestaurant);
+  const panneau = enseigneEnVolume('restaurant');
   const resto = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 77, couleur: '#f3d9b1', toit: '#a8452f', rayures: ['#2f5fb8', '#f1ead8'] }, P.restaurant.x, P.restaurant.z, [panneau]);
   panneau.position.set(P.restaurant.x, 3.6, P.restaurant.z + 3.1);
   scene.add(panneau);
@@ -1035,9 +1035,11 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
     // Un peu plus large que les murs : tonneaux, jardinières et marches dépassent.
     carte.obstacles.push({ x1: x - m.largeurX / 2 - 0.6, z1: z - m.profondeurZ / 2 - 0.6, x2: x + m.largeurX / 2 + 0.6, z2: z + m.profondeurZ / 2 + 0.6 });
   }
-  const panneau = enseigne(textes.enseignePort, '#dfe6d3');
+  const panneau = enseigneEnVolume('port', 4.5);
   panneau.position.set(0, 3.2, 28.5);
   scene.add(panneau);
+  // La traverse qui le porte, d'un poteau à l'autre.
+  poser(boite(5, 0.2, 0.16, '#5a3a22'), 0, 28.42, 3.25);
   for (const x of [-2.4, 2.4]) {
     const poteau = boite(0.2, 3.5, 0.2, '#5a3a22');
     poser(poteau, x, 28.5);
@@ -1081,7 +1083,7 @@ export function construirePortHargeon(scene, { textes, textures = {}, ruines = f
   }
 
   const quartier = construireQuartierPecheurs(scene, carte, {
-    textures, maison, styleFacades, ornementsPort, enseigneEnVolume, sol, bordure, image, matImage, plat, texturePonton, objetPort, tonneau, caisse, bitte, lampadaireMarin, emprise, effaceur, nuit, enseigne: textes.enseigneCabane, morceau: (nom, rect) => morceau(textures, nom, rect),
+    textures, maison, styleFacades, ornementsPort, enseigneEnVolume, sol, bordure, image, matImage, plat, texturePonton, objetPort, tonneau, caisse, bitte, lampadaireMarin, emprise, effaceur, nuit, morceau: (nom, rect) => morceau(textures, nom, rect),
   }); // prettier-ignore
 
   // Le long du quai : bittes d'amarrage, cordages, filets, casiers, bouée, caisse de poissons.

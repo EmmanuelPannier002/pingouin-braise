@@ -94,6 +94,9 @@ pignons**, dessous d'auvent, tranches. Une couleur unie (`plat(...)`) sur une gr
 tout de suite. Côtés et arrières : `murAvecFenetres()` ; pignon : `murNu()` ; muraille : `matPierre()` (`decorVille.js`).
 Une nouvelle façade = une nouvelle entrée dans `MURS_IMAGE`. Pignon visible de la rue : une lucarne en relief et
 des écailles d'enduit (`oculus`, modèle : `decorShirotsume.js`), sinon il paraît nu.
+Enseignes : « vraiment plus pixel art, plus stylé », jamais une planche unie avec une police lisse (« un vieux truc 3D pas beau ») :
+`outils/dessiner_enseignes.py`. Colonne, cadre, blason ou lucarne : une image en pixel art mise en volume, pas une forme de couleur
+unie, et des pierres qui se rejoignent autour d'une tour (modèle : `manoir.js`, `outils/dessiner_manoir.py`).
 
 Autres pièges déjà rencontrés :
 

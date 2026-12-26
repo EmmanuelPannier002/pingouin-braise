@@ -75,7 +75,7 @@ export function cannes() {
  * @returns {{ cabane: THREE.Object3D, barques: object[], fumee: THREE.Vector3 }} `barques` : à mettre dans la flotte du port.
  */
 export function construireQuartierPecheurs(scene, carte, outils) {
-  const { textures, maison, styleFacades, ornementsPort, enseigneEnVolume, sol, bordure, image, matImage, plat, texturePonton, objetPort, tonneau, caisse, bitte, lampadaireMarin, emprise, effaceur, nuit, enseigne } = outils;
+  const { textures, maison, styleFacades, ornementsPort, enseigneEnVolume, sol, bordure, image, matImage, plat, texturePonton, objetPort, tonneau, caisse, bitte, lampadaireMarin, emprise, effaceur, nuit } = outils;
   const Q = QUARTIER;
   const poser = (objet, x, z, y = 0) => {
     objet.position.set(x, y, z);
@@ -112,7 +112,7 @@ export function construireQuartierPecheurs(scene, carte, outils) {
   poserMaison({ l: 4.6, p: 3.8, graine: 131, toit: '#b4523a', cheminee: false }, 24.4, -6);
   poserMaison({ l: 5, p: 3.8, graine: 134, toit: '#b4523a', cheminee: true }, 38.4, -6);
   const devant = CABANE.z + CABANE.p / 2;
-  const nom = enseigneEnVolume(enseigne);
+  const nom = enseigneEnVolume('cabane', 4);
   nom.position.set(CABANE.x, 2.95, devant + 0.16);
   scene.add(nom);
   const cabane = poserMaison({ l: CABANE.l, p: CABANE.p, graine: 130, toit: '#4f6a8f' }, CABANE.x, CABANE.z, [nom]);

@@ -19,6 +19,7 @@ import { creerLisiere } from './lisiere.js';
 import { construirePont } from './pontBombe.js';
 import { construireFacade, declarerPlan, ecaillerMur, facadeEnRelief, oculus } from './facadesVille.js';
 import { volumeImage } from './decorCarte.js';
+import { enRelief } from './relief.js';
 import { porteMagnolia, toitTourGuilde } from './toursMagnolia.js';
 import { etalEnVolume, formeVegetal, lampadaire, ombreDouce, piedArbre } from './volumesVille.js';
 import { hauteurSolVille, PONT, PONTS_X } from './profilPont.js';
@@ -90,36 +91,19 @@ function texturePixel(largeur, hauteur, dessin) {
   return tex;
 }
 
-/** Panneau de bois avec le nom d'un magasin, à poser sur sa façade. */
-export function enseigne(texte, couleur = '#f4e7c8') {
-  const tex = texturePixel(128, 32, (ctx, W, H) => {
-    ctx.fillStyle = '#5a3a22';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = couleur;
-    ctx.fillRect(3, 3, W - 6, H - 6);
-    ctx.fillStyle = '#3a2412';
-    ctx.font = 'bold 15px serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(texte, W / 2, H / 2 + 1);
-  });
-  tex.magFilter = THREE.LinearFilter;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: tex }));
-  return m;
-}
-
-/** La même enseigne, sur une vraie planche épaisse tenue par deux tasseaux. */
-function enseigneEnVolume(texte, couleur) {
+/**
+ * L'enseigne d'un commerce, en relief : `enseigne_nom_<id>.png`, dessinée par outils/dessiner_enseignes.py (64 pixels par unité).
+ * Centrée sur l'origine, son dos en z = 0 ; `largeurMax` la réduit sur une petite maison.
+ */
+function enseigneEnVolume(id, largeurMax = Infinity) {
+  const map = T[`enseigne_nom_${id}`];
   const g = new THREE.Group();
-  const planche = boite(3.3, 0.9, 0.12, '#4a2c18');
-  const nom = enseigne(texte, couleur);
-  nom.position.z = 0.07;
-  g.add(planche, nom);
-  for (const [l, h, x, y] of [[3.4, 0.08, 0, 0.44], [3.4, 0.08, 0, -0.44], [0.08, 0.96, -1.66, 0], [0.08, 0.96, 1.66, 0]]) {
-    const baguette = boite(l, h, 0.2, '#6b4226');
-    baguette.position.set(x, y, 0.02);
-    g.add(baguette);
-  }
+  if (!map?.image) return g;
+  const { width, height } = map.image;
+  const largeur = Math.min(largeurMax, width / 64);
+  const planche = enRelief(filtrerDecor(map, { grosPixels: true }), { largeur, profondeur: 0.16, bosses: 0.05, eclat: 0.18 });
+  planche.position.y = (-height * largeur) / width / 2;
+  g.add(planche);
   return g;
 }
 
@@ -981,7 +965,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   if (!enVolume) g.add(socle);
   if (nomEnseigne) {
     const panneauNom = enseigneEnVolume(nomEnseigne);
-    panneauNom.position.set(-0.9, 3.75, p / 2 + 0.2);
+    panneauNom.position.set(-0.9, 3.75, p / 2 + 0.06);
     g.add(panneauNom);
   }
   for (const [c, face] of mursCompo) ornerMur(g, c.ornements, face, l, p, { ornements, hasard });
@@ -1030,7 +1014,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   g.rotation.y = { sud: 0, nord: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];
   ombres(g);
   const tourne = face === 'est' || face === 'ouest';
-  return { objet: g, largeurX: tourne ? p : l, profondeurZ: tourne ? l : p, hauteur: h + hToit, porte: new THREE.Vector3(enVolume && nomFacade === 'facade_maison_a' ? l / 2 - 1.3 : 0, 0, p / 2 + 0.35) };
+  return { objet: g, largeurX: tourne ? p : l, profondeurZ: tourne ? l : p, hauteur: h + hToit, hauteurMurs: h, porte: new THREE.Vector3(enVolume && nomFacade === 'facade_maison_a' ? l / 2 - 1.3 : 0, 0, p / 2 + 0.35) };
 }
 
 /**
@@ -1924,7 +1908,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   // Au nord de la place, de part et d'autre de la Grand-Rue.
   poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: graine++ }, -10, -12.5);
   // C'est le magasin d'équipement : son enseigne au-dessus du store, et ses armes dans la vitrine (pas d'étal devant).
-  poserMaison({ l: 8, p: 6, etages: 3, face: 'sud', graine: graine++, etalage: 'vitrine_armes', nomEnseigne: textes.enseigneEquipement }, 10, -12.5);
+  poserMaison({ l: 8, p: 6, etages: 3, face: 'sud', graine: graine++, etalage: 'vitrine_armes', nomEnseigne: 'equipement' }, 10, -12.5);
   // Rangée derrière (décor lointain).
   rangee(-21, 'sud', [-21, -13], 8, 7, [2, 3]);
   rangee(21, 'sud', [-21], 8, 7, 3);

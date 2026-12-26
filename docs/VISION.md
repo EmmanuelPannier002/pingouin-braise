@@ -316,6 +316,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   (`interieursShirotsume.js`). Chaque maison a son image (`facade_sud_ocre`, `facade_auberge`, `facade_manoir`…) sur le découpage d'une façade de Magnolia
   ou de Hargeon (`declarerFacade`) : une image de remplacement doit garder la place des portes et des fenêtres. Seule la maison
   de Kaby Melon attend encore la sienne (`facade_melon`, repeinte par `repeindre.js`).
+  Les pierres sculptées du manoir (`manoir_*.png`) et les enseignes des commerces de toutes les villes (`enseigne_nom_*.png`) sont
+  dessinées en pixel art par `outils/dessiner_manoir.py` et `outils/dessiner_enseignes.py`.
 - **Ajouter un lieu à la carte** : le noter dans `recents` de `monde.json` ; les arbres et montagnes déjà semés ne bougent pas.
 - **Hargeon, 1re mission de l'histoire** (`content/fairy/hargeon.json`, scènes dans `src/worlds/fairy/hargeon.js`) :
   sur la place, Lucy et des admiratrices autour du faux Salamandre (ses flammes violettes, puis tout le monde
