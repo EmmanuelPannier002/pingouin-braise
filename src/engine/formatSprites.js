@@ -18,7 +18,7 @@ export const FEUILLE_EXPLORATION = {
 
 /**
  * Feuille de combat : une ligne par animation, 4 images par ligne.
- * Les héros regardent vers la GAUCHE, les ennemis vers la DROITE.
+ * Les héros regardent vers la GAUCHE, les ennemis vers la DROITE, dans les fichiers comme à l'écran.
  */
 export const FEUILLE_COMBAT = {
   colonnes: 4,

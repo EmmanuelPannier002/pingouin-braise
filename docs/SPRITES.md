@@ -36,7 +36,8 @@ exactement ce format : on peut les remplacer un par un.
 
 Utilisée pendant les combats au tour par tour (caméra fixe, vue de côté légèrement plongeante).
 
-- **Tout le monde regarde vers la GAUCHE**, ennemis compris : le jeu retourne lui-même les feuilles des ennemis.
+- **Un ENNEMI regarde vers la DROITE** (il est à gauche de l'écran, face à l'équipe) ; **un héros ou un esprit regarde vers la GAUCHE**.
+  C'est vrai dans **toutes** les poses, y compris couché. Les images du dépôt sont déjà dans ce sens, le jeu ne les retourne pas.
 - 5 lignes (une par animation) × 4 colonnes (4 images par animation), lues de gauche à droite.
 
 | Ligne | Animation | Contenu des 4 images | Lecture |
@@ -52,8 +53,14 @@ il n'est **couché qu'à la mort**. Le jeu prend la 2e image de `ko` comme pose 
 couchée (feuilles de bandit, faux mage, Bora), il fabrique une pose accroupie à partir de la garde.
 On peut aussi fournir `<id>_affaibli.png` (1 ligne de 4 images, 256 × 64).
 
-**Sens de la chute :** couché **sur le ventre**, la tête est à gauche ; couché **sur le dos**, la tête est à droite et les pieds à gauche.
-Un personnage sur le dos avec la tête à gauche meurt tourné du mauvais côté : le corriger avec `outils/recaler_sprites.py --retourner-ko`.
+**Sens de la chute :** couché **sur le ventre**, la tête est du côté où il regardait ; couché **sur le dos**, ce sont les pieds.
+
+| | sur le ventre | sur le dos |
+|---|---|---|
+| Ennemi (regarde à droite) | tête à droite | tête à gauche, pieds à droite |
+| Héros, esprit (regarde à gauche) | tête à gauche | tête à droite, pieds à gauche |
+
+Un personnage couché dans l'autre sens meurt tourné du mauvais côté : le corriger avec `outils/recaler_sprites.py --retourner-ko`.
 
 **Dimensions de la feuille :**
 - personnage ou ennemi normal : **256 × 320 px** (4 × 64 de large, 5 × 64 de haut) ;
@@ -114,7 +121,7 @@ Les prompts et les modèles sont dans un seul document : https://claude.ai/artif
 Ce qui a donné les personnages que l'on garde (Macao, Jet, Droy, Elfman, Loki) : image de **1024 × 1280** (marche : 1024 × 1024), cases de
 256, **blocs de 4 × 4 pixels** (un bloc = un pixel du jeu), **24 couleurs maximum**, contour sombre, environ 200 pixels de haut dont 72 pour la
 tête, et « dessine d'abord la case en haut à gauche, puis recopie ce personnage à l'identique ». Toujours joindre `macao_combat.png`.
-Un **ennemi** regarde aussi vers la gauche : le jeu le retourne. **Grand ennemi** : blocs de 2 × 2 pixels, il remplit presque toute la case.
+Un **ennemi** regarde vers la **droite** ; `macao_combat.png` regarde à gauche, le préciser dans le prompt. **Grand ennemi** : blocs de 2 × 2 pixels, il remplit presque toute la case.
 
 ---
 
@@ -157,8 +164,8 @@ Un personnage peut aussi emprunter la feuille d'un autre et en changer les coule
 ## 8. Sprites à demander : Bora de Prominens
 
 Bora est le boss de Hargeon et deviendra plus tard un personnage jouable : on le dessine donc
-**comme un héros** (cases de 64 × 64, **regard vers la gauche**). En combat ennemi, le jeu le retourne
-tout seul. Fichiers attendus : `assets/sprites/fairy/bora_combat.png` et `bora_exploration.png`
+**comme un héros** (cases de 64 × 64), mais avec le **regard vers la droite**, comme tous les ennemis : le jeu le
+retournera quand il sera dans l'équipe. Fichiers attendus : `assets/sprites/fairy/bora_combat.png` et `bora_exploration.png`
 (la phase 2, `bora_furieux`, emprunte la même feuille). En attendant, il a un sprite provisoire.
 
 **Message pour la feuille de combat :**
@@ -172,11 +179,11 @@ tout seul. Fichiers attendus : `assets/sprites/fairy/bora_combat.png` et `bora_e
 > Format strict :
 > - image PNG de **256 × 320 pixels**, **fond transparent** ;
 > - grille de **4 colonnes × 5 lignes** de cases de **64 × 64 pixels**, collées, sans marge ni trait de grille ;
-> - le personnage **regarde vers la gauche** (vue de profil, légèrement de trois quarts) ;
+> - le personnage **regarde vers la droite** (vue de profil, légèrement de trois quarts) ;
 > - dans chaque case : personnage centré horizontalement, **pieds sur la ligne à 4 pixels du bas**,
 >   même taille et même position d'une case à l'autre (environ 40 px de large, 54 px de haut) ;
 > - ligne 1 : en garde, la cape qui flotte légèrement, **tout le corps** monte et descend d'1 pixel (4 images) ;
-> - ligne 2 : attaque, un **fouet de flammes violettes** jaillit de sa main tendue vers la gauche (4 images) ;
+> - ligne 2 : attaque, un **fouet de flammes violettes** jaillit de sa main tendue vers la droite (4 images) ;
 > - ligne 3 : magie, les deux bras levés, une **boule de flammes violettes** grossit au-dessus de ses mains (4 images) ;
 > - ligne 4 : recul après un coup, cape soulevée, grimace (4 images) ;
 > - ligne 5 : à terre, KO, la cape étalée (4 images) ;

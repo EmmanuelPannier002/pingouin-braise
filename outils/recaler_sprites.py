@@ -17,10 +17,10 @@ Ce script :
      à partir de sa première image, et c'est tout le corps qui monte et descend (0, 1, 2, 1 pixels),
      au lieu du seul haut du corps.
 
-  6. option --miroir : retourne chaque case (feuille de combat livrée tournée vers la droite :
-     dans assets/, elles regardent toutes à gauche, et le jeu retourne celles des ennemis) ;
-  7. option --retourner-ko : retourne seulement la ligne « ko », quand le personnage y est couché sur le dos avec
-     la tête à gauche (Bora) ; sur le ventre, la tête à gauche est juste ;
+  6. option --miroir : retourne chaque case, sans changer l'ordre des poses (feuille de combat livrée du mauvais côté :
+     dans assets/, un ennemi regarde à DROITE, un héros ou un esprit à GAUCHE) ;
+  7. option --retourner-ko : retourne seulement la ligne « ko », quand le personnage y meurt du mauvais côté. Sur le dos, les
+     pieds vont du côté où il regarde ; sur le ventre, c'est la tête (vers la droite pour un ennemi) ;
   8. option --case 128 : feuille de combat d'un grand ennemi (512 × 640, pieds sur y = 124).
 
 Utilisation :
@@ -129,8 +129,8 @@ def main():
     p.add_argument('--centrer', action='store_true', help='recentrer chaque ligne horizontalement')
     p.add_argument('--flottement', action='store_true', help='feuilles de combat : tout le corps flotte dans la ligne « attente » (Happy…)')
     p.add_argument('--respiration', action='store_true', help='feuilles de combat : refaire la ligne « attente » à partir de sa première image')
-    p.add_argument('--miroir', action='store_true', help='retourner chaque case (feuille de combat tournée vers la droite)')
-    p.add_argument('--retourner-ko', action='store_true', help='retourner la ligne « ko » seule (couché sur le dos, tête à gauche)')
+    p.add_argument('--miroir', action='store_true', help='retourner chaque case (feuille de combat du mauvais côté : un ennemi regarde à droite, un héros à gauche)')
+    p.add_argument('--retourner-ko', action='store_true', help='retourner la ligne « ko » seule (couché du mauvais côté)')
     p.add_argument('--case', type=int, choices=[64, 128], default=64, help='taille des cases (128 : grand ennemi)')
     args = p.parse_args()
     global CASE, PIEDS

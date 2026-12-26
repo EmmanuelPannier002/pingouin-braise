@@ -16,7 +16,7 @@ Pour un personnage connu, regarder d'abord comment il est dans Fairy Tail ; Emma
 1. Les fichiers reçus sont dans `/mnt/project-files/uploads/hearth/`, sans extension : les copier sous leur vrai nom
    (`<id>_combat.png`, `<id>_exploration.png`) dans un dossier temporaire.
 2. `python3 outils/jeu/planche.py … --sortie /tmp/planches` (`--case 128` pour un grand), puis **ouvrir l'image de
-   contrôle** : sens du regard (gauche pour tout le monde, le jeu retourne les ennemis), poses, taille constante.
+   contrôle** : sens du regard (ennemi à droite, héros et esprit à gauche ; sinon `--miroir`), poses, taille constante.
 3. `python3 outils/recaler_sprites.py … --sortie assets/sprites/fairy` avec les options conseillées. Repasser `planche.py` sur le résultat.
    Image trop fine (pixels de 1 ou 2 px sur 1024) : l'accorder au style du jeu, voir « Même style » plus bas (`"finesse": 2` n'existe que pour `levy`).
    Animation reçue qui saute d'une image à l'autre : garder la meilleure pose et animer dans le jeu.
@@ -69,16 +69,17 @@ Leçon : une image refusée se corrige sur son défaut précis (ici le visage et
 ## 3. Sens des sprites
 
 - Exploration : lignes bas, gauche, droite, haut ; vérifier que gauche et droite ne sont pas inversées.
-- Combat : héros et ennemis doivent se faire face **à l'écran**. Regarder si le jeu retourne déjà la feuille
-  (`src/worlds/fairy/sprites.js`) avant de la retourner soi-même.
+- Combat : héros et ennemis doivent se faire face **à l'écran**. Dans `assets/`, les feuilles sont déjà dans ce
+  sens : ennemis vers la **droite**, héros et esprits vers la gauche (demande d'Emmanuel : « que les sprites soient faits directement dans le sens des
+  ennemis », car ChatGPT les prend pour modèles). Le jeu ne les retourne plus (`regardeADroite()`, `src/worlds/fairy/sprites.js`).
 - **Hyper important (demande d'Emmanuel) : pour chaque sprite de combat, se demander à chaque fois « de quel côté est-il tourné ? ».** Un
   ennemi est à gauche de l'écran et regarde à droite, vers l'équipe, dans **toutes** ses poses : garde, attaque, magie, dégâts, affaibli,
   et aussi quand il tombe et meurt.
-- Le piège de la mort : regarder si le personnage est couché **sur le ventre ou sur le dos** (choix d'Emmanuel). Dans `assets/`, avant le
-  retournement fait par le jeu :
-  - **sur le ventre**, il est tombé en avant : tête à **gauche** (bandit, faux mage, Natsu, balkan). En combat, l'ennemi a la tête vers l'équipe ;
-  - **sur le dos**, il est tombé en arrière : tête à **droite**, pieds devant (Bora). En combat, l'ennemi a les pieds vers l'équipe.
-  Bora, sur le dos, avait la tête à gauche : il mourait comme un héros. Corrigé avec `outils/recaler_sprites.py --retourner-ko`.
+- Le piège de la mort : regarder si le personnage est couché **sur le ventre ou sur le dos** (choix d'Emmanuel). Pour un ennemi, dans
+  `assets/` comme à l'écran (l'inverse pour un héros) :
+  - **sur le ventre**, il est tombé en avant : tête à **droite**, vers l'équipe (bandit, faux mage, balkan) ;
+  - **sur le dos**, il est tombé en arrière : tête à **gauche**, pieds vers l'équipe (Bora).
+  Bora, sur le dos, avait la tête vers l'équipe : il mourait comme un héros. Corrigé avec `outils/recaler_sprites.py --retourner-ko`.
   Ne pas retourner pour autant les bandits et les faux mages : essayé, refusé.
 - Nouvel ennemi : ouvrir les six images de `combat.mjs`, surtout `ko`, et vérifier ce sens pour chacun avant de livrer.
 - Bateau, animal, enseigne : l'avant va dans le sens du déplacement, et aucun texte ne se lit à l'envers.

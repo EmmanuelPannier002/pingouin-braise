@@ -77,8 +77,8 @@ def examiner(chemin, case_voulue, sortie):
         centres = [(b[0] + b[2]) / 2 / echelle for b in garde]
         if centres and abs(sum(centres) / len(centres) - 32) > 4:
             options.append('--centrer')
-        options.append("--miroir si elle regarde à DROITE")
-        options.append("--retourner-ko si, dans « ko », il est couché SUR LE DOS avec la tête à gauche")
+        options.append("--miroir si elle regarde du mauvais côté (ennemi : à DROITE ; héros et esprit : à GAUCHE)")
+        options.append("--retourner-ko si, dans « ko », il est couché du mauvais côté (sur le dos : pieds là où il regarde ; sur le ventre : tête)")
     if case_voulue == 128:
         options.append('--case 128')
     print('  options de recaler_sprites.py : ' + (', '.join(options) or 'aucune'))
