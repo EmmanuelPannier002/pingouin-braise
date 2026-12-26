@@ -9,12 +9,18 @@
  * `"finesse": 2` : ses feuilles sont deux fois plus détaillées (cases de 128 px pour la taille normale) ; il garde la
  * même taille à l'écran. La finesse voyage avec l'image (`image.finesse`).
  *
+ * Sens des feuilles de combat : celles des ennemis regardent à DROITE, toutes les autres à GAUCHE, comme à l'écran
+ * (voir `regardeADroite`). Le jeu ne retourne une feuille que pour un personnage qui change de camp.
+ *
  * Les habitants de la ville ont leurs propres designs, dessinés en code à partir d'une
  * `"apparence"` (voir src/engine/habitants.js).
  */
 import { FEUILLE_COMBAT, FEUILLE_EXPLORATION, TAILLES_CASE } from '../../engine/formatSprites.js';
 import { chargerImage, miroirCases, recolorer } from '../../engine/feuilles.js';
 import actions from '../../../content/fairy/actions.json';
+import ennemis from '../../../content/fairy/ennemis.json';
+import esprits from '../../../content/fairy/esprits.json';
+import heros from '../../../content/fairy/heros.json';
 import { feuilleCombatBete, feuilleExplorationBete } from '../../engine/betes.js';
 import { feuilleHabitant } from '../../engine/habitants.js';
 import { feuilleCombatProvisoire, feuilleExplorationProvisoire } from '../../engine/spritesProvisoires.js';
@@ -32,13 +38,23 @@ export function aUnSprite(id, type = 'exploration') {
 /** Une vraie image par son nom de fichier (sans .png), ou null si elle n'existe pas encore. */
 export const feuilleReelle = (nom) => (adresses[nom] ? charger(adresses[nom], null) : null);
 
-/** Où est le visage dans la 1re image d'une feuille de combat (de profil, tourné vers la gauche). */
-const VISAGE_COMBAT = { x1: 20, x2: 40, y1: 10, y2: 26 };
+/**
+ * Les feuilles de combat dessinées vers la droite : celles des ennemis. Un ennemi qui emprunte la feuille d'un héros ou
+ * d'un esprit ne change pas le sens de cette feuille.
+ */
+const ALLIES = new Set([...heros, ...esprits].flatMap((d) => [d.id, d.sprite]));
+const FEUILLES_A_DROITE = new Set(ennemis.flatMap((d) => (d.sprite && !ALLIES.has(d.sprite) ? [d.id, d.sprite] : [d.id])));
 
-async function charger(url, teinte, type = 'exploration') {
+/** Vrai si la feuille de combat de ce personnage (la sienne ou celle qu'il emprunte) est dessinée vers la droite. */
+export const regardeADroite = (def) => FEUILLES_A_DROITE.has(aUnSprite(def.id, 'combat') || !def.sprite ? def.id : def.sprite);
+
+/** Où est le visage dans la 1re image d'une feuille de combat (de profil), selon le côté vers lequel elle regarde. */
+const VISAGE_COMBAT = { gauche: { x1: 20, x2: 40, y1: 10, y2: 26 }, droite: { x1: 24, x2: 44, y1: 10, y2: 26 } };
+
+async function charger(url, teinte, visage) {
   try {
     const image = await chargerImage(url);
-    return teinte ? recolorer(image, teinte, type === 'combat' ? VISAGE_COMBAT : undefined) : image;
+    return teinte ? recolorer(image, teinte, visage) : image;
   } catch (erreur) {
     console.warn(erreur);
     return null;
@@ -57,7 +73,7 @@ async function feuille(def, type) {
   const propre = adresses[`${def.id}_${type}`];
   if (propre) return avecFinesse(await charger(propre, null), def);
   const url = def.sprite ? adresses[`${def.sprite}_${type}`] : null;
-  return url ? charger(url, def.teinte, type) : null;
+  return url ? charger(url, def.teinte, type === 'combat' ? VISAGE_COMBAT[regardeADroite(def) ? 'droite' : 'gauche'] : undefined) : null;
 }
 
 /** Note sur l'image la finesse du personnage, pour que la scène l'affiche à la bonne taille. */
@@ -79,7 +95,7 @@ export async function feuilleExploration(def) {
   if (def.apparence) return feuilleHabitant(def.apparence);
   if (def.bete) return feuilleExplorationBete(def);
   const combat = await feuille(def, 'combat');
-  if (combat && (def.taille ?? 'normal') === 'normal') return explorationDepuisCombat(combat);
+  if (combat && (def.taille ?? 'normal') === 'normal') return explorationDepuisCombat(combat, regardeADroite(def));
   return feuilleExplorationProvisoire(def);
 }
 
@@ -112,11 +128,11 @@ export async function feuilleExplorationAffaiblie(def) {
 }
 
 /**
- * Feuille d'exploration fabriquée avec la garde de combat (ligne « attente », tournée vers la gauche) :
+ * Feuille d'exploration fabriquée avec la garde de combat (ligne « attente », tournée vers la droite si `aDroite`) :
  * pour les ennemis qui n'ont qu'une feuille de combat (faux mages, bandits…).
- * Lignes : bas et gauche = la garde ; droite et haut = la garde en miroir.
+ * Lignes : bas et gauche = la garde vers la gauche ; droite et haut = la garde vers la droite.
  */
-function explorationDepuisCombat(combat) {
+function explorationDepuisCombat(combat, aDroite) {
   const taille = TAILLES_CASE.normal;
   const toile = document.createElement('canvas');
   toile.width = taille * FEUILLE_EXPLORATION.colonnes;
@@ -124,7 +140,7 @@ function explorationDepuisCombat(combat) {
   const ctx = toile.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   FEUILLE_EXPLORATION.lignes.forEach((ligne, j) => {
-    const miroir = ligne === 'droite' || ligne === 'haut';
+    const miroir = (ligne === 'droite' || ligne === 'haut') !== aDroite;
     for (let i = 0; i < FEUILLE_EXPLORATION.colonnes; i++) {
       ctx.save();
       ctx.translate(i * taille + (miroir ? taille : 0), j * taille);
@@ -160,7 +176,7 @@ async function ajouterLigneAffaibli(def, image, taille) {
     const boite = cadreOpaque(ctx, taille, ko * taille, taille);
     // Si la 2e image « ko » est déjà couchée (plus large que haute), on fabrique la pose accroupie :
     // couché, c'est seulement pour la mort.
-    if (!boite || boite.l > boite.h * 1.2) accroupir(ctx, taille, lignes);
+    if (!boite || boite.l > boite.h * 1.2) accroupir(ctx, taille, lignes, regardeADroite(def));
     else for (let i = 0; i < colonnes; i++) ctx.drawImage(toile, taille, ko * taille, taille, taille, i * taille, lignes * taille, taille, taille);
   }
   return toile;
@@ -187,9 +203,9 @@ function cadreOpaque(ctx, x0, y0, taille) {
 
 /**
  * Pose « affaibli » fabriquée à partir de la garde (ligne « attente ») : les jambes pliées
- * (le bas du corps tassé de moitié), le haut du corps qui descend et penche en avant (vers la gauche).
+ * (le bas du corps tassé de moitié), le haut du corps qui descend et penche en avant (là où il regarde).
  */
-function accroupir(ctx, taille, ligne) {
+function accroupir(ctx, taille, ligne, aDroite) {
   const pencher = Math.round(taille / 16);
   for (let i = 0; i < FEUILLE_COMBAT.colonnes; i++) {
     const x0 = i * taille;
@@ -205,13 +221,14 @@ function accroupir(ctx, taille, ligne) {
     // Le haut du corps, tranche par tranche : plus on monte, plus il penche en avant.
     for (let y = b.y; y < coupe; y++) {
       const dec = Math.round((pencher * (coupe - y)) / (coupe - b.y));
-      ctx.drawImage(ctx.canvas, x0 + dec, y, taille - dec, 1, x0, y0 + y + jambes - plie, taille - dec, 1);
+      ctx.drawImage(ctx.canvas, x0 + (aDroite ? 0 : dec), y, taille - dec, 1, x0 + (aDroite ? dec : 0), y0 + y + jambes - plie, taille - dec, 1);
     }
   }
 }
 
 /**
- * Feuille de combat (vraie ou provisoire). Les vraies feuilles regardent à gauche : miroir pour les ennemis.
+ * Feuille de combat (vraie ou provisoire). Une vraie feuille n'est retournée que si elle ne regarde pas du côté de ce camp
+ * (Bora dans l'équipe, par exemple) ; celles des ennemis sont déjà dans le bon sens.
  * Les vraies feuilles ont une 6e ligne « affaibli ».
  */
 export async function feuilleCombat(def, camp) {
@@ -220,7 +237,7 @@ export async function feuilleCombat(def, camp) {
   if (!image && def.bete) return camp === 'ennemis' ? miroirCases(feuilleCombatBete(def), taille) : feuilleCombatBete(def);
   if (!image) return feuilleCombatProvisoire(def, camp);
   const complete = await ajouterLigneAffaibli(def, image, taille);
-  return avecFinesse(camp === 'ennemis' ? miroirCases(complete, taille) : complete, def);
+  return avecFinesse(regardeADroite(def) === (camp === 'ennemis') ? complete : miroirCases(complete, taille), def);
 }
 
 /** Esprits invoqués (Aquarius, Plue…) : les ids viennent des actions (`invocation.id`). */

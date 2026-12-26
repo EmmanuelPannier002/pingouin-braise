@@ -76,7 +76,7 @@ docs/          VISION.md, décisions, fiche des sprites
   et de recalage (`outils/recaler_sprites.py`) plutôt que de corriger à la main.
 - **Sprites de combat, pour TOUS les personnages (héros, ennemis, boss, esprits) :** quand les PV
   sont bas (ligne « affaibli »), le personnage est **accroupi / à genoux**, comme Natsu ; il n'est
-  **couché qu'à la mort** (ligne « ko »). Les feuilles regardent vers la gauche (le jeu retourne
-  celles des ennemis), **y compris couché** : un ennemi fait toujours face à l'équipe, même quand il meurt.
+  **couché qu'à la mort** (ligne « ko »). Les feuilles des ennemis regardent vers la **droite**, celles
+  des héros et des esprits vers la gauche, **y compris couché** : un ennemi fait toujours face à l'équipe, même quand il meurt.
   Vérifier ces deux poses et le sens de chaque pose à chaque nouvelle feuille.
 - Penser au jeu sur téléphone plus tard : ne pas rendre l'interface dépendante du seul clavier.
