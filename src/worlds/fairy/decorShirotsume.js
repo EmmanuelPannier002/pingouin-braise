@@ -25,7 +25,7 @@ import { repeindre } from './repeindre.js';
 import { etalEnVolume, ombreDouce, piedArbre } from './volumesVille.js';
 import { HAUT, hauteurShirotsume, LIEUX_SHIROTSUME as L } from './planShirotsume.js';
 
-const { maison, enseigneEnVolume, creerEffaceur, reverbere, fumees, plat, ombres, boite, hasardGraine, image, panneau, vegetal, pigeons, herbeHaute, avancerTemps } = briques;
+const { HAUT_STORE, maison, enseigneEnVolume, creerEffaceur, reverbere, fumees, plat, ombres, boite, hasardGraine, image, panneau, vegetal, pigeons, herbeHaute, avancerTemps } = briques;
 
 // ---------- Les couleurs du sud ----------
 
@@ -305,7 +305,7 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
   // L'auberge : pierre dorée et boiseries vertes, deux stores, une terrasse.
   const nomAuberge = enseigneEnVolume('auberge');
   const auberge = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 77, facades: ['facade_auberge'], rayures: ['#a8322c', '#f4ead4'] }, L.auberge.x, L.auberge.z, [nomAuberge]);
-  nomAuberge.position.set(L.auberge.x, 3.62, L.auberge.z + 3.12);
+  nomAuberge.position.set(L.auberge.x, HAUT_STORE, L.auberge.z + 3.12);
   scene.add(nomAuberge);
   for (const [nom, dx] of [['table_parasol_rouge', -2.9], ['table_parasol_rouge', 3.1]]) {
     const t = panneau(nom, 2.5);
@@ -322,7 +322,7 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
   // Le magasin de vêtements : ses mannequins sont dans les vitrines (pas d'étal devant).
   const nomVetements = enseigneEnVolume('vetements');
   const vetements = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 78, facades: ['facade_tailleur'], etalage: 'vitrine_vetements', rayures: ['#8a4a86', '#f6e8ee'] }, L.vetements.x, L.vetements.z, [nomVetements]);
-  nomVetements.position.set(L.vetements.x, 3.62, L.vetements.z + 3.12);
+  nomVetements.position.set(L.vetements.x, HAUT_STORE, L.vetements.z + 3.12);
   scene.add(nomVetements);
   for (const dx of [-1.35, 1.35]) {
     poser(potFleuri(textures, 1), L.vetements.x + dx, L.vetements.z + 3.65);

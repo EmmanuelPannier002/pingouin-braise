@@ -80,19 +80,15 @@ function tourelle(r, h) {
     b.position.y = y;
     g.add(b);
   }
-  // Une fenêtre haute par étage, de face et sur les côtés ; bien moins hautes que l'étage, la pierre respire autour.
+  // Une fenêtre haute par étage, de face seulement : sur les côtés, elles s'enfonceraient dans les murs et les toits voisins.
   const echelle = Math.min(0.95, (etage - 0.75) / 1.8);
   const demi = (LARGEUR.fenetre * echelle) / 2;
+  const bord = Math.sqrt(r * r - demi * demi); // le dos du cadre touche le mur par ses bords
   for (let k = 0; k < 3; k++) {
-    for (const a of [-Math.PI / 2, 0, Math.PI / 2]) {
-      // Le dos du cadre touche le mur par ses bords.
-      const bord = Math.sqrt(r * r - demi * demi);
-      const f = piece('fenetre', 0.16 + (r - bord) / echelle, { eclat: 0.25 });
-      f.scale.setScalar(echelle);
-      f.position.set(Math.sin(a) * bord, 0.75 + etage * k + (etage - 1.8 * echelle) / 2 + (k ? 0.12 : 0.04), Math.cos(a) * bord);
-      f.rotation.y = a;
-      g.add(f);
-    }
+    const f = piece('fenetre', 0.16 + (r - bord) / echelle, { eclat: 0.25 });
+    f.scale.setScalar(echelle);
+    f.position.set(0, 0.75 + etage * k + (etage - 1.8 * echelle) / 2 + (k ? 0.12 : 0.04), bord);
+    g.add(f);
   }
   const hToit = r * 2.3;
   const profil = [[r + 0.55, 0], [r + 0.3, hToit * 0.12], [r * 0.62, hToit * 0.45], [r * 0.26, hToit * 0.8], [0.02, hToit]].map(([x, y]) => new THREE.Vector2(x, y));

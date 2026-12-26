@@ -17,7 +17,7 @@ import { repeter, calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creerLisiere } from './lisiere.js';
 import { construirePont } from './pontBombe.js';
-import { construireFacade, declarerPlan, ecaillerMur, facadeEnRelief, oculus } from './facadesVille.js';
+import { construireFacade, declarerPlan, ecaillerMur, facadeEnRelief, HAUT_STORE, oculus } from './facadesVille.js';
 import { volumeImage } from './decorCarte.js';
 import { enRelief } from './relief.js';
 import { porteMagnolia, toitTourGuilde } from './toursMagnolia.js';
@@ -93,16 +93,15 @@ function texturePixel(largeur, hauteur, dessin) {
 
 /**
  * L'enseigne d'un commerce, en relief : `enseigne_nom_<id>.png`, dessinée par outils/dessiner_enseignes.py (64 pixels par unité).
- * Centrée sur l'origine, son dos en z = 0 ; `largeurMax` la réduit sur une petite maison.
+ * Posée sur l'origine (le bas de l'enseigne), son dos en z = 0 : la placer au-dessus des stores, voir `HAUT_STORE` ; `largeurMax` la réduit sur une petite maison.
  */
 function enseigneEnVolume(id, largeurMax = Infinity) {
   const map = T[`enseigne_nom_${id}`];
   const g = new THREE.Group();
   if (!map?.image) return g;
-  const { width, height } = map.image;
+  const { width } = map.image;
   const largeur = Math.min(largeurMax, width / 64);
   const planche = enRelief(filtrerDecor(map, { grosPixels: true }), { largeur, profondeur: 0.16, bosses: 0.05, eclat: 0.18 });
-  planche.position.y = (-height * largeur) / width / 2;
   g.add(planche);
   return g;
 }
@@ -964,8 +963,8 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   }
   if (!enVolume) g.add(socle);
   if (nomEnseigne) {
-    const panneauNom = enseigneEnVolume(nomEnseigne);
-    panneauNom.position.set(-0.9, 3.75, p / 2 + 0.06);
+    const panneauNom = enseigneEnVolume(nomEnseigne, 2.75); // entre les deux fenêtres de l'étage
+    panneauNom.position.set(0, HAUT_STORE, p / 2 + 0.06);
     g.add(panneauNom);
   }
   for (const [c, face] of mursCompo) ornerMur(g, c.ornements, face, l, p, { ornements, hasard });
@@ -2283,6 +2282,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
 
 /** Briques de décor réutilisées par les autres lieux du monde (Hargeon…). */
 export const briques = {
+  HAUT_STORE,
   enseigneEnVolume,
   maison,
   creerEffaceur,

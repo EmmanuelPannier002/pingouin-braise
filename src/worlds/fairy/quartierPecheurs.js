@@ -112,8 +112,8 @@ export function construireQuartierPecheurs(scene, carte, outils) {
   poserMaison({ l: 4.6, p: 3.8, graine: 131, toit: '#b4523a', cheminee: false }, 24.4, -6);
   poserMaison({ l: 5, p: 3.8, graine: 134, toit: '#b4523a', cheminee: true }, 38.4, -6);
   const devant = CABANE.z + CABANE.p / 2;
-  const nom = enseigneEnVolume('cabane', 4);
-  nom.position.set(CABANE.x, 2.95, devant + 0.16);
+  const nom = enseigneEnVolume('cabane', 5.2);
+  nom.position.set(CABANE.x, 2.52, devant + 0.16);
   scene.add(nom);
   const cabane = poserMaison({ l: CABANE.l, p: CABANE.p, graine: 130, toit: '#4f6a8f' }, CABANE.x, CABANE.z, [nom]);
 

@@ -4,7 +4,7 @@ Dessine en pixel art les enseignes des commerces, dans assets/textures/fairy/ens
 
   python3 outils/dessiner_enseignes.py                      les enseignes du jeu
   python3 outils/dessiner_enseignes.py <style> <dossier>    un autre style, ailleurs, pour comparer
-  (styles : planche, medaillon, banniere, fer)
+  (styles : planche, medaillon, fer, ecusson, corde)
 
 Les noms viennent de content/fairy/*.json, les objets des images du décor. Un pixel du dessin = 2 pixels de l'image, 32 par unité du jeu.
 """
@@ -23,15 +23,16 @@ OR = ['#5a3208', '#9a5c14', '#d8941e', '#f6c63a', '#fff0a0']
 BOIS = ['#2e1810', '#4e2a18', '#74421f', '#96602e', '#b98044', '#d8a666']
 FER = ['#14161c', '#262a34', '#3e4452', '#626a7c', '#98a2b4']
 
-# id : fichier, clé du nom, coupure en lignes, couleurs du champ (sombre, moyen, clair), objets [image, rectangle ou None, hauteur, dx, dy]
+# Deux commerces d'une même ville n'ont jamais le même style ; une petite maison a une petite enseigne.
+# id : style, fichier, clé du nom, couleurs du champ (sombre, moyen, clair), objets [image, rectangle ou None, hauteur, dx, dy]
 COMMERCES = {
-    'auberge': ('shirotsume', 'enseigneAuberge', ['#163a26', '#1f5a38', '#2f7d4c'], [('chope_biere', None, 22, 0, 0)]),
-    'vetements': ('shirotsume', 'enseigneVetements', ['#38164a', '#5a2672', '#7c3c98'], [('vetement_robe', (0, 28, 168, 187), 24, 0, 0)]),
-    'equipement': ('ville', 'enseigneEquipement', ['#4a1216', '#7a1e20', '#a63430'], [('arme_epee', None, 27, 0, 0), ('arme_bouclier', None, 16, 0, 2)]),
-    'magie': ('hargeon', 'enseigneMagie', ['#1c1a52', '#322c86', '#4e48b4'], [('boule_cristal', (42, 0, 92, 98), 23, 0, 0)]),
-    'restaurant': ('hargeon', 'enseigneRestaurant', ['#12305c', '#1e4c8c', '#3470ba'], [('goeland', None, 19, 0, 0)]),
-    'cabane': ('hargeon', 'enseigneCabane', ['#0e3c44', '#165c64', '#24828a'], [('poisson', None, 15, 0, 0)]),
-    'port': ('hargeon', 'enseignePort', ['#12305c', '#1e4c8c', '#3470ba'], [('ancre', None, 25, 0, 0)]),
+    'auberge': ('fer', 'shirotsume', 'enseigneAuberge', ['#163a26', '#1f5a38', '#2f7d4c'], [('chope_biere', None, 19, 0, 0)]),
+    'vetements': ('planche', 'shirotsume', 'enseigneVetements', ['#38164a', '#5a2672', '#7c3c98'], [('vetement_robe', (0, 28, 168, 187), 24, 0, 0)]),
+    'equipement': ('ecusson', 'ville', 'enseigneEquipement', ['#4a1216', '#7a1e20', '#a63430'], [('arme_hache', None, 24, -9, 0), ('arme_epee', None, 26, 9, 0), ('arme_bouclier', None, 17, 0, 1)]),
+    'magie': ('medaillon', 'hargeon', 'enseigneMagie', ['#1c1a52', '#322c86', '#4e48b4'], [('boule_cristal', (42, 0, 92, 98), 23, 0, 0)]),
+    'restaurant': ('planche', 'hargeon', 'enseigneRestaurant', ['#12305c', '#1e4c8c', '#3470ba'], [('goeland', None, 19, 0, 0)]),
+    'cabane': ('corde', 'hargeon', 'enseigneCabane', ['#0e3c44', '#165c64', '#24828a'], [('poisson', None, 15, 0, 0)]),
+    'port': ('planche', 'hargeon', 'enseignePort', ['#12305c', '#1e4c8c', '#3470ba'], [('ancre', None, 25, 0, 0)]),
 }
 
 LETTRES = {
@@ -160,7 +161,7 @@ def objet(nom, rect, hauteur):
 
 def objets(liste):
     faits = [(objet(n, r, h), dx, dy) for n, r, h, dx, dy in liste]
-    l, h = max(i.width for i, *_ in faits), max(i.height for i, *_ in faits)
+    l, h = max(i.width + 2 * abs(dx) for i, dx, _ in faits), max(i.height for i, *_ in faits)
     im = Image.new('RGBA', (l + 4, h + 4), (0, 0, 0, 0))
     for i, dx, dy in faits:
         im.alpha_composite(i, ((im.width - i.width) // 2 + dx, (im.height - i.height) // 2 + dy))
@@ -296,90 +297,112 @@ def planche(nom, champ, objs):
 
 
 def medaillon(nom, champ, objs):
-    """Sans texte : l'objet du magasin en grand, dans une couronne dorée sous un fronton de bois."""
-    d = Dessin(64, 58)
-    planches(d, 4, 14, 56, 28, 3)
-    for x in (6, 56):
-        clou(d, x, 17); clou(d, x, 37)
-    disque(d, 32, 29, 26, champ)
+    """Sans texte : l'objet du magasin en grand, dans une couronne dorée et feuillue. Pour une petite façade."""
+    d = Dessin(52, 48)
+    planches(d, 2, 13, 48, 20, 3)
+    for x in (4, 46):
+        clou(d, x, 16); clou(d, x, 28)
+    disque(d, 26, 23, 21, champ)
     for s in (-1, 1):
-        for k in range(9):
-            a = math.radians(-60 + k * 15)
-            x, y = 32 + s * math.cos(a) * 25, 29 + math.sin(a) * 25
+        for k in range(8):
+            a = math.radians(-58 + k * 16)
+            x, y = 26 + s * math.cos(a) * 20, 23 + math.sin(a) * 20
             for i, j, c in [(0, 0, '#5aa03c'), (1, 0, '#3a7a2c'), (0, 1, '#2a5a24'), (0, -1, '#8ac858'), (s, -1, '#5aa03c')]:
                 d.p(round(x) + i, round(y) + j, c)
     d.contour()
-    im = objets([(n, r, round(h * 1.55), dx, dy) for n, r, h, dx, dy in objs])
-    d.coller(im, 32 - im.width // 2, 29 - im.height // 2)
-    return d
-
-
-def banniere(nom, champ, objs):
-    """Un étendard de tissu à franges sur sa hampe dorée : l'objet en haut, le nom en dessous."""
-    lignes = couper(nom)
-    lt = max(map(largeur, lignes))
-    l = lt + 16
-    hb = 38 + 12 * len(lignes)
-    d = Dessin(l + 12, hb + 16)
-    d.r(1, 3, l + 10, 3, OR[2]); d.r(1, 3, l + 10, 1, OR[4]); d.r(1, 5, l + 10, 1, OR[1])
-    for x in (1, l + 7):
-        d.r(x, 2, 4, 5, OR[3]); d.r(x, 6, 4, 1, OR[1])
-    for x in range(l):
-        pli = math.sin(x / 7.5)
-        bas = hb - round(6 * abs(x - l / 2 + 0.5) / (l / 2)) + 6
-        for y in range(6, bas):
-            c = champ[2 if pli > 0.65 else 0 if pli < -0.75 else 1]
-            bord = min(x, l - 1 - x)
-            if bord == 2 or bas - y == 4:
-                c = OR[3 if pli > -0.3 else 2]
-            d.p(6 + x, y, c)
-        for y in range(bas, bas + 3):
-            d.p(6 + x, y, OR[3 if x % 2 else 1])
-    d.contour()
-    im = objets(objs)
-    d.coller(im, 6 + l // 2 - im.width // 2, 21 - im.height // 2)
-    for k, ligne in enumerate(lignes):
-        ecrire(d, ligne, 6 + (l - largeur(ligne)) // 2, 38 + k * 12)
+    im = objets([(n, r, round(h * 1.25), dx, dy) for n, r, h, dx, dy in objs])
+    d.coller(im, 26 - im.width // 2, 23 - im.height // 2)
     return d
 
 
 def fer(nom, champ, objs):
-    """Une ardoise dans un cadre de fer forgé, pendue à ses chaînes, l'objet posé au-dessus."""
+    """Une ardoise cerclée de fer, pendue sous une tringle à volutes : l'objet à gauche, le nom à la craie."""
     lignes = couper(nom)
     lt = max(map(largeur, lignes))
-    L = max(lt + 24, 76)
-    h = 14 + 12 * len(lignes)
-    d = Dessin(L, 30 + h)
-    d.r(2, 24, L - 4, 2, FER[2]); d.r(2, 24, L - 4, 1, FER[4])
-    for s, x in ((1, 13), (-1, L - 14)):
-        volute(d, x, 16, 7, -s)
-        volute(d, x + s * 11, 19, 4, s)
-    for x in (12, L - 14):
-        chaine(d, x, 26, 31)
-    d.r(4, 30, L - 8, h - 2, FER[1])
-    d.r(4, 30, L - 8, 1, FER[4]); d.r(4, 30, 1, h - 2, FER[3])
-    d.r(6, 32, L - 12, h - 6, '#2c3440'); d.r(6, 32, L - 12, 1, '#1c222c')
+    im = objets(objs)
+    L, h = lt + im.width + 44, max(im.height + 3, 13 + 12 * len(lignes))
+    d = Dessin(L, h + 10)
+    for s, x in ((1, 5), (-1, L - 6)):
+        volute(d, x, 6, 5, s)
+    d.r(5, 1, L - 10, 2, FER[2]); d.r(5, 1, L - 10, 1, FER[4])
+    for x in (18, L - 20):
+        chaine(d, x, 3, 8)
+    x0, l = 11, L - 22
+    d.r(x0, 7, l, h, FER[1])
+    d.r(x0, 7, l, 1, FER[4]); d.r(x0, 7, 1, h, FER[3])
+    d.r(x0 + 2, 9, l - 4, h - 4, '#2c3440'); d.r(x0 + 2, 9, l - 4, 1, '#1c222c')
     a = random.Random(4)
     for _ in range(30):
-        d.r(a.randrange(7, L - 12), a.randrange(33, 26 + h), a.randrange(2, 5), 1, '#353e4c')
-    for x in (5, L - 7):
-        for y in (31, 26 + h):
+        d.r(a.randrange(x0 + 3, x0 + l - 8), a.randrange(10, h + 4), a.randrange(2, 5), 1, '#353e4c')
+    for x in (x0 + 1, x0 + l - 3):
+        for y in (8, h + 4):
             clou(d, x, y)
     d.contour()
-    im = objets(objs)
-    d.coller(im, L // 2 - im.width // 2, 25 - im.height)
+    d.coller(im, x0 + 5, 7 + (h - im.height) // 2)
+    tx = x0 + im.width + 10
     for k, ligne in enumerate(lignes):
-        ecrire(d, ligne, (L - largeur(ligne)) // 2, 36 + k * 12, ['#8a8270', '#b8ae98', '#dcd2b8', '#f4ecd6', '#ffffff'], '#12161c')
+        ecrire(d, ligne, tx + (lt - largeur(ligne)) // 2, 7 + (h - 9 - 12 * (len(lignes) - 1)) // 2 + 1 + k * 12, ['#8a8270', '#b8ae98', '#dcd2b8', '#f4ecd6', '#ffffff'], '#12161c')
     return d
 
 
-STYLES = {'planche': planche, 'medaillon': medaillon, 'banniere': banniere, 'fer': fer}
+def ecusson(nom, champ, objs):
+    """Une ardoise étroite et haute, l'objet au-dessus du nom : elle tient entre deux fenêtres."""
+    nom = nom.upper()
+    im = objets(objs)
+    L, h = largeur(nom) + 18, im.height + 22
+    d = Dessin(L, h + 2)
+    d.r(1, 1, L - 2, h, FER[1])
+    d.r(1, 1, L - 2, 1, FER[4]); d.r(1, 1, 1, h, FER[3])
+    d.r(3, 3, L - 6, h - 4, champ[0])
+    d.r(3, h - 17, L - 6, 1, OR[2]); d.r(3, h - 16, L - 6, h - (h - 16) - 1, '#2c3440')
+    for s, x in ((1, 11), (-1, L - 12)):
+        volute(d, x, 13, 6, s)
+        volute(d, x + s * 7, 21, 4, -s)
+    for x in (2, L - 4):
+        for y in (2, h - 1):
+            clou(d, x, y)
+    for x in range(L):  # coins du haut coupés en arrondi
+        for y in range(6):
+            if min(x, L - 1 - x) + y < 5:
+                d.im.putpixel((x, y), (0, 0, 0, 0))
+    d.contour()
+    d.coller(im, (L - im.width) // 2, 3)
+    ecrire(d, nom, 9, h - 12, ['#8a8270', '#b8ae98', '#dcd2b8', '#f4ecd6', '#ffffff'], '#12161c')
+    return d
+
+
+def corde(nom, champ, objs):
+    """Une planche de bois flotté aux bouts cassés, tenue par deux cordages : longue et basse, elle tient sous l'avant-toit d'une cabane."""
+    lignes = [nom.upper()]
+    lt = max(map(largeur, lignes))
+    im = objets(objs)
+    L, h = lt + im.width + 32, 20
+    d = Dessin(L, h + 2)
+    planches(d, 1, 1, L - 2, h, 7, 3)
+    a = random.Random(2)
+    for y in range(1, h + 1):  # bouts cassés
+        for i in range(a.choice([0, 1, 1, 2, 3])):
+            d.im.putpixel((1 + i, y), (0, 0, 0, 0))
+        for i in range(a.choice([0, 1, 1, 2, 3])):
+            d.im.putpixel((L - 2 - i, y), (0, 0, 0, 0))
+    for x in (6, L - 10):
+        for y in range(0, h + 2):
+            for i in range(4):
+                d.p(x + i, y, ['#8a6a3c', '#c8a468', '#f0d8a0'][(i + y) % 3])
+    d.contour()
+    d.coller(im, 12, 1 + (h - im.height) // 2)
+    for k, ligne in enumerate(lignes):
+        ecrire(d, ligne, 15 + im.width + (lt - largeur(ligne)) // 2, 7 + k * 12, ['#8a8270', '#b8ae98', '#dcd2b8', '#f4ecd6', '#ffffff'])
+    return d
+
+
+STYLES = {'planche': planche, 'medaillon': medaillon, 'fer': fer, 'ecusson': ecusson, 'corde': corde}
 
 if __name__ == '__main__':
-    style = sys.argv[1] if len(sys.argv) > 1 else 'planche'
+    impose = sys.argv[1] if len(sys.argv) > 1 else None
     sortie = Path(sys.argv[2]) if len(sys.argv) > 2 else TEXTURES
-    for cle, (fichier, champ_nom, couleurs, objs) in COMMERCES.items():
+    for cle, (style, fichier, champ_nom, couleurs, objs) in COMMERCES.items():
         contenu = json.loads((RACINE / f'content/fairy/{fichier}.json').read_text())
         nom = contenu.get('textes', contenu).get(champ_nom)
-        im = STYLES[style](nom, couleurs, objs).im
+        im = STYLES[impose or style](nom, couleurs, objs).im
         im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(sortie / f'enseigne_nom_{cle}.png')

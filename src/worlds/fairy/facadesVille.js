@@ -356,70 +356,99 @@ function porte(A, P, trous, x) {
   return { x1: x - large, x2: x + large };
 }
 
-/** Le store : une toile tendue en pente, son lambrequin festonné et ses deux bras. */
-function store(rayures, x1, x2, yHaut, yBas, avance) {
-  const n = 2 * Math.round((x2 - x1) / 0.62) + 1;
-  const pas = (x2 - x1) / n;
-  const toile = document.createElement('canvas');
-  toile.width = n * 12;
-  toile.height = 64;
-  const ctx = toile.getContext('2d');
-  // Chaque bande : la couleur de l'image, plus claire en haut, des plis doux, et le lambrequin (en bas) un ton plus sombre.
+/** Au-dessus de tous les stores et de leur barre : c'est là que commence une enseigne. */
+export const HAUT_STORE = 3.16;
+/** Grain du store : pixels par unité, hauteur de la toile et du lambrequin, largeur d'une bande (en pixels). */
+const STORE = { grain: 32, toile: 24, volant: 11, bande: 10 };
+const OR_STORE = ['#7a4a10', '#d8941e', '#ffe27a'];
+const toilesStore = new Map();
+
+/** Cinq tons francs d'une couleur, du plus sombre (qui tire vers le violet) au plus clair. */
+function tons(couleur) {
+  const c = new THREE.Color(couleur);
+  const nuit = new THREE.Color('#3a1c48');
+  const jour = new THREE.Color('#fff4d0');
+  return [[nuit, 0.72], [nuit, 0.42], [nuit, 0.18], [c, 0], [jour, 0.42]].map(([vers, t]) => `#${c.clone().lerp(vers, t).getHexString()}`);
+}
+
+/** La toile d'un store de `n` bandes, dessinée pixel par pixel : plis, galon doré, lambrequin à festons et pompons. */
+function toileStore(rayures, n) {
+  const cle = `${rayures}|${n}`;
+  if (toilesStore.has(cle)) return toilesStore.get(cle);
+  const { toile: H, volant, bande: B } = STORE;
+  const t = document.createElement('canvas');
+  t.width = n * B;
+  t.height = H + volant;
+  const ctx = t.getContext('2d');
+  const palettes = rayures.map(tons);
+  const p = (x, y, c) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x, y, 1, 1);
+  };
+  // Les festons, en marches d'escalier ; les pompons pendent entre deux.
+  const feston = [5, 7, 8, 9, 9, 9, 9, 8, 7, 5];
   for (let i = 0; i < n; i++) {
-    for (let y = 0; y < 64; y += 2) {
-      for (let x = 0; x < 12; x += 2) {
-        const c = new THREE.Color(rayures[i % 2]);
-        let k = 1.02 - (y / 64) * 0.12 + (x === 0 ? -0.1 : x === 10 ? -0.05 : 0) + ((x * 7 + y * 13 + i * 5) % 11 === 0 ? -0.05 : 0);
-        if (y >= 48) k *= y < 50 ? 0.72 : 0.9;
-        if (y >= 62) k *= 0.8;
-        ctx.fillStyle = `#${c.multiplyScalar(k).getHexString()}`;
-        ctx.fillRect(i * 12 + x, y, 2, 2);
+    const c = palettes[i % 2];
+    for (let x = 0; x < B; x++) {
+      for (let y = 0; y < H; y++) {
+        // Ombre sous la barre et au-dessus du galon ; un reflet le long du pli, à gauche de chaque bande.
+        let ton = y < 2 ? 1 : y < 4 || y > 18 ? 2 : 3;
+        if ((x === 2 || x === 3) && y > 3 && y < 16 - (x - 2) * 4) ton = 4;
+        if (x === B - 2) ton = Math.min(ton, 2);
+        if (x === B - 1) ton = 1;
+        p(i * B + x, y, y === H - 3 ? OR_STORE[2] : y === H - 2 ? OR_STORE[1] : y === H - 1 ? OR_STORE[0] : c[ton]);
+      }
+      for (let y = 0; y < feston[x]; y++) {
+        const ton = y === feston[x] - 1 ? 0 : y === 0 ? 1 : x < 2 ? 4 : x > 7 ? 2 : y > 5 ? 2 : 3;
+        p(i * B + x, H + y, c[ton]);
       }
     }
+    if (i) for (const [x, y, k] of [[-1, 5, 1], [0, 5, 1], [-1, 6, 2], [0, 6, 1], [-1, 7, 1], [0, 7, 0], [-1, 8, 2], [0, 8, 1], [-1, 9, 1], [0, 9, 0]]) p(i * B + x, H + y, OR_STORE[k]);
   }
-  const tex = new THREE.CanvasTexture(toile);
-  filtrerDecor(tex);
+  const tex = filtrerDecor(new THREE.CanvasTexture(t), { grosPixels: true });
   tex.colorSpace = THREE.SRGBColorSpace;
+  toilesStore.set(cle, tex);
+  return tex;
+}
 
+/** Le store : une toile rayée tendue en pente, fermée sur les côtés, et son lambrequin qui fait le tour. */
+function store(rayures, x1, x2, yHaut, yBas, avance) {
+  const { grain, toile, volant, bande } = STORE;
+  const impair = (l) => Math.max(1, 2 * Math.round(((l * grain) / bande - 1) / 2) + 1);
+  const n = impair(x2 - x1);
+  const map = toileStore(rayures, n);
+  const v0 = 1 - toile / (toile + volant);
+  const chute = volant / grain;
+  const z0 = 0.06;
   const positions = [];
   const uvs = [];
   const indices = [];
-  const point = (u, v, x, y, z) => {
-    positions.push(x, y, z);
-    uvs.push(u, v);
-    return positions.length / 3 - 1;
+  const face = (coins) => {
+    const k = positions.length / 3;
+    for (const [x, y, z, u, v] of coins) {
+      positions.push(x, y, z);
+      uvs.push(u, v);
+    }
+    indices.push(k, k + 1, k + 2);
+    if (coins.length > 3) indices.push(k, k + 2, k + 3);
   };
-  const lignes = 6;
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < lignes; j++) {
-      const coin = (a, b) => {
-        const t = (j + b) / lignes;
-        // La toile s'évase vers l'avant et se creuse un peu entre ses deux barres.
-        const evase = 1 + 0.05 * t;
-        const x = (x1 + x2) / 2 + (x1 + (i + a) * pas - (x1 + x2) / 2) * evase;
-        return point((i + a) / n, 1 - t * 0.75, x, yHaut + (yBas - yHaut) * t - Math.sin(Math.PI * t) * 0.05, 0.12 + (avance - 0.12) * t);
-      };
-      const [a, b, c, d] = [coin(0, 1), coin(1, 1), coin(1, 0), coin(0, 0)];
-      indices.push(a, b, c, a, c, d);
-    }
-    // Feston : un demi-rond par bande.
-    const X = (a) => (x1 + x2) / 2 + (x1 + (i + a) * pas - (x1 + x2) / 2) * 1.05;
-    const haut = [];
-    const bas = [];
-    for (let k = 0; k <= 8; k++) {
-      const a = k / 8;
-      const chute = 0.17 + 0.09 * Math.sqrt(Math.max(0, 1 - (2 * a - 1) ** 2));
-      haut.push(point((i + a) / n, 0.25, X(a), yBas, avance));
-      bas.push(point((i + a) / n, 0.25 - (chute / 0.27) * 0.25, X(a), yBas - chute, avance + 0.02));
-    }
-    for (let k = 0; k < 8; k++) indices.push(bas[k], bas[k + 1], haut[k + 1], bas[k], haut[k + 1], haut[k]);
+  // Le dessus, puis le lambrequin de devant.
+  face([[x1, yBas, avance, 0, v0], [x2, yBas, avance, 1, v0], [x2, yHaut, z0, 1, 1], [x1, yHaut, z0, 0, 1]]);
+  face([[x1, yBas - chute, avance + 0.01, 0, 0], [x2, yBas - chute, avance + 0.01, 1, 0], [x2, yBas, avance, 1, v0], [x1, yBas, avance, 0, v0]]);
+  // Les deux joues, et le lambrequin qui revient jusqu'au mur.
+  const u = Math.max(1, Math.round(((avance - z0) * grain) / bande)) / n;
+  for (const [x, s] of [[x1, 0], [x2, 1]]) {
+    const U = (a) => (s ? 1 - a : a);
+    face([[x, yBas, z0, U(u), v0], [x, yBas, avance, U(0), v0], [x, yHaut, z0, U(u), 1]]);
+    face([[x, yBas - chute, z0, U(u), 0], [x, yBas - chute, avance, U(0), 0], [x, yBas, avance, U(0), v0], [x, yBas, z0, U(u), v0]]);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(indices);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5 }));
+  m.name = 'store';
   m.castShadow = true;
   return m;
 }
@@ -453,7 +482,7 @@ const ETALAGES = {
  * Une vitrine creusée dans le mur, ses étagères garnies et son store. `bois` et `montant` : morceaux de bois de l'image de l'atelier.
  * Renvoie les objets à ajouter en plus des pièces de l'atelier.
  */
-function vitrine(A, T, trous, { x1, x2, y1 = 0.92, y2 = 2.5, bois, etalage = 'vitrine_potions', debut = 0, rayures = ['#f7b90c', '#f3ead9'], avance = 0.68, yStore = 3.28 }) {
+function vitrine(A, T, trous, { x1, x2, y1 = 0.92, y2 = 2.5, bois, etalage = 'vitrine_potions', debut = 0, rayures = ['#f7b90c', '#f3ead9'], avance = 0.68, yStore = 3.06 }) {
   const l = x2 - x1;
   const h = y2 - y1;
   const prof = 0.42;
@@ -489,13 +518,16 @@ function vitrine(A, T, trous, { x1, x2, y1 = 0.92, y2 = 2.5, bois, etalage = 'vi
 
 /** Le store avec ses deux bras de fer et son ombre sur le mur. */
 function storeMonte(A, rayures, x1, x2, yHaut, avance) {
-  const yBas = yHaut - 0.52;
+  const yBas = yHaut - 0.46;
   const fin = avance - 0.06;
   for (const x of [x1 + 0.1, x2 - 0.1]) {
     const bras = new THREE.BoxGeometry(0.05, 0.05, Math.hypot(fin, 0.3));
     bras.rotateX(-Math.atan2(0.3, fin)).translate(x, yBas - 0.2, fin / 2);
     A.forme(bras, A.fer, 0.5);
   }
+  // La barre de bois qui tient la toile au mur.
+  const barre = new THREE.BoxGeometry(x2 - x1 + 0.1, 0.1, 0.14).translate((x1 + x2) / 2, yHaut + 0.02, 0.07);
+  A.forme(barre, A.fer, 1.6);
   A.ombres.push({ points: [[x1, yBas - 0.1], [x2, yBas - 0.1], [x2, yHaut], [x1, yHaut]], d: 0.25 });
   return store(rayures, x1, x2, yHaut, yBas, avance);
 }
@@ -777,7 +809,8 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     const n = devant && port ? 3 : devant ? 2 : Math.max(1, Math.floor(l / 2.5));
     const xs = large ? [...travees(1.3), 0].sort((a, b) => a - b) : devant && !port ? [-(l / 4 + 0.3), l / 4 + 0.3] : Array.from({ length: n }, (_, i) => (l / n) * (i + 0.5 - n / 2));
     const y = y1 + (hauteur - hFenetre) / 2 + (port ? 0.34 : F.bac ? 0.16 : 0.08);
-    for (const x of xs) placerFenetre(x, y);
+    // Au-dessus d'une boutique, pas de fenêtre au milieu : c'est la place de l'enseigne.
+    for (const x of devant && port ? xs.filter((x) => x) : xs) placerFenetre(x, y);
     return xs;
   };
 
