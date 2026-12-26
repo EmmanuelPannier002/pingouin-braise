@@ -99,6 +99,8 @@ function tourelle(r, h) {
   pointe.position.y = h + hToit - 0.05;
   g.add(toit, pointe);
   g.userData.hauteur = h + hToit;
+  g.name = 'tourelle';
+  g.userData.rayon = r;
   return g;
 }
 
@@ -174,19 +176,23 @@ function perron({ blason: avecBlason = true } = {}) {
   return g;
 }
 
+/** Le milieu des ailes : à mi-chemin entre la grande et la petite tourelle. */
+const AILE = 11.3;
+
 /** Le manoir, sa porte vers +z ; l'origine au pied de la façade, au milieu. */
 export function construireManoir() {
   const g = new THREE.Group();
-  const style = { facades: ['facade_manoir'], graine: 3, toit: '#4f6a8f', cheminee: true };
+  const style = { facades: ['facade_manoir'], graine: 3, toit: '#4f6a8f', cheminee: true, cotesAveugles: true };
+  // `libre` : ce que les tourelles laissent voir de chaque mur. Les fenêtres et leurs volets y tiennent en entier.
   const ajouter = (def, x, z) => {
     const m = maison({ ...style, ...def });
     m.objet.position.set(x, 0, z);
     g.add(m.objet);
     return m;
   };
-  const centre = ajouter({ l: 12, p: 9, etages: 3 }, 0, -4.5);
+  const centre = ajouter({ l: 12, p: 9, etages: 3, libre: [-4.45, 4.45] }, 0, -4.5);
   // Les ailes, plus basses et un peu en retrait.
-  const ailes = [-1, 1].map((s) => ajouter({ l: 10, p: 7, etages: 2, graine: 4 + s }, s * 10.8, -5));
+  const ailes = [-1, 1].map((s) => ajouter({ l: 10, p: 7, etages: 2, graine: 4 + s, libre: [-3.15, 3.15] }, s * AILE, -5));
   // Tourelles : deux grandes contre le corps central, deux petites au bout des ailes.
   for (const s of [-1, 1]) {
     const grande = tourelle(1.7, 10.2);
@@ -196,7 +202,7 @@ export function construireManoir() {
     g.add(grande, petite);
   }
   poserLucarnes(g, [-3, 0, 3], { p: 9, h: centre.hauteurMurs, facade: 0 });
-  for (const s of [-1, 1]) poserLucarnes(g, [s * 9.7, s * 12.9], { p: 7, h: ailes[0].hauteurMurs, facade: -1.5, echelle: 0.92 });
+  for (const s of [-1, 1]) poserLucarnes(g, [s * (AILE - 1.6), s * (AILE + 1.6)], { p: 7, h: ailes[0].hauteurMurs, facade: -1.5, echelle: 0.92 });
   const entree = perron();
   entree.position.z = 0.05;
   g.add(entree);
@@ -211,13 +217,13 @@ export function construireManoir() {
 export function construirePetitManoir() {
   const g = new THREE.Group();
   const style = { facades: ['facade_melon'], toit: '#a8583c', cheminee: true };
-  const centre = maison({ ...style, l: 8.4, p: 6, etages: 2, graine: 21 });
+  const centre = maison({ ...style, l: 8.4, p: 6, etages: 2, graine: 21, libre: [-3.25, 4], cotesAveugles: true });
   centre.objet.position.set(0, 0, -3);
-  const aile = maison({ ...style, l: 5, p: 5, etages: 1, graine: 23, cheminee: false });
+  const aile = maison({ ...style, l: 5, p: 5, etages: 1, graine: 23, cheminee: false, libre: [-2.2, 2.4] });
   aile.objet.position.set(6.5, 0, -3.3);
   g.add(centre.objet, aile.objet);
   const tour = tourelle(1.25, 6.4);
-  tour.position.set(-4.5, 0, -0.9);
+  tour.position.set(-4.75, 0, -0.9);
   g.add(tour);
   poserLucarnes(g, [-1.8, 1.8], { p: 6, h: centre.hauteurMurs, facade: 0, echelle: 0.85 });
   const entree = perron({ blason: false });

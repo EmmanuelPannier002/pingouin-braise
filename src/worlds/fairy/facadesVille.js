@@ -777,9 +777,11 @@ function murPerce(l, h, trous, materiau) {
  * Un mur complet de l × h, tourné vers +z.
  * @param {{ T: object, nom: string, l: number, h: number, etages: number, devant: boolean, etalage?: string, materiauMur: Function }} o
  *   devant : le mur de la porte ; sinon un côté ou l'arrière, avec seulement des fenêtres.
+ *   libre : [x1, x2], la partie du mur que rien ne cache (une tour, une aile) : aucune fenêtre n'en dépasse, volets compris ;
+ *   aveugle : un mur sans fenêtre ;
  *   etalage : ce qu'il y a en vitrine ('vitrine_potions', 'vitrine_armes') ; rayures : les deux couleurs du store.
  */
-export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayures, materiauMur }) {
+export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayures, libre, aveugle, materiauMur }) {
   const P = PLANS[nom];
   const A = atelier(T[nom], P.ech, P.fer);
   const port = Boolean(P.port);
@@ -800,6 +802,13 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
   const hFenetre = F.cadre[3] / A.echelle;
   const hEtage = etages > 1 ? (h - RDC) / (etages - 1) : 0;
   const bas = P.pierre ? null : P.socle;
+  // Une fenêtre trop près d'une tour est écartée ; si elle toucherait alors ce qui est au milieu (de demi-largeur `milieu`), elle est retirée.
+  const demiFenetre = Math.max(...F.volets.flat().map(([px]) => Math.abs(px - F.cadre[0] - F.cadre[2] / 2))) / A.echelle + 0.04;
+  const degager = (xs, milieu = 0) => {
+    if (aveugle) return [];
+    if (!libre) return xs;
+    return xs.map((x) => Math.max(libre[0] + demiFenetre, Math.min(libre[1] - demiFenetre, x))).filter((x) => x === 0 || !milieu || Math.abs(x) >= milieu + demiFenetre);
+  };
   let passage = null; // le soubassement s'arrête à la porte
   const placerFenetre = (x, y) => {
     fenetre(A, P, trous, x, y);
@@ -810,8 +819,9 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     const xs = large ? [...travees(1.3), 0].sort((a, b) => a - b) : devant && !port ? [-(l / 4 + 0.3), l / 4 + 0.3] : Array.from({ length: n }, (_, i) => (l / n) * (i + 0.5 - n / 2));
     const y = y1 + (hauteur - hFenetre) / 2 + (port ? 0.34 : F.bac ? 0.16 : 0.08);
     // Au-dessus d'une boutique, pas de fenêtre au milieu : c'est la place de l'enseigne.
-    for (const x of devant && port ? xs.filter((x) => x) : xs) placerFenetre(x, y);
-    return xs;
+    const places = degager(devant && port ? xs.filter((x) => x) : xs);
+    for (const x of places) placerFenetre(x, y);
+    return places;
   };
 
   if (devant && P.boutique) {
@@ -833,7 +843,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     }
   } else if (devant) {
     passage = porte(A, P, trous, 0);
-    for (const x of large ? travees(1.5) : [-(l / 4 + 0.45), l / 4 + 0.45]) placerFenetre(x, 1.2);
+    for (const x of degager(large ? travees(1.5) : [-(l / 4 + 0.45), l / 4 + 0.45], 0.85)) placerFenetre(x, 1.2);
     if (P.poteau) for (const s of [-1, 1]) A.poutre(P.poteau, [s * 0.98, 0.4], [s * 0.98, RDC], { larg: 0.18, ep: 0.1, debout: true });
   } else {
     const xs = rangee(0.35, RDC - 0.4);
@@ -844,7 +854,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     const y1 = RDC + (e - 1) * hEtage;
     if (devant && P.balcon && e === 1) {
       const { demi, avance } = balcon(A, P, trous, l, y1);
-      if (large) for (const x of travees(demi)) placerFenetre(x, y1 + 0.1 + (hEtage - 0.15 - hFenetre) / 2 + 0.08);
+      if (large) for (const x of degager(travees(demi), demi)) placerFenetre(x, y1 + 0.1 + (hEtage - 0.15 - hFenetre) / 2 + 0.08);
       if (P.geraniums) objets.push(...geraniums(T, demi, y1 + 0.5, avance));
       else if (T.panier_fleuri) objets.push(fleurir(T, 'panier_fleuri', [-1, 1].map((s) => bouquet(T, 'panier_fleuri', 0.95, s * (demi - 0.6), y1 + 0.42, avance + 0.02, s > 0))));
       continue;
@@ -887,7 +897,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
   const matiere = materiauMur(T[nom]);
   matiere.vertexColors = true;
   matiere.side = THREE.DoubleSide;
-  g.add(A.objet(matiere));
+  if (!aveugle || bas) g.add(A.objet(matiere)); // un mur aveugle sans soubassement n'a aucune pièce en relief
   if (V) {
     const bois = materiauMur(T.facade_maison_a);
     bois.vertexColors = true;

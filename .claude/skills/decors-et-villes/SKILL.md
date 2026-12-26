@@ -97,7 +97,8 @@ des écailles d'enduit (`oculus`, modèle : `decorShirotsume.js`), sinon il para
 Enseignes : « vraiment plus pixel art, plus stylé », jamais une planche unie avec une police lisse (« un vieux truc 3D pas beau ») :
 `outils/dessiner_enseignes.py`. « Il faut varier » : un style par commerce d'une même ville, selon la taille du bâtiment, jamais
 d'étendard à logo (« horrible »). Elle ne rentre ni dans un store (`HAUT_STORE`), ni dans des volets ou des fleurs. Stores en pixel art aussi
-(`toileStore`). « N'abusons pas de fenêtres » : une tour n'en a que de face, et aucune ne s'enfonce dans un toit ou un mur voisin. Colonne, cadre, blason ou lucarne : une image en pixel art mise en volume, pas une forme de couleur
+(`toileStore`). « N'abusons pas de fenêtres » : une tour n'en a que de face, et aucune (volets compris) ne
+rentre dans une tour, un toit ou un mur voisin : donner à `maison()` la partie dégagée du mur (`libre`, `cotesAveugles`, modèle : `manoir.js`). Colonne, cadre, blason ou lucarne : une image en pixel art mise en volume, pas une forme de couleur
 unie, et des pierres qui se rejoignent autour d'une tour (modèle : `manoir.js`, `outils/dessiner_manoir.py`).
 
 Autres pièges déjà rencontrés :

@@ -858,7 +858,7 @@ const VOLETS = ['#3f6f8f', '#6b8f3f', '#8f3f3f', '#3f8f7a', '#7a5a9a', '#b08a3a'
  * Une maison posée par le centre de sa base. `face` : côté de la porte ('sud', 'nord', 'est', 'ouest').
  * Renvoie { objet, largeurX, profondeurZ }.
  */
-function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true, facades = FACADES_MAISONS, teinteFacade, ornements, etalage, nomEnseigne, rayures }) {
+function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true, facades = FACADES_MAISONS, teinteFacade, ornements, etalage, nomEnseigne, rayures, libre, cotesAveugles }) {
   const hasard = hasardGraine(graine * 97 + 13);
   const choisir = (liste) => liste[Math.floor(hasard() * liste.length)];
   const mur = couleur ?? choisir(MURS);
@@ -874,6 +874,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const cote = textureFacade(p, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 2 });
   const m = (map) => materiauMur(map);
   // images: false garde les textures dessinées (maisons en ruine…).
+  // libre, cotesAveugles : un corps de bâtiment collé à une tour ou à une aile (voir construireFacade).
   // facades : les images possibles (on prend celles qui existent) ; teinteFacade : couleur qui les teinte.
   const possibles = facades.filter((nom) => T[nom]);
   const nomFacade = images && possibles.length ? possibles[graine % possibles.length] : null;
@@ -900,7 +901,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
       const dos = Math.cos(orientation) < -0.5 && murAvecFenetres(nomFacade, lMur, h, etages);
       const murV = dos
         ? new THREE.Mesh(new THREE.PlaneGeometry(lMur, h).translate(0, h / 2, 0), materiauMur(dos, teinte))
-        : construireFacade({ T, nom: nomFacade, l: lMur, h, etages, devant, etalage, materiauMur: (map) => materiauMur(map, teinte) });
+        : construireFacade({ T, nom: nomFacade, l: lMur, h, etages, devant, etalage, libre: devant ? libre : null, aveugle: cotesAveugles && !devant, materiauMur: (map) => materiauMur(map, teinte) });
       murV.position.set(Math.sin(angle) * avance, 0, Math.cos(angle) * avance);
       murV.rotation.y = angle;
       g.add(murV);
