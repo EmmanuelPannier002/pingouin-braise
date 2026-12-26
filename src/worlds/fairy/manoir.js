@@ -324,9 +324,11 @@ function volutes(l, y, r) {
 }
 
 /**
- * La clôture du manoir, de x = -demi à demi, sa grille fermée au milieu. Une muraille basse, des barreaux et des piliers.
+ * La clôture du manoir, de x = -demi à `est`, sa grille au milieu. Une muraille basse, des barreaux et des piliers.
+ * `userData.ouvrir(t)` : la grille pivote vers le jardin (0 fermée, 1 grande ouverte).
  */
-export function construireCloture(demi) {
+export function construireCloture(demi, est = demi) {
+  const vantaux = [];
   const g = new THREE.Group();
   const [porte, pas] = [1.75, 4.1];
   for (const s of [-1, 1]) {
@@ -334,8 +336,9 @@ export function construireCloture(demi) {
     grand.position.x = s * (porte + 0.5);
     g.add(grand);
     let x = porte + 1;
-    while (x < demi - 0.5) {
-      const fin = Math.min(demi, x + pas);
+    const bout = s < 0 ? demi : est;
+    while (x < bout - 0.5) {
+      const fin = Math.min(bout, x + pas);
       const l = fin - x;
       const muret = boite(l, 0.75, 0.42, matPierre(l, 0.75, PIERRE));
       muret.position.set(s * (x + l / 2), 0.375, 0);
@@ -354,14 +357,25 @@ export function construireCloture(demi) {
     const cadre = boite(0.09, 2.62, 0.1, FER);
     cadre.position.set(-s * (l / 2), 1.31, 0);
     vantail.add(cadre, volutes(l, 1.02, 0.17), volutes(l, 2.1, 0.13));
-    vantail.position.set((s * porte) / 2, 0.02, 0);
-    g.add(vantail);
+    // Il pivote sur son pilier.
+    const gond = new THREE.Group();
+    gond.position.set(s * porte, 0.02, 0);
+    vantail.position.set((-s * porte) / 2, 0, 0);
+    gond.add(vantail);
+    g.add(gond);
+    vantaux.push({ gond, s });
   }
   // Serrure et chaîne : on voit bien que c'est fermé.
   const serrure = boite(0.34, 0.42, 0.16, OR);
   serrure.position.set(0, 1.35, 0.08);
   const trou = boite(0.06, 0.16, 0.04, '#1a1410');
   trou.position.set(0, 1.32, 0.17);
-  g.add(serrure, trou);
+  const chaine = new THREE.Group();
+  chaine.add(serrure, trou);
+  g.add(chaine);
+  g.userData.ouvrir = (t) => {
+    chaine.visible = t < 0.02;
+    for (const { gond, s } of vantaux) gond.rotation.y = -s * t * 1.45;
+  };
   return ombres(g);
 }

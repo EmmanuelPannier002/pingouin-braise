@@ -23,6 +23,9 @@
     "fenetreAutreEquipe": ["C'est par ici que Natsu, Lucy et Happy comptent entrer. Il faut revenir juste tous les trois.", "À la guilde, Mirajane s'occupe des équipes."],
     "escalade": "Une jambe, puis l'autre, et surtout pas un bruit…",
     "sortieFenetre": "Ressortir par la fenêtre (Entrée)",
+    "porteComte": "Regarder la double porte (Entrée)",
+    "porteQui": "Double porte du comte",
+    "porteTexte": "Fermée à clé, de l'autre côté. On entend quelqu'un compter ses moustaches.",
     "fouiller": "Fouiller (Entrée)",
     "dejaFouille": "Rien d'autre par ici.",
     "passage": "S'enfoncer dans le passage secret (Entrée)",
@@ -182,7 +185,7 @@
       { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Dans le passage ! On court !" },
       { "effet": "fuite" }
     ],
-    "refuge": [
+    "arrivee": [
       { "qui": "Happy", "a": ["Natsu", "Lucy"], "texte": "Aye… On les a semées. Je crois. Ça sent le fromage." },
       { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "On est dans le cellier du manoir. Cette serrure, dans la bibliothèque… sa clé est sûrement cachée dans les affaires du comte." },
       { "qui": "Natsu", "a": "Lucy", "texte": "Alors on visite ! Avec un peu de chance, on croisera du monde." },

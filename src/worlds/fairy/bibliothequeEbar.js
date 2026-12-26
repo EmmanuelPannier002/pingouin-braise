@@ -31,8 +31,10 @@ export const PLAN_BIBLIOTHEQUE = {
   passage: { x: 0, z: -5.6 },
   trappe: { x: -4.4, z: 0.9 },
   equipe: { natsu: [-1.5, 1.9, 'haut'], lucy: [0.1, 2.3, 'haut'], happy: [1.6, 1.9, 'haut'] },
-  comte: [0, -1.9],
-  servantes: { grosse_servante: [0, -2.6], servante_balai: [-3.3, -3.4], servante_plumeau: [-1.8, -4.4], servante_plateau: [1.8, -4.4], servante_seau: [3.3, -3.4] },
+  porte: [-9.1, -3.2], // la double porte du comte, dans le mur de l'ouest : ses servantes arrivent par là
+  comte: [0.1, -1],
+  servantes: { grosse_servante: [0.1, -2.1], servante_balai: [-3.2, -2.9], servante_plumeau: [-1.7, -4], servante_plateau: [1.9, -4], servante_seau: [3.4, -2.9] },
+  renforts: { servante_plateau: [-1.9, -3.2], servante_balai: [0.1, -3.8], servante_seau: [2.1, -3.2] },
 };
 
 const PASSAGE = { demi: 1.9, haut: 2.3 };
@@ -45,6 +47,31 @@ function ouverture() {
   for (let k = 0; k < 4; k++) placer(g, boite(demi * 2 - 0.5 - k * 0.2, 0.12, 0.05, ['#4a4048', '#38303a', '#28222c', '#1a161e'][k]), 0, 0.06 + k * 0.17, 0.05);
   for (const s of [-1, 1]) for (let k = 0; k < 6; k++) placer(g, boite(0.3 + (k % 2) * 0.1, haut / 6 - 0.02, 0.22, k % 2 ? '#8a7e78' : '#a0938a'), s * (demi - 0.14), ((k + 0.5) * haut) / 6, 0.1);
   for (let k = 0; k < 7; k++) placer(g, boite((demi * 2) / 7 - 0.03, 0.34, 0.26, k % 2 ? '#8a7e78' : '#a0938a'), -demi + ((k + 0.5) * demi * 2) / 7, haut - 0.1, 0.12);
+  return ombrer(g);
+}
+
+const PORTE = { demi: 1.05, haut: 2.55 };
+/** La double porte du comte, à panneaux et poignées dorées ; `userData.pousser(t)` : 0 fermée, 1 grande ouverte. */
+function doublePorte(o) {
+  const g = new THREE.Group();
+  const { demi, haut } = PORTE;
+  placer(g, new THREE.Mesh(new THREE.PlaneGeometry(demi * 2, haut), new THREE.MeshBasicMaterial({ color: 0x0a0608 })), 0, haut / 2, 0.02);
+  for (const s of [-1, 1]) placer(g, planche(o, 0.22, haut + 0.1, 0.26, '#b8845c'), s * (demi + 0.11), haut / 2, 0.1);
+  placer(g, planche(o, demi * 2 + 0.7, 0.26, 0.32, '#c89468'), 0, haut + 0.12, 0.12);
+  placer(g, boite(demi * 2 + 0.76, 0.05, 0.36, '#d9a336'), 0, haut + 0.27, 0.12);
+  const battants = [-1, 1].map((s) => {
+    const gond = new THREE.Group();
+    placer(gond, planche(o, demi - 0.02, haut - 0.04, 0.09, '#8a4a3e'), (-s * demi) / 2, haut / 2, 0);
+    for (const [y, h] of [[0.62, 0.8], [1.72, 1.1]]) {
+      placer(gond, boite(demi - 0.34, h, 0.05, '#6a342e'), (-s * demi) / 2, y, 0.04);
+      placer(gond, boite(demi - 0.5, h - 0.18, 0.05, '#a05a48'), (-s * demi) / 2, y, 0.06);
+    }
+    placer(gond, new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshLambertMaterial({ color: '#eeb02e' })), -s * (demi - 0.14), 1.1, 0.12);
+    gond.position.set(s * demi, 0, 0.1);
+    g.add(gond);
+    return { gond, s };
+  });
+  g.userData.pousser = (t) => battants.forEach(({ gond, s }) => (gond.rotation.y = s * t * 1.75));
   return ombrer(g);
 }
 
@@ -72,7 +99,7 @@ function trappe(o) {
 }
 
 /**
- * @returns {{ carte, salle, trappe: { objet, ouvrir() }, passage: { ouvrir(vite), ouvert }, fouille: Record<id, objet>, mettreAJour(dt) }}
+ * @returns {{ carte, salle, porte: { objet, ouvrir(oui) }, trappe: { objet, ouvrir() }, passage: { ouvrir(vite), ouvert }, fouille: Record<id, objet>, mettreAJour(dt) }}
  *   ouvert, trappeOuverte : ils le sont déjà (partie en cours).
  */
 export function construireBibliotheque(scene, { textures = {}, ouvert = false, trappeOuverte = false } = {}) {
@@ -110,6 +137,11 @@ export function construireBibliotheque(scene, { textures = {}, ouvert = false, t
   for (const [x, profil, fond] of [[-7.6, false, '#5a3a62'], [-3.8, true, '#2f4a6a'], [0, false, '#7a2f3f'], [3.8, true, '#3a5a48'], [7.6, false, '#6a4a2f']]) {
     poser(scene, portraitComte({ l: x ? 1.05 : 1.4, h: x ? 1.2 : 1.5, fond, profil }), x, S.z1 + 0.1, x ? 3.05 : 2.85);
   }
+
+  const porte = poser(scene, doublePorte(o), S.x1 + 0.02, P.porte[1]);
+  porte.rotation.y = Math.PI / 2;
+  let partPorte = 0;
+  let butPorte = 0;
 
   // ---------- Au milieu ----------
   for (const s of [-1, 1]) {
@@ -150,12 +182,11 @@ export function construireBibliotheque(scene, { textures = {}, ouvert = false, t
     flammes.push(poser(scene, chandelierSurPied(o, textures), x, z).userData.flamme);
     carte.obstacles.push({ x, z, r: 0.35 });
   }
-  plante(scene, carte, textures, -8.6, -4.2, 1.1);
   plante(scene, carte, textures, 8.6, -4.2, 1.1);
   const lustre = enRelief(textures.lustre, { largeur: 2.2, profondeur: 0.14, eclat: 0.25 });
   if (lustre) poser(scene, lustre, 0, 1.4, 3.8);
   for (const s of [-1, 1]) {
-    lanterneMurale(scene, o, s * 9.2, 2.9, -3.2).traverse((m) => m.isPointLight && (m.intensity = 3));
+    lanterneMurale(scene, o, s * 9.2, 2.9, s < 0 ? -1.1 : -3.2).traverse((m) => m.isPointLight && (m.intensity = 3));
     // De lourdes tentures sur les murs de côté.
     if (!textures.guilde_rideau) continue;
     for (const z of [-0.4, 2.4]) {
@@ -184,12 +215,17 @@ export function construireBibliotheque(scene, { textures = {}, ouvert = false, t
     salle: S,
     fouille,
     passage,
+    porte: { objet: porte, ouvrir: (oui = true) => (butPorte = oui ? 1 : 0) },
     trappe: { objet: plancher, ouvrir: () => (butTrappe = 1) },
     mettreAJour(dt) {
       temps += dt;
       if (part < but) {
         part = Math.min(but, part + dt / 1.8);
         tourner();
+      }
+      if (partPorte !== butPorte) {
+        partPorte = butPorte > partPorte ? Math.min(1, partPorte + dt / 0.4) : Math.max(0, partPorte - dt / 0.5);
+        porte.userData.pousser(partPorte * (2 - partPorte));
       }
       if (leve < butTrappe) {
         leve = Math.min(1, leve + dt / 0.9);

@@ -113,7 +113,7 @@
       { "effet": "titre" },
       { "qui": "Happy", "a": "Natsu", "texte": "Les lettres… elles bougent toutes seules !" },
       { "effet": "lettres" },
-      { "qui": "Lucy", "a": "Kaby Melon", "texte": "« Cher Kaby. » Voilà le vrai titre. Pendant trois ans, il n'a pas écrit pour le comte : il a écrit pour vous." },
+      { "qui": "Lucy", "a": "Kaby Melon", "texte": "« Dear Kaby »… « Cher Kaby », dans une vieille langue ! Voilà le vrai titre. Pendant trois ans, il n'a pas écrit pour le comte : il a écrit pour vous." },
       { "qui": "Madame Melon", "a": "Kaby Melon", "texte": "Toutes ces pages… C'est une lettre. Une seule et immense lettre." },
       { "effet": "retombent" },
       { "qui": "Kaby Melon", "a": "", "texte": "« Pas un jour sans penser à toi, mon fils »… Père… Et moi qui voulais y mettre le feu." },

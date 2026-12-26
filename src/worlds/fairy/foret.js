@@ -2,6 +2,7 @@
  * Les lieux où l'on suit un sentier : des ennemis rôdent, un chef attend au bout.
  *  - le bois de Magnolia (« Chasse aux bandits »), en deux zones : content/fairy/foret.json, decorForet.js ;
  *  - le mont Hakobe, ses hauteurs et sa grotte : content/fairy/hakobe.json, decorHakobe.js, decorGrotte.js ;
+ *  - le grand manoir du comte Ebar : content/fairy/residence.json, decorResidence.js ;
  *  - la Cascade des poissons volants, un endroit caché : content/fairy/peche.json, decorCascade.js.
  */
 import * as THREE from 'three';
@@ -12,6 +13,7 @@ import { construireCascade, PLAN_CASCADE } from './decorCascade.js';
 import { construireForet, PLANS_FORET } from './decorForet.js';
 import { BORNES_GROTTE, COFFRES_GROTTE, construireGrotte, POINTS_GROTTE } from './decorGrotte.js';
 import { construireHakobe, PLANS_HAKOBE } from './decorHakobe.js';
+import { BORNES_RESIDENCE, COFFRES_RESIDENCE, construireResidence, POINTS_RESIDENCE } from './decorResidence.js';
 import { jouerScene } from './hargeon.js';
 import { adressesTextures, feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
 
@@ -22,6 +24,7 @@ const DECORS = {
   hakobe: { construire: construireHakobe, ...PLANS_HAKOBE.hakobe, camera: 32, drapeau: 'hakobe_arrivee' },
   hauteurs: { construire: (scene, o) => construireHakobe(scene, { ...o, etage: 'hauteurs' }), ...PLANS_HAKOBE.hauteurs, camera: 32, drapeau: 'hauteurs_arrivee' },
   grotte: { construire: construireGrotte, bornes: BORNES_GROTTE, coffres: COFFRES_GROTTE, points: POINTS_GROTTE, camera: 21, drapeau: 'grotte_arrivee' },
+  residence: { construire: construireResidence, bornes: BORNES_RESIDENCE, coffres: COFFRES_RESIDENCE, points: POINTS_RESIDENCE, camera: 19, drapeau: 'residence_arrivee', ombres: true },
   cascade: { construire: construireCascade, ...PLAN_CASCADE, camera: 17, drapeau: 'cascade_arrivee' },
 };
 
@@ -77,10 +80,12 @@ export async function creerSceneSentier(jeu, o) {
       rodeurs.chaqueImage(api, dt, (x, z) => !bloque(x, z, decor.carte));
     },
     surQuitter: () => {
+      if (D.ombres) jeu.rendu.renderer.shadowMap.enabled = false;
       synchro.surQuitter?.();
       rodeurs.surQuitter();
     },
     surDemarrer: async (api) => {
+      if (D.ombres) jeu.rendu.renderer.shadowMap.enabled = true;
       synchro.surDemarrer?.(api);
       rodeurs.surDemarrer(api);
       // Chacun des deux joueurs joue ce récit chez lui (il arrive avec le changement de lieu).
