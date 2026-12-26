@@ -31,7 +31,7 @@ const dansTeinte = (t, [a, b]) => (a <= b ? t >= a && t <= b : t >= a || t <= b)
 /**
  * La nouvelle couleur d'un pixel. `regles` : dans l'ordre, la première qui convient s'applique :
  *  - quand : { teinte: [de, à] en degrés (peut passer par 0), s: [min, max], l: [min, max] } ;
- *  - vers : { t: nouvelle teinte, s: facteur de saturation, l: facteur de clarté }.
+ *  - vers : { t: nouvelle teinte, s: facteur de saturation (ou sFixe : nouvelle saturation), l: facteur de clarté }.
  */
 export function repeindrePixel([r, v, b], regles) {
   const [t, s, l] = versTsl(r, v, b);
@@ -39,7 +39,7 @@ export function repeindrePixel([r, v, b], regles) {
     if (quand.teinte && !dansTeinte(t, quand.teinte)) continue;
     if (quand.s && (s < quand.s[0] || s > quand.s[1])) continue;
     if (quand.l && (l < quand.l[0] || l > quand.l[1])) continue;
-    return versRvb(vers.t ?? t, Math.min(1, s * (vers.s ?? 1)), Math.min(1, l * (vers.l ?? 1)));
+    return versRvb(vers.t ?? t, vers.sFixe ?? Math.min(1, s * (vers.s ?? 1)), Math.min(1, l * (vers.l ?? 1)));
   }
   return [r, v, b];
 }

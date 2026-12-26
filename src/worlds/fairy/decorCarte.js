@@ -28,7 +28,7 @@ const CASES = {
   rocher: ['carte_montagnes', 128, 128, 128, 120],
   magnolia: ['carte_magnolia', 0, 0, 256, 248],
   hargeon: ['carte_hargeon', 0, 0, 256, 248],
-  shirotsume: ['carte_shirotsume', 40, 144, 176, 104],
+  shirotsume: ['carte_shirotsume', 26, 40, 204, 208],
 };
 
 /** Bruit GLSL et uniformes communs au sol et à la mer. */

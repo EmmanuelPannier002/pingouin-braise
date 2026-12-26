@@ -1,11 +1,11 @@
 /**
  * Le grand manoir de Shirotsume, sur sa terrasse, et sa grille fermée.
- * Bâti en volume avec les briques de la ville : la maison rose de Magnolia, repeinte en pierre claire et volets verts
- * (voir decorShirotsume.js, « facade_manoir »), des tourelles d'ardoise, un perron à colonnes.
- * Le jour où une vraie image `facade_manoir.png` arrive dans assets/textures/fairy/, elle la remplace toute seule.
+ * Bâti en volume avec les briques de la ville : sa façade de pierre rose à volets verts (`facade_manoir`, découpée comme
+ * la maison rose de Magnolia, voir decorShirotsume.js), des tourelles d'ardoise, un perron à colonnes.
  */
 import * as THREE from 'three';
 import { briques } from './decorVille.js';
+import { enRelief } from './relief.js';
 
 const { maison, boite, ombres, plat, image, matPierre } = briques;
 
@@ -325,8 +325,9 @@ function volutes(l, y, r) {
 
 /**
  * La clôture du manoir, de x = -demi à demi, sa grille fermée au milieu. Une muraille basse, des barreaux et des piliers.
+ * `imageGrille` : les deux vantaux de fer forgé ; sans elle, de simples barreaux.
  */
-export function construireCloture(demi) {
+export function construireCloture(demi, imageGrille) {
   const g = new THREE.Group();
   const [porte, pas] = [1.75, 4.1];
   for (const s of [-1, 1]) {
@@ -348,6 +349,7 @@ export function construireCloture(demi) {
       g.add(muret, dessus, grille, p);
       x = fin;
     }
+    if (imageGrille) continue;
     // Un vantail : la grille est cintrée, plus haute au milieu.
     const l = porte - 0.06;
     const vantail = barreaux(l, 2.5, 0);
@@ -356,6 +358,12 @@ export function construireCloture(demi) {
     vantail.add(cadre, volutes(l, 1.02, 0.17), volutes(l, 2.1, 0.13));
     vantail.position.set((s * porte) / 2, 0.02, 0);
     g.add(vantail);
+  }
+  const vantaux = enRelief(imageGrille, { largeur: porte * 2 + 0.06, profondeur: 0.13, bosses: 0.05, eclat: 0.12 });
+  if (vantaux) {
+    vantaux.position.set(0, 0.02, -0.06);
+    g.add(vantaux);
+    return ombres(g);
   }
   // Serrure et chaîne : on voit bien que c'est fermé.
   const serrure = boite(0.34, 0.42, 0.16, OR);

@@ -446,7 +446,7 @@ function marchandises(T, nom, cases, debut) {
 const ETALAGES = {
   vitrine_potions: { etageres: [1 / 3, 2 / 3], haut: 111 },
   vitrine_armes: { etageres: [68 / 178], haut: 178 },
-  vitrine_vetements: { etageres: [122 / 178], haut: 178 },
+  vitrine_vetements: { etageres: [41 / 134], haut: 134 },
 };
 
 /**
@@ -570,6 +570,108 @@ function balcon(A, P, trous, l, y) {
   return { demi, avance };
 }
 
+/** Les écailles d'enduit d'une façade, détourées : tout ce qui, dans ces coins du dessin, n'a pas la couleur du mur nu. */
+const ecaillesFaites = new WeakMap();
+function ecailles(image, { enduit: [ex, ey, el, eh], ecailles: coins }) {
+  if (ecaillesFaites.has(image)) return ecaillesFaites.get(image);
+  const lire = ([x, y, l, h]) => {
+    const toile = document.createElement('canvas');
+    toile.width = l;
+    toile.height = h;
+    const ctx = toile.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, -x, -y);
+    return [toile, ctx, ctx.getImageData(0, 0, l, h)];
+  };
+  const nu = lire([ex, ey, el, eh])[2].data;
+  const moyenne = [0, 1, 2].map((c) => nu.reduce((s, v, i) => (i % 4 === c ? s + v : s), 0) / (nu.length / 4));
+  const motifs = coins.map((coin) => {
+    const [toile, ctx, d] = lire(coin);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const ecart = moyenne.reduce((s, v, c) => s + Math.abs(d.data[i + c] - v), 0);
+      if (ecart < 34) d.data[i + 3] = 0;
+    }
+    ctx.putImageData(d, 0, 0);
+    return toile;
+  });
+  ecaillesFaites.set(image, motifs);
+  return motifs;
+}
+
+/** Sème ces écailles au hasard sur toute la toile. */
+function semerEcailles(ctx, image, plan, hasard) {
+  const { width, height } = ctx.canvas;
+  const motifs = ecailles(image, plan);
+  for (let k = 0; k < (width * height) / 9000; k++) {
+    const m = motifs[Math.floor(hasard() * motifs.length)];
+    ctx.drawImage(m, Math.floor((hasard() * (width + 60)) / 2) * 2 - 60, Math.floor((hasard() * (height + 60)) / 2) * 2 - 60);
+  }
+}
+
+/** Les écailles d'enduit d'une façade sur un mur peint ailleurs (les pignons) ; rien si elle n'en a pas. */
+export function ecaillerMur(ctx, T, nom, hasard) {
+  if (PLANS[nom]?.ecailles) semerEcailles(ctx, T[nom].image, PLANS[nom], hasard);
+}
+
+const oculusFaits = new Map();
+/**
+ * Lucarne ovale d'un pignon : l'arc de pierre de la porte, complété par son reflet, autour du vitrage de la petite fenêtre.
+ * `arche` : { x, y } milieu de la naissance de l'arc, `dehors` et `dedans` ses demi-axes, `cle` la demi-largeur et le haut de la clé (en pixels).
+ * `vitre` : rectangle du vitrage. Dos en z = 0, centrée sur y = 0.
+ */
+export function oculus(T, nom, { arche, vitre }, largeur) {
+  const { x, y, dehors, dedans, cle } = arche;
+  if (!oculusFaits.has(nom)) {
+    const { image } = T[nom];
+    const toile = (dessin) => {
+      const t = document.createElement('canvas');
+      t.width = dehors[0] * 2;
+      t.height = cle[1] * 2;
+      const ctx = t.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(dehors[0], cle[1]);
+      dessin(ctx);
+      const map = filtrerDecor(new THREE.CanvasTexture(t));
+      map.colorSpace = THREE.SRGBColorSpace;
+      return map;
+    };
+    const pierre = toile((ctx) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, dehors[0], dehors[1], 0, 0, Math.PI * 2);
+      ctx.rect(-cle[0], -cle[1], cle[0] * 2, cle[1] * 2);
+      ctx.clip();
+      for (const s of [1, -1]) {
+        ctx.scale(1, s);
+        ctx.drawImage(image, x - dehors[0], y - cle[1], dehors[0] * 2, cle[1], -dehors[0], -cle[1], dehors[0] * 2, cle[1]);
+      }
+      ctx.restore();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, dedans[0], dedans[1], 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    const verre = toile((ctx) => {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, dedans[0] + 3, dedans[1] + 3, 0, 0, Math.PI * 2);
+      ctx.clip();
+      const [vx, vy, vl, vh] = vitre;
+      for (const s of [-1, 0]) ctx.drawImage(image, vx, vy, vl, vh, s * vl, -vh / 2, vl, vh);
+      // L'ombre de l'encadrement, en haut.
+      ctx.strokeStyle = 'rgba(30, 14, 20, 0.55)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, dedans[0] + 1, dedans[1] + 1, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    });
+    oculusFaits.set(nom, { pierre, verre });
+  }
+  const { pierre, verre } = oculusFaits.get(nom);
+  const g = new THREE.Group();
+  g.add(enRelief(pierre, { largeur, profondeur: 0.16, bosses: 0.04 }), enRelief(verre, { largeur, profondeur: 0.03 }));
+  for (const m of g.children) m.position.y = (-cle[1] * largeur) / (dehors[0] * 2);
+  return g;
+}
+
 /** Peint le mur nu : enduit ou pierres, soubassement, et les ombres portées des pièces (la lumière vient d'en haut à gauche). */
 function peindreMur(T, nom, l, h, ombres, { pierreJusqua = 0 }) {
   const P = PLANS[nom];
@@ -594,6 +696,10 @@ function peindreMur(T, nom, l, h, ombres, { pierreJusqua = 0 }) {
     ctx.fillStyle = `rgba(90, 50, 30, ${0.03 + hasard() * 0.05})`;
     const [x, y] = [Math.floor((hasard() * t.width) / 4) * 4, Math.floor((hasard() * t.height) / 4) * 4];
     for (let j = 0; j < 4; j++) ctx.fillRect(x + Math.floor(hasard() * 5) * 4, y + j * 4, 12 + Math.floor(hasard() * 7) * 4, 4);
+  }
+  // Les écailles de l'enduit : celles du dessin, décollées de leur fond, semées sur tout le mur.
+  if (P.ecailles) {
+    semerEcailles(ctx, image, P, hasard);
   }
   if (P.pierre && pierreJusqua) {
     const [px, py, pl, ph] = P.pierre;
@@ -706,7 +812,8 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     if (devant && P.balcon && e === 1) {
       const { demi, avance } = balcon(A, P, trous, l, y1);
       if (large) for (const x of travees(demi)) placerFenetre(x, y1 + 0.1 + (hEtage - 0.15 - hFenetre) / 2 + 0.08);
-      if (T.panier_fleuri) objets.push(fleurir(T, 'panier_fleuri', [-1, 1].map((s) => bouquet(T, 'panier_fleuri', 0.95, s * (demi - 0.6), y1 + 0.42, avance + 0.02, s > 0))));
+      if (P.geraniums) objets.push(...geraniums(T, demi, y1 + 0.5, avance));
+      else if (T.panier_fleuri) objets.push(fleurir(T, 'panier_fleuri', [-1, 1].map((s) => bouquet(T, 'panier_fleuri', 0.95, s * (demi - 0.6), y1 + 0.42, avance + 0.02, s > 0))));
       continue;
     }
     const xs = rangee(y1 + 0.1, hEtage - 0.15);
@@ -722,7 +829,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     for (const [a, b] of [[-l / 2, d], [f, l / 2]]) if (b - a > 0.05) A.poutre(bas, [a, 0.19], [b, 0.19], { larg: 0.38, ep: 0.13, ombre: 0 });
   }
   if (passage) {
-    const marche = port ? [22, 12, 24, 10] : P.pierre ? P.poutre : [20, 363, 100, 18];
+    const marche = port ? [22, 12, 24, 10] : P.pierre || P.chaines ? P.poutre : [20, 363, 100, 18];
     A.poutre(marche, [passage.x1 - 0.12, 0.04], [passage.x2 + 0.12, 0.04], { larg: 0.09, ep: 0.68, ombre: 0 });
   }
   // Chaînes de pierre aux angles de la maison rose.
@@ -774,6 +881,22 @@ function bouquet(T, nom, largeur, x, y, z, miroir = false) {
   }
   g.computeVertexNormals();
   return g.translate(x, y + h / 2, z);
+}
+
+/** Deux jardinières de géraniums accrochées au garde-corps d'un balcon : le bac de pierre et ses fleurs, en deux rangs bombés. */
+function geraniums(T, demi, y, avance) {
+  const l = Math.min(1.3, demi * 0.7);
+  const bacs = [-1, 1].map((s) => {
+    const bac = new THREE.Mesh(new THREE.BoxGeometry(l * 0.78, 0.22, 0.3), new THREE.MeshLambertMaterial({ color: '#d8ab6c' }));
+    bac.position.set(s * (demi - l * 0.55), y + 0.1, avance + 0.12);
+    bac.castShadow = true;
+    return bac;
+  });
+  const rangs = [-1, 1].flatMap((s) => [
+    bouquet(T, 'geraniums', l, s * (demi - l * 0.55), y, avance + 0.2, s > 0),
+    bouquet(T, 'geraniums', l * 0.92, s * (demi - l * 0.55), y + 0.08, avance + 0.02, s < 0),
+  ]);
+  return [...bacs, fleurir(T, 'geraniums', rangs)];
 }
 
 /** Tous les bouquets d'un mur en un seul objet par image. */

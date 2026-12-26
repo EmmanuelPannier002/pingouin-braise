@@ -92,7 +92,8 @@ La caméra est derrière et au-dessus du joueur, tournée vers le nord : elle vo
 Passer en revue **chaque** face de l'objet : avant, arrière, deux côtés, dessus, les deux pans du toit, **les deux
 pignons**, dessous d'auvent, tranches. Une couleur unie (`plat(...)`) sur une grande surface à côté d'une image se voit
 tout de suite. Côtés et arrières : `murAvecFenetres()` ; pignon : `murNu()` ; muraille : `matPierre()` (`decorVille.js`).
-Une nouvelle façade = une nouvelle entrée dans `MURS_IMAGE`.
+Une nouvelle façade = une nouvelle entrée dans `MURS_IMAGE`. Pignon visible de la rue : une lucarne en relief et
+des écailles d'enduit (`oculus`, modèle : `decorShirotsume.js`), sinon il paraît nu.
 
 Autres pièges déjà rencontrés :
 
