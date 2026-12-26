@@ -115,7 +115,7 @@ const PLACES_GROUPE = {
   '4/2': COINS,
   '4/3': [[-6, -1], [-4, -2.2], [-1.4, -3.4], [-2, 0.6]],
   // La grosse servante au fond, sa troupe en arc devant elle.
-  '5/1': [[-4.4, -3.7], [-7, -1.9], [-1.5, -3.2], [-4.6, -0.9], [-1.5, -0.4]],
+  '5/1': [[-4.4, -3.7], [-7, -2], [-1.1, -3.3], [-4.9, -0.9], [-2.1, -0.2]],
   // Un banc de huit poissons volants : trois rangées en quinconce, de plus en plus haut dans l'air (3e nombre).
   '8/0': [[-7.3, -4, 1.7], [-4.6, -4.1, 1.85], [-1.9, -4.2, 1.7], [-6.1, -2.6, 0.85], [-3.4, -2.7, 0.95], [-0.9, -2.8, 0.85], [-5, -0.9, 0.12], [-2.3, -0.8, 0.16]],
   '4/4': [[-5.5, -0.8], [-4.4, -1.8], [-2.9, -2.8], [-1.2, -3.8]],
@@ -413,6 +413,7 @@ export function creerSceneCombat(jeu, options) {
 
   function majEquipe() {
     for (const u of etat.unites) {
+      if (!visuels[u.id]) continue; // il rejoint le combat, mais n'est pas encore entré en scène
       majPv(u);
       if (u.camp === 'heros') {
         const l = ui.lignesEquipe[u.id];

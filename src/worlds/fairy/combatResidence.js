@@ -161,10 +161,10 @@ export function construireDecorBibliotheque(scene) {
       else flammes.push(applique(g, o, x + 3.8, 2.7, 0));
     }
     scene.add(g);
-    for (const [x, z, n, s] of [[-8.6, -3.4, 7, 1], [-7.9, -3.8, 4, 3], [8.4, -3.5, 6, 2], [2.4, -4, 5, 4], [-2.6, -4.1, 4, 6]]) placer(scene, pileDeLivres(n, s), x, 0, z);
+    for (const [x, z, n, s] of [[-8.6, -3.4, 7, 1], [-7.9, -3.8, 4, 3], [8.4, -3.5, 6, 2], [2.4, -4, 5, 4], [-6, -4.1, 4, 6]]) placer(scene, pileDeLivres(n, s), x, 0, z);
     placer(scene, globe(), 9.7, 0, -3.1);
-    for (const x of [-10.4, 6.6, -4.9]) {
-      const c = placer(scene, chandelierSurPied(o, textures, 1.1), x, 0, -3.6);
+    for (const x of [-10.4, 6.6, -2.8]) {
+      const c = placer(scene, chandelierSurPied(o, textures, 1.1), x, 0, -4);
       flammes.push(c.userData.flamme);
     }
   });
