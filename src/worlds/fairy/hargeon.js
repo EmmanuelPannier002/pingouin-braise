@@ -16,6 +16,7 @@ import { creerFlammes } from '../../engine/effets.js';
 import { creerSceneExploration, el } from '../../engine/exploration.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { BORNES_HARGEON, BORNES_PORT, construireHargeon, construirePortHargeon, COFFRES_PORT, POINTS_HARGEON, POINTS_PORT } from './decorHargeon.js';
+import { VARIANTE } from './quartiersAlentour.js';
 import { adressesTextures, feuilleExploration } from './sprites.js';
 
 const decaler = ([x, z], [dx, dz]) => [x + dx, z + dz];
@@ -243,7 +244,7 @@ export async function creerSceneHargeon(jeu, o) {
     limiteChemin: 30000,
     decalageCamera: new THREE.Vector3(0, 9.5, 12.5),
     // La caméra suit le joueur partout : les maisons qui le cachent deviennent transparentes (creerEffaceur).
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -16, 16), z: Math.min(pos.z, 20) }),
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, VARIANTE ? -22 : -16, VARIANTE ? 22 : 16), z: Math.min(pos.z, 20) }),
     flou: [0.45, 3],
     joueur: { id: meneur.id, feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: directionDepart },
     compagnons: suite.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesSuite[i] })),

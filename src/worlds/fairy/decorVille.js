@@ -16,6 +16,9 @@ import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/dec
 import { repeter, calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creerLisiere } from './lisiere.js';
+import { barqueEnVolume } from './navires.js';
+import { decouper } from './alentours.js';
+import { alentoursMagnolia, SOLS_MAGNOLIA, VARIANTE } from './quartiersAlentour.js';
 import { construirePont } from './pontBombe.js';
 import { construireFacade, declarerPlan, ecaillerMur, facadeEnRelief, HAUT_STORE, oculus } from './facadesVille.js';
 import { volumeImage } from './decorCarte.js';
@@ -1749,29 +1752,33 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   // ---------- Sols ----------
   const PAS_HERBE = 6; // une image d'herbe couvre 6 unités
   // L'herbe partout, sauf dans le lit du canal.
-  for (const [z1, z2] of [
-    [-90, CANAL.z1],
-    [CANAL.z2, 80],
-  ]) {
+  const alentour = SOLS_MAGNOLIA[VARIANTE];
+  const trous = alentour?.trous ?? [];
+  const pelouses = [[-90, CANAL.z1], [CANAL.z2, 80]].flatMap(([z1, z2]) => decouper({ x1: -80, z1, x2: 80, z2 }, trous));
+  for (const { x1, z1, x2, z2 } of pelouses) {
     // Calée sur le monde : la lisière (plus bas) prolonge exactement le même dessin.
-    const herbe = calerAuMonde(image('sol_herbe') ?? textureSol('herbe', 64, 5), -80, z1, 80, z2, PAS_HERBE);
-    const pelouse = new THREE.Mesh(new THREE.PlaneGeometry(160, z2 - z1), new THREE.MeshLambertMaterial({ map: herbe }));
+    const herbe = calerAuMonde(image('sol_herbe') ?? textureSol('herbe', 64, 5), x1, z1, x2, z2, PAS_HERBE);
+    const pelouse = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: herbe }));
     pelouse.rotation.x = -Math.PI / 2;
-    pelouse.position.set(0, -0.02, (z1 + z2) / 2);
+    pelouse.position.set((x1 + x2) / 2, -0.02, (z1 + z2) / 2);
     pelouse.receiveShadow = true;
     scene.add(pelouse);
   }
 
   const rectsPaves = [];
   const rues = [];
-  const pave = (x1, z1, x2, z2, graine = 3) => {
+  const pave = (x1, z1, x2, z2, graine = 3, hauteur = null) => {
+    if (alentour && hauteur === null) {
+      x1 = Math.max(x1, -33.2);
+      x2 = Math.min(x2, 33.2);
+    }
     rectsPaves.push({ x1: x1 - 0.3, z1: z1 - 0.3, x2: x2 + 0.3, z2: z2 + 0.3 });
     rues.push({ x1, z1, x2, z2 });
     const tex = calerAuMonde(image('sol_paves') ?? textureSol('pave', 64, graine), x1, z1, x2, z2);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex, color: T.sol_paves ? '#ffffff' : '#efe6d8' }));
     m.rotation.x = -Math.PI / 2;
     // Les rues se recouvrent : chacune a sa hauteur, sinon le sol tremble quand la caméra bouge.
-    m.position.set((x1 + x2) / 2, (rectsPaves.length - 1) * 0.0015, (z1 + z2) / 2);
+    m.position.set((x1 + x2) / 2, hauteur ?? (rectsPaves.length - 1) * 0.0015, (z1 + z2) / 2);
     m.receiveShadow = true;
     scene.add(m);
   };
@@ -1784,6 +1791,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   pave(-34, 19, 34, 23.6);
   pave(-5, 23.5, 5, 40);
   pave(-26, 23.5, -6, 27.5);
+  for (const r of alentour?.paves ?? []) pave(r.x1, r.z1, r.x2, r.z2, 3, 0.013);
   // Allées du parc en terre.
   const terre = textureSol('terre', 64, 9);
   terre.repeat.set(23 / 4, 2 / 4);
@@ -1819,13 +1827,16 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   poser(lit, 0, (CANAL.z1 + CANAL.z2) / 2, -0.7);
   for (const z of [CANAL.z1, CANAL.z2]) {
     const bord = image('bord_canal', 120 / 1.5, 1);
+    if (VARIANTE === 'canaux') {
+      for (const [a, b] of [[-60, -37.2], [-33.2, 33.2], [37.2, 60]]) poser(boite(b - a, 0.75, 0.5, new THREE.MeshLambertMaterial({ map: image('bord_canal', (b - a) / 1.5, 1) })), (a + b) / 2, z, -0.3);
+    } else {
     const quai = boite(120, 0.75, 0.5, bord ? new THREE.MeshLambertMaterial({ map: bord }) : '#9a958a');
     poser(quai, 0, z, -0.3);
+    }
     // Petit muret le long de l'eau, sauf aux ponts.
     for (const [a, b] of [
-      [-60, -22.5],
+      ...(VARIANTE === 'canaux' ? [[-60, -37.2], [-33.2, -22.5], [2.5, 33.2], [37.2, 60]] : [[-60, -22.5], [2.5, 60]]),
       [-17.5, -2.5],
-      [2.5, 60],
     ]) {
       const pierres = image('bord_canal', (b - a) / 1.1, 0.5);
       const muret = boite(b - a, 0.55, 0.35, pierres ? new THREE.MeshLambertMaterial({ map: pierres }) : '#b0aa9c');
@@ -1879,7 +1890,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   // Les marches devant la porte restent franchissables (la porte est la sortie vers la guilde).
   for (const s of [-1, 1]) carte.obstacles.push({ x: s * 2.6, z: -41.7, r: 0.4 });
   // Haies et arbres sur la colline autour de la guilde.
-  for (const x of [-26, -20, -15, 15, 20, 26]) planter(Math.abs(x) === 20 ? 'arbre_porte_sud' : 'cerisier', x, -48 + (x % 3), 5, 0);
+  if (!VARIANTE) for (const x of [-26, -20, -15, 15, 20, 26]) planter(Math.abs(x) === 20 ? 'arbre_porte_sud' : 'cerisier', x, -48 + (x % 3), 5, 0);
   // Buissons au bord du parvis et de part et d'autre des marches.
   for (const [x, z, nom, l] of [
     [-12.2, -34, 'buisson_rond', 1.6],
@@ -2106,7 +2117,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   planter('buisson_rond', 21.2, 4.2, 1.6, 0.6);
   planter('buisson_rond', 32.6, 4.2, 1.6, 0.6);
   planter('cerisier', 20.5, -2.5, 4, 0.5);
-  planter('cerisier', 34.5, -1.5, 4.6, 0.5);
+  if (!VARIANTE) planter('cerisier', 34.5, -1.5, 4.6, 0.5);
 
   // ---------- Au sud du canal ----------
   const g = gare();
@@ -2121,7 +2132,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   }
   for (let x = -60; x < 20; x += 1.2) poser(boite(0.3, 0.06, 1.8, '#5a3a22'), x, 36, 0.02);
   // Maisons du quartier sud.
-  poserMaison({ l: 6, p: 6, etages: 2, face: 'nord', graine: graine++ }, -29, 28);
+  poserMaison({ l: 6, p: 6, etages: 2, face: 'nord', graine: graine++ }, -29, 28, Boolean(VARIANTE));
   poserMaison({ l: 7, p: 6, etages: 3, face: 'est', graine: graine++ }, -8.5, 32, true);
   poserMaison({ l: 7, p: 6, etages: 2, face: 'ouest', graine: graine++ }, 8.5, 35, true);
   // Le parc : arbres, bancs, massifs, kiosque.
@@ -2192,7 +2203,23 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
 
   // ---------- Arbres en bordure, au loin ----------
   const hasard = hasardGraine(42);
-  for (let i = 0; i < 46; i++) {
+  if (alentour) {
+    poserMaison({ l: 8, p: 7, etages: 3, face: 'sud', graine: 4 }, 29, -21);
+    const modeles = [[2, 0, '#b4523a'], [3, 1, '#4f6a8f'], [3, 2, '#b4523a'], [4, 1, '#b4523a'], [2, 2, '#4f6a8f'], [4, 0, '#4f6a8f']].map(([etages, facade, toit], i) => maison({ l: 7, p: 7, etages, face: 'sud', graine: facade + 3 * (i + 4), toit }).objet);
+    alentoursMagnolia(scene, {
+      modeles, reverbere, vegetal,
+      barque: () => barqueEnVolume(T, 'barque_bois', { largeur: 3.2 }),
+      matiere: (nom, rx, ry) => new THREE.MeshLambertMaterial({ map: image(nom, rx, ry) }),
+      pierre: (l, h, teinte) => { const m = matPierre(l, h, teinte); m.color.set(teinte).lerp(new THREE.Color('#ffffff'), 0.45); return m; },
+      sol: (nom, r, y) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(r.x2 - r.x1, r.z2 - r.z1), new THREE.MeshLambertMaterial({ map: calerAuMonde(image(nom), r.x1, r.z1, r.x2, r.z2) }));
+        m.rotation.x = -Math.PI / 2;
+        poser(m, (r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2, y);
+      },
+      eau: (r) => new THREE.MeshLambertMaterial({ map: calerAuMonde(image('eau_canal'), r.x1, r.z1, r.x2, r.z2, 5), emissive: 0x10304a, emissiveIntensity: 0.4 }),
+    }, VARIANTE);
+  }
+  for (let i = 0; i < (alentour ? 0 : 46); i++) {
     const angle = hasard() * Math.PI * 2;
     const r = 46 + hasard() * 18;
     const taille = 1.2 + hasard() * 1.2;
@@ -2210,7 +2237,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
     const { voile, touffes } = creerLisiere({
       zone: { x1: -40, z1: -50, x2: 40, z2: 42 },
       sols: [...rues, { x1: 7, z1: 26, x2: 30, z2: 28, terre: true }],
-      neutres: [{ x1: -40, z1: CANAL.z1 - 1, x2: 40, z2: CANAL.z2 + 1 }],
+      neutres: [{ x1: -40, z1: CANAL.z1 - 1, x2: 40, z2: CANAL.z2 + 1 }, ...trous],
       herbe: image('sol_herbe'),
       paves: image('sol_paves'),
       pasHerbe: PAS_HERBE,
@@ -2225,6 +2252,8 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
       zone: { x1: -40, z1: -56, x2: 40, z2: 44 },
       exclure: [
         ...rectsPaves,
+        ...trous,
+        ...(VARIANTE === 'terrasses' ? [-1, 1].flatMap((s) => [[33, 80, -90, 9], [33, 80, 23.6, 80], [15, 80, -90, -29]].map(([a, b, z1, z2]) => ({ x1: Math.min(s * a, s * b), x2: Math.max(s * a, s * b), z1, z2 }))) : []),
         ...seuils,
         // Parvis de la guilde, de la gare et de la cathédrale (dallés).
         { x1: -13.3, z1: -43.3, x2: 13.3, z2: -28.7 },
