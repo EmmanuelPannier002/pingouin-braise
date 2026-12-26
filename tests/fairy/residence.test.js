@@ -9,7 +9,7 @@ import shirotsume from '../../content/fairy/shirotsume.json';
 import { bloque, placeLibre } from '../../src/engine/collisions.js';
 import { separation } from '../../src/engine/espacement.js';
 import { PLAN_BIBLIOTHEQUE } from '../../src/worlds/fairy/bibliothequeEbar.js';
-import { chargerDonnees, nouvellesDonnees, objetsClesEnMain, partie } from '../../src/worlds/fairy/partie.js';
+import { chargerDonnees, equipeDeCombat, nouvellesDonnees, objetsClesEnMain, partie } from '../../src/worlds/fairy/partie.js';
 import { COFFRES_RESIDENCE, pansDeMur, PIECES, pieceDe, POINTS_RESIDENCE as R, seVoient, zonesResidence } from '../../src/worlds/fairy/planResidence.js';
 import { cameraShirotsume, COLLINE, hauteurShirotsume, LIEUX_SHIROTSUME as L, sentierColline } from '../../src/worlds/fairy/planShirotsume.js';
 import { PLACES_GRILLE } from '../../src/worlds/fairy/sceneGrille.js';
@@ -78,6 +78,20 @@ describe('la petite colline', () => {
   it('aucun arbre ne pousse sur le sentier', () => {
     for (const [nom, x, z, l] of COLLINE.arbres) expect(Math.abs(x - sentierColline(z)), nom).toBeGreaterThan(nom.startsWith('buisson') ? l / 2 : 1.5);
     expect(placeLibre(L.fenetre.x, L.fenetre.z + 1, {})).not.toBe(null);
+  });
+});
+
+describe('Lucy lit Daybreak', () => {
+  it('de la fuite dans le manoir jusqu\'aux frères Vanish, et elle seule', () => {
+    const lecteurs = (histoire) => {
+      const d = nouvellesDonnees();
+      chargerDonnees({ ...d, histoire: { ...d.histoire, ...histoire } });
+      return equipeDeCombat(['natsu', 'happy', 'lucy']).filter((h) => h.lecture).map((h) => h.id);
+    };
+    expect(lecteurs({})).toEqual([]);
+    expect(lecteurs({ passage_gagne: true })).toEqual(['lucy']);
+    expect(lecteurs({ passage_gagne: true, freres_vanish_vaincus: true })).toEqual([]);
+    expect(residence.combats.freres_vanish.heros).toContain('lucy');
   });
 });
 

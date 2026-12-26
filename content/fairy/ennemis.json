@@ -1068,7 +1068,7 @@
     "xp": 520,
     "joyaux": 1500,
     "protection": 1,
-    "gardeRevient": 3,
+    "gardeRevient": 5,
     "immunites": [
       "sonne"
     ],

@@ -16,6 +16,8 @@
  *
  *   --attaques oui     part de chaque attaque choisie par les ennemis
  *
+ *   --lecture lucy     ce héros lit pendant le combat : il ne joue qu'un tour sur deux (d'office contre les frères Vanish)
+ *
  *   --parade oui      le héros visé par une attaque chargée se défend (bon joueur)
  *   --levitation annonce  Happy (niveau 4) fait flotter celui que vise une attaque de terre annoncée (envol, charge)
  *   --levitation toujours   pareil, et le plus blessé le reste du temps
@@ -31,7 +33,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values: o } = parseArgs({
-  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'niveaux-fixes', 'essais', 'attaques', 'parade', 'levitation'].map((n) => [n, { type: 'string' }])),
+  options: Object.fromEntries(['combat', 'ennemis', 'groupe', 'meteo', 'equipe', 'equipement', 'objets', 'niveaux', 'niveaux-fixes', 'essais', 'attaques', 'parade', 'levitation', 'lecture'].map((n) => [n, { type: 'string' }])),
 });
 if (!o.combat && !o.ennemis && !o.groupe) {
   console.error('Usage : equilibrage.mjs --combat <id> | --ennemis a,b | --groupe <lieu>:<nom>   (détails en haut du script)');
@@ -89,7 +91,7 @@ if (o.combat) {
 const equipe = o.equipe?.split(',') ?? EQUIPES[o.combat] ?? duCombat ?? ['natsu', 'happy', 'lucy'];
 const equipement = Object.fromEntries(paires(o.equipement).map(([id, liste]) => [id, liste ? liste.split('+') : []]));
 // Le jeu donne toujours cette clé avant ce combat (garantirCle).
-if (['colosse_2', 'colosse_3', 'comte_ebar'].includes(o.combat) && !equipement.lucy) equipement.lucy = ['cle_tonnecorne', 'cle_plue'];
+if (['colosse_2', 'colosse_3', 'freres_vanish', 'comte_ebar'].includes(o.combat) && !equipement.lucy) equipement.lucy = ['cle_tonnecorne', 'cle_plue'];
 for (const id of Object.values(equipement).flat()) trouver(EQ, id, 'Équipement');
 const niveauxFixes = Object.fromEntries(paires(o['niveaux-fixes']).map(([id, n]) => [trouver(H, id, 'Héros').id, Number(n)]));
 const objetsDepart = Object.fromEntries(paires(o.objets).map(([id, n]) => [trouver(OBJETS, id, 'Objet').id, Number(n ?? 1)]));
@@ -198,7 +200,7 @@ function simuler(niveau, graine) {
   const preparer = (id) => {
     const etat = { ...P.creerEtatHeros(trouver(H, id, 'Héros')), niveau: niveauxFixes[id] ?? niveau, pv: 9999, pm: 9999 };
     if (equipement[id]) etat.equipement = equipement[id];
-    return P.definitionCombat(H[id], etat, EQ);
+    return { ...P.definitionCombat(H[id], etat, EQ), lecture: id === (o.lecture ?? (o.combat === 'freres_vanish' ? 'lucy' : null)) };
   };
   const heros = equipe.map(preparer);
   const etat = C.creerCombat({

@@ -1,6 +1,6 @@
 /**
  * La mise en scène de la quête du comte, chez lui : la bibliothèque (l'alerte, Daybreak, le comte vaincu et sa clé d'or) et la
- * cachette dessous (Lucy lit, les frères Vanish). Répliques : content/fairy/residence.json ; places : bibliothequeEbar.js et souterrainEbar.js.
+ * cachette dessous (Lucy lit, les frères Vanish, puis Natsu qui reste les finir). Répliques : content/fairy/residence.json ; places : bibliothequeEbar.js et souterrainEbar.js.
  * Chaque effet est joué par chacun chez soi à 2.
  */
 import * as THREE from 'three';
@@ -204,13 +204,17 @@ export function scenesBibliotheque({ T, decor }) {
 export function scenesSouterrain({ T, decor }) {
   const P = PLAN_SOUTERRAIN;
   const cadre = { position: [0.2, 5.6, 7.8], cible: [0.2, 0.5, -1.4] };
-  let lettresZ = false;
   return {
     miseEnPlace: () => T.entrer(P.equipe, cadre),
     async lire() {
       await T.marcher('lucy', ...P.lectrice.slice(0, 2), { dir: 'haut' });
       decor.pupitre.userData.livre.visible = true;
       await attendre(0.5);
+    },
+    /** Lucy reprend son livre et vient se battre avec les autres. */
+    async rejoindre() {
+      decor.pupitre.userData.livre.visible = false;
+      await T.marcher('lucy', ...P.equipe.lucy.slice(0, 2), { vitesse: 5, dir: 'haut' });
     },
     async freres() {
       T.tourner('natsu', 'haut');
@@ -222,64 +226,39 @@ export function scenesSouterrain({ T, decor }) {
       await attendre(0.4);
     },
     freresVaincus() {
-      T.poser('lucy', ...P.lectrice);
-      decor.pupitre.userData.livre.visible = true;
       T.poser('poele_battu', ...P.freres.frere_poele, 'bas');
       T.poser('sauteur_battu', ...P.freres.frere_sauteur, 'bas');
     },
-    /** Natsu s'assoit et s'endort : des Z montent. */
-    async repos() {
-      const p = T.fiche('natsu');
-      T.cacher('natsu');
-      T.poser('natsu_repos', p.x, p.z, 'droite');
-      lettresZ = true;
-      const ronfler = async () => {
-        while (lettresZ && T.scene()) {
-          const z = lettreZ();
-          T.scene().add(z);
-          await animer(1.3, (t) => {
-            z.position.set(p.x + 0.35 + Math.sin(t * 5) * 0.12 + t * 0.3, 1.35 + t * 0.9, p.z + 0.2);
-            z.scale.setScalar(0.22 + t * 0.26);
-            z.material.opacity = t < 0.8 ? 1 : (1 - t) * 5;
-          });
-          z.removeFromParent();
-        }
-      };
-      ronfler();
-      await attendre(1.6);
-    },
+    /** Lucy et Happy partent devant, avec le livre. */
     async remonter() {
       decor.pupitre.userData.livre.visible = false;
-      await Promise.all([T.marcher('lucy', 1, 4.4), T.marcher('happy', -0.6, 4.8)]);
-      lettresZ = false;
+      T.tourner('natsu', 'bas');
+      await Promise.all([
+        T.marcher('lucy', 1, 4.4).then(() => T.cacher('lucy')),
+        attendre(0.3).then(() => T.marcher('happy', -0.4, 4.6)).then(() => T.cacher('happy')),
+      ]);
     },
-    fin() {
-      lettresZ = false;
-      T.sortir();
+    async faceAFace() {
+      T.filmer({ position: [-1.6, 3.4, 4.6], cible: [-2, 0.8, -1.8] }, 0.9);
+      await T.marcher('natsu', -2.3, -0.3, { vitesse: 2.4, dir: 'haut' });
     },
-  };
-}
-
-let textureZ = null;
-/** Un Z de dormeur, en pixels. */
-function lettreZ() {
-  if (!textureZ) {
-    const toile = document.createElement('canvas');
-    toile.width = toile.height = 9;
-    const ctx = toile.getContext('2d');
-    for (const [couleur, d] of [['#1c2a4a', 1], ['#e6f2ff', 0]]) {
-      ctx.fillStyle = couleur;
-      for (let k = 0; k < 6; k++) {
-        ctx.fillRect(1 + k + d, 1 + d, 1, 1);
-        ctx.fillRect(1 + k + d, 6 + d, 1, 1);
-        ctx.fillRect(6 - k + d, 1 + k + d, 1, 1);
+    /** Natsu s'enflamme et saute sur les deux frères : la lumière emporte la fin. */
+    async finir() {
+      const p = T.fiche('natsu');
+      const feu = ['#ff7a1a', '#ffb830', '#ff4a1a', '#ffe48a'];
+      for (let k = 0; k < 3; k++) {
+        nuage(T.scene(), p.x, 0.2, p.z, { n: 16, couleur: feu[k], rayon: 0.7 + k * 0.25, taille: 0.45, duree: 0.8 });
+        await attendre(0.22);
       }
-    }
-    textureZ = new THREE.CanvasTexture(toile);
-    textureZ.magFilter = THREE.NearestFilter;
-    textureZ.colorSpace = THREE.SRGBColorSpace;
-  }
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: textureZ, transparent: true, depthTest: false }));
-  s.renderOrder = 30;
-  return s;
+      T.trembler(0.2, 0.9);
+      T.marcher('natsu', -2.7, -1.7, { vitesse: 8, dir: 'haut' });
+      await attendre(0.18);
+      for (const [x, z] of Object.values(P.freres)) {
+        nuage(T.scene(), x, 0.3, z + 0.2, { n: 22, couleur: feu[0], rayon: 1.3, taille: 0.7, duree: 1.1 });
+        nuage(T.scene(), x, 0.7, z + 0.3, { n: 14, couleur: feu[3], rayon: 0.8, taille: 0.5, duree: 0.9 });
+      }
+      await attendre(0.5);
+    },
+    fin: () => T.sortir(),
+  };
 }

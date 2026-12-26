@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import actions from '../../content/fairy/actions.json';
 import ennemis from '../../content/fairy/ennemis.json';
-import { atterrir, aUneActionEnAttente, choisirActionIA, creerCombat, creerHasard, debuterTour, estEnrage, executerAction, passerTour, unite } from '../../src/combat/index.js';
+import { atterrir, aUneActionEnAttente, choisirActionIA, creerCombat, creerHasard, debuterTour, estEnrage, executerAction, passerTour, tourImpose, unite } from '../../src/combat/index.js';
 
 const E = Object.fromEntries(ennemis.map((e) => [e.id, e]));
 const natsu = { id: 'natsu', nom: 'Natsu', stats: { pv: 9999, pm: 999, force: 60, vitesse: 12 }, actions: ['attaque', 'poing_acier_dragon', 'defense'] };
@@ -26,7 +26,7 @@ const types = (evts) => evts.map((e) => e.type);
 describe('les frères Vanish', () => {
   const contre = (actionId, cibleId = 'frere_poele') => () => ({ actionId, cibleId });
 
-  it('la poêle arrête tout, sauf le Poing d\'acier du dragon ; la garde revient au bout de trois de ses tours', () => {
+  it('la poêle arrête tout, sauf le Poing d\'acier du dragon ; la garde revient au bout de cinq de ses tours', () => {
     const c = combat([natsu], ['frere_poele', 'frere_sauteur']);
     const grand = unite(c, 'frere_poele');
     expect(types(jusqua(c, 'natsu', contre('attaque')).evts)).toContain('bloque');
@@ -36,7 +36,7 @@ describe('les frères Vanish', () => {
     expect(grand.pv).toBeLessThan(grand.pvMax);
     const tours = [];
     while (!grand.protection) tours.push(jouer(c));
-    expect(tours.filter((t) => t.u.id === 'frere_poele')).toHaveLength(3);
+    expect(tours.filter((t) => t.u.id === 'frere_poele')).toHaveLength(5);
     expect(types(tours.at(-1).evts)).toContain('garde_reprise');
   });
 
@@ -60,6 +60,21 @@ describe('les frères Vanish', () => {
       while (unite(c, tombe).pv > 0) jusqua(c, 'natsu', () => (unite(c, tombe).envol ? null : contre('attaque', tombe)()));
       expect(estEnrage(unite(c, reste))).toBe(true);
     }
+  });
+});
+
+describe('Lucy lit en se battant', () => {
+  it('elle joue un tour sur deux, et commence par jouer ; les autres jouent toujours', () => {
+    const c = combat([natsu, { ...lucy, lecture: true }], ['frere_sauteur']);
+    unite(c, 'frere_sauteur').stats.force = 1;
+    const tours = { natsu: [], lucy: [] };
+    while (tours.lucy.length < 6) {
+      const u = debuterTour(c);
+      const evts = tourImpose(c, u.id) ?? (aUneActionEnAttente(u) ? atterrir(c, u.id) : executerAction(c, u.camp === 'ennemis' ? choisirActionIA(c, u.id) : { acteurId: u.id, actionId: 'defense', cibleId: u.id }));
+      tours[u.id]?.push(evts[0].type);
+    }
+    expect(tours.lucy).toEqual(['action', 'tour_lecture', 'action', 'tour_lecture', 'action', 'tour_lecture']);
+    expect(new Set(tours.natsu)).toEqual(new Set(['action']));
   });
 });
 

@@ -16,7 +16,7 @@ export const PLAN_SOUTERRAIN = {
   salle: S,
   entree: [0, 4.4],
   pupitre: { x: 3.9, z: -2.7 },
-  equipe: { natsu: [-0.9, 0.9, 'haut'], lucy: [1.9, -0.4, 'haut'], happy: [-2.5, 1.5, 'haut'] },
+  equipe: { natsu: [-0.6, -0.4, 'haut'], lucy: [2, -0.6, 'haut'], happy: [0.75, -0.1, 'haut'] },
   lectrice: [3.9, -1.75, 'haut'],
   freres: { frere_poele: [-3.7, -2.1], frere_sauteur: [-1.7, -3.1] },
 };

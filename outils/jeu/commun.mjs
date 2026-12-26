@@ -68,12 +68,13 @@ export async function ouvrirPage(contexte, nom, erreurs = []) {
   return page;
 }
 
-/** Dans la page : règle l'équipe, son niveau (PV et PM pleins) et les clés de Lucy. À passer à page.evaluate. */
-export async function preparerEquipe({ equipe, niveau, cles }) {
+/** Dans la page : règle l'équipe, son niveau (PV et PM pleins), les clés de Lucy et des drapeaux de l'histoire. À passer à page.evaluate. */
+export async function preparerEquipe({ equipe, niveau, cles, drapeaux }) {
   const { XP_NIVEAUX } = await import('/src/progression/progression.js');
   const { chargerDonnees, exporterDonnees } = await import('/src/worlds/fairy/partie.js');
   const p = window.__partie;
   if (equipe) p.equipe = equipe;
+  for (const d of drapeaux?.split(',') ?? []) p.histoire[d] = true;
   if (niveau) {
     // Les PV sont ramenés à leur maximum au début du combat.
     for (const id of Object.keys(p.heros)) p.heros[id] = { ...p.heros[id], niveau, xp: XP_NIVEAUX[niveau - 1], pv: 9999, pm: 9999 };

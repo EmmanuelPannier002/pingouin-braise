@@ -207,18 +207,20 @@ D'autres mondes pourront s'ajouter comme des modules.
      Daybreak, le comte jaillit du plancher, dit que le livre est nul, et des servantes sortent d'un passage secret. Nouveau combat, puis tout le monde s'échappe par ce passage ;
   6. **le grand manoir** (`planResidence.js`, `decorResidence.js`) : dix pièces à explorer librement, des groupes de servantes, six coffres, une lacryma.
      La **clé d'or de la trappe** est dans le secrétaire de la chambre du comte ;
-  7. **la cachette** sous la bibliothèque (`souterrainEbar.js`) : Lucy lit le livre pendant que Natsu et Happy affrontent les **frères Vanish** (niveau 5 conseillé) ;
-  8. Natsu s'endort. En haut, **Lucy et Happy seuls contre le comte Ebar** ; à 70 % de ses PV il appelle Virgo, et Natsu arrive avec toute sa vie et toute sa magie ;
+  7. **la cachette** sous la bibliothèque (`souterrainEbar.js`) : Natsu, Lucy et Happy affrontent les **frères Vanish** (niveau 5 conseillé), Lucy toujours plongée dans son livre ;
+  8. les deux frères sont blessés : Natsu reste les finir (« partez devant »). En haut, **Lucy et Happy seuls contre le comte Ebar** ; à 70 % de ses PV il appelle Virgo, et Natsu arrive avec toute sa vie et toute sa magie ;
   9. **la clé d'or de Virgo** tombe de la ceinture du comte (objet clé). Ses statistiques d'esprit de Lucy restent à décider par Emmanuel ;
   10. **le vrai livre** (`sceneVraiLivre.js`) : Kaby Melon voulait des cendres, Lucy insiste, les lettres de « DAYBREAK » se rangent en « DEAR KABY » puis tout le texte
       sort des pages. Natsu refuse les 2 millions ; Maître Makarov ne donne que **2 500 joyaux**.
   L'étape de la mission reste `acceptee` ; l'avancée tient dans des drapeaux (`melon_rencontre`, `tenue_servante`, `lucy_en_servante`, puis ceux de
   `residence.json` › `drapeaux`), donc une partie où la quête était déjà acceptée continue là où elle en était, même si la tenue avait été achetée en premier.
   - **Frères Vanish** : ils tapent fort et jouent ensemble. Celui à la poêle **bloque toutes les attaques** jusqu'à ce que le Poing d'acier du dragon brise
-    sa garde ; il la reprend après trois de ses tours. Il est immunisé à l'étourdissement. L'autre saute souvent. La **furie** ne vient que quand l'un des deux tombe.
+    sa garde ; il la reprend après cinq de ses tours (« n'abusons quand même pas » : le sort coûte cher). Il est immunisé à l'étourdissement. L'autre saute souvent. La **furie** ne vient que quand l'un des deux tombe.
+  - **Lecture** (idée d'Emmanuel) : de la fuite dans le manoir jusqu'à la victoire sur les frères Vanish, Lucy lit Daybreak et ne joue qu'**un tour sur deux**, dans tous
+    les combats. Ses esprits, eux, jouent à chaque tour : c'est le moment de les appeler. Contre le comte, elle a fini le livre et joue normalement (`residence.json` › `lecture`).
   - **Comte Ebar** : tout en terre, donc la Lévitation de Happy sert. Il creuse des tunnels et ressort sous quelqu'un ; **Rebond de terre** : il se met en boule et
     touche 4 fois au hasard. **Virgo** reste 3 tours : grosse gifle, ou elle s'enterre.
-  - Repères (simulation, `outils/jeu/equilibrage.mjs`) : frères Vanish environ 6 chances sur 10 au niveau 5, 9 sur 10 au niveau 6 ; comte Ebar 1 sur 2 au niveau 5, presque 9 sur 10 au niveau 6.
+  - Repères (simulation, `outils/jeu/equilibrage.mjs`) : frères Vanish sans objet environ 1 chance sur 2 au niveau 5, 8 sur 10 au niveau 6 (presque sûr avec deux éthers et deux potions) ; comte Ebar 1 sur 2 au niveau 5, presque 9 sur 10 au niveau 6.
   - **Images provisoires** : servantes, comte, frères Vanish et Virgo sont dessinés par un script, à remplacer par celles de ChatGPT (même nom, même découpage).
 - **Objets clés** (demande d'Emmanuel : « c'est un peu RPG ») : une section à part dans l'onglet Objets, remplie par `content/fairy/objetsCles.json`
   (un objet = un drapeau de l'histoire ; rien de plus dans la sauvegarde). Tenue de servante, Daybreak, clé de la trappe, clé de Virgo.

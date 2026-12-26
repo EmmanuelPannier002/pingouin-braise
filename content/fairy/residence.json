@@ -58,7 +58,7 @@
     "remonter": "Remonter dans la bibliothèque (Entrée)",
     "introFreres": "Les frères Vanish passent à l'attaque !",
     "introComte": "Le comte Ebar fait trembler le plancher !",
-    "victoireFreres": "Les frères Vanish sont vaincus ! Natsu a bien mérité un peu de repos.",
+    "victoireFreres": "Les frères Vanish sont blessés, à bout de forces. Natsu va s'occuper d'eux !",
     "victoireComte": "Le comte Ebar est vaincu ! Lucy peut rapporter Daybreak à Kaby Melon.",
     "defaite": "Vos forces vous abandonnent… Vous perdez {joyaux} joyaux, et vous vous réveillez près de la lacryma du manoir.",
     "retourLacryma": "Se réveiller près de la lacryma",
@@ -181,7 +181,7 @@
     "evasion": [
       { "qui": "Comte Ebar", "a": ["Natsu", "Lucy", "Happy"], "texte": "Mes beautés ! Ma moquette ! Toutes les servantes, ICI !" },
       { "qui": "Happy", "a": ["Natsu", "Lucy"], "texte": "Pendant que vous tapiez, j'ai vu un truc : une serrure en or, dans le plancher !" },
-      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Une cachette ! C'est là qu'il me faut lire. Mais d'abord, on file d'ici !" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Une cachette ! Un coin tranquille pour lire ! Mais d'abord, on file d'ici !" },
       { "effet": "fumee" },
       { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Dans le passage ! On court !" },
       { "effet": "fuite" }
@@ -190,42 +190,48 @@
       { "qui": "Happy", "a": ["Natsu", "Lucy"], "texte": "Aye… On les a semées. Je crois. Ça sent le fromage." },
       { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "On est dans le cellier du manoir. Cette serrure, dans la bibliothèque… sa clé est sûrement cachée dans les affaires du comte." },
       { "qui": "Natsu", "a": "Lucy", "texte": "Alors on visite ! Avec un peu de chance, on croisera du monde." },
-      { "qui": "Lucy", "a": "Natsu", "texte": "Moi, je garde Daybreak. Une fois la clé trouvée, on revient à la bibliothèque et je le lis au calme." }
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Et moi, je commence Daybreak tout de suite. Je sais lire en marchant." },
+      { "qui": "Happy", "a": "Lucy", "texte": "Et si on tombe sur des servantes ?" },
+      { "qui": "Lucy", "a": "Happy", "texte": "Je lirai aussi ! Un tour je me bats, un tour je tourne la page. Mes esprits feront le reste." }
     ],
     "lecture": [
       { "effet": "miseEnPlace" },
-      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Un pupitre, une lampe, et des murs d'un mètre. Personne ne me dérangera ici." },
-      { "qui": "Natsu", "a": "Lucy", "texte": "Lis tranquille. Si quelqu'un vient, il est pour nous." },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Un pupitre, une lampe, et des murs d'un mètre. Enfin un endroit calme pour finir Daybreak !" },
+      { "qui": "Natsu", "a": "Lucy", "texte": "Lis tranquille. Personne ne viendra te chercher ici." },
       { "effet": "lire" },
       { "qui": "Lucy", "a": "", "texte": "Cette histoire est vraiment mauvaise… et pourtant, elle est signée d'un très grand écrivain. Pourquoi ?" },
       { "effet": "freres" },
-      { "qui": "Vanish à la poêle", "a": ["Natsu", "Happy"], "texte": "Alors c'est vous, les mages qui mettent le bazar ? Le comte nous paie cher. Très cher." },
-      { "qui": "Vanish le sauteur", "a": ["Natsu", "Happy"], "texte": "Les frères Vanish ! Lui devant, moi au-dessus, et vous par terre." },
+      { "qui": "Vanish à la poêle", "a": ["Natsu", "Lucy", "Happy"], "texte": "Alors c'est vous, les mages qui mettent le bazar ? Le comte nous paie cher. Très cher." },
+      { "qui": "Vanish le sauteur", "a": ["Natsu", "Lucy", "Happy"], "texte": "Les frères Vanish ! Lui devant, moi au-dessus, et vous par terre." },
       { "qui": "Happy", "a": "Natsu", "texte": "Natsu, sa poêle est plus grande que moi. Tu crois qu'il y cuit du poisson ?" },
       { "qui": "Vanish à la poêle", "a": "Happy", "texte": "Elle arrête tout : les coups, les sorts, les chats. Personne n'a jamais brisé ma garde !" },
       { "qui": "Natsu", "a": "Vanish à la poêle", "texte": "Une poêle ? Mon poing d'acier en a plié des plus dures !" },
-      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Occupez-vous d'eux ! Il me reste trois chapitres !" }
+      { "effet": "rejoindre" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Je viens avec vous ! Il me reste trois chapitres, je les lirai entre deux coups." }
     ],
     "encoreFreres": [
       { "effet": "miseEnPlace" },
-      { "effet": "lire" },
       { "effet": "freres" },
-      { "qui": "Vanish le sauteur", "a": ["Natsu", "Happy"], "texte": "Encore debout ? On vous attendait, on s'est même échauffés." },
-      { "qui": "Natsu", "a": ["Vanish à la poêle", "Vanish le sauteur"], "texte": "Cette fois, c'est la poêle qui va chauffer !" }
+      { "qui": "Vanish le sauteur", "a": ["Natsu", "Lucy", "Happy"], "texte": "Encore debout ? On vous attendait, on s'est même échauffés." },
+      { "qui": "Natsu", "a": ["Vanish à la poêle", "Vanish le sauteur"], "texte": "Cette fois, c'est la poêle qui va chauffer !" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Et moi, je reprends à la page cent douze !" }
     ],
     "apresFreres": [
       { "effet": "freresVaincus" },
-      { "qui": "Natsu", "a": "Happy", "texte": "Et voilà… deux frères bien cuits. Ouf. Je m'assois… cinq minutes…" },
-      { "effet": "repos" },
-      { "qui": "Happy", "a": "Lucy", "texte": "Il dort. Il ronfle, même." },
-      { "qui": "Lucy", "a": "Happy", "texte": "J'ai fini ! Ce livre cache un secret, et je crois savoir lequel. Il faut le rapporter à Kaby Melon, pas le brûler !" },
-      { "qui": "Happy", "a": "Lucy", "texte": "Et Natsu ?" },
-      { "qui": "Lucy", "a": "Happy", "texte": "Laissons-le reprendre des forces. On remonte voir si la voie est libre." },
-      { "effet": "remonter" }
+      { "qui": "Vanish à la poêle", "a": "Natsu", "texte": "Ma… ma poêle… On n'a pas dit… notre dernier mot…" },
+      { "qui": "Happy", "a": ["Natsu", "Lucy"], "texte": "Ils sont blessés, mais ils essaient encore de se relever !" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Et moi, j'ai fini ! Ce livre cache un secret, et je crois savoir lequel. Il faut le rapporter à Kaby Melon, pas le brûler !" },
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "OK, je m'occupe de finir ces deux-là. Partez devant !" },
+      { "qui": "Lucy", "a": "Natsu", "texte": "Tu nous rejoins vite, hein ?" },
+      { "qui": "Natsu", "a": "Lucy", "texte": "Le temps de les faire griller, et j'arrive !" },
+      { "effet": "remonter" },
+      { "effet": "faceAFace" },
+      { "qui": "Natsu", "a": ["Vanish à la poêle", "Vanish le sauteur"], "texte": "Bon. À nous trois, maintenant." },
+      { "effet": "finir" }
     ],
     "comteAttend": [
       { "effet": "miseEnPlace" },
-      { "qui": "Lucy", "a": "Happy", "texte": "Personne. On prend la fenêtre, on réveille Natsu, et…" },
+      { "qui": "Lucy", "a": "Happy", "texte": "Personne. On attend Natsu près de la fenêtre, et…" },
       { "effet": "surgir" },
       { "qui": "Comte Ebar", "a": "Lucy", "texte": "Coucou, la moche ! Tu as trouvé un secret dans MON livre ? Un trésor ? Une carte ? Dis-moi tout !" },
       { "qui": "Lucy", "a": "Comte Ebar", "texte": "Vous avez obligé un homme à écrire ça pour vous vanter. Vous ne saurez rien du tout !" },
@@ -243,7 +249,7 @@
     "victoireComte": [
       { "effet": "comteBattu" },
       { "qui": "Comte Ebar", "a": "", "texte": "Ma… moustache…" },
-      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Il est plus solide qu'il en a l'air ! Et l'autre, là, la géante ? Je me suis réveillé accroché à son tablier." },
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Il est plus solide qu'il en a l'air ! Et l'autre, là, la géante ? Elle est passée par la cave, je me suis accroché à son tablier !" },
       { "qui": "Lucy", "a": "Natsu", "texte": "Virgo ! La grosse servante était un esprit, depuis le début : il l'appelait avec une clé d'or." },
       { "effet": "cle" },
       { "qui": "Lucy", "a": "", "texte": "La clé d'or de la Vierge… Il ne s'en servira plus pour faire le ménage." },
@@ -254,10 +260,11 @@
       { "effet": "fin" }
     ]
   },
+  "lecture": { "note": "Lucy lit Daybreak : dans tous les combats entre ces deux drapeaux, elle ne joue qu'un tour sur deux.", "heros": "lucy", "depuis": "passage_gagne", "jusqua": "freres_vanish_vaincus" },
   "combats": {
     "servantes": { "ennemis": ["servante_balai", "grosse_servante", "servante_plumeau", "servante_plateau", "servante_seau"], "decor": "bibliotheque", "intro": "introServantes" },
     "passage": { "ennemis": ["servante_plateau", "servante_balai", "servante_seau"], "decor": "bibliotheque", "intro": "introPassage" },
-    "freres_vanish": { "ennemis": ["frere_poele", "frere_sauteur"], "heros": ["natsu", "happy"], "decor": "souterrain", "intro": "introFreres" },
+    "freres_vanish": { "ennemis": ["frere_poele", "frere_sauteur"], "heros": ["natsu", "happy", "lucy"], "decor": "souterrain", "intro": "introFreres" },
     "comte_ebar": { "ennemis": ["comte_ebar"], "heros": ["lucy", "happy"], "arrivee": { "avec": "virgo_comte", "heros": "natsu" }, "decor": "bibliotheque", "intro": "introComte" }
   },
   "groupes": {

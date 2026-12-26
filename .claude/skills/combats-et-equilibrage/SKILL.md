@@ -124,6 +124,8 @@ doivent cacher les pieds d'un combattant : vérifier à 3 et à 4 (Tauros invoqu
 
 Modèles de la quête du comte (`ennemis.json`, `tests/combat/residence.test.js`) : une **garde** qu'un seul coup brise (« il bloque toutes les attaques »), une furie qui ne vient
 que lorsque le partenaire tombe, un boss qui appelle un esprit à un seuil de PV, et un héros qui **rejoint** le combat au même moment (`arrivee` de `creerCombat`).
+Une règle qui coûte cher à chaque fois lasse (la garde revenait au bout de 3 tours : « n'abusons quand même pas », donc 5). Un handicap lié à l'histoire plaît s'il pousse à jouer
+autrement : Lucy **lit** et joue un tour sur deux (`lecture` d'un héros), « le mieux, c'est de faire des invocations ». Il se voit : pose, icône, petit livre dans l'ordre des tours.
 Rien de lumineux ni de haut (chandelier) devant la place d'un combattant : regarder le plus gros groupe dans le nouveau fond.
 
 ## 7. Vérifier

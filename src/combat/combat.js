@@ -259,6 +259,8 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     charge: null,
     genre: def.genre ?? null,
     garde: null, // ids des unités dont il prend les coups (effet 'garde')
+    // Plongé dans un livre, il ne joue qu'un tour sur deux. Ce que sera son prochain tour : 'joue' ou 'lit' (null : il ne lit pas).
+    lecture: def.lecture ? 'joue' : null,
     ia: def.ia ? { ...def.ia } : null,
     // IA quand il reste moins de la moitié des PV (Bora devient plus dangereux).
     iaAffaibli: def.iaAffaibli ? { ...def.iaAffaibli } : null,
@@ -530,7 +532,7 @@ function finDeTour(etat, acteur, evenements) {
     etat.actifId = null;
     return;
   }
-  const aAgi = !['passe', 'tour_horloge', 'malade', 'tour_sonne'].includes(evenements[0].type);
+  const aAgi = !['passe', 'tour_horloge', 'malade', 'tour_sonne', 'tour_lecture'].includes(evenements[0].type);
   if (aAgi && deuxiemeActionPossible(acteur) && !enAttente(acteur) && camp(etat, campAdverse(acteur.camp)).some(estVivant)) {
     acteur.rejoue = true;
     if (etat.actions[idAction]?.uneFoisParTour) acteur.bloquee = idAction;
@@ -541,6 +543,8 @@ function finDeTour(etat, acteur, evenements) {
   }
   acteur.rejoue = false;
   acteur.bloquee = null;
+  // Il vient de jouer : au prochain tour, il lit.
+  if (acteur.lecture && (aAgi || evenements[0].type === 'passe')) acteur.lecture = 'lit';
   if (acteur.gardeBrisee && estVivant(acteur) && --acteur.gardeBrisee.tours <= 0) {
     acteur.protection = acteur.gardeBrisee.protection;
     acteur.gardeBrisee = null;
@@ -941,6 +945,7 @@ export function aUneActionEnAttente(u) {
  * Tour imposé : l'unité ne choisit rien ce tour-ci. Renvoie les événements, ou null si elle joue normalement.
  *  - sonné : { type: 'tour_sonne', acteur } (une seule fois : il rejoue normalement ensuite)
  *  - malade : { type: 'malade', acteur }
+ *  - plongé dans son livre (`lecture`), un tour sur deux : { type: 'tour_lecture', acteur }
  *  - dans l'horloge : { type: 'tour_horloge', acteur, cibles }, puis { type: 'soin', … } (20 % des PV max),
  *    { type: 'pm', … } (10 % des PM max, s'il lui en manque) et { type: 'liberation', cible } quand l'horloge s'ouvre.
  */
@@ -964,6 +969,9 @@ export function tourImpose(etat, acteurId) {
   } else if (acteur.statuts.sonne > 0) {
     evenements = [{ type: 'tour_sonne', acteur: acteur.id, cibles: [] }];
     acteur.statuts.sonne -= 1;
+  } else if (acteur.lecture === 'lit' && !acteur.rejoue && !enAttente(acteur)) {
+    evenements = [{ type: 'tour_lecture', acteur: acteur.id, cibles: [] }];
+    acteur.lecture = 'joue';
   }
   if (!evenements) return null;
   replacerApresAction(acteur, 1);

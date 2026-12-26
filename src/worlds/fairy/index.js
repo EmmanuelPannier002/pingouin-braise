@@ -1836,7 +1836,6 @@ async function sceneSouterrain(jeu, { recit } = {}) {
     pnj: cle
       ? [
           ...acteursEquipe(),
-          { ...acteur(H.natsu), id: 'natsu_repos', sprite: 'natsu', pose: 'affaibli' },
           ...freres.map((id) => acteur(E[id])),
           ...freres.map((id) => ({ ...acteur(E[id]), id: `${id.slice(6)}_battu`, sprite: id, pose: 'affaibli' })),
         ]

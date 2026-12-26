@@ -95,6 +95,8 @@ html, body {
 .jeton.lenteur::after { content: '«'; color: #c08cff; }
 
 /* Le sablier : tout petit entre deux têtes ; quand il passe, il file vers le haut. */
+.jeton.lit .jeton-tete { filter: grayscale(0.55) brightness(0.72); }
+.jeton.lit::after { content: ''; position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; background: var(--icone-lecture) center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 1px 0 #181226) drop-shadow(0 0 1px #181226); }
 .jeton-sablier { flex: none; width: 14px; height: 18px; margin: 0 -1px; pointer-events: auto; cursor: help; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.7)); }
 .jeton-sablier svg { display: block; width: 100%; height: 100%; }
 .jeton-sablier.parti { animation: sablierFile 0.45s linear both; }
@@ -197,6 +199,7 @@ html, body {
 .icone-etat.malus { border-color: #ff7a6a; }
 .icone-image { position: absolute; inset: 1px; background: var(--provisoire) center / 18px no-repeat; image-rendering: pixelated; }
 .icones-images .icone-image { background: var(--icones-etats) var(--place) / 800% 800%; image-rendering: auto; }
+.icones-images .icone-image.dessinee { background: var(--provisoire) center / 18px no-repeat; image-rendering: pixelated; }
 .icone-tours {
   position: absolute; right: -4px; bottom: -5px; min-width: 9px; padding: 0 2px; font-size: 10px; line-height: 12px; text-align: center;
   color: #fff; background: #181226; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 6px; text-shadow: none;

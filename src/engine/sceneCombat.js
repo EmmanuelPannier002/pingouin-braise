@@ -40,9 +40,9 @@ import { entreeDeDepart, entreeVoisine } from './curseur.js';
 import { creerEcranVictoire } from './finCombat.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
-import { creerPousse, eclair, faireTomberMot, jaillirRochers, laisserTomber, lancerGraine, liberer, planterBoxeuse } from './effetsCombat.js';
+import { creerLivreOuvert, creerPousse, eclair, faireTomberMot, jaillirRochers, laisserTomber, lancerGraine, liberer, planterBoxeuse } from './effetsCombat.js';
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
-import { creerIcone, installerBulle, preparerIcones } from './icones.js';
+import { creerIcone, imageLecture, installerBulle, preparerIcones } from './icones.js';
 import { habillerJauges } from './jauges.js';
 import { creerPanneauEnnemi } from './panneauEnnemi.js';
 import { portrait } from './portraits.js';
@@ -77,6 +77,10 @@ const placeRenfort = ([x, z]) => [x + DERRIERE_INVOCATEUR[0], z + DERRIERE_INVOC
 const DERRIERE_ENNEMI = [-2.1, -1.9];
 /** Où il se met pour protéger quelqu'un : juste devant lui, côté ennemis (décalage). */
 const DEVANT_PROTEGE = [-2.1, 0, 0.35];
+
+/** Pose de celui qui lit (ligne, image), et où il tient son livre (décalage par rapport à ses pieds). */
+const POSE_LECTURE = ['magie', 0];
+const LIVRE_EN_MAIN = [-0.42, 0.98, 0.12];
 
 /** Hauteur où passe quelqu'un qui agit sans se poser. */
 const HAUTEUR_SURVOL = 1.9;
@@ -252,6 +256,12 @@ export function creerSceneCombat(jeu, options) {
     sprite.maillage.userData.idUnite = u.id;
     scene.add(sprite.objet);
     visuels[u.id] = { sprite, def, base: sprite.objet.position.clone(), portrait: portrait(image, image.width / FEUILLE_COMBAT.colonnes) };
+    if (u.lecture) {
+      const livre = (visuels[u.id].livre = creerLivreOuvert());
+      livre.position.set(...LIVRE_EN_MAIN);
+      sprite.maillage.add(livre);
+      sprite.figer(...POSE_LECTURE);
+    }
   }
 
   // ---------- Interface ----------
@@ -259,6 +269,7 @@ export function creerSceneCombat(jeu, options) {
   function construireUI() {
     ui = { souvenirs: {} };
     ui.racine = el('div', 'combat');
+    ui.racine.style.setProperty('--icone-lecture', `url("${imageLecture()}")`);
     // Espace est déjà pris en compte à l'appui (surTouche) : le relâcher ne doit pas cliquer une 2e fois.
     ui.racine.addEventListener('keyup', (e) => e.code === 'Space' && !ui.panneau.el.contains(e.target) && e.preventDefault());
     ui.frise = el('div', 'combat-frise');
@@ -365,6 +376,7 @@ export function creerSceneCombat(jeu, options) {
     if (u.garde?.length) liste.push({ icone: 'protecteur', genre: 'bonus', nom: `Protège ${u.garde.map((id) => unite(etat, id).nom).join(' et ')}`, aide: `Prend tous les dégâts à la place de ${u.garde.map((id) => unite(etat, id).nom).join(' et ')}.`, duree: `S'arrête au prochain tour de ${u.nom}.` });
     const gardien = gardienDe(etat, u);
     if (gardien) liste.push({ icone: 'protege', genre: 'bonus', nom: `Derrière ${gardien.nom}`, aide: `${gardien.nom} prend tous les dégâts à sa place.`, duree: `S'arrête au prochain tour de ${gardien.nom}.` });
+    if (u.lecture) liste.push({ icone: 'lecture', genre: 'neutre', nom: 'Lecture', aide: 'Lit un livre en se battant : ne joue qu\'un tour sur deux.', duree: u.lecture === 'lit' ? `Au prochain tour de ${u.nom} : lecture.` : `Au prochain tour de ${u.nom} : à toi de jouer.` });
     if (u.graine) liste.push({ icone: 'poison', genre: 'malus', nom: 'Graine', aide: `Perd ${u.graine.montant} PV chaque fois qu'il joue, et ${unite(etat, u.graine.source).nom} les récupère.`, duree: 'Jusqu\'à la fin du combat.' });
     if (u.protection > 0) liste.push({ icone: 'protege', genre: 'bonus', nom: 'Protection', aide: u.protection >= 1 ? 'Bloque toutes les attaques, tant qu\'on ne brise pas sa garde.' : `Dégâts reçus −${Math.round(u.protection * 100)}\u00a0%, tant qu'on ne la brise pas.` });
     if (u.gardeBrisee) liste.push({ icone: 'protege', genre: 'malus', nom: 'Garde brisée', aide: 'Les coups portent, pour l\'instant.', tours: u.gardeBrisee.tours, duree: `Il la reprend dans ${pluriel(u.gardeBrisee.tours)}.` });
@@ -433,6 +445,7 @@ export function creerSceneCombat(jeu, options) {
   function majFrise() {
     ui.frise.replaceChildren(el('div', 'frise-titre', 'Ordre des tours'));
     const liste = el('div', 'frise-liste');
+    const lectures = Object.fromEntries(etat.unites.map((u) => [u.id, u.lecture]));
     friseAvecSablier(etat, NB_FRISE).forEach((id, i) => {
       if (id === SABLIER) return liste.append(creerJetonSablier());
       const u = unite(etat, id);
@@ -449,6 +462,12 @@ export function creerSceneCombat(jeu, options) {
         if (lettre) jeton.append(el('span', 'jeton-lettre', lettre));
       } else jeton.append(el('span', 'jeton-initiale', u.nom.slice(0, 2) + (lettre ?? '')));
       jeton.title = u.nom;
+      if (lectures[id]) {
+        // Un tour sur deux, il lit : son jeton porte un petit livre.
+        jeton.classList.toggle('lit', lectures[id] === 'lit');
+        if (lectures[id] === 'lit') jeton.title = `${u.nom} (lecture)`;
+        lectures[id] = lectures[id] === 'lit' ? 'joue' : 'lit';
+      }
       if (u.statuts.hate > 0) jeton.classList.add('hate');
       if (u.statuts.lenteur > 0) jeton.classList.add('lenteur');
       liste.append(jeton);
@@ -802,7 +821,11 @@ export function creerSceneCombat(jeu, options) {
     const sprite = visuels[u.id].sprite;
     // Dans l'horloge : à demi transparent. Malade : à moitié à terre.
     sprite.opacite = u.statuts.horloge > 0 && !abris[u.id] ? 0.55 : 1;
-    if (u.pv / u.pvMax >= SEUIL_AFFAIBLI && !(u.statuts.malade > 0)) sprite.jouer('attente');
+    if (u.pv / u.pvMax >= SEUIL_AFFAIBLI && !(u.statuts.malade > 0)) {
+      // Entre deux pages : le nez dans son livre jusqu'à ce que ce soit à lui de jouer.
+      if (u.lecture === 'joue' && etat.actifId !== u.id) sprite.figer(...POSE_LECTURE);
+      else sprite.jouer('attente');
+    }
     else if (sprite.lignes.includes(LIGNE_AFFAIBLI)) sprite.jouer(LIGNE_AFFAIBLI);
     else sprite.figer('ko', 1);
   }
@@ -1468,6 +1491,15 @@ export function creerSceneCombat(jeu, options) {
       return finDAction(graines);
     }
 
+    if (act.type === 'tour_lecture') {
+      message(`${acteur.nom} a le nez dans son livre…`);
+      popup(act.acteur, 'Lit…', 'statut plue');
+      va.sprite.figer(...POSE_LECTURE);
+      await animateur.attendre(1.5);
+      await animerEffets(suite, { couleur: 0xffe9a0, physique: false });
+      return finDAction(graines);
+    }
+
     if (act.type === 'tour_horloge') {
       message(`${acteur.nom} est à l'abri dans l'horloge…`);
       await animerEffets(suite, { couleur: 0xffd34a, physique: false });
@@ -1645,6 +1677,7 @@ export function creerSceneCombat(jeu, options) {
       majFrise();
       majEquipe();
       await finirLaGarde(acteur);
+      if (acteur.lecture && !acteur.envol && !abris[acteur.id]) poseAuRepos(acteur); // il lève les yeux de son livre, ou s'y replonge
       let evts = tourImpose(etat, acteur.id);
       if (evts) {
         // Il ne joue pas ce tour-ci (malade, enfermé dans l'horloge).
@@ -1791,6 +1824,11 @@ export function creerSceneCombat(jeu, options) {
         const flotte = v.base.y > 0 && unite(etat, id).pv > 0; // un poisson volant : il ondule sur place, son ombre reste au sol
         if (v.base.y) v.sprite.ombre.position.y = 0.02 - v.sprite.objet.position.y;
         const haut = unite(etat, id).statuts.levitation > 0 ? 0.35 + Math.sin(temps * 2.5) * 0.08 : flotte ? Math.sin(temps * 2.8 + v.base.x * 2) * 0.09 : 0;
+        if (v.livre) {
+          // Le livre n'est dans ses mains que dans sa pose de lecture : il le range pour agir, ou quand il prend un coup.
+          v.livre.visible = v.sprite.finie && v.sprite.animation === POSE_LECTURE[0] && v.sprite.image === POSE_LECTURE[1];
+          v.livre.userData.animer(temps);
+        }
         v.sprite.maillage.position.y += (haut - v.sprite.maillage.position.y) * Math.min(1, dt * 6);
       }
       for (const e of esprits) e.mettreAJour(dt);
@@ -1806,6 +1844,7 @@ export function creerSceneCombat(jeu, options) {
       for (const v of Object.values(visuels)) {
         v.sprite.liberer();
         if (v.pousse) liberer(v.pousse);
+        if (v.livre) for (const m of [...v.livre.children]) liberer(m);
       }
     },
   };

@@ -36,6 +36,7 @@ Les deux navigateurs calculent le même combat ; seuls les choix passent par le 
 - ce qui change la partie avant un combat (soin, clé, équipe) se fait **avant** `aller(…)`, sinon l'invité a d'autres données et le combat se bloque ;
 - seul l'hôte change la partie et sauvegarde ; l'invité demande.
 
+Avant un test, **relancer `npm run dev`** si `src/` a changé depuis : sinon l'outil règle une vieille copie de la partie (esprits au niveau 1 chez un seul joueur, faux « combats différents »).
 Lancer `deux-joueurs.mjs` dès que le combat, les esprits, l'équipe ou la sauvegarde changent. Les scènes et le choix
 « Qui joue qui ? » ne sont pas couverts par le script : les essayer à la main s'ils changent.
 - Tout ce qu'un joueur voit de l'histoire, l'autre le voit aussi (demande d'Emmanuel) : dialogues, fondus, soins, pigeons qui s'envolent.
