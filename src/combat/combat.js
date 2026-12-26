@@ -84,12 +84,17 @@
  *   bonusActions?: { idAction: n }      dégâts de cette action, en % de plus (Foulard d'aviateur)
  *   coutsActions?: { idAction: n }      coût de cette action, en % : -25 = un quart de PM en moins (Foulard léger)
  *   protection?: part des dégâts arrêtée (0.5 : la moitié) par un bouclier, jusqu'à ce qu'une attaque « brise » le casse
+ *        1 : la garde arrête tout, même les sorts et les statuts qui vont avec un coup
+ *   gardeRevient?: n                    une protection brisée revient à la fin du n-ième tour de celui qui la porte
  *   immunites?: ['sonne', …]            altérations qui ne prennent jamais sur lui
  *   ia?: { idAction: poids }, xp?,
  *   tetu?: true : il ne retient pas qu'une cible résiste à un élément, et continue de l'attaquer avec (Balkan : la Lévitation sert
  *        donc à chaque coup). Une cible qui ne craint rien du tout (100 et plus) est quand même évitée
  *   genre?: 'feminin'                    qui un esprit protège avec Meuh love
- *   accelerationSeul?: vitesse gagnée, une seule fois, quand tous ses alliés sont tombés (Bora au port) }
+ *   accelerationSeul?: vitesse gagnée, une seule fois, quand tous ses alliés sont tombés (Bora au port)
+ *   furieSeul?: true : il entre en furie (deux actions par tour, jusqu'à la fin) quand tous ses alliés sont tombés
+ *   appel?: { action, part } : dès qu'il lui reste moins de cette part de PV, il fait cette action (un `renfort`) chaque fois qu'elle
+ *        est possible, et jamais avant }
  */
 import {
   accelerer,
@@ -246,6 +251,8 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     bonusActions: { ...(def.bonusActions ?? {}) },
     coutsActions: { ...(def.coutsActions ?? {}) },
     protection: def.protection ?? 0,
+    gardeRevient: def.gardeRevient ?? null,
+    gardeBrisee: null, // { protection, tours } : sa garde vient d'être brisée, elle reviendra
     immunites: [...(def.immunites ?? [])],
     analyse: false, // vrai une fois scanné : l'interface montre ses PV, PM, faiblesses et résistances
     envol: null,
@@ -256,6 +263,8 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     // IA quand il reste moins de la moitié des PV (Bora devient plus dangereux).
     iaAffaibli: def.iaAffaibli ? { ...def.iaAffaibli } : null,
     accelerationSeul: def.accelerationSeul ?? null,
+    furieSeul: def.furieSeul ?? false,
+    appel: def.appel ?? null,
     // Part des PV sous laquelle il fait deux actions par tour (0.3 : sous 30 %).
     doubleAction: def.doubleAction ?? null,
     attaquesVariees: def.attaquesVariees ?? false,
@@ -292,8 +301,9 @@ function identifiants(defs) {
  *   meteo : { nom, resume, elements: { feu: 0.75 } } multiplie les dégâts de ces éléments, pour les deux camps (blizzard)
  *   renforts : { id: définition } des esprits que les actions peuvent appeler, avec leurs statistiques du moment
  *     (voir src/progression/esprits.js)
+ *   arrivee : { avec: id de renfort, heros: définition } un héros qui rejoint le combat en même temps que ce renfort, la première fois
  */
-export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, renforts = {} }) {
+export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, renforts = {}, arrivee = null }) {
   if (!hasard) throw new Error('creerCombat : un générateur « hasard » est obligatoire');
   const idsHeros = identifiants(heros);
   const idsEnnemis = identifiants(ennemis);
@@ -323,6 +333,7 @@ export function creerCombat({ heros, ennemis, actions, hasard, meteo = null, ren
     hasard,
     meteo,
     renforts,
+    arrivee,
     gardien: gardien ? { proprietaire: gardien.id, disponible: true } : null,
     // Ce que chaque camp a appris pendant le combat : les éléments auxquels une cible résiste
     // (les ennemis ne savent pas que Natsu ne craint pas le feu… avant d'avoir essayé).
@@ -490,6 +501,15 @@ function appelerRenfort(etat, acteur, effet) {
   return u;
 }
 
+/** Un héros resté en arrière arrive en plein combat. Comme un esprit, il joue bientôt et sans hasard. */
+function rejoindre(etat, def) {
+  const u = creerUnite(def, 'heros', etat.unites.length, { id: def.id, nom: def.nom });
+  u.plafondVitesse = etat.unites[0].plafondVitesse;
+  u.attente = delai(u) * 0.5;
+  etat.unites.push(u);
+  return u;
+}
+
 /** Il est enragé et n'a pas encore fait sa deuxième action de ce tour. */
 function deuxiemeActionPossible(u) {
   return !u.rejoue && estEnrage(u);
@@ -521,6 +541,11 @@ function finDeTour(etat, acteur, evenements) {
   }
   acteur.rejoue = false;
   acteur.bloquee = null;
+  if (acteur.gardeBrisee && estVivant(acteur) && --acteur.gardeBrisee.tours <= 0) {
+    acteur.protection = acteur.gardeBrisee.protection;
+    acteur.gardeBrisee = null;
+    evenements.push({ type: 'garde_reprise', cible: acteur.id });
+  }
   for (const id of Object.keys(acteur.repos)) acteur.repos[id] = Math.max(0, acteur.repos[id] - 1);
   // Un esprit de clé d'or qui ne fait que passer (Aquarius) est déjà reparti : son repos commence maintenant.
   const passage = idAction && etat.actions[idAction].invocation?.id;
@@ -636,12 +661,17 @@ export function calculerSoin(acteur, cible, effet) {
   return Math.round(soin);
 }
 
-/** Tous ses alliés sont tombés : l'unité qui a `accelerationSeul` joue plus vite jusqu'à la fin. */
+/** Tous ses alliés sont tombés : `accelerationSeul`, elle joue plus vite jusqu'à la fin ; `furieSeul`, elle joue deux fois par tour. */
 function accelererDernier(etat, evenements) {
   for (const u of etat.unites) {
-    if (!u.accelerationSeul || !estVivant(u)) continue;
+    if (!(u.accelerationSeul || u.furieSeul) || !estVivant(u)) continue;
     const allies = camp(etat, u.camp).filter((a) => a !== u);
     if (!allies.length || allies.some(estVivant)) continue;
+    if (u.furieSeul) {
+      u.furieSeul = false;
+      u.doubleAction = 2; // au-dessus de ses PV max : en furie jusqu'à la fin
+    }
+    if (!u.accelerationSeul) continue;
     accelerer(u, u.accelerationSeul);
     u.accelerationSeul = null;
     evenements.push({ type: 'acceleration', cible: u.id });
@@ -765,11 +795,17 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
     }
     // Le bouclier vole en éclats avant le coup, qui porte donc en entier.
     const brisee = effet.brise && cible.protection > 0;
+    const gardeAvant = cible.protection;
     if (brisee) {
       cible.protection = 0;
       evenements.push({ type: 'brise', cible: cible.id });
     }
+    if (brisee && cible.gardeRevient) cible.gardeBrisee = { protection: gardeAvant, tours: cible.gardeRevient };
     const { montant, faiblesse, resiste, critique, absorbe, soin } = calculerDegats(acteur, cible, effet, etat.hasard, etat.meteo);
+    if (cible.protection >= 1) {
+      evenements.push({ type: 'bloque', cible: cible.id });
+      return;
+    }
     const aRetenir = absorbe || (resiste && (!acteur.tetu || montant === 0));
     if (aRetenir && effet.element && cible.camp !== acteur.camp) apprendreResistance(etat, acteur.camp, cible.id, effet.element);
     if (absorbe) {
@@ -795,6 +831,10 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
         if (aLAbri(voisin)) continue;
         const autre = gardienDe(etat, voisin) ?? voisin;
         if (!estVivant(autre)) continue;
+        if (autre.protection >= 1) {
+          evenements.push({ type: 'bloque', cible: autre.id });
+          continue;
+        }
         const r = resistance(autre, effet.element);
         if (autre !== voisin) evenements.push({ type: 'interpose', cible: autre.id, protege: voisin.id });
         if (r < 100) infliger(etat, autre, Math.max(1, Math.round(eclat * (1 - r / 100))), { eclaboussure: true }, evenements);
@@ -841,6 +881,10 @@ function appliquerEffet(etat, acteur, cible, effet, evenements) {
   } else if (effet.type === 'renfort') {
     const u = appelerRenfort(etat, acteur, effet);
     evenements.push({ type: 'renfort', cible: u.id, duree: u.toursRestants });
+    if (etat.arrivee?.avec === effet.unite) {
+      evenements.push({ type: 'rejoint', cible: rejoindre(etat, etat.arrivee.heros).id });
+      etat.arrivee = null;
+    }
   } else if (effet.type === 'garde') {
     acteur.garde = protegesPar(etat, acteur, effet).map((x) => x.id);
     evenements.push({ type: 'garde', cible: acteur.id, protege: acteur.garde });
@@ -953,6 +997,9 @@ export function passerTour(etat, acteurId) {
  *  { type: 'soin', cible, montant }
  *  { type: 'statut', cible, statut, duree }   ou   { type: 'rate', cible, statut }   ou   { type: 'immunise', cible, statut }
  *  { type: 'brise', cible }                   (sa protection vole en éclats, avant les dégâts)
+ *  { type: 'bloque', cible }                  (sa garde arrête tout le coup)
+ *  { type: 'garde_reprise', cible }           (à la fin de son tour, sa garde brisée est revenue)
+ *  { type: 'rejoint', cible }                 (un héros arrive en plein combat, voir `arrivee` de creerCombat)
  *  { type: 'envol', acteur }                  (l'acteur agira au début de son prochain tour : atterrir)
  *  { type: 'acceleration', cible }            (resté seul, il joue plus vite)
  *  { type: 'rejoue', cible }                 (enragé, il fait une deuxième action dans le même tour)
@@ -1001,7 +1048,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
   }
   effet = effetRenforce(acteur, actionId, effet);
   const idEsprit = effet.type === 'renfort' ? effet.unite : action.invocation?.id;
-  if (idEsprit && !etat.apparus.includes(idEsprit)) etat.apparus.push(idEsprit);
+  if (idEsprit && acteur.camp === 'heros' && !etat.apparus.includes(idEsprit)) etat.apparus.push(idEsprit);
 
   if (effet.type === 'envol') {
     // L'acteur disparaît jusqu'à son prochain tour ; il agira en revenant.
@@ -1107,9 +1154,13 @@ export function choisirActionIA(etat, acteurId) {
   const ciblesParAction = {};
   // Sous la moitié des PV, certains changent de tactique (iaAffaibli).
   const poids = acteur.iaAffaibli && acteur.pv < acteur.pvMax / 2 ? acteur.iaAffaibli : acteur.ia;
+  const { appel } = acteur;
+  if (appel && acteur.pv < acteur.pvMax * appel.part && actionsDisponibles(etat, acteurId).find((a) => a.id === appel.action).utilisable) {
+    return { acteurId, actionId: appel.action, cibleId: acteurId };
+  }
 
   for (const a of actionsDisponibles(etat, acteurId)) {
-    if (!a.utilisable) continue;
+    if (!a.utilisable || a.id === appel?.action) continue;
     // Réduit au silence, il attaque même s'il ne le fait jamais d'habitude.
     if (acteur.statuts.silence > 0 && a.id === attaqueDeBase(acteur)) return cibleAuHasard(etat, acteurId, a);
     if ((poids?.[a.id] ?? 1) <= 0) continue; // poids 0 : jamais (Bora garde ses gros sorts pour plus tard)

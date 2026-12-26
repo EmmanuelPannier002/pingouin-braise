@@ -984,5 +984,145 @@
     "cout": 0,
     "rang": 1,
     "effet": { "type": "degats", "base": "magie", "puissance": 1, "element": "foudre" }
+  },
+  "coup_de_balai": {
+    "nom": "Coup de balai",
+    "description": "Un grand coup de balai, côté manche.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "force", "puissance": 1.15 }
+  },
+  "nuage_poussiere": {
+    "nom": "Nuage de poussière",
+    "description": "Dix ans de poussière d'un seul coup de plumeau, sur toute l'équipe.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1.2,
+    "effet": { "type": "degats", "base": "magie", "puissance": 0.75 }
+  },
+  "plateau_volant": {
+    "nom": "Plateau volant",
+    "description": "Le plateau d'argent part en tournoyant. Il atteint même un chat en plein vol.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1.1,
+    "atteintEnVol": true,
+    "effet": { "type": "degats", "base": "force", "puissance": 1.35 }
+  },
+  "seau_eau_sale": {
+    "nom": "Seau d'eau sale",
+    "description": "L'eau du ménage, en pleine figure. Magique, d'eau.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "magie", "puissance": 1.35, "element": "eau" }
+  },
+  "coup_de_rouleau": {
+    "nom": "Coup de rouleau",
+    "description": "Le rouleau à pâtisserie s'abat.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "force", "puissance": 1.15 }
+  },
+  "grand_plongeon": {
+    "nom": "Grand plongeon",
+    "description": "La grosse servante bondit hors d'atteinte, puis retombe de tout son poids sur sa cible. Physique, de terre.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "envol", "puis": { "type": "degats", "base": "force", "puissance": 1.7, "element": "terre" } }
+  },
+  "au_travail": {
+    "nom": "Au travail !",
+    "description": "La grosse servante secoue sa troupe : +15 % d'attaque physique pour elle et les autres servantes pendant 3 passages du sablier.",
+    "cible": "tous_allies",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "statut", "statut": "attaque", "duree": 3 }
+  },
+  "coup_de_poele": {
+    "nom": "Coup de poêle",
+    "description": "Un grand coup de poêle en fonte.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "force", "puissance": 1.3 }
+  },
+  "retour_a_l_envoyeur": {
+    "nom": "Retour à l'envoyeur",
+    "description": "Sa poêle renvoie une volée de projectiles sur toute l'équipe. Physique.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1.2,
+    "effet": { "type": "degats", "base": "force", "puissance": 0.7 }
+  },
+  "coup_de_talon": {
+    "nom": "Coup de talon",
+    "description": "Un coup de pied lancé en pleine course.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "force", "puissance": 1.2 }
+  },
+  "saut_du_plafond": {
+    "nom": "Saut du plafond",
+    "description": "Il bondit hors d'atteinte, puis retombe les deux pieds sur sa cible.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "envol", "puis": { "type": "degats", "base": "force", "puissance": 1.75 } }
+  },
+  "poing_de_terre": {
+    "nom": "Poing de terre",
+    "description": "Une colonne de terre jaillit sous sa cible. Physique, de terre.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "degats", "base": "force", "puissance": 1.25, "element": "terre" }
+  },
+  "tunnel": {
+    "nom": "Tunnel",
+    "description": "Il plonge sous le sol, hors d'atteinte, et ressort sous les pieds de sa cible. Physique, de terre.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "visuel": "tunnel",
+    "effet": { "type": "envol", "puis": { "type": "degats", "base": "force", "puissance": 1.7, "element": "terre" } }
+  },
+  "rebond_de_terre": {
+    "nom": "Rebond de terre",
+    "description": "Il se met en boule et rebondit partout : quatre coups, chacun sur une cible au hasard. Physique, de terre.",
+    "cible": "tous_ennemis",
+    "cout": 0,
+    "rang": 1.2,
+    "visuel": "boule",
+    "effet": { "type": "degats", "base": "force", "puissance": 1.2, "part": 0.55, "coups": 4, "element": "terre" }
+  },
+  "invoquer_virgo": {
+    "nom": "Clé d'or : Virgo",
+    "description": "Le comte invoque Virgo : elle se bat à ses côtés pendant 3 de ses tours, avec sa propre barre de vie.",
+    "cible": "soi",
+    "cout": 0,
+    "rang": 1,
+    "effet": { "type": "renfort", "unite": "virgo_comte", "duree": 3 }
+  },
+  "grosse_gifle": {
+    "nom": "Grosse gifle",
+    "description": "Virgo frappe du plat de la main, de toutes ses forces.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1.1,
+    "effet": { "type": "degats", "base": "force", "puissance": 2 }
+  },
+  "sous_terre": {
+    "nom": "Sous la terre",
+    "description": "Virgo s'enterre, hors d'atteinte, et ressort sous sa cible. Physique, de terre.",
+    "cible": "ennemi",
+    "cout": 0,
+    "rang": 1,
+    "visuel": "tunnel",
+    "effet": { "type": "envol", "puis": { "type": "degats", "base": "force", "puissance": 1.6, "element": "terre" } }
   }
 }

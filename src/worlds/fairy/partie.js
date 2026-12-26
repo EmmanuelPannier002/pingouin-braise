@@ -8,6 +8,7 @@
 import heros from '../../../content/fairy/heros.json';
 import actions from '../../../content/fairy/actions.json';
 import objets from '../../../content/fairy/objets.json';
+import objetsCles from '../../../content/fairy/objetsCles.json';
 import esprits from '../../../content/fairy/esprits.json';
 import equipements from '../../../content/fairy/equipements.json';
 import guilde from '../../../content/fairy/guilde.json';
@@ -32,6 +33,7 @@ import { avancementEsprit, creerEtatEsprit, espritsAuCombat, gagnerXpEsprit, sta
 import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
 import { bonusEquipement, dejaPorte, desequiper, emplacements, equiper, equipementsPortes, occupes, rangerEnTrop, typeEmplacement } from '../../progression/equipement.js';
 import missions from '../../../content/fairy/missions.json';
+import { imageObjetCle } from './imagesObjetsCles.js';
 import { creerEtatGuilde, estAccomplie, formaterJoyaux, memeEquipe, terminerMission } from './missions.js';
 import hakobe from '../../../content/fairy/hakobe.json';
 import shirotsume from '../../../content/fairy/shirotsume.json';
@@ -811,6 +813,9 @@ export function reglerAttribution(a) {
   attribution = a;
 }
 
+/** Les objets clés en main en ce moment : ceux dont le drapeau `si` est passé, et pas encore `sauf`. */
+export const objetsClesEnMain = (histoire = partie.histoire) => objetsCles.filter((d) => histoire[d.si] && !histoire[d.sauf]);
+
 /** Menu du joueur (équipe, objets, qui joue qui), pour l'exploration. */
 export const menuPartie = {
   texte: '☰ Menu',
@@ -819,6 +824,7 @@ export const menuPartie = {
       {
         equipe: () => partie.equipe.map(ficheHeros),
         objets: objetsDeCombat.liste,
+        objetsCles: () => objetsClesEnMain().map((d) => ({ ...d, image: imageObjetCle(d.image) })),
         equipement: () => equipables().map(ficheEquipement),
         equiper: (idObjet, idHeros) => faire({ type: 'equiper', objet: idObjet, heros: idHeros }),
         desequiper: (idObjet, idHeros) => faire({ type: 'desequiper', objet: idObjet, heros: idHeros }),

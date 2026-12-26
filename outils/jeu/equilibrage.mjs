@@ -67,6 +67,8 @@ const paires = (texte) => (texte ? texte.split(',').map((p) => p.split(':')) : [
 const EQUIPES = { colosse_2: ['lucy'], bateau: ['happy', 'lucy'] };
 let meteo = o.meteo ? lire(o.meteo).meteo : null;
 let groupe;
+let duCombat; // héros imposés par les données du combat (`heros`), et celui qui arrive en route (`arrivee`)
+let arrivee = null;
 if (o.combat) {
   const combats = {};
   for (const f of readdirSync(CONTENU)) {
@@ -75,6 +77,8 @@ if (o.combat) {
   }
   const c = trouver(combats, o.combat, 'Combat');
   meteo = c.meteo;
+  duCombat = c.heros;
+  arrivee = c.arrivee ?? null;
   groupe = { ennemis: c.ennemis };
 } else if (o.groupe) {
   const [lieu, nom] = o.groupe.split(':');
@@ -82,10 +86,10 @@ if (o.combat) {
   groupe = { groupe: trouver(lire(lieu).groupes ?? {}, nom, 'Groupe') };
 } else groupe = { ennemis: o.ennemis.split(',') };
 
-const equipe = o.equipe?.split(',') ?? EQUIPES[o.combat] ?? ['natsu', 'happy', 'lucy'];
+const equipe = o.equipe?.split(',') ?? EQUIPES[o.combat] ?? duCombat ?? ['natsu', 'happy', 'lucy'];
 const equipement = Object.fromEntries(paires(o.equipement).map(([id, liste]) => [id, liste ? liste.split('+') : []]));
 // Le jeu donne toujours cette clé avant ce combat (garantirCle).
-if (['colosse_2', 'colosse_3'].includes(o.combat) && !equipement.lucy) equipement.lucy = ['cle_tonnecorne', 'cle_plue'];
+if (['colosse_2', 'colosse_3', 'comte_ebar'].includes(o.combat) && !equipement.lucy) equipement.lucy = ['cle_tonnecorne', 'cle_plue'];
 for (const id of Object.values(equipement).flat()) trouver(EQ, id, 'Équipement');
 const niveauxFixes = Object.fromEntries(paires(o['niveaux-fixes']).map(([id, n]) => [trouver(H, id, 'Héros').id, Number(n)]));
 const objetsDepart = Object.fromEntries(paires(o.objets).map(([id, n]) => [trouver(OBJETS, id, 'Objet').id, Number(n ?? 1)]));
@@ -96,7 +100,9 @@ const milieu = () => 0.5; // dégâts moyens, sans critique ni esquive
 const valeurEffet = (effet, u, cibles, etat) =>
   cibles.reduce((s, c) => {
     if (c.statuts.horloge > 0 || C.resistance(c, effet.element) >= 100) return s;
-    const r = C.calculerDegats(u, c, effet, milieu, etat.meteo);
+    // Une garde qui arrête tout (la poêle de Vanish) : seule une attaque qui la brise porte.
+    const r = C.calculerDegats(u, effet.brise ? { ...c, protection: 0 } : c, effet, milieu, etat.meteo);
+    if (c.protection >= 1 && !effet.brise) return s;
     const d = Math.min(c.pv, r.montant) * (effet.coups ? effet.coups / cibles.length : 1);
     // Achever quelqu'un vaut plus que le blesser ; toucher un allié (Aquarius) coûte cher.
     return s + (c.camp === u.camp ? -1.5 * d : d + (d >= c.pv ? 15 : 0));
@@ -189,11 +195,12 @@ function noter(u, actionId) {
 
 function simuler(niveau, graine) {
   const hasard = C.creerHasard(graine);
-  const heros = equipe.map((id) => {
+  const preparer = (id) => {
     const etat = { ...P.creerEtatHeros(trouver(H, id, 'Héros')), niveau: niveauxFixes[id] ?? niveau, pv: 9999, pm: 9999 };
     if (equipement[id]) etat.equipement = equipement[id];
     return P.definitionCombat(H[id], etat, EQ);
-  });
+  };
+  const heros = equipe.map(preparer);
   const etat = C.creerCombat({
     heros,
     ennemis: tirerGroupe(groupe, hasard).map((id) => trouver(E, id, 'Ennemi')),
@@ -201,7 +208,9 @@ function simuler(niveau, graine) {
     hasard,
     meteo,
     // Un esprit dont on trouve la clé arrive au niveau de Lucy.
-    renforts: ESPRITS ? ESPRITS.espritsAuCombat(esprits, Object.fromEntries(esprits.map((e) => [e.id, { niveau: niveauxFixes.lucy ?? niveau, xp: 0 }])), H) : parId(esprits),
+    arrivee: arrivee && { ...arrivee, heros: preparer(arrivee.heros) },
+    // Et ceux que les ennemis peuvent appeler (Virgo).
+    renforts: { ...E, ...(ESPRITS ? ESPRITS.espritsAuCombat(esprits, Object.fromEntries(esprits.map((e) => [e.id, { niveau: niveauxFixes.lucy ?? niveau, xp: 0 }])), H) : parId(esprits)) },
   });
   const objets = { ...objetsDepart };
   let toursHeros = 0;

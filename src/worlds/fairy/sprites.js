@@ -235,11 +235,11 @@ export async function feuillesCombat(heros, ennemis, renforts = {}) {
     const image = url ? await charger(url, null) : null;
     if (image) feuilles[`esprit:${id}`] = image;
   }
-  // Les esprits que l'équipe peut appeler sur le terrain (effet « renfort »).
-  const appeles = heros.flatMap((h) => h.actions.map((a) => renforts[actions[a]?.effet.unite]).filter(Boolean));
+  // Les esprits que chaque camp peut appeler sur le terrain (effet « renfort »).
+  const appelesPar = (camp) => camp.flatMap((h) => h.actions.map((a) => renforts[actions[a]?.effet.unite]).filter(Boolean));
   for (const [liste, camp] of [
-    [[...heros, ...appeles], 'heros'],
-    [ennemis, 'ennemis'],
+    [[...heros, ...appelesPar(heros)], 'heros'],
+    [[...ennemis, ...appelesPar(ennemis)], 'ennemis'],
   ]) {
     for (const def of liste) {
       const cle = `${camp}:${def.id}`;
