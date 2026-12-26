@@ -328,7 +328,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   du même fichier (le premier dont les conditions `si` sont remplies, voir `src/worlds/fairy/objectifs.js`).
 - **Shirotsume** (`content/fairy/shirotsume.json`, `planShirotsume.js`, `decorShirotsume.js`, `manoir.js`, scène `shirotsume.js`) :
   petite ville du sud, à l'ouest du mont Hakobe (le chemin part de celui de la montagne), ouverte à tous. Une place à fontaine,
-  une vigne, un jardin, et le **manoir du comte Ebar** en haut du grand escalier : la caméra lève les yeux à mesure qu'on monte
+  une vigne, un jardin, et le **manoir du comte Ebar** en haut du grand escalier (à son flanc est, une petite colline boisée) : la caméra lève les yeux à mesure qu'on monte
   (option `vue` de `exploration.js`). À l'est, une rue mène au **petit manoir de Kaby Melon** (`construirePetitManoir`, salon dans `salonMelon.js`), en face d'un verger. Une **auberge** où l'on
   mange et dort (100 J, point de sauvegarde) et un **magasin de vêtements** (la tenue de la quête du comte, et le Foulard douillet de Happy)
   (`interieursShirotsume.js`). Les maisons reprennent des façades de Magnolia repeintes (`repeindre.js`) ; une vraie image du même

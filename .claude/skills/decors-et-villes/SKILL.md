@@ -165,6 +165,8 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
 - Paroi rocheuse, entrée de grotte, défilé (retour d'Emmanuel sur l'ancienne arche de rochers empilés : « très moche ») : jamais des images de rochers
   superposées devant un rond noir. `panDeMontagne()` (`pansMontagne.js`) bâtit un pan de blocs à facettes enneigés à partir d'une liste ; modèles :
   `entreeGrotte.js` (vraie ouverture, tunnel qui s'éteint, glaçons) et `cheminCorniche.js` (chemin qui grimpe entre plusieurs pans, du fond vers l'avant).
+- Grand intérieur à plusieurs pièces : le manoir du comte (`planResidence.js` pour le plan, testé dans Node ; `decorResidence.js`). Les murs entre la caméra et le joueur
+  s'abaissent, et le test vérifie que chaque pièce, coffre et point utile s'atteint à pied.
 - Murs : plinthe, cimaise, corniche, lattes en saillie. Les ombres portées (`ombres: true` dans `creerSceneInterieur`) font ressortir
   le tout ; ce qui est accroché au mur d'où vient le soleil ne doit pas en porter.
 

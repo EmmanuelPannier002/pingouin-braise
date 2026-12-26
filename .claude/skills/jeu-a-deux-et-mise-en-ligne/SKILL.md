@@ -19,6 +19,7 @@ du jeu lancé : `npm run dev -- --port 5173` (autre port : `JEU=http://localhost
 | Combat à 2 joué tout seul, comparé tour par tour | `deux-joueurs.mjs` | 25 s à 1 min |
 | Voir un lieu | `captures.mjs` | quelques secondes par point |
 | Voir une cinématique du début à la fin | `cinematique.mjs` | 1 min |
+| Jouer toute la quête du comte, seul ou à 2 (`--duo oui`) | `quete-comte.mjs` (en deux moitiés : `--jusqua`, `--deja`) | 1 min par moitié |
 | Trouver les sols qui tremblent | `sols.mjs` | 1 min |
 | Quitter, reprendre, recharger à 2, avec la vraie connexion (après tout changement de `reseau.js` ou du salon) | `reprise-a-deux.mjs --suite reprise`, `combat`, `choix` (qui joue qui) et `chenille` (qui suit qui) | 1 min chacune |
 | Contrôler le jeu publié | `en-ligne.mjs` | 3 s |
