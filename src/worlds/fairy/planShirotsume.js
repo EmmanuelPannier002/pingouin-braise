@@ -131,7 +131,8 @@ export function hauteurShirotsume(x, z) {
  */
 export function cameraShirotsume({ x, z }) {
   const enHaut = z <= MUR;
-  const part = adoucir(-5.5, -13.5, z) * (enHaut ? 1 : 1 - adoucir(3.6, 7, Math.abs(x)));
+  // Sur la petite colline, on ne regarde plus le manoir mais ses pieds : la caméra revient sur l'équipe.
+  const part = adoucir(-5.5, -13.5, z) * (enHaut ? 1 - 0.85 * adoucir(14, 19, x) * adoucir(-22, -29, z) : 1 - adoucir(3.6, 7, Math.abs(x)));
   const sol = hauteurShirotsume(x, z);
   // À l'entrée de la ville aussi, on lève un peu les yeux : le manoir se voit au bout de la rue.
   const sud = adoucir(15, 24, z);

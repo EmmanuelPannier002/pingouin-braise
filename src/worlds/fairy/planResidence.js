@@ -115,5 +115,8 @@ export function pansDeMur() {
   return [...h, ...v.values()];
 }
 
+/** Dans la même pièce, ou tout près l'un de l'autre (une porte les sépare). */
+export const seVoient = (a, b) => pieceDe(a.x, a.z) === pieceDe(b.x, b.z) || Math.hypot(a.x - b.x, a.z - b.z) < 5;
+
 /** La pièce où se trouve ce point (null dans l'épaisseur d'un mur, ou dehors). */
 export const pieceDe = (x, z) => Object.keys(PIECES).find((id) => x > PIECES[id].x1 && x < PIECES[id].x2 && z > PIECES[id].z1 && z < PIECES[id].z2) ?? null;

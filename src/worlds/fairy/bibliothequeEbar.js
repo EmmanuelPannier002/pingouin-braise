@@ -107,10 +107,10 @@ export function construireBibliotheque(scene, { textures = {}, ouvert = false, t
   const P = PLAN_BIBLIOTHEQUE;
   const carte = piece(scene, {
     salle: S,
-    murImage: papierPeint(['#4a2f45', '#573750', '#3a2438', '#c89a4a']),
+    murImage: papierPeint(['#6a4a66', '#775574', '#553a54', '#dcae58']),
     solImage: parquetClair(textures.parquet_taverne),
-    teinteSol: '#b07a5c',
-    jour: { ciel: 0xfff0dc, sol: 0x8a6a58, force: 1.25, lampes: 7 },
+    teinteSol: '#d8ac84',
+    jour: { ciel: 0xfff0dc, sol: 0x8a6a58, force: 1.75, lampes: 8 },
   });
   eclairer(scene, { force: 1.5 });
   boiseries(scene, o, S, []);

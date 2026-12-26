@@ -61,7 +61,7 @@ export function construireResidence(scene, { textures = {} } = {}) {
 
   // ---------- Sols ----------
   const parquet = parquetClair(textures.parquet_taverne);
-  const teintes = { salle: '#b0705a', musique: '#c08a68', chambre: '#b88078', cabinet: '#a06a4c' };
+  const teintes = { salle: '#d4a088', musique: '#d8b090', chambre: '#d0a4a0', cabinet: '#cc9e7c' };
   const papiers = {};
   for (const [id, h] of Object.entries(HABITS)) {
     papiers[id] = h.papier ? papierPeint(h.papier) : h.mur();
@@ -184,7 +184,7 @@ export function construireResidence(scene, { textures = {} } = {}) {
     // Accroché au plafond : il disparaît avec le mur quand on passe derrière.
     const g = mobile(z - 0.5);
     placer(g, m, x, y, z);
-    lampes.push([x, z + 0.4, 2.8]);
+    lampes.push([x, z + 1.6, 4]);
   };
   const rideaux = (id, x, l = 1.3) => {
     for (const s of [-1, 1]) {
@@ -290,11 +290,8 @@ export function construireResidence(scene, { textures = {} } = {}) {
   // Grand hall : colonnes, statues, et le plus grand portrait de la maison.
   tapisDe(4.4, 11.6, 0, -3.9, '#8a2436', '#3a1420');
   for (const s of [-1, 1]) {
-    for (const z of [-9.6, 0.9]) {
-      const g = mobile(z - 0.5);
-      placer(g, colonne(HAUTEUR), s * 8.4, 0, z);
-      rond(s * 8.4, z, 0.45);
-    }
+    placer(mobile(-10.1), colonne(HAUTEUR), s * 8.4, 0, -9.6);
+    rond(s * 8.4, -9.6, 0.45);
     poserEn(statueComte(s < 0 ? '#d8d2c4' : '#d8b45a'), s * 5, -9.6);
     rond(s * 5, -9.6, 0.75);
     adosser('hall', portraitComte({ l: 1.5, h: 1.9, fond: s < 0 ? '#2f4a6a' : '#3a5a48', profil: true }), s * 7, { y: 1.4 });
@@ -306,6 +303,7 @@ export function construireResidence(scene, { textures = {} } = {}) {
   adosser('hall', portraitComte({ l: 1.7, h: 1.05, fond: '#7a2f3f' }), 0, { y: 2.74 });
   lustre(0, -4, 3, 2.8);
   const cristal = poserEn(lacryma(o), P.lacryma.x, P.lacryma.z);
+  cristal.traverse((m) => m.isPointLight && (m.intensity = 2.5)); // à l'intérieur, elle éblouirait
   rond(P.lacryma.x, P.lacryma.z, 0.6);
 
   // Jardin d'hiver : une fontaine, des arbres en bacs, des massifs.

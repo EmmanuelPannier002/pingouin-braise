@@ -54,7 +54,7 @@ function torche(o) {
 export function construireSouterrain(scene, { textures = {} } = {}) {
   const o = objetsDecor(textures);
   const P = PLAN_SOUTERRAIN;
-  const carte = piece(scene, { salle: S, murImage: moellons(), solImage: dalles(), tuile: 4, teinteSol: '#c8b8b4', jour: { ciel: 0xffe6d0, sol: 0x5a4a52, force: 1.15, lampes: 8, lambris: moellons() } });
+  const carte = piece(scene, { salle: S, murImage: moellons(), solImage: dalles(), tuile: 4, teinteSol: '#c8b8b4', jour: { ciel: 0xffe6d0, sol: 0x5a4a52, force: 1.45, lampes: 9, lambris: moellons() } });
   eclairer(scene, { force: 1 });
   const obstacle = (x1, z1, x2, z2) => carte.obstacles.push({ x1, z1, x2, z2 });
   const rond = (x, z, r) => carte.obstacles.push({ x, z, r });

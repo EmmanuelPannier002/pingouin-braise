@@ -53,7 +53,7 @@ const terre = () => toile(64, 64, (ctx) => {
 /** La fenêtre entrouverte : le noir de la pièce, un battant poussé, des volets, un rideau qui dépasse. */
 function fenetreEntrouverte() {
   const g = new THREE.Group();
-  const [l, h] = [1.3, 1.5];
+  const [l, h] = [1.4, 2.05];
   placer(g, new THREE.Mesh(new THREE.PlaneGeometry(l, h), new THREE.MeshBasicMaterial({ color: 0x140c12 })), 0, h / 2, 0.05);
   for (const s of [-1, 1]) placer(g, boite(0.13, h + 0.2, 0.22, '#e6dcc8'), s * (l / 2 + 0.05), h / 2, 0.08);
   placer(g, boite(l + 0.4, 0.15, 0.28, '#e6dcc8'), 0, h + 0.1, 0.1);
@@ -70,7 +70,7 @@ function fenetreEntrouverte() {
     volet.position.set(s * (l / 2 + 0.14), 0, 0.1);
     volet.rotation.y = -s * 0.25;
     placer(volet, boite(0.6, h + 0.06, 0.07, '#4a7a68'), s * 0.32, h / 2, 0);
-    for (let k = 0; k < 7; k++) placer(volet, boite(0.46, 0.09, 0.05, '#5f9480'), s * 0.32, 0.16 + k * 0.2, 0.05, [0.35, 0, 0]);
+    for (let k = 0; k < 9; k++) placer(volet, boite(0.46, 0.09, 0.05, '#5f9480'), s * 0.32, 0.16 + k * 0.2, 0.05, [0.35, 0, 0]);
     g.add(volet);
   }
   for (let k = 0; k < 4; k++) placer(g, boite(0.13, h - 0.1 - k * 0.12, 0.08, k % 2 ? '#a8384a' : '#8a2a3a'), 0.12 + k * 0.13, h - 0.08 - (h - 0.1 - k * 0.12) / 2, 0.1);

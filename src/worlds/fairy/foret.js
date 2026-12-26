@@ -15,6 +15,7 @@ import { BORNES_GROTTE, COFFRES_GROTTE, construireGrotte, POINTS_GROTTE } from '
 import { construireHakobe, PLANS_HAKOBE } from './decorHakobe.js';
 import { BORNES_RESIDENCE, COFFRES_RESIDENCE, construireResidence, POINTS_RESIDENCE } from './decorResidence.js';
 import { jouerScene } from './hargeon.js';
+import { seVoient } from './planResidence.js';
 import { adressesTextures, feuilleExploration, feuilleExplorationAffaiblie } from './sprites.js';
 
 /** Le décor de chaque lieu ; `arrivee` : clé de la scène jouée à la première visite (et de son drapeau). */
@@ -24,7 +25,7 @@ const DECORS = {
   hakobe: { construire: construireHakobe, ...PLANS_HAKOBE.hakobe, camera: 32, drapeau: 'hakobe_arrivee' },
   hauteurs: { construire: (scene, o) => construireHakobe(scene, { ...o, etage: 'hauteurs' }), ...PLANS_HAKOBE.hauteurs, camera: 32, drapeau: 'hauteurs_arrivee' },
   grotte: { construire: construireGrotte, bornes: BORNES_GROTTE, coffres: COFFRES_GROTTE, points: POINTS_GROTTE, camera: 21, drapeau: 'grotte_arrivee' },
-  residence: { construire: construireResidence, bornes: BORNES_RESIDENCE, coffres: COFFRES_RESIDENCE, points: POINTS_RESIDENCE, camera: 19, drapeau: 'residence_arrivee', ombres: true },
+  residence: { construire: construireResidence, bornes: BORNES_RESIDENCE, coffres: COFFRES_RESIDENCE, points: POINTS_RESIDENCE, camera: 19, drapeau: 'residence_arrivee', ombres: true, rodeurVisible: seVoient },
   cascade: { construire: construireCascade, ...PLAN_CASCADE, camera: 17, drapeau: 'cascade_arrivee' },
 };
 
@@ -75,6 +76,7 @@ export async function creerSceneSentier(jeu, o) {
     compagnons: suite.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesSuite[i] })),
     distants: distants.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesDistants[i] })),
     rodeurs: rodeurs.rodeurs,
+    rodeurVisible: D.rodeurVisible,
     chaqueImage: (api, dt) => {
       synchro.chaqueImage?.(api, dt);
       rodeurs.chaqueImage(api, dt, (x, z) => !bloque(x, z, decor.carte));
