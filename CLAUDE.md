@@ -61,11 +61,15 @@ docs/          VISION.md, décisions, fiche des sprites
 - Une branche par tâche, puis une pull request vers `main`. Messages de commit en français.
 - Après chaque fusion d'une pull request, donner à Emmanuel le lien du jeu en ligne :
   https://emmanuelpannier002.github.io/pingouin-braise/
-- **Tout changement graphique** (décor, texture, sprite, meuble, bâtiment) passe par le skill `graphismes`
-  (`.claude/skills/graphismes/SKILL.md`) : le lire avant de coder, suivre sa vérification avant de livrer, et y
-  ajouter la leçon dès qu'un bug graphique lui a échappé.
-- **Planche de sprites, ennemi, esprit, fond de combat, équilibrage, jeu à 2, mise en ligne** : suivre les recettes du même skill
-  (`.claude/skills/graphismes/references/contenu.md`), avec ses outils prêts à lancer.
+- **Avant de coder, lire le skill du domaine** (`.claude/skills/<nom>/SKILL.md`), et suivre sa vérification avant de livrer. Une tâche peut en demander deux :
+  - `decors-et-villes` : lieux, bâtiments, meubles, sols, relief, caméra ;
+  - `personnages-et-sprites` : planches, prompts ChatGPT, style, poses, sens du regard ;
+  - `cinematiques-et-dialogues` : scènes, répliques, mise en scène, effets ;
+  - `combats-et-equilibrage` : ennemis, boss, sorts, esprits, fonds de combat, difficulté ;
+  - `jeu-a-deux-et-mise-en-ligne` : tests à deux, parties en cours, publication, et la liste des outils de `outils/jeu/`.
+- **Nourrir ces skills.** Quand Emmanuel corrige ou valide quelque chose qui resservira, ajouter la leçon au bon skill, dans la même pull request : une ou deux
+  phrases, avec ses mots entre guillemets et le fichier modèle. Compléter la ligne qui en parle déjà plutôt que d'en ajouter une ; retirer ce qui n'est plus vrai.
+  Aucun chiffre d'équilibrage recopié (il est dans `content/`). Un outil refait deux fois va dans `outils/jeu/`.
 - Tester avant de livrer : tests unitaires (Vitest) pour la logique, et vérification du jeu
   dans un navigateur (`npm run dev`).
 - Les sprites de ChatGPT arrivent souvent mal alignés : passer par l'outil de découpage

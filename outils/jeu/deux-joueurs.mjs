@@ -3,8 +3,8 @@
  * exactement le même combat à chaque tour, la même fin et la même partie après.
  *
  *   npm run dev -- --port 5173          (dans un autre terminal)
- *   node .claude/skills/graphismes/scripts/deux-joueurs.mjs --combat colosse_3 --niveau 5
- *   node .claude/skills/graphismes/scripts/deux-joueurs.mjs --ennemis mini_yeti,ours_blanc --lieu hakobe --sortie /tmp/duo
+ *   node outils/jeu/deux-joueurs.mjs --combat colosse_3 --niveau 5
+ *   node outils/jeu/deux-joueurs.mjs --ennemis mini_yeti,ours_blanc --lieu hakobe --sortie /tmp/duo
  *
  *   mêmes options que combat.mjs ; --sortie (facultatif) : une capture de chaque joueur à la fin
  *   --commandes "Magie>Poing de feu,Invocation>Clé d'or>Tauros"  essayées avant « Attaque » dès qu'elles sont possibles

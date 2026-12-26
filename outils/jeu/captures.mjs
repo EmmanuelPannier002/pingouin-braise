@@ -2,9 +2,9 @@
  * Photographie un lieu du jeu depuis la vraie caméra du joueur, à plusieurs endroits.
  *
  *   npm run dev -- --port 5173          (dans un autre terminal)
- *   node .claude/skills/graphismes/scripts/captures.mjs <lieu> <dossier> "x,z" ["x,z" …]
+ *   node outils/jeu/captures.mjs <lieu> <dossier> "x,z" ["x,z" …]
  *
- *   node .claude/skills/graphismes/scripts/captures.mjs tour <dossier>     tous les lieux, aux points de TOUR
+ *   node outils/jeu/captures.mjs tour <dossier>     tous les lieux, aux points de TOUR
  *
  * lieu : ville, shirotsume, auberge, vetements, melon, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, foret_fond, hakobe, hauteurs, grotte, cabane, cascade, carte. On peut y ajouter des paramètres : "port&etape=fin".
  */

@@ -3,7 +3,7 @@
  *
  *   npm install --prefix /tmp/pairs peer && node /tmp/pairs/node_modules/.bin/peerjs --port 9000 --host 127.0.0.1
  *   VITE_PAIRS=9000 npm run dev -- --port 5173
- *   node .claude/skills/graphismes/scripts/reprise-a-deux.mjs --suite reprise     (ou : combat, choix, chenille)
+ *   node outils/jeu/reprise-a-deux.mjs --suite reprise     (ou : combat, choix, chenille)
  *
  * reprise : quitter et reprendre, liste de l'ami, plusieurs onglets, lien ouvert avant l'hôte.
  * combat  : ami qui recharge pendant « Qui joue qui ? », puis en plein combat ; l'hôte finit seul et l'ami revient.

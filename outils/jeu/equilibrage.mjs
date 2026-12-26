@@ -1,9 +1,9 @@
 /**
  * Simule un combat des centaines de fois avec les vraies données du jeu, et donne les taux de victoire par niveau.
  *
- *   node .claude/skills/graphismes/scripts/equilibrage.mjs --combat colosse_3 --objets super_potion:3,ether:2
- *   node .claude/skills/graphismes/scripts/equilibrage.mjs --ennemis bandit,bandit_costaud --niveaux 1,2 --equipe natsu,happy
- *   node .claude/skills/graphismes/scripts/equilibrage.mjs --groupe hakobe:betes
+ *   node outils/jeu/equilibrage.mjs --combat colosse_3 --objets super_potion:3,ether:2
+ *   node outils/jeu/equilibrage.mjs --ennemis bandit,bandit_costaud --niveaux 1,2 --equipe natsu,happy
+ *   node outils/jeu/equilibrage.mjs --groupe hakobe:betes
  *
  *   --combat <id>     combat de l'histoire (foret, hakobe, hargeon.json) : ennemis et météo repris de là
  *   --ennemis a,b     ou une liste d'ennemis ; --groupe <lieu>:<nom> : un groupe tiré au hasard à chaque combat
