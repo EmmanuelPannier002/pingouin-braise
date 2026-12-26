@@ -11,7 +11,7 @@ import { PLAN_SOUTERRAIN } from './souterrainEbar.js';
 import { debris, nuage } from './troupe.js';
 
 const HEROS = ['natsu', 'lucy', 'happy'];
-const LARGE = { position: [0, 6.4, 9.4], cible: [0, 0.5, -1.2] };
+const LARGE = { position: [0, 6.6, 10], cible: [0, 0.2, 0.2] };
 const ETAGERES = { position: [0, 3.6, 3.4], cible: [0, 1.9, -7] };
 
 /** Un objet qu'un acteur lève au-dessus de sa tête, puis range. */
@@ -120,12 +120,13 @@ export function scenesBibliotheque({ T, decor }) {
       T.trembler(0.22);
     },
     async passage() {
+      T.marcher('comte_ebar', 4.2, -1.2, { vitesse: 6, dir: 'gauche' });
+      await attendre(0.4);
       T.filmer(ETAGERES, 0.8);
       await attendre(0.5);
       T.trembler(0.12, 1.6);
       decor.passage.ouvrir();
       await attendre(1.5);
-      T.marcher('comte_ebar', 4.2, -1.2, { dir: 'gauche' });
       T.filmer(LARGE, 0.9);
       await accourir(P.renforts, [P.passage.x, P.passage.z - 0.9], 0.3);
     },

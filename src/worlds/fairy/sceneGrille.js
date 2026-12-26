@@ -7,23 +7,23 @@ import { HAUT, LIEUX_SHIROTSUME } from './planShirotsume.js';
 import { nuage } from './troupe.js';
 
 const Z = LIEUX_SHIROTSUME.grille.z;
-const LARGE = { position: [0, HAUT + 5.4, Z + 13], cible: [0, HAUT + 1.1, Z + 1.2] };
-const PRES = { position: [0, HAUT + 3.4, Z + 9.6], cible: [0, HAUT + 1.2, Z + 1] };
+const LARGE = { position: [0, HAUT + 5.4, Z + 13], cible: [0, HAUT + 0.8, Z + 2.2] };
+const PRES = { position: [0, HAUT + 4, Z + 11.4], cible: [0, HAUT + 1, Z + 1.7] };
 
 /** Où se tient chacun ; la grille s'ouvre sur `Z`. */
 export const PLACES_GRILLE = {
   equipe: { lucy: [0, Z + 3.4, 'haut'], natsu: [-4.6, Z + 4.3, 'droite'], happy: [-6.1, Z + 4.6, 'droite'] },
-  sonner: [0, Z + 1.9],
+  sonner: [0.45, Z + 2.2],
   grosse: [0, Z - 0.5],
-  grosseACote: [1.6, Z - 1.1],
-  comte: [0, Z - 0.4],
-  recul: [0, Z + 3.3],
-  servantes: { servante_balai: [-2.9, Z + 1.3], servante_plumeau: [-1.5, Z + 0.7], servante_plateau: [1.5, Z + 0.7], servante_seau: [2.9, Z + 1.3] },
+  grosseACote: [1.75, Z - 1.2],
+  comte: [-0.85, Z], // décalé : Lucy ne le cache pas
+  recul: [0.55, Z + 3.3],
+  servantes: { servante_balai: [-3.1, Z + 2.7], servante_plumeau: [-2.2, Z + 1], servante_plateau: [1.9, Z + 1], servante_seau: [3.2, Z + 2.7] },
   fin: { lucy: [0.2, Z + 3.6], natsu: [-1.5, Z + 4], happy: [-3, Z + 4.3] },
 };
 
-/** @param {{ T: ReturnType<import('./troupe.js').creerTroupe>, pivoter(t) }} o  pivoter : ouvre la grille (0 à 1) */
-export function scenesGrille({ T, pivoter }) {
+/** @param {{ T: ReturnType<import('./troupe.js').creerTroupe>, pivoter(t), garde: string }} o  pivoter : ouvre la grille (0 à 1) ; garde : l'habitant qui se tient devant, absent de la scène */
+export function scenesGrille({ T, pivoter, garde }) {
   const P = PLACES_GRILLE;
   const allee = Z - 5.4; // d'où l'on arrive, dans le jardin
   let ouverte = 0;
@@ -33,7 +33,10 @@ export function scenesGrille({ T, pivoter }) {
     return animer(0.9, (t) => pivoter(de + (but - de) * t * t * (3 - 2 * t)));
   };
   return {
-    miseEnPlace: () => T.entrer(P.equipe, LARGE),
+    miseEnPlace() {
+      T.cacher(garde);
+      T.entrer(P.equipe, LARGE);
+    },
     async sonnette() {
       await T.marcher('lucy', ...P.sonner, { vitesse: 2.6, dir: 'haut' });
       T.filmer(PRES, 1);
@@ -103,6 +106,7 @@ export function scenesGrille({ T, pivoter }) {
     finSonner() {
       pivoter(0);
       for (const id of ['comte_ebar', 'grosse_servante', ...Object.keys(P.servantes)]) T.cacher(id);
+      T.montrer(garde);
       T.sortir();
     },
   };

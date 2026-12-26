@@ -10,9 +10,9 @@ import { livreDaybreak } from './mobilierEbar.js';
 import { PLAN_SALON_MELON } from './salonMelon.js';
 
 const EQUIPE = { natsu: [-1.7, 0.7, 'haut'], lucy: [-0.1, 0.1, 'haut'], happy: [1.5, 0.7, 'haut'] };
-export const PLACES_VRAI_LIVRE = { ...EQUIPE, lucyDonne: [-0.7, -0.5], kaby_melon: PLAN_SALON_MELON.client, madame_melon: PLAN_SALON_MELON.epouse };
-const LARGE = { position: [0, 5.2, 7.2], cible: [0, 0.5, -1.4] };
-const LIVRE = { position: [0, 2.9, 3.6], cible: [0, 2, -2] };
+export const PLACES_VRAI_LIVRE = { ...EQUIPE, lucyDonne: [0.15, -0.3], kaby_melon: PLAN_SALON_MELON.client, madame_melon: PLAN_SALON_MELON.epouse };
+const LARGE = { position: [0, 5.2, 7.6], cible: [0, 0.1, -0.5] };
+const LIVRE = { position: [0, 3.1, 5], cible: [0, 2.05, -2] };
 const PIECE = { position: [0, 4.4, 7.4], cible: [0, 1.7, -1.4] };
 
 /** « DAYBREAK », et la place de chacune de ses lettres dans « DEAR KABY » (l'espace compte pour une demi-lettre). */
@@ -61,6 +61,19 @@ export function scenesVraiLivre({ T }) {
   let titre = [];
   let volantes = [];
   let vole = false;
+  let lampes = null;
+
+  /** La pièce s'assombrit (0,35 : presque la nuit) pour qu'on ne voie plus que les lettres, puis se rallume (1). */
+  const tamiser = (part, duree) => {
+    if (!lampes) {
+      lampes = [];
+      T.scene().traverse((l) => l.isLight && l !== lueur && lampes.push({ l, force: l.intensity }));
+      lampes.part = 1;
+    }
+    const de = lampes.part;
+    lampes.part = part;
+    return animer(duree, (t) => lampes.forEach(({ l, force }) => (l.intensity = force * (de + (part - de) * t))));
+  };
 
   /** Glisse le livre jusqu'à (x, y, z). */
   const porterLivre = (x, y, z, duree, tour = 0) => {
@@ -85,18 +98,19 @@ export function scenesVraiLivre({ T }) {
       T.scene().add(livre);
       await porterLivre(lucy.x, 1.5, lucy.z - 0.4, 0.5);
       const [kx, kz] = PLACES_VRAI_LIVRE.kaby_melon;
-      await porterLivre(kx, 1.05, kz + 0.45, 0.7);
+      await porterLivre(kx, 0.72, kz + 0.45, 0.7);
       T.vibrer('kaby_melon', 0.8);
       await attendre(0.5);
     },
     /** Le livre s'échappe de ses mains ; sur sa couverture, les lettres changent de place. */
     async titre() {
       T.filmer(LIVRE, 1.1);
+      tamiser(0.3, 1);
       lueur = new THREE.PointLight(0xffd880, 0, 9, 1.4);
       lueur.position.copy(centre).setZ(centre.z + 0.8);
       T.scene().add(lueur);
       T.sauter('kaby_melon', { haut: 0.4 });
-      await Promise.all([porterLivre(centre.x, centre.y - 0.1, centre.z, 1.2, Math.PI * 2), animer(1.2, (t) => (lueur.intensity = 14 * t))]);
+      await Promise.all([porterLivre(centre.x, centre.y - 0.1, centre.z, 1.2, Math.PI * 2), animer(1.2, (t) => (lueur.intensity = 3 * t))]);
       titre = [...TITRE].map((c) => lettre(c, 0.01));
       T.scene().add(...titre);
       const debut = titre.map((_, k) => placeTitre(k + 0.5));
@@ -137,11 +151,10 @@ export function scenesVraiLivre({ T }) {
           s.position.set(centre.x + Math.cos(angle) * r * e, centre.y + (y - centre.y) * e + Math.sin(t * 2 + a) * 0.12 * e, centre.z + 0.6 + Math.sin(angle) * r * 0.55 * e);
           s.scale.setScalar(taille * e + 0.001);
         }
-        lueur.intensity = 16 + Math.sin(t * 6) * 3;
+        lueur.intensity = 4 + Math.sin(t * 6);
         requestAnimationFrame(tourner);
       };
       tourner();
-      livre.userData.tourne = true;
       await attendre(3.6);
     },
     /** Elles retombent en ordre dans les pages ; le livre revient dans les mains de Kaby. */
@@ -158,13 +171,14 @@ export function scenesVraiLivre({ T }) {
       volantes.forEach((s) => s.removeFromParent());
       const places = titre.map((s) => s.position.clone());
       T.filmer(LARGE, 1.6);
+      tamiser(1, 2);
       await animer(0.8, (t) => titre.forEach((s, k) => {
         s.position.lerpVectors(places[k], livre.position, t * t);
         s.scale.setScalar(Math.max(0.001, 0.52 * (1 - t)));
       }));
       titre.forEach((s) => s.removeFromParent());
       const [kx, kz] = PLACES_VRAI_LIVRE.kaby_melon;
-      await Promise.all([porterLivre(kx, 1.05, kz + 0.45, 1.2), animer(1.2, (t) => (lueur.intensity = 16 * (1 - t) + 3))]);
+      await Promise.all([porterLivre(kx, 0.72, kz + 0.45, 1.2), animer(1.2, (t) => (lueur.intensity = 4 * (1 - t) + 0.6))]);
       await attendre(0.4);
     },
     finVraiLivre: () => attendre(0.2),

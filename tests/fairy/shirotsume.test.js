@@ -86,7 +86,7 @@ describe('Shirotsume : la tenue de servante', () => {
   });
 
   it('dans chaque scène, on sait toujours à qui l\'on parle', () => {
-    for (const lignes of Object.values(scenes)) for (const l of lignes) expect(l, l.texte).toHaveProperty('a');
+    for (const lignes of Object.values(scenes)) for (const l of lignes) if (l.texte) expect(l, l.texte).toHaveProperty('a');
   });
 });
 

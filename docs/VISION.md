@@ -197,13 +197,31 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Quête du comte Ebar** (`comte_ebar`) : l'affiche apparaît une fois Macao rentré (`mage_rentre`), aussi dans les parties où
   le mont Hakobe était déjà fini. Elle demande seulement une servante blonde ; c'est Lucy qui le traite de pervers obsédé quand on accepte
   (demande d'Emmanuel). Elle se fait avec Natsu, Lucy et Happy (`avec` dans `missions.json`). Le client est **Kaby Melon**. À Shirotsume :
-  1. **la tenue** : la couturière vend une tenue de servante (800 J, moins que la bourse de départ). Lucy la porte partout, en promenade
-     comme en combat (`lucy_servante_*.png`, `suivreTenues` dans `sprites.js`) ; la cabine sert à l'enlever ou à la remettre ;
-  2. **Kaby Melon** : il ouvre la porte de son petit manoir, à l'est de la ville. Dans son salon, avec son épouse, il demande de **brûler un livre**
-     gardé à la résidence Ebar, et la récompense passe de 200 000 à **2 millions** de joyaux (`recompenses` dans `missions.json`) ;
-  3. **la résidence Ebar** : on ne peut sonner qu'avec la tenue sur le dos et après avoir vu Kaby Melon. Ce qui se passe ensuite reste à raconter.
-  L'étape de la mission reste `acceptee` ; l'avancée tient dans les drapeaux `tenue_servante`, `lucy_en_servante` et `melon_rencontre`, donc une
-  partie où la quête était déjà acceptée continue au magasin de vêtements.
+  1. **Kaby Melon** : il ouvre la porte de son petit manoir, à l'est de la ville. Dans son salon, avec son épouse, il demande de **brûler un livre**,
+     « Daybreak », gardé à la résidence Ebar, et la récompense passe de 200 000 à **2 millions** de joyaux (`recompenses` dans `missions.json`) ;
+  2. **la tenue** (obligatoire seulement après Kaby Melon, demande d'Emmanuel) : la couturière vend une tenue de servante (800 J, moins que la bourse
+     de départ). Lucy la porte partout, en promenade comme en combat (`lucy_servante_*.png`, `suivreTenues` dans `sprites.js`) ; la cabine sert à l'enlever ou à la remettre ;
+  3. **la grille** (`sceneGrille.js`) : Lucy sonne seule. La grosse servante ouvre, le comte la trouve moche et montre ses quatre « jolies filles » ;
+  4. **la petite colline** (`colline.js`), à l'est de la terrasse : entre les arbres, une fenêtre entrouverte de l'annexe mène à la bibliothèque ;
+  5. **la bibliothèque** (`bibliothequeEbar.js`) : « des intrus ! », combat contre la grosse servante et les quatre autres. On fouille trois endroits, Lucy trouve
+     Daybreak, le comte jaillit du plancher, dit que le livre est nul, et des servantes sortent d'un passage secret. Nouveau combat, puis tout le monde s'échappe par ce passage ;
+  6. **le grand manoir** (`planResidence.js`, `decorResidence.js`) : dix pièces à explorer librement, des groupes de servantes, six coffres, une lacryma.
+     La **clé d'or de la trappe** est dans le secrétaire de la chambre du comte ;
+  7. **la cachette** sous la bibliothèque (`souterrainEbar.js`) : Lucy lit le livre pendant que Natsu et Happy affrontent les **frères Vanish** (niveau 5 conseillé) ;
+  8. Natsu s'endort. En haut, **Lucy et Happy seuls contre le comte Ebar** ; à 70 % de ses PV il appelle Virgo, et Natsu arrive avec toute sa vie et toute sa magie ;
+  9. **la clé d'or de Virgo** tombe de la ceinture du comte (objet clé). Ses statistiques d'esprit de Lucy restent à décider par Emmanuel ;
+  10. **le vrai livre** (`sceneVraiLivre.js`) : Kaby Melon voulait des cendres, Lucy insiste, les lettres de « DAYBREAK » se rangent en « DEAR KABY » puis tout le texte
+      sort des pages. Natsu refuse les 2 millions ; Maître Makarov ne donne que **2 500 joyaux**.
+  L'étape de la mission reste `acceptee` ; l'avancée tient dans des drapeaux (`melon_rencontre`, `tenue_servante`, `lucy_en_servante`, puis ceux de
+  `residence.json` › `drapeaux`), donc une partie où la quête était déjà acceptée continue là où elle en était, même si la tenue avait été achetée en premier.
+  - **Frères Vanish** : ils tapent fort et jouent ensemble. Celui à la poêle **bloque toutes les attaques** jusqu'à ce que le Poing d'acier du dragon brise
+    sa garde ; il la reprend après trois de ses tours. Il est immunisé à l'étourdissement. L'autre saute souvent. La **furie** ne vient que quand l'un des deux tombe.
+  - **Comte Ebar** : tout en terre, donc la Lévitation de Happy sert. Il creuse des tunnels et ressort sous quelqu'un ; **Rebond de terre** : il se met en boule et
+    touche 4 fois au hasard. **Virgo** reste 3 tours : grosse gifle, ou elle s'enterre.
+  - Repères (simulation, `outils/jeu/equilibrage.mjs`) : frères Vanish environ 6 chances sur 10 au niveau 5, 9 sur 10 au niveau 6 ; comte Ebar 1 sur 2 au niveau 5, presque 9 sur 10 au niveau 6.
+  - **Images provisoires** : servantes, comte, frères Vanish et Virgo sont dessinés par un script, à remplacer par celles de ChatGPT (même nom, même découpage).
+- **Objets clés** (demande d'Emmanuel : « c'est un peu RPG ») : une section à part dans l'onglet Objets, remplie par `content/fairy/objetsCles.json`
+  (un objet = un drapeau de l'histoire ; rien de plus dans la sauvegarde). Tenue de servante, Daybreak, clé de la trappe, clé de Virgo.
 - **Mont Hakobe** (`content/fairy/hakobe.json`, `decorHakobe.js`, `neige.js`, scène commune avec le bois dans `foret.js`) :
   au nord de Magnolia. **Blizzard** : tous les dégâts de feu −25 %, pour les deux camps (`meteo`, rappelé sous l'ordre des tours).
   Dans la **grotte**, le froid fait la même chose (`grotte.meteo`, demande d'Emmanuel), combats de l'histoire compris (`meteoDe`).

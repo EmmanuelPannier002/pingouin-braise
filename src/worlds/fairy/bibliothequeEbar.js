@@ -109,8 +109,8 @@ export function construireBibliotheque(scene, { textures = {}, ouvert = false, t
     salle: S,
     murImage: papierPeint(['#6a4a66', '#775574', '#553a54', '#dcae58']),
     solImage: parquetClair(textures.parquet_taverne),
-    teinteSol: '#d8ac84',
-    jour: { ciel: 0xfff0dc, sol: 0x8a6a58, force: 1.75, lampes: 8 },
+    teinteSol: '#cdae98',
+    jour: { ciel: 0xfff0dc, sol: 0x8a6a58, force: 1.6, lampes: 7 },
   });
   eclairer(scene, { force: 1.5 });
   boiseries(scene, o, S, []);

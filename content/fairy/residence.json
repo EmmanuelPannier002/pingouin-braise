@@ -86,6 +86,7 @@
   },
   "comte": { "id": "comte_ebar", "nom": "Comte Ebar", "sprite": "comte_ebar", "dialogue": ["Dehors !"] },
   "sonnette": {
+    "garde": "garde_shirotsume",
     "servantes": ["servante_balai", "servante_plumeau", "servante_plateau", "servante_seau"]
   },
   "scenes": {

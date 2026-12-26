@@ -28,11 +28,17 @@ describe('objectif de la mini-carte', () => {
     expect(lieu(h)).toBe('magnolia');
     expect(lieu({ ...h, comte_ebar: 'acceptee' })).toBe('shirotsume');
     expect(lieu({ ...h, comte_ebar: 'acceptee', equipe_active: 'shadow_gear' })).toBe('magnolia');
-    // À Shirotsume : le magasin de vêtements, puis Kaby Melon, puis la résidence Ebar.
+    // À Shirotsume : Kaby Melon d'abord, puis la tenue, puis la résidence Ebar, jusqu'au vrai livre.
     const texte = (drapeaux) => objectifActuel(monde.objectifs, { ...h, comte_ebar: 'acceptee', ...drapeaux }).texte;
-    expect(texte({})).toContain('magasin de vêtements');
+    expect(texte({})).toContain('Kaby Melon');
+    expect(texte({ melon_rencontre: true })).toContain('magasin de vêtements');
+    const pret = { melon_rencontre: true, tenue_servante: true };
+    expect(texte(pret)).toContain('résidence Ebar');
+    // Une partie où la tenue était déjà achetée : Kaby Melon reste à voir.
     expect(texte({ tenue_servante: true })).toContain('Kaby Melon');
-    expect(texte({ tenue_servante: true, melon_rencontre: true })).toContain('résidence Ebar');
+    const etapes = [{ comte_refus: true }, { comte_ebar_vaincu: true }, { vrai_livre: true }].map((d) => texte({ ...pret, comte_refus: true, ...d }));
+    expect(new Set(etapes).size).toBe(3);
+    expect(lieu({ ...h, ...pret, comte_ebar: 'acceptee', vrai_livre: true })).toBe('magnolia');
   });
 
   it('accepte une étape précise, une liste d\'étapes, ou rien', () => {

@@ -117,6 +117,7 @@ export function creerTroupe({ api: apiDuLieu, joueurs, heros = ['natsu', 'lucy',
       return p;
     },
     cacher: (id) => apiDuLieu()?.cacherPnj(id),
+    montrer: (id) => apiDuLieu()?.cacherPnj(id, false),
     tourner(id, dir) {
       const p = fiche(id);
       if (!p) return;

@@ -1509,7 +1509,7 @@ function sceneShirotsume(jeu, { arrivee }) {
     api.partir(() => aller('melon'));
   };
   const troupe = nouvelleTroupe(hauteurShirotsume);
-  const grille = scenesGrille({ T: troupe, pivoter: (t) => session?.decorGrille?.(t) });
+  const grille = scenesGrille({ T: troupe, pivoter: (t) => session?.decorGrille?.(t), garde: residence.sonnette.garde });
   /** Lucy sonne : la grosse servante, puis le comte, qui ne veut pas d'elle. Il faudra passer par le côté. */
   const sonner = async (api) => {
     await fonduPartage(api, '', 0.7);
@@ -1716,14 +1716,20 @@ async function sceneBibliotheque(jeu, { recit } = {}) {
   };
   const suite = enchainement();
   const enScene = Boolean(recit || suite);
+  // Après les frères Vanish, Natsu dort encore en bas.
+  if (suite?.[1] === 'comte_ebar') {
+    const tous = effets.miseEnPlace;
+    effets.miseEnPlace = () => {
+      tous();
+      troupe.cacher('natsu');
+    };
+  }
   let commence = false;
   const placer = () => {
     commence = true;
     effets.miseEnPlace();
     if (recit === 'apresServantes') effets.servantesATerre();
     if (recit === 'evasion') effets.passageOuvert();
-    // Après les frères Vanish, Natsu dort encore en bas.
-    if (suite?.[1] === 'comte_ebar') troupe.cacher('natsu');
   };
   const jouer = (api, cle) => jouerScene(api, residence, cle, histoire);
   const fouilles = new Set();
@@ -1830,7 +1836,7 @@ async function sceneSouterrain(jeu, { recit } = {}) {
     pnj: cle
       ? [
           ...acteursEquipe(),
-          { ...acteur(H.natsu), id: 'natsu_repos', pose: 'affaibli' },
+          { ...acteur(H.natsu), id: 'natsu_repos', sprite: 'natsu', pose: 'affaibli' },
           ...freres.map((id) => acteur(E[id])),
           ...freres.map((id) => ({ ...acteur(E[id]), id: `${id.slice(6)}_battu`, sprite: id, pose: 'affaibli' })),
         ]
