@@ -17,8 +17,10 @@ import { repeter, calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creerLisiere } from './lisiere.js';
 import { construirePont } from './pontBombe.js';
-import { construireFacade, declarerPlan, facadeEnRelief } from './facadesVille.js';
+import { construireFacade, declarerPlan, ecaillerMur, facadeEnRelief, HAUT_STORE, oculus } from './facadesVille.js';
 import { volumeImage } from './decorCarte.js';
+import { enRelief } from './relief.js';
+import { porteMagnolia, toitTourGuilde } from './toursMagnolia.js';
 import { etalEnVolume, formeVegetal, lampadaire, ombreDouce, piedArbre } from './volumesVille.js';
 import { hauteurSolVille, PONT, PONTS_X } from './profilPont.js';
 import { facadeGuilde, hauteurMarches, MARCHES, U as PIXEL_GUILDE } from './reliefGuilde.js';
@@ -89,36 +91,18 @@ function texturePixel(largeur, hauteur, dessin) {
   return tex;
 }
 
-/** Panneau de bois avec le nom d'un magasin, à poser sur sa façade. */
-export function enseigne(texte, couleur = '#f4e7c8') {
-  const tex = texturePixel(128, 32, (ctx, W, H) => {
-    ctx.fillStyle = '#5a3a22';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = couleur;
-    ctx.fillRect(3, 3, W - 6, H - 6);
-    ctx.fillStyle = '#3a2412';
-    ctx.font = 'bold 15px serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(texte, W / 2, H / 2 + 1);
-  });
-  tex.magFilter = THREE.LinearFilter;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: tex }));
-  return m;
-}
-
-/** La même enseigne, sur une vraie planche épaisse tenue par deux tasseaux. */
-function enseigneEnVolume(texte, couleur) {
+/**
+ * L'enseigne d'un commerce, en relief : `enseigne_nom_<id>.png`, dessinée par outils/dessiner_enseignes.py (64 pixels par unité).
+ * Posée sur l'origine (le bas de l'enseigne), son dos en z = 0 : la placer au-dessus des stores, voir `HAUT_STORE` ; `largeurMax` la réduit sur une petite maison.
+ */
+function enseigneEnVolume(id, largeurMax = Infinity) {
+  const map = T[`enseigne_nom_${id}`];
   const g = new THREE.Group();
-  const planche = boite(3.3, 0.9, 0.12, '#4a2c18');
-  const nom = enseigne(texte, couleur);
-  nom.position.z = 0.07;
-  g.add(planche, nom);
-  for (const [l, h, x, y] of [[3.4, 0.08, 0, 0.44], [3.4, 0.08, 0, -0.44], [0.08, 0.96, -1.66, 0], [0.08, 0.96, 1.66, 0]]) {
-    const baguette = boite(l, h, 0.2, '#6b4226');
-    baguette.position.set(x, y, 0.02);
-    g.add(baguette);
-  }
+  if (!map?.image) return g;
+  const { width } = map.image;
+  const largeur = Math.min(largeurMax, width / 64);
+  const planche = enRelief(filtrerDecor(map, { grosPixels: true }), { largeur, profondeur: 0.16, bosses: 0.05, eclat: 0.18 });
+  g.add(planche);
   return g;
 }
 
@@ -574,6 +558,7 @@ function composerFacade(nom, l, h, porte) {
  *  - mur : le motif du mur nu ; fenetre, socle, poutre (entre les étages) ;
  *  - enduit : le mur est un enduit uni, posé par petites touches mélangées (aucun motif répété visible) ;
  *  - entier : le morceau est assez grand pour être répété sans être retourné ;
+ *  - oculus : la lucarne ovale des pignons (voir facadesVille.js) ;
  *  - pas : largeur d'une travée (une fenêtre par travée), en unités.
  */
 const PIERRE = ['facade_maison_c', [15, 330, 105, 50]];
@@ -685,7 +670,14 @@ const murDisponible = (nom) => {
 function murNu(nom) {
   if (!murDisponible(nom)) return null;
   const M = MURS_IMAGE[nom];
-  return murEnCache(`${nom}|nu`, 3.4, 3.4, M.ech, (ctx) => peindreMur(ctx, M));
+  // Un mur écaillé a un motif deux fois plus grand : les écailles ne se répètent pas à vue d'œil.
+  const cote = M.oculus ? 6.8 : 3.4;
+  const tex = murEnCache(`${nom}|nu`, cote, cote, M.ech, (ctx) => {
+    peindreMur(ctx, M);
+    ecaillerMur(ctx, T, nom, hasardGraine(23));
+  });
+  tex.repeat.setScalar(3.4 / cote);
+  return tex;
 }
 
 /** Mur de l × h unités avec ses fenêtres, sans porte ; null si les images manquent. */
@@ -866,7 +858,7 @@ const VOLETS = ['#3f6f8f', '#6b8f3f', '#8f3f3f', '#3f8f7a', '#7a5a9a', '#b08a3a'
  * Une maison posée par le centre de sa base. `face` : côté de la porte ('sud', 'nord', 'est', 'ouest').
  * Renvoie { objet, largeurX, profondeurZ }.
  */
-function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true, facades = FACADES_MAISONS, teinteFacade, ornements, etalage, nomEnseigne, rayures }) {
+function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true, couleur, toit, cheminee = true, images = true, facades = FACADES_MAISONS, teinteFacade, ornements, etalage, nomEnseigne, rayures, libre, cotesAveugles }) {
   const hasard = hasardGraine(graine * 97 + 13);
   const choisir = (liste) => liste[Math.floor(hasard() * liste.length)];
   const mur = couleur ?? choisir(MURS);
@@ -882,6 +874,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const cote = textureFacade(p, h, { mur, bois, volets, colombages, etages, porte: false, graine: graine + 2 });
   const m = (map) => materiauMur(map);
   // images: false garde les textures dessinées (maisons en ruine…).
+  // libre, cotesAveugles : un corps de bâtiment collé à une tour ou à une aile (voir construireFacade).
   // facades : les images possibles (on prend celles qui existent) ; teinteFacade : couleur qui les teinte.
   const possibles = facades.filter((nom) => T[nom]);
   const nomFacade = images && possibles.length ? possibles[graine % possibles.length] : null;
@@ -908,7 +901,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
       const dos = Math.cos(orientation) < -0.5 && murAvecFenetres(nomFacade, lMur, h, etages);
       const murV = dos
         ? new THREE.Mesh(new THREE.PlaneGeometry(lMur, h).translate(0, h / 2, 0), materiauMur(dos, teinte))
-        : construireFacade({ T, nom: nomFacade, l: lMur, h, etages, devant, etalage, materiauMur: (map) => materiauMur(map, teinte) });
+        : construireFacade({ T, nom: nomFacade, l: lMur, h, etages, devant, etalage, libre: devant ? libre : null, aveugle: cotesAveugles && !devant, materiauMur: (map) => materiauMur(map, teinte) });
       murV.position.set(Math.sin(angle) * avance, 0, Math.cos(angle) * avance);
       murV.rotation.y = angle;
       g.add(murV);
@@ -971,8 +964,8 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   }
   if (!enVolume) g.add(socle);
   if (nomEnseigne) {
-    const panneauNom = enseigneEnVolume(nomEnseigne);
-    panneauNom.position.set(-0.9, 3.75, p / 2 + 0.2);
+    const panneauNom = enseigneEnVolume(nomEnseigne, 2.75); // entre les deux fenêtres de l'étage
+    panneauNom.position.set(0, HAUT_STORE, p / 2 + 0.06);
     g.add(panneauNom);
   }
   for (const [c, face] of mursCompo) ornerMur(g, c.ornements, face, l, p, { ornements, hasard });
@@ -988,7 +981,16 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   const toitMesh = new THREE.Mesh(geometrieToit(l + 0.8, p + 0.9, hToit), [matToit, matPignon]);
   toitMesh.position.y = h;
   g.add(toitMesh);
-  // Pignon sous le toit, aux deux bouts (même couleur que le mur).
+  // Une lucarne ovale en haut de chaque pignon.
+  const lucarne = nu && MURS_IMAGE[nomFacade].oculus;
+  if (lucarne) {
+    for (const s of [-1, 1]) {
+      const o = oculus(T, nomFacade, lucarne, 1.5);
+      o.position.set(s * (l / 2 + 0.4), h + hToit * 0.38, 0);
+      o.rotation.y = (s * Math.PI) / 2;
+      g.add(o);
+    }
+  }
   if (cheminee) {
     const ch = boite(0.6, 1.6, 0.6, '#8d6e5a');
     ch.position.set(l * 0.28 * (hasard() < 0.5 ? -1 : 1), h + hToit * 0.55, -p * 0.18);
@@ -1012,7 +1014,7 @@ function maison({ l, p, etages = 2, face = 'sud', graine = 1, colombages = true,
   g.rotation.y = { sud: 0, nord: Math.PI, est: Math.PI / 2, ouest: -Math.PI / 2 }[face];
   ombres(g);
   const tourne = face === 'est' || face === 'ouest';
-  return { objet: g, largeurX: tourne ? p : l, profondeurZ: tourne ? l : p, hauteur: h + hToit, porte: new THREE.Vector3(enVolume && nomFacade === 'facade_maison_a' ? l / 2 - 1.3 : 0, 0, p / 2 + 0.35) };
+  return { objet: g, largeurX: tourne ? p : l, profondeurZ: tourne ? l : p, hauteur: h + hToit, hauteurMurs: h, porte: new THREE.Vector3(enVolume && nomFacade === 'facade_maison_a' ? l / 2 - 1.3 : 0, 0, p / 2 + 0.35) };
 }
 
 /**
@@ -1085,12 +1087,6 @@ function creerEffaceur() {
 // Grands bâtiments
 // ---------------------------------------------------------------------------
 
-/** Matériau d'un toit pointu : les tuiles en image si elles existent, sinon une couleur unie. */
-function matCone(rx, ry, couleur) {
-  const map = image('toit_tuiles_orange', rx, ry);
-  return map ? new THREE.MeshLambertMaterial({ map, flatShading: true }) : plat(couleur);
-}
-
 /** La guilde : grand bâtiment de pierre et de bois, une tour centrale, la bannière sur la façade. */
 function batimentGuilde({ texte, couleur }) {
   const g = new THREE.Group();
@@ -1135,21 +1131,14 @@ function batimentGuilde({ texte, couleur }) {
       pan.rotation.y = (tourne * Math.PI) / 2;
       g.add(pan);
     }
-    const corniche = relief.bloc(6, 0.3, 6, relief.BOIS);
-    corniche.position.set(0, 16.95, 2);
-    g.add(corniche);
   }
-  const fleche = new THREE.Mesh(new THREE.ConeGeometry(relief ? 4.6 : 4.1, 5.5, 4), matCone(4, 1.4, '#9a3a2c'));
-  fleche.position.set(0, 19.7, 2);
-  fleche.rotation.y = Math.PI / 4;
-  const mat = boite(0.12, 3, 0.12, '#3a2a1a');
-  mat.position.set(0, 23.5, 2);
-  g.add(tour, fleche, mat);
-  // Drapeau (animé).
-  const drapeau = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.2, 8, 1), new THREE.MeshLambertMaterial({ map: textureDrapeau(couleur), side: THREE.DoubleSide }));
-  drapeau.position.set(1.05, 24.3, 2);
-  g.add(drapeau);
-  g.userData.drapeau = drapeau;
+  g.add(tour);
+  const tuiles = toitTourGuilde(T.toit_tour_guilde, T.embleme_guilde, { morceau: morceauImage });
+  if (tuiles) {
+    tuiles.objet.position.set(0, 17.1, 2);
+    g.add(tuiles.objet);
+    g.userData.drapeau = tuiles.drapeau;
+  }
   // Bannière sous la tour.
   const tex = texturePixel(160, 64, (ctx, W, H) => {
     ctx.fillStyle = couleur;
@@ -1189,18 +1178,6 @@ function batimentGuilde({ texte, couleur }) {
     g.add(col, lan);
   }
   return ombres(g);
-}
-
-/** Le drapeau de la tour : l'emblème de la guilde, s'il existe en image, sur sa couleur bordée d'or. */
-function textureDrapeau(couleur) {
-  return texturePixel(120, 72, (ctx, l, h) => {
-    ctx.fillStyle = '#e9b43a';
-    ctx.fillRect(0, 0, l, h);
-    ctx.fillStyle = couleur;
-    ctx.fillRect(4, 4, l - 8, h - 8);
-    const embleme = T.embleme_guilde?.image;
-    if (embleme) ctx.drawImage(embleme, l / 2 - 24, 7, 48, 58);
-  });
 }
 
 /** Murs, piliers, corniche et marches de la guilde, tous tirés de son image de façade (voir reliefGuilde.js). */
@@ -1889,10 +1866,9 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   const guilde = batimentGuilde(banniere);
   ajouterBatiment(guilde, 0, -47, 22, 10);
   if (guilde.userData.animerBanniere) animes.push(guilde.userData.animerBanniere);
-  const animDrapeau = guilde.userData.drapeau;
-  const posDrapeau = animDrapeau.geometry.attributes.position;
-  const xBase = Array.from({ length: posDrapeau.count }, (_, i) => posDrapeau.getX(i));
-  animes.push(() => {
+  const posDrapeau = guilde.userData.drapeau?.geometry.attributes.position;
+  const xBase = posDrapeau && Array.from({ length: posDrapeau.count }, (_, i) => posDrapeau.getX(i));
+  if (posDrapeau) animes.push(() => {
     const t = performance.now() / 300;
     for (let i = 0; i < posDrapeau.count; i++) posDrapeau.setZ(i, Math.sin(t + xBase[i] * 2.5) * 0.15 * (xBase[i] + 1));
     posDrapeau.needsUpdate = true;
@@ -1932,7 +1908,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   // Au nord de la place, de part et d'autre de la Grand-Rue.
   poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: graine++ }, -10, -12.5);
   // C'est le magasin d'équipement : son enseigne au-dessus du store, et ses armes dans la vitrine (pas d'étal devant).
-  poserMaison({ l: 8, p: 6, etages: 3, face: 'sud', graine: graine++, etalage: 'vitrine_armes', nomEnseigne: textes.enseigneEquipement }, 10, -12.5);
+  poserMaison({ l: 8, p: 6, etages: 3, face: 'sud', graine: graine++, etalage: 'vitrine_armes', nomEnseigne: 'equipement' }, 10, -12.5);
   // Rangée derrière (décor lointain).
   rangee(-21, 'sud', [-21, -13], 8, 7, [2, 3]);
   rangee(21, 'sud', [-21], 8, 7, 3);
@@ -2203,23 +2179,15 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
 
   // ---------- Porte de la ville ----------
   const porteVille = new THREE.Group();
+  const arche = porteMagnolia(T.porte_magnolia, { morceau: morceauImage, matPierre, boite });
+  if (arche) porteVille.add(arche);
   for (const s of [-1, 1]) {
-    const tour = boite(2.2, 6.5, 2.2, matPierre(2.2, 6.5, '#a59f92'));
-    tour.position.set(s * 5.6, 3.25, 0);
-    const chapeau = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.4, 4), matCone(2, 0.7, '#a8452f'));
-    chapeau.position.set(s * 5.6, 7.7, 0);
-    chapeau.rotation.y = Math.PI / 4;
-    porteVille.add(tour, chapeau);
-    const muraille = boite(30, 3.2, 1, matPierre(30, 3.2, '#b0aa9c'));
-    muraille.position.set(s * 21.6, 1.6, 0);
-    porteVille.add(muraille);
+    const muraille = boite(29, 2.2, 1, matPierre(29, 2.2, '#b0aa9c'));
+    muraille.position.set(s * 21.9, 1.1, 0);
+    const dessus = boite(29, 0.16, 1.24, '#cdbb9a');
+    dessus.position.set(s * 21.9, 2.26, 0);
+    porteVille.add(muraille, dessus);
   }
-  const linteau = boite(9, 1.4, 1.4, matPierre(9, 1.4, '#a59f92'));
-  linteau.position.y = 5.6;
-  porteVille.add(linteau);
-  const fanion = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshLambertMaterial({ color: banniere.couleur, side: THREE.DoubleSide }));
-  fanion.position.set(0, 4.5, 0.75);
-  porteVille.add(fanion);
   ajouterBatiment(ombres(porteVille), 0, 38, 40, 1.4, true);
 
   // ---------- Arbres en bordure, au loin ----------
@@ -2315,6 +2283,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
 
 /** Briques de décor réutilisées par les autres lieux du monde (Hargeon…). */
 export const briques = {
+  HAUT_STORE,
   enseigneEnVolume,
   maison,
   creerEffaceur,

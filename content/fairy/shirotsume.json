@@ -59,7 +59,7 @@
   "melon": {
     "drapeau": "melon_rencontre",
     "client": {
-      "id": "kaby_melon", "nom": "Kaby Melon", "sprite": "passant_3", "teinte": { "rotation": -25, "saturation": 0.95, "luminosite": 1.08 },
+      "id": "kaby_melon", "nom": "Kaby Melon",
       "dialogue": ["Ce livre, il faut le brûler. Jusqu'à la dernière page.", "La résidence Ebar est tout en haut du grand escalier. Une servante, on lui ouvrira.", "Je vous attends ici. De toute façon, je ne dors plus."]
     },
     "epouse": {

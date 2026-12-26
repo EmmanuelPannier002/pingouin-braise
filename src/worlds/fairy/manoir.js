@@ -1,17 +1,53 @@
 /**
  * Le grand manoir de Shirotsume, sur sa terrasse, et sa grille fermée.
- * Bâti en volume avec les briques de la ville : la maison rose de Magnolia, repeinte en pierre claire et volets verts
- * (voir decorShirotsume.js, « facade_manoir »), des tourelles d'ardoise, un perron à colonnes.
- * Le jour où une vraie image `facade_manoir.png` arrive dans assets/textures/fairy/, elle la remplace toute seule.
+ * Bâti en volume avec les briques de la ville : sa façade de pierre rose à volets verts (`facade_manoir`, découpée comme
+ * la maison rose de Magnolia, voir decorShirotsume.js), des tourelles d'ardoise, un perron à colonnes.
+ * Les pierres sculptées (`manoir_*.png` : tours, fenêtres hautes, colonnes, blason…) sont dessinées par outils/dessiner_manoir.py.
  */
 import * as THREE from 'three';
 import { briques } from './decorVille.js';
+import { filtrerDecor } from '../../engine/textures.js';
+import { tourner } from './armurerie.js';
+import { enRelief } from './relief.js';
 
-const { maison, boite, ombres, plat, image, matPierre } = briques;
+const { maison, boite, ombres, plat, image } = briques;
 
-const PIERRE = '#d9cfbc';
+const BOIS = '#3e2a1c';
 const FER = '#23262e';
 const OR = '#d9a336';
+
+/** Taille du motif de pierre `manoir_pierre`, en unités. */
+const [MOTIF_L, MOTIF_H] = [4, 3];
+/** Largeur d'une image `manoir_*` à sa vraie taille : 64 pixels par unité. */
+const LARGEUR = { fenetre: 68 / 64, colonne: 52 / 64, entablement: 344 / 64, balustrade: 344 / 64, vase: 44 / 64, blason: 88 / 64, lucarne: 96 / 64 };
+
+/** Une image du manoir, aux pixels bien nets. */
+const sculptures = new Map();
+function sculpture(nom) {
+  if (!sculptures.has(nom)) sculptures.set(nom, filtrerDecor(image(`manoir_${nom}`, 1, 1), { grosPixels: true }));
+  return sculptures.get(nom);
+}
+
+/** Une pièce sculptée en relief ; son dos en z = 0, posée sur y = 0. */
+const piece = (nom, profondeur, options = {}) => enRelief(sculpture(nom), { largeur: LARGEUR[nom], profondeur, bosses: 0.05, ...options });
+
+const matSculpte = (nom, rx, ry) => new THREE.MeshLambertMaterial({ map: filtrerDecor(image(`manoir_${nom}`, rx, ry), { grosPixels: true }) });
+
+let matTaille;
+/** Un bloc de pierres de taille (terrasse, piliers, marches) : les rangs gardent leur taille sur toutes ses faces. */
+export function blocTaille(l, h, p) {
+  matTaille ??= matSculpte('pierre', 1, 1);
+  const g = new THREE.BoxGeometry(l, h, p);
+  const uv = g.attributes.uv;
+  const faces = [[p, h], [p, h], [l, p], [l, p], [l, h], [l, h]];
+  for (let i = 0; i < uv.count; i++) {
+    const [fl, fh] = faces[Math.floor(i / 4)];
+    uv.setXY(i, (uv.getX(i) * fl) / MOTIF_L, (uv.getY(i) * fh) / MOTIF_H);
+  }
+  const m = new THREE.Mesh(g, matTaille);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
 
 /** Ardoise d'une forme pointue : `tours` répétitions autour, `rangs` en hauteur. */
 function ardoise(tours, rangs) {
@@ -27,165 +63,136 @@ function epi(h = 1) {
   return g;
 }
 
-/**
- * Une petite fenêtre en ogive allumée, dans son cadre de pierre (tourelles et lucarnes).
- * `creux` : sur un mur rond, de combien le mur bombe derrière elle ; le vitrage passe devant, sinon la pierre le recouvre.
- */
-function fenetreHaute(l = 0.55, h = 1.1, creux = 0) {
-  const g = new THREE.Group();
-  const forme = (e) => {
-    const s = new THREE.Shape();
-    s.moveTo(-l / 2 - e, -e);
-    s.lineTo(l / 2 + e, -e);
-    s.lineTo(l / 2 + e, h - l / 2);
-    s.absarc(0, h - l / 2, l / 2 + e, 0, Math.PI, false);
-    s.closePath();
-    return s;
-  };
-  const cadre = forme(0.13);
-  cadre.holes.push(forme(0));
-  const pierre = new THREE.Mesh(new THREE.ExtrudeGeometry(cadre, { depth: 0.2 + creux, bevelEnabled: false, curveSegments: 8 }), plat('#c4b8a2'));
-  const verre = new THREE.Mesh(new THREE.ShapeGeometry(forme(0), 8), new THREE.MeshLambertMaterial({ color: '#f0b850', emissive: '#a86a20', emissiveIntensity: 0.7 }));
-  verre.position.z = 0.04 + creux;
-  g.add(pierre, verre);
-  for (const [bl, bh, x, y] of [[0.05, h, 0, h / 2], [l, 0.05, 0, h * 0.35], [l, 0.05, 0, h * 0.66]]) {
-    const b = boite(bl, bh, 0.06, '#3a2a20');
-    b.position.set(x, y, 0.08 + creux);
-    g.add(b);
-  }
-  const appui = boite(l + 0.42, 0.1, 0.32 + creux, PIERRE);
-  appui.position.set(0, -0.16, 0.14 + creux / 2);
-  g.add(appui);
-  return g;
-}
-
 /** Tourelle ronde : fût de pierre bagué, fenêtres en hauteur, toit d'ardoise en poivrière. */
 function tourelle(r, h) {
   const g = new THREE.Group();
-  const pierre = matPierre(2 * Math.PI * r, h, PIERRE);
-  g.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.03, h, 22), pierre.isMaterial ? pierre : plat(PIERRE)));
-  g.children[0].position.y = h / 2;
-  // Bagues de pierre : socle, étages, corniche.
-  for (const [y, e, d] of [[0.3, 0.6, 0.16], [h * 0.38, 0.2, 0.1], [h * 0.68, 0.2, 0.1], [h - 0.35, 0.18, 0.14], [h - 0.1, 0.24, 0.3]]) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(r + d, r + d, e, 22), plat('#c9bda6'));
+  // Un nombre entier de motifs autour : les pierres se rejoignent sans couture.
+  const tour = 2 * Math.PI * r;
+  const fut = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 32), matSculpte('pierre', Math.round(tour / MOTIF_L), h / MOTIF_H));
+  fut.position.y = h / 2;
+  const socle = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.14, r + 0.2, 0.75, 32), matSculpte('pierre', Math.round(tour / MOTIF_L), 0.25));
+  socle.position.y = 0.375;
+  g.add(fut, socle);
+  // Bandeaux sculptés : un entre chaque étage, un plus large sous le toit.
+  const etage = (h - 1.05) / 3;
+  for (const [y, e, d] of [[0.75 + etage, 0.3, 0.1], [0.75 + etage * 2, 0.3, 0.1], [h - 0.24, 0.48, 0.24]]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(r + d, r + d * 0.7, e, 32), [matSculpte('moulure', Math.round(tour / 2), 1), plat('#eac894'), plat('#b88a5a')]);
     b.position.y = y;
     g.add(b);
   }
-  // Corbeaux sous la corniche.
-  for (let k = 0; k < 14; k++) {
-    const a = (k / 14) * Math.PI * 2;
-    const c = boite(0.16, 0.3, 0.26, '#b8ab92');
-    c.position.set(Math.sin(a) * (r + 0.14), h - 0.34, Math.cos(a) * (r + 0.14));
-    c.rotation.y = a;
-    g.add(c);
-  }
-  for (const y of [h * 0.12, h * 0.44, h * 0.74]) {
-    // Assez d'écart pour voir la pierre entre deux fenêtres : moins de fenêtres sur les petites tours.
-    for (const a of r < 1.5 ? [-1.5, -0.5, 0.5, 1.5] : [-0.8, 0, 0.8]) {
-      // Le dos du cadre touche le mur par ses bords ; le milieu du mur, lui, bombe de `creux`.
-      const bord = Math.sqrt(r * r - 0.38 * 0.38);
-      const f = fenetreHaute(0.5, h * 0.16, r * 1.03 - bord);
-      f.position.set(Math.sin(a) * bord, y, Math.cos(a) * bord);
-      f.rotation.y = a;
-      g.add(f);
-    }
+  // Une fenêtre haute par étage, de face seulement : sur les côtés, elles s'enfonceraient dans les murs et les toits voisins.
+  const echelle = Math.min(0.95, (etage - 0.75) / 1.8);
+  const demi = (LARGEUR.fenetre * echelle) / 2;
+  const bord = Math.sqrt(r * r - demi * demi); // le dos du cadre touche le mur par ses bords
+  for (let k = 0; k < 3; k++) {
+    const f = piece('fenetre', 0.16 + (r - bord) / echelle, { eclat: 0.25 });
+    f.scale.setScalar(echelle);
+    f.position.set(0, 0.75 + etage * k + (etage - 1.8 * echelle) / 2 + (k ? 0.12 : 0.04), bord);
+    g.add(f);
   }
   const hToit = r * 2.3;
   const profil = [[r + 0.55, 0], [r + 0.3, hToit * 0.12], [r * 0.62, hToit * 0.45], [r * 0.26, hToit * 0.8], [0.02, hToit]].map(([x, y]) => new THREE.Vector2(x, y));
-  const toit = new THREE.Mesh(new THREE.LatheGeometry(profil, 22), ardoise(4, 1.4));
+  const toit = new THREE.Mesh(new THREE.LatheGeometry(profil, 32), ardoise(4, 1.4));
   toit.material.side = THREE.DoubleSide;
   toit.position.y = h;
   const pointe = epi(1.2);
   pointe.position.y = h + hToit - 0.05;
   g.add(toit, pointe);
   g.userData.hauteur = h + hToit;
+  g.name = 'tourelle';
+  g.userData.rayon = r;
   return g;
 }
 
-/** Lucarne posée sur la pente du toit. */
-function lucarne() {
+/**
+ * Lucarne d'un toit dont la pente monte de `pente` par unité : son devant en z = 0 sort des ardoises, son corps s'y enfonce derrière.
+ * Origine sur la pente, au pied du devant.
+ */
+function lucarne(pente) {
   const g = new THREE.Group();
-  const corps = boite(1.05, 1.5, 1.5, PIERRE);
-  corps.position.set(0, 0.75, -0.75);
-  const f = fenetreHaute(0.5, 1);
-  f.position.set(0, 0.22, 0);
-  const toit = new THREE.Mesh(briques.geometrieToit(1.9, 1.55, 0.75), [ardoise(0.5, 0.3), plat(PIERRE)]);
+  const [mur, haut] = [1.5, 2.25]; // hauteur du mur, puis du fronton compris
+  const fond = haut / pente + 0.1;
+  const corps = blocTaille(1.18, mur + 0.6, fond);
+  corps.position.set(0, (mur - 0.6) / 2, -fond / 2);
+  const devant = piece('lucarne', 0.14);
+  const f = piece('fenetre', 0.12, { eclat: 0.25 });
+  f.scale.setScalar(0.74);
+  f.position.set(0, 0.12, 0.13);
+  // Le faîtage part du fronton et rejoint la pente du grand toit.
+  const toit = new THREE.Mesh(briques.geometrieToit(fond, 1.62, haut - mur - 0.02), [ardoise(fond / 4, 0.3), plat(BOIS)]);
   toit.rotation.y = Math.PI / 2;
-  toit.position.set(0, 1.5, -0.65);
-  g.add(corps, f, toit);
+  toit.position.set(0, mur, -fond / 2);
+  g.add(corps, devant, f, toit);
   return g;
 }
 
-/** Colonne cannelée, avec sa base et son chapiteau. */
-function colonne(h) {
-  const profil = [[0.36, 0], [0.36, 0.14], [0.3, 0.2], [0.24, 0.28], [0.21, h * 0.5], [0.2, h - 0.34], [0.26, h - 0.28], [0.26, h - 0.2], [0.36, h - 0.12], [0.36, h]].map(([x, y]) => new THREE.Vector2(x, y));
-  const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.LatheGeometry(profil, 16), new THREE.MeshLambertMaterial({ color: '#e6dcc8' })));
-  return g;
+/** Pose des lucarnes sur le pan avant d'un toit : maison de profondeur `p`, murs hauts de `h`, façade en z = `facade`. */
+function poserLucarnes(g, xs, { p, h, facade, echelle = 1 }) {
+  const pente = Math.min(3.2, p * 0.55) / ((p + 0.9) / 2);
+  const recul = 0.35;
+  for (const x of xs) {
+    const l = lucarne(pente);
+    l.scale.setScalar(echelle);
+    l.position.set(x, h + (0.45 + recul) * pente, facade - recul);
+    g.add(l);
+  }
 }
 
-/** Le perron : trois marches, quatre colonnes et un balcon ; `blason` : l'écu doré du comte, au milieu. */
+/** Le perron : trois marches, quatre colonnes à chapiteau et un balcon à balustres ; `blason` : l'écu du comte, au milieu. */
 function perron({ blason: avecBlason = true } = {}) {
   const g = new THREE.Group();
   for (let k = 0; k < 3; k++) {
-    const [l, p] = [6.4 - k * 0.7, 3 - k * 0.45];
-    const m = boite(l, 0.17, p, matPierre(l, 0.6, PIERRE));
-    m.position.set(0, 0.085 + k * 0.17, p / 2);
+    const m = blocTaille(6.4 - k * 0.7, 0.17, 3 - k * 0.45);
+    m.position.set(0, 0.085 + k * 0.17, (3 - k * 0.45) / 2);
     g.add(m);
   }
-  const h = 2.75;
-  for (const x of [-2.1, -1.3, 1.3, 2.1]) {
-    const c = colonne(h);
+  const h = 2.8;
+  for (const x of [-2.15, -1.4, 1.4, 2.15]) {
+    const c = tourner(sculpture('colonne'), LARGEUR.colonne * (h / 2.875));
     c.position.set(x, 0.5, 1.6);
     g.add(c);
   }
-  const entablement = boite(5.1, 0.36, 2.1, '#e6dcc8');
-  entablement.position.set(0, h + 0.68, 0.95);
-  const filet = boite(5.35, 0.12, 2.3, PIERRE);
-  filet.position.set(0, h + 0.92, 0.95);
-  g.add(entablement, filet);
-  // Une balustrade au-dessus : le perron porte le balcon du comte.
-  for (let x = -2.45; x <= 2.46; x += 0.35) {
-    const b = new THREE.Mesh(new THREE.LatheGeometry([[0.07, 0], [0.04, 0.08], [0.09, 0.22], [0.04, 0.42], [0.07, 0.5]].map(([r, y]) => new THREE.Vector2(r, y)), 8), plat('#e6dcc8'));
-    b.position.set(x, h + 0.98, 1.95);
-    g.add(b);
+  // Le bandeau des colonnes et la balustrade font le tour du balcon : devant, et sur les deux côtés.
+  const haut = 0.5 + h;
+  const dalle = blocTaille(5.1, 0.56, 1.9);
+  dalle.position.set(0, haut + 0.28, 0.95);
+  g.add(dalle);
+  for (const [nom, y] of [['entablement', haut], ['balustrade', haut + 0.62]]) {
+    const devant = piece(nom, 0.2);
+    devant.position.set(0, y, 1.88);
+    g.add(devant);
+    for (const s of [-1, 1]) {
+      const cote = piece(nom, 0.2);
+      cote.scale.x = 0.37;
+      cote.rotation.y = (s * Math.PI) / 2;
+      cote.position.set(s * 2.48, y, 0.98);
+      g.add(cote);
+    }
   }
-  const main = boite(5.2, 0.1, 0.24, PIERRE);
-  main.position.set(0, h + 1.5, 1.95);
-  g.add(main);
   if (!avecBlason) return g;
-  // Blason : un écu doré, au milieu.
-  const ecu = new THREE.Shape();
-  ecu.moveTo(-0.36, 0.4);
-  ecu.lineTo(0.36, 0.4);
-  ecu.lineTo(0.36, -0.05);
-  ecu.quadraticCurveTo(0.3, -0.42, 0, -0.56);
-  ecu.quadraticCurveTo(-0.3, -0.42, -0.36, -0.05);
-  ecu.closePath();
-  const dore = new THREE.Mesh(new THREE.ExtrudeGeometry(ecu, { depth: 0.1, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 }), plat(OR));
-  const champ = new THREE.Mesh(new THREE.ExtrudeGeometry(ecu, { depth: 0.08, bevelEnabled: false }), plat('#7a2230'));
-  champ.scale.setScalar(0.74);
-  champ.position.z = 0.1;
-  const blason = new THREE.Group();
-  blason.add(dore, champ);
-  blason.position.set(0, h + 0.98, 2.1);
+  const blason = piece('blason', 0.16, { bosses: 0.08, eclat: 0.12 });
+  blason.position.set(0, haut - 0.22, 2.08);
   g.add(blason);
   return g;
 }
 
+/** Le milieu des ailes : à mi-chemin entre la grande et la petite tourelle. */
+const AILE = 11.3;
+
 /** Le manoir, sa porte vers +z ; l'origine au pied de la façade, au milieu. */
 export function construireManoir() {
   const g = new THREE.Group();
-  const style = { facades: ['facade_manoir'], graine: 3, toit: '#4f6a8f', cheminee: true };
+  const style = { facades: ['facade_manoir'], graine: 3, toit: '#4f6a8f', cheminee: true, cotesAveugles: true };
+  // `libre` : ce que les tourelles laissent voir de chaque mur. Les fenêtres et leurs volets y tiennent en entier.
   const ajouter = (def, x, z) => {
     const m = maison({ ...style, ...def });
     m.objet.position.set(x, 0, z);
     g.add(m.objet);
     return m;
   };
-  const centre = ajouter({ l: 12, p: 9, etages: 3 }, 0, -4.5);
+  const centre = ajouter({ l: 12, p: 9, etages: 3, libre: [-4.45, 4.45] }, 0, -4.5);
   // Les ailes, plus basses et un peu en retrait.
-  for (const s of [-1, 1]) ajouter({ l: 10, p: 7, etages: 2, graine: 4 + s }, s * 10.8, -5);
+  const ailes = [-1, 1].map((s) => ajouter({ l: 10, p: 7, etages: 2, graine: 4 + s, libre: [-3.15, 3.15] }, s * AILE, -5));
   // Tourelles : deux grandes contre le corps central, deux petites au bout des ailes.
   for (const s of [-1, 1]) {
     const grande = tourelle(1.7, 10.2);
@@ -194,21 +201,8 @@ export function construireManoir() {
     petite.position.set(s * 16, 0, -2);
     g.add(grande, petite);
   }
-  // Lucarnes sur le grand toit et sur les ailes.
-  const y = 1.2 + 3 * 2.3;
-  for (const x of [-3, 0, 3]) {
-    const l = lucarne();
-    l.position.set(x, y + 0.35, -0.75);
-    g.add(l);
-  }
-  for (const s of [-1, 1]) {
-    for (const dx of [-1.8, 1.8]) {
-      const l = lucarne();
-      l.position.set(s * 11 + dx, 1.2 + 2 * 2.3 + 0.35, -2.4);
-      l.scale.setScalar(0.85);
-      g.add(l);
-    }
-  }
+  poserLucarnes(g, [-3, 0, 3], { p: 9, h: centre.hauteurMurs, facade: 0 });
+  for (const s of [-1, 1]) poserLucarnes(g, [s * (AILE - 1.6), s * (AILE + 1.6)], { p: 7, h: ailes[0].hauteurMurs, facade: -1.5, echelle: 0.92 });
   const entree = perron();
   entree.position.z = 0.05;
   g.add(entree);
@@ -223,20 +217,15 @@ export function construireManoir() {
 export function construirePetitManoir() {
   const g = new THREE.Group();
   const style = { facades: ['facade_melon'], toit: '#a8583c', cheminee: true };
-  const centre = maison({ ...style, l: 8.4, p: 6, etages: 2, graine: 21 });
+  const centre = maison({ ...style, l: 8.4, p: 6, etages: 2, graine: 21, libre: [-3.25, 4], cotesAveugles: true });
   centre.objet.position.set(0, 0, -3);
-  const aile = maison({ ...style, l: 5, p: 5, etages: 1, graine: 23, cheminee: false });
+  const aile = maison({ ...style, l: 5, p: 5, etages: 1, graine: 23, cheminee: false, libre: [-2.2, 2.4] });
   aile.objet.position.set(6.5, 0, -3.3);
   g.add(centre.objet, aile.objet);
   const tour = tourelle(1.25, 6.4);
-  tour.position.set(-4.5, 0, -0.9);
+  tour.position.set(-4.75, 0, -0.9);
   g.add(tour);
-  for (const x of [-1.7, 1.7]) {
-    const l = lucarne();
-    l.position.set(x, 1.2 + 2 * 2.3 + 0.35, -0.75);
-    l.scale.setScalar(0.85);
-    g.add(l);
-  }
+  poserLucarnes(g, [-1.8, 1.8], { p: 6, h: centre.hauteurMurs, facade: 0, echelle: 0.85 });
   const entree = perron({ blason: false });
   entree.position.z = 0.05;
   g.add(entree);
@@ -258,9 +247,9 @@ export function construireClotureBasse(x1, x2, ouverture) {
       g.add(p);
       if (k === n) break;
       const x = milieu + s * (a + (k + 0.5) * l);
-      const muret = boite(l, 0.55, 0.34, matPierre(l, 0.55, PIERRE));
+      const muret = blocTaille(l, 0.55, 0.34);
       muret.position.set(x, 0.275, 0);
-      const dessus = boite(l, 0.09, 0.46, '#c9bda6');
+      const dessus = boite(l, 0.09, 0.46, '#eac894');
       dessus.position.set(x, 0.59, 0);
       const fer = barreaux(l - 0.5, 0.62);
       fer.position.set(x, 0.62, 0);
@@ -270,18 +259,20 @@ export function construireClotureBasse(x1, x2, ouverture) {
   return ombres(g);
 }
 
-/** Pilier de pierre à chapeau, une boule au sommet. */
+/** Pilier de pierre à chapeau, un vase sculpté au sommet. */
 export function pilier(h = 2.6, l = 0.8) {
   const g = new THREE.Group();
-  const fut = boite(l, h, l, matPierre(l, h, PIERRE));
+  const fut = blocTaille(l, h, l);
   fut.position.y = h / 2;
-  const socle = boite(l + 0.2, 0.36, l + 0.2, matPierre(l, 0.4, PIERRE));
+  const socle = blocTaille(l + 0.2, 0.36, l + 0.2);
   socle.position.y = 0.18;
-  const chapeau = boite(l + 0.26, 0.16, l + 0.26, PIERRE);
-  chapeau.position.y = h + 0.06;
-  const boule = new THREE.Mesh(new THREE.SphereGeometry(l * 0.34, 14, 10), new THREE.MeshLambertMaterial({ color: '#cfc4ae' }));
-  boule.position.y = h + 0.14 + l * 0.32;
-  g.add(fut, socle, chapeau, boule);
+  const cote = l + 0.24;
+  const bandeau = matSculpte('moulure', cote / 2, 1);
+  const chapeau = new THREE.Mesh(new THREE.BoxGeometry(cote, 0.24, cote), [bandeau, bandeau, plat('#f8e2b4'), plat('#b88a5a'), bandeau, bandeau]);
+  chapeau.position.y = h + 0.08;
+  const vase = tourner(sculpture('vase'), l * 0.72);
+  vase.position.y = h + 0.2;
+  g.add(fut, socle, chapeau, vase);
   return ombres(g);
 }
 
@@ -325,8 +316,9 @@ function volutes(l, y, r) {
 
 /**
  * La clôture du manoir, de x = -demi à demi, sa grille fermée au milieu. Une muraille basse, des barreaux et des piliers.
+ * `imageGrille` : les deux vantaux de fer forgé ; sans elle, de simples barreaux.
  */
-export function construireCloture(demi) {
+export function construireCloture(demi, imageGrille) {
   const g = new THREE.Group();
   const [porte, pas] = [1.75, 4.1];
   for (const s of [-1, 1]) {
@@ -337,9 +329,9 @@ export function construireCloture(demi) {
     while (x < demi - 0.5) {
       const fin = Math.min(demi, x + pas);
       const l = fin - x;
-      const muret = boite(l, 0.75, 0.42, matPierre(l, 0.75, PIERRE));
+      const muret = blocTaille(l, 0.75, 0.42);
       muret.position.set(s * (x + l / 2), 0.375, 0);
-      const dessus = boite(l, 0.1, 0.56, '#c9bda6');
+      const dessus = boite(l, 0.1, 0.56, '#eac894');
       dessus.position.set(s * (x + l / 2), 0.8, 0);
       const grille = barreaux(l - 0.15, 1.25);
       grille.position.set(s * (x + l / 2), 0.82, 0);
@@ -348,6 +340,7 @@ export function construireCloture(demi) {
       g.add(muret, dessus, grille, p);
       x = fin;
     }
+    if (imageGrille) continue;
     // Un vantail : la grille est cintrée, plus haute au milieu.
     const l = porte - 0.06;
     const vantail = barreaux(l, 2.5, 0);
@@ -356,6 +349,12 @@ export function construireCloture(demi) {
     vantail.add(cadre, volutes(l, 1.02, 0.17), volutes(l, 2.1, 0.13));
     vantail.position.set((s * porte) / 2, 0.02, 0);
     g.add(vantail);
+  }
+  const vantaux = enRelief(imageGrille, { largeur: porte * 2 + 0.06, profondeur: 0.13, bosses: 0.05, eclat: 0.12 });
+  if (vantaux) {
+    vantaux.position.set(0, 0.02, -0.06);
+    g.add(vantaux);
+    return ombres(g);
   }
   // Serrure et chaîne : on voit bien que c'est fermé.
   const serrure = boite(0.34, 0.42, 0.16, OR);
