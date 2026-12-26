@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import actions from '../../content/fairy/actions.json';
 import heros from '../../content/fairy/heros.json';
 import esprits from '../../content/fairy/esprits.json';
-import { actionsDisponibles, atterrir, ciblesPossibles, creerCombat, creerHasard, debuterTour, executerAction, frise, unite } from '../../src/combat/index.js';
+import { actionsDisponibles, atterrir, ciblesPossibles, creerCombat, creerHasard, debuterTour, executerAction, frise, TOURS_REPOS, unite } from '../../src/combat/index.js';
 import { espritsAuCombat, statsEsprit } from '../../src/progression/esprits.js';
 
 const lucy = { id: 'lucy', nom: 'Lucy', genre: 'feminin', stats: { pv: 500, pm: 200, magie: 30, vitesse: 11 }, actions: ['tonnecorne', 'defense'] };
@@ -39,12 +39,12 @@ describe("esprit en renfort", () => {
     expect(tours.filter((t) => t.id === id)).toHaveLength(3);
     expect(tours.at(-1).evts.some((e) => e.type === 'depart')).toBe(true);
     expect(c.issue).toBe(null);
-    // Il se repose : Lucy joue d'abord un tour sans lui.
-    while (jouer(c).id !== 'lucy');
+    // Il se repose : Lucy joue d'abord trois tours sans lui.
+    for (let k = 0; k < TOURS_REPOS; k++) while (jouer(c).id !== 'lucy');
     expect(invoquer(c).find((e) => e.type === 'renfort').cible).not.toBe(id);
   });
 
-  it('une fois reparti ou tombé, il faut attendre un tour de Lucy pour le rappeler ; un autre esprit peut venir', () => {
+  it('une fois reparti ou tombé, il faut attendre trois tours de Lucy pour le rappeler ; un autre esprit peut venir', () => {
     for (const fin of ['depart', 'ko']) {
       const c = combat(1, [mur], { ...lucy, actions: ['tonnecorne', 'aquarius', 'defense'] });
       const id = invoquer(c).find((e) => e.type === 'renfort').cible;
@@ -57,11 +57,14 @@ describe("esprit en renfort", () => {
         while (debuterTour(c).id !== 'lucy') executerAction(c, { acteurId: c.actifId, actionId: 'attaque', cibleId: 'lucy' });
         return Object.fromEntries(actionsDisponibles(c, 'lucy').map((a) => [a.id, a]));
       };
-      const premier = menu();
-      expect(premier.tonnecorne).toMatchObject({ enRepos: true, utilisable: false });
-      expect(premier.aquarius.utilisable).toBe(true);
-      expect(() => executerAction(c, { acteurId: 'lucy', actionId: 'tonnecorne' })).toThrow('se repose');
-      executerAction(c, { acteurId: 'lucy', actionId: 'defense' });
+      expect(TOURS_REPOS).toBe(3);
+      for (let reste = TOURS_REPOS; reste > 0; reste--) {
+        const m = menu();
+        expect(m.tonnecorne).toMatchObject({ enRepos: true, toursRepos: reste, utilisable: false });
+        expect(m.aquarius.utilisable).toBe(true);
+        expect(() => executerAction(c, { acteurId: 'lucy', actionId: 'tonnecorne' })).toThrow('se repose');
+        executerAction(c, { acteurId: 'lucy', actionId: 'defense' });
+      }
       expect(menu().tonnecorne).toMatchObject({ enRepos: false, utilisable: true });
     }
   });
@@ -139,7 +142,7 @@ describe('Meuh love', () => {
     const { c, id } = preparer(4, [{ ...mur, stats: { ...mur.stats, vitesse: 30 } }]);
     const { cout } = actions.meuh_love;
     const [pm, pmLucy] = [unite(c, id).pm, unite(c, 'lucy').pm];
-    expect(cout).toBe(30);
+    expect(cout).toBe(32);
     executerAction(c, { acteurId: id, actionId: 'meuh_love' });
     expect(unite(c, id).pm).toBe(pm - cout);
     expect(unite(c, 'lucy').pm).toBe(pmLucy);
@@ -216,7 +219,7 @@ describe('Meuh love', () => {
 });
 
 describe('Aquarius', () => {
-  it('se repose aussi un tour après son passage', () => {
+  it('se repose aussi trois tours après son passage', () => {
     const c = combat(1, [mur], { ...lucy, actions: ['aquarius', 'defense'] });
     const prete = () => {
       while (debuterTour(c).id !== 'lucy') executerAction(c, { acteurId: 'mur', actionId: 'attaque', cibleId: 'lucy' });
@@ -224,8 +227,10 @@ describe('Aquarius', () => {
     };
     expect(prete()).toBe(true);
     executerAction(c, { acteurId: 'lucy', actionId: 'aquarius' });
-    expect(prete()).toBe(false);
-    executerAction(c, { acteurId: 'lucy', actionId: 'defense' });
+    for (let k = 0; k < TOURS_REPOS; k++) {
+      expect(prete()).toBe(false);
+      executerAction(c, { acteurId: 'lucy', actionId: 'defense' });
+    }
     expect(prete()).toBe(true);
   });
 

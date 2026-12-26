@@ -27,6 +27,7 @@ import {
   BONUS_CHANT_ESQUIVE,
   BONUS_ESQUIVE_CELERITE,
   estEnrage,
+  PM_HORLOGE,
   SOIN_HORLOGE,
   passerTour,
   SABLIER,
@@ -61,7 +62,7 @@ const STATUTS = {
   chant_attaque: { texte: `For. et Mag. +${pourcent(BONUS_CHANT_ATTAQUE)}`, couleur: 0xff8a4a, classe: 'attaque', icone: 'force_plus', genre: 'bonus', nom: 'Attaque et magie renforcées', aide: (v) => `Force et magie +${pourcent(v)}.` },
   chant_defense: { texte: `Déf. et Esp. +${pourcent(BONUS_CHANT_DEFENSE)}`, couleur: 0x7db7ff, classe: 'defense', icone: 'defense_plus', genre: 'bonus', nom: 'Défense et esprit renforcés', aide: (v) => `Défense et esprit +${pourcent(v)}.` },
   chant_esquive: { texte: `Esquive +${pourcent(BONUS_CHANT_ESQUIVE)} !`, couleur: 0x9dffd8, classe: 'hate', icone: 'envol', genre: 'bonus', nom: 'Esquive renforcée', aide: (v) => `${pourcent(v)} de chances en plus d'esquiver les attaques physiques.` },
-  horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', icone: 'horloge', genre: 'neutre', nom: 'Dans l\'horloge', aide: () => `Ni blessé ni soigné, ne joue pas. Récupère ${SOIN_HORLOGE * 100}\u00a0% de ses PV à chaque tour passé.` },
+  horloge: { texte: 'Dans l\'horloge !', couleur: 0xffd34a, classe: 'horloge', icone: 'horloge', genre: 'neutre', nom: 'Dans l\'horloge', aide: () => `Ni blessé ni soigné, ne joue pas. Récupère ${SOIN_HORLOGE * 100}\u00a0% de ses PV et ${PM_HORLOGE * 100}\u00a0% de ses PM à chaque tour passé.` },
   levitation: { texte: 'Lévitation !', couleur: 0xd8b0ff, classe: 'levitation', icone: 'resiste_terre', genre: 'bonus', nom: 'Lévitation', aide: (v) => `Flotte au-dessus du sol : résistance à la terre +${v}\u00a0%.` },
   celerite: { texte: 'Vitesse et esquive !', couleur: 0xffc04a, classe: 'hate', icone: 'hate', genre: 'bonus', nom: 'Célérité', aide: (v) => `Vitesse ×${String(v).replace('.', ',')}, et esquive +${Math.round(BONUS_ESQUIVE_CELERITE * 100)}\u00a0% contre les coups physiques.` },
   silence: { texte: 'Silence !', couleur: 0xb9c6e8, classe: 'silence', icone: 'silence', genre: 'malus', nom: 'Réduit au silence', aide: () => 'Ne peut faire que son attaque de base : ni magie, ni technique.' },
@@ -584,7 +585,7 @@ export function creerSceneCombat(jeu, options) {
     const toutAnalyse = a.effet.type === 'analyse' && etat.unites.every((u) => u.camp === acteur.camp || u.pv <= 0 || u.analyse);
     return {
       nom: a.nom,
-      detail: a.epuisee ? 'déjà servi' : a.espritEnPlace ? `${a.espritEnPlace} est là` : a.enRepos ? 'se repose 1 tour' : a.bloquee ? 'bloqué ce tour' : toutAnalyse ? 'déjà analysé' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
+      detail: a.epuisee ? 'déjà servi' : a.espritEnPlace ? `${a.espritEnPlace} est là` : a.enRepos ? `se repose ${a.toursRepos} tour${a.toursRepos > 1 ? 's' : ''}` : a.bloquee ? 'bloqué ce tour' : toutAnalyse ? 'déjà analysé' : personne ? 'hors d\'atteinte' : a.cout ? `${a.cout} PM` : '',
       aide: a.description,
       desactive: !a.utilisable || personne,
       choisir: () => menuCibles(acteur, a, retour),
@@ -689,7 +690,7 @@ export function creerSceneCombat(jeu, options) {
       const u = unite(etat, id);
       return {
         nom: u.nom,
-        detail: objet.effet.pm && !objet.effet.pv ? `${u.pm}/${u.pmMax} PM` : `${u.pv}/${u.pvMax} PV`,
+        detail: objet.effet.partPm && !objet.effet.pv ? `${u.pm}/${u.pmMax} PM` : `${u.pv}/${u.pvMax} PV`,
         cible: id,
         choisir: () => choisir(id),
       };
@@ -1255,6 +1256,9 @@ export function creerSceneCombat(jeu, options) {
       } else if (evt.type === 'liberation') {
         popup(evt.cible, 'Sort de l\'horloge', 'info');
         vc.sprite.opacite = 1;
+      } else if (evt.type === 'insensible') {
+        popup(evt.cible, 'Insensible !', 'statut horloge');
+        coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.5, 0.3)), { couleur, nombre: 25, vitesse: 2 }));
       } else if (evt.type === 'esquive') {
         // Petit pas de côté.
         popup(evt.cible, 'Esquive !', 'esquive');
@@ -1357,6 +1361,18 @@ export function creerSceneCombat(jeu, options) {
     const graines = tout.filter((e) => e.graine);
     const acteur = unite(etat, act.acteur);
     const va = visuels[act.acteur];
+
+    if (act.type === 'passe' && act.vise) {
+      // Le seul adversaire est à l'abri dans l'horloge : il tape dessus, pour rien.
+      message(`${acteur.nom} attaque…`);
+      await avancerVers(act.acteur, act.vise, true);
+      va.sprite.jouer('attaque', { redemarrer: true });
+      await animateur.attendre(0.35);
+      await animerEffets(suite, { couleur: 0xffd34a, physique: true });
+      await animateur.attendre(0.4);
+      await avancerVers(act.acteur, act.vise, false);
+      return finDAction(graines);
+    }
 
     if (act.type === 'passe') {
       message(`${acteur.nom} ne trouve personne à viser…`);

@@ -36,7 +36,7 @@
  *   | { type: 'hasard', tirages: [{ nom, poids, effet }] }  un seul effet, tiré au sort, pour toutes les cibles (Lyra)
  *   | { type: 'renfort', unite: id, duree }              un esprit vient se battre `duree` de ses propres tours (voir dureeRenfort), avec ses PV
  *        et ses attaques (définitions : `renforts` de creerCombat) ; un seul esprit des `renforts` (clés d'or) à la fois
- *        Reparti ou tombé, un esprit des `renforts` ne peut être rappelé qu'après un tour de l'invocateur (TOURS_REPOS)
+ *        Reparti ou tombé, un esprit des `renforts` ne peut être rappelé qu'après 3 tours de l'invocateur (TOURS_REPOS)
  *   | { type: 'garde', genre? }                      un esprit prend tous les coups à la place de ses alliés de ce genre (Meuh love :
  *        'feminin'), ou de son seul invocateur sans `genre`, jusqu'à son propre prochain tour (impossible à son dernier tour, ou s'il
  *        n'y a personne à protéger)
@@ -80,6 +80,9 @@
  *        0 à 100 = dégâts réduits (100 : aucun dégât), au-delà de 100 = l'élément soigne
  *        (150 : soigne 50 % des dégâts qu'il aurait faits, et rend la moitié de ce soin en PM ; Natsu mange le feu)
  *   bonusMagie?: { element: n }         dégâts magiques de cet élément, en % de plus (Bracelet de feu)
+ *   esquive?: n                         points d'esquive en plus, sans dépasser le maximum (Foulard des courants d'air)
+ *   bonusActions?: { idAction: n }      dégâts de cette action, en % de plus (Foulard d'aviateur)
+ *   coutsActions?: { idAction: n }      coût de cette action, en % : -25 = un quart de PM en moins (Foulard léger)
  *   protection?: part des dégâts arrêtée (0.5 : la moitié) par un bouclier, jusqu'à ce qu'une attaque « brise » le casse
  *   immunites?: ['sonne', …]            altérations qui ne prennent jamais sur lui
  *   ia?: { idAction: poids }, xp?,
@@ -131,9 +134,11 @@ export const BONUS_CHANT_ESQUIVE = 0.15;
 /** Un esprit venu se battre reste un tour de plus tous les 10 niveaux de son invocateur. */
 export const NIVEAUX_PAR_TOUR = 10;
 /** Tours que l'invocateur joue sans un esprit de clé d'or, une fois celui-ci reparti, avant de pouvoir le rappeler. */
-export const TOURS_REPOS = 1;
+export const TOURS_REPOS = 3;
 /** Part des PV max récupérée à chaque tour passé dans l'horloge. */
 export const SOIN_HORLOGE = 0.2;
+/** Part des PM max récupérée à chaque tour passé dans l'horloge. À garder : jamais plus que ce que l'invocation coûte. */
+export const PM_HORLOGE = 0.1;
 /**
  * « La douleur recharge la magie » : un héros touché regagne ce quart de la part de vie perdue, en part de ses PM max
  * (perdre 20 % de ses PV max rend 5 % de ses PM max).
@@ -168,7 +173,7 @@ export function chanceCritique(chance) {
 export function chanceEsquive(attaquant, cible) {
   const celerite = cible.statuts?.celerite > 0;
   const chant = cible.statuts?.chant_esquive > 0;
-  const bonus = (celerite ? BONUS_ESQUIVE_CELERITE : 0) + (chant ? BONUS_CHANT_ESQUIVE : 0);
+  const bonus = (celerite ? BONUS_ESQUIVE_CELERITE : 0) + (chant ? BONUS_CHANT_ESQUIVE : 0) + (cible.esquive ?? 0) / 100;
   const p = 0.03 + (cible.stats.vitesse - attaquant.stats.vitesse) * 0.01 + cible.stats.chance * 0.002 + bonus;
   return Math.min(celerite ? ESQUIVE_MAX_CELERITE : ESQUIVE_MAX, Math.max(0, p));
 }
@@ -237,6 +242,9 @@ function creerUnite(def, camp, ordre, { id, nom }) {
     // Anciennes données : « faiblesses: ['feu'] » vaut une résistance de -50.
     resistances: { ...Object.fromEntries((def.faiblesses ?? []).map((e) => [e, -50])), ...(def.resistances ?? {}) },
     bonusMagie: { ...(def.bonusMagie ?? {}) },
+    esquive: def.esquive ?? 0,
+    bonusActions: { ...(def.bonusActions ?? {}) },
+    coutsActions: { ...(def.coutsActions ?? {}) },
     protection: def.protection ?? 0,
     immunites: [...(def.immunites ?? [])],
     analyse: false, // vrai une fois scanné : l'interface montre ses PV, PM, faiblesses et résistances
@@ -382,11 +390,12 @@ function surcoutNiveau(parNiveau, niveau) {
  * PM que coûte une action. Invoquer un esprit coûte plus cher à chaque niveau qu'il gagne (`coutParNiveau`).
  * `esprits` : { id: { niveau } }, les `renforts` du combat ou les esprits de la partie.
  * `pmMax` : ceux du lanceur, pour une action qui les coûte tous (`coutTotal`).
+ * `variation` : en %, ce que l'équipement du lanceur change au coût (-25 : un quart en moins).
  */
-export function coutAction(action, esprits = {}, pmMax = 0) {
+export function coutAction(action, esprits = {}, pmMax = 0, variation = 0) {
   if (action.coutTotal) return pmMax;
   const niveau = esprits[espritDe(action)]?.niveau ?? 1;
-  return (action.cout ?? 0) + surcoutNiveau(action.coutParNiveau, niveau);
+  return Math.round(((action.cout ?? 0) + surcoutNiveau(action.coutParNiveau, niveau)) * (1 + variation / 100));
 }
 
 /** Liste des actions d'une unité, avec leur coût du moment et l'indication « utilisable » (assez de PM). */
@@ -395,12 +404,13 @@ export function actionsDisponibles(etat, id) {
   return u.actions.map((idAction) => {
     const def = etat.actions[idAction];
     const epuisee = horlogeEpuisee(etat, u, def.effet);
-    const cout = coutAction(def, etat.renforts, u.pmMax);
+    const cout = coutAction(def, etat.renforts, u.pmMax, u.coutsActions[idAction]);
     const bloquee = actionBloquee(u, idAction);
     const present = espritEnPlace(etat, u, def);
-    const enRepos = espritEnRepos(u, def);
+    const toursRepos = u.repos[espritDe(def)] ?? 0;
+    const enRepos = toursRepos > 0;
     const utilisable = !epuisee && !bloquee && u.pm >= cout && !present && !enRepos && !gardeImpossible(etat, u, def.effet);
-    return { id: idAction, ...def, cout, epuisee, bloquee, espritEnPlace: present?.nom ?? null, enRepos, utilisable };
+    return { id: idAction, ...def, cout, epuisee, bloquee, espritEnPlace: present?.nom ?? null, enRepos, toursRepos, utilisable };
   });
 }
 
@@ -428,12 +438,12 @@ function espritEnPlace(etat, acteur, action) {
   return etat.unites.find((u) => u.invocateur && u.camp === acteur.camp && estVivant(u)) ?? null;
 }
 
-/** L'esprit de clé d'or vient de repartir : son invocateur doit d'abord jouer un tour sans lui. */
+/** L'esprit de clé d'or vient de repartir : son invocateur doit d'abord jouer TOURS_REPOS tours sans lui. */
 function espritEnRepos(u, action) {
   return u.repos[espritDe(action)] > 0;
 }
 
-/** Un esprit de clé d'or venu se battre quitte le terrain (dernier tour ou K.O.) : il se repose un tour de son invocateur. */
+/** Un esprit de clé d'or venu se battre quitte le terrain (dernier tour ou K.O.) : il se repose TOURS_REPOS tours de son invocateur. */
 function mettreAuRepos(etat, esprit) {
   const invocateur = invocateurDe(etat, esprit);
   if (invocateur) invocateur.repos[esprit.modele] = TOURS_REPOS;
@@ -729,6 +739,12 @@ function ciblesVisibles(etat, acteur, cibles, effet) {
   }))];
 }
 
+/** L'effet d'une action, avec les dégâts en plus que donne l'équipement de celui qui la fait. */
+function effetRenforce(acteur, actionId, effet) {
+  const bonus = acteur.bonusActions[actionId];
+  return bonus && effet.type === 'degats' ? { ...effet, part: (effet.part ?? 1) * (1 + bonus / 100) } : effet;
+}
+
 function appliquerEffet(etat, acteur, cible, effet, evenements) {
   if (effet.type === 'degats') {
     // Enfermé dans l'horloge : rien ne l'atteint.
@@ -855,7 +871,7 @@ export function atterrir(etat, acteurId) {
   acteur.envol = reste ? { actionId, cibleId, passages } : null;
   acteur.charge = null;
   const action = etat.actions[actionId];
-  const effet = action.effet.puis;
+  const effet = effetRenforce(acteur, actionId, action.effet.puis);
   const allies = effet.type === 'soin';
   const candidats = camp(etat, allies ? acteur.camp : campAdverse(acteur.camp)).filter((u) => estCiblable(u) && (allies || !aLAbri(u)));
   let cible = candidats.find((u) => u.id === cibleId);
@@ -881,8 +897,8 @@ export function aUneActionEnAttente(u) {
  * Tour imposé : l'unité ne choisit rien ce tour-ci. Renvoie les événements, ou null si elle joue normalement.
  *  - sonné : { type: 'tour_sonne', acteur } (une seule fois : il rejoue normalement ensuite)
  *  - malade : { type: 'malade', acteur }
- *  - dans l'horloge : { type: 'tour_horloge', acteur, cibles }, puis { type: 'soin', … } (20 % des PV max)
- *    et { type: 'liberation', cible } quand l'horloge s'ouvre.
+ *  - dans l'horloge : { type: 'tour_horloge', acteur, cibles }, puis { type: 'soin', … } (20 % des PV max),
+ *    { type: 'pm', … } (10 % des PM max, s'il lui en manque) et { type: 'liberation', cible } quand l'horloge s'ouvre.
  */
 export function tourImpose(etat, acteurId) {
   const acteur = unite(etat, acteurId);
@@ -892,6 +908,11 @@ export function tourImpose(etat, acteurId) {
     const montant = Math.min(acteur.pvMax - acteur.pv, Math.max(1, Math.round(acteur.pvMax * SOIN_HORLOGE)));
     acteur.pv += montant;
     evenements.push({ type: 'soin', cible: acteur.id, montant });
+    const pm = Math.min(acteur.pmMax - acteur.pm, Math.round(acteur.pmMax * PM_HORLOGE));
+    if (pm > 0) {
+      acteur.pm += pm;
+      evenements.push({ type: 'pm', cible: acteur.id, montant: pm });
+    }
     acteur.statuts.horloge -= 1;
     if (acteur.statuts.horloge === 0) evenements.push({ type: 'liberation', cible: acteur.id });
   } else if (acteur.statuts.malade > 0) {
@@ -907,11 +928,16 @@ export function tourImpose(etat, acteurId) {
   return evenements;
 }
 
-/** L'unité active ne peut rien faire (aucune cible) : elle passe son tour. */
+/**
+ * L'unité active ne peut rien faire (aucune cible) : elle passe son tour. Si le seul adversaire encore là est à l'abri dans
+ * l'horloge, elle le frappe quand même, pour rien : { type: 'passe', acteur, vise }, puis { type: 'insensible', cible }.
+ */
 export function passerTour(etat, acteurId) {
   const acteur = unite(etat, acteurId);
   replacerApresAction(acteur, 0.5);
-  const evenements = [{ type: 'passe', acteur: acteurId }];
+  const abrite = acteur.camp === 'ennemis' ? camp(etat, 'heros').find((u) => estVivant(u) && aLAbri(u)) : null;
+  const evenements = [{ type: 'passe', acteur: acteurId, ...(abrite && { vise: abrite.id }) }];
+  if (abrite) evenements.push({ type: 'insensible', cible: abrite.id });
   finDeTour(etat, acteur, evenements);
   if (verifierIssue(etat)) evenements.push({ type: 'fin', issue: etat.issue });
   return evenements;
@@ -947,7 +973,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     throw new Error(`${acteur.nom} ne connaît pas l'action « ${actionId} »`);
   }
   if (actionBloquee(acteur, actionId)) throw new Error(`${acteur.nom} ne peut pas utiliser « ${action.nom} » ce tour-ci`);
-  const cout = coutAction(action, etat.renforts, acteur.pmMax);
+  const cout = coutAction(action, etat.renforts, acteur.pmMax, acteur.coutsActions[actionId]);
   if (acteur.pm < cout) throw new Error(`${acteur.nom} n'a pas assez de PM`);
   const present = espritEnPlace(etat, acteur, action);
   if (present) throw new Error(`${present.nom} est déjà sur le terrain`);
@@ -973,6 +999,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
     evenements.push({ type: 'tirage', acteur: acteur.id, nom: tire.nom });
     effet = tire.effet;
   }
+  effet = effetRenforce(acteur, actionId, effet);
   const idEsprit = effet.type === 'renfort' ? effet.unite : action.invocation?.id;
   if (idEsprit && !etat.apparus.includes(idEsprit)) etat.apparus.push(idEsprit);
 
@@ -1010,7 +1037,7 @@ export function executerAction(etat, { acteurId, actionId, cibleId }) {
 
 /**
  * L'unité active utilise un objet (potion, éther…) sur un allié vivant.
- * `objet` : { id, nom, effet: { pv?, pm? } }. Le monde retire l'objet de l'inventaire.
+ * `objet` : { id, nom, effet: { pv?, partPm? (0 à 1) } }. Le monde retire l'objet de l'inventaire.
  * Événements : { type: 'objet', acteur, objet, nom, cibles }, puis 'soin' et/ou 'pm'.
  */
 export function utiliserObjet(etat, { acteurId, objet, cibleId }) {
@@ -1027,8 +1054,8 @@ export function utiliserObjet(etat, { acteurId, objet, cibleId }) {
     cible.pv += montant;
     evenements.push({ type: 'soin', cible: cible.id, montant });
   }
-  if (objet.effet.pm) {
-    const montant = Math.min(cible.pmMax - cible.pm, objet.effet.pm);
+  if (objet.effet.partPm) {
+    const montant = Math.min(cible.pmMax - cible.pm, Math.round(cible.pmMax * objet.effet.partPm));
     cible.pm += montant;
     evenements.push({ type: 'pm', cible: cible.id, montant });
   }

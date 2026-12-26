@@ -107,8 +107,11 @@ function jouer(etat, u, objets) {
   const blesse = [...allies].sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0];
   const danger = blesse && blesse.pv / blesse.pvMax < 0.4;
   const dispo = C.actionsDisponibles(etat, u.id).filter((a) => a.utilisable && C.ciblesPossibles(etat, u.id, a.id).length);
-  const objet = (stat, manque) =>
-    Object.keys(objets).filter((id) => objets[id] > 0 && OBJETS[id].effet[stat]).sort((a, b) => Math.abs(OBJETS[a].effet[stat] - manque) - Math.abs(OBJETS[b].effet[stat] - manque))[0];
+  // L'objet qui rend le plus près de ce qui manque (les éthers rendent une part des PM max).
+  const objet = (stat, manque, max) => {
+    const rend = (id) => (stat === 'pm' ? Math.round(max * (OBJETS[id].effet.partPm ?? 0)) : (OBJETS[id].effet[stat] ?? 0));
+    return Object.keys(objets).filter((id) => objets[id] > 0 && rend(id)).sort((a, b) => Math.abs(rend(a) - manque) - Math.abs(rend(b) - manque))[0];
+  };
 
   if (danger) {
     const soin = dispo.find((a) => (a.effet.puis ?? a.effet).type === 'soin');
@@ -118,7 +121,7 @@ function jouer(etat, u, objets) {
   }
   const couteux = Math.max(0, ...u.actions.map((a) => C.coutAction(actions[a], etat.renforts)));
   if (u.pmMax && u.pm < couteux && u.pm < u.pmMax * 0.35) {
-    const ether = objet('pm', u.pmMax - u.pm);
+    const ether = objet('pm', u.pmMax - u.pm, u.pmMax);
     if (ether) return { objet: OBJETS[ether], cibleId: u.id };
   }
   const parade = o.parade && !u.invocateur && dispo.find((a) => a.effet.statut === 'defense');

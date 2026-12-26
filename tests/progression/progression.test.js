@@ -99,10 +99,12 @@ describe('fin de combat', () => {
 });
 
 describe('objets', () => {
-  it('les potions rendent 50, 150 et 500 PV ; les éthers des PM', () => {
+  it('les potions rendent 50, 150 et 500 PV ; les éthers 25, 50, 75 et 100 % des PM', () => {
     expect([O.potion, O.super_potion, O.giga_potion].map((o) => o.effet.pv)).toEqual([50, 150, 500]);
-    expect(O.ether.effet.pm).toBeLessThan(O.ether_plus.effet.pm);
-    expect(O.ether_plus.effet.pm).toBeLessThan(O.ether_x.effet.pm);
+    expect([O.ether, O.ether_plus, O.ether_x, O.ether_max].map((o) => o.effet.partPm)).toEqual([0.25, 0.5, 0.75, 1]);
+    const vide = { ...creerEtatHeros(H.lucy), pm: 0 };
+    expect(utiliserObjetHorsCombat(O.ether, H.lucy, vide).pm).toBe(30);
+    expect(utiliserObjetHorsCombat(O.ether_max, H.lucy, { ...vide, pm: 100 }).pm).toBe(20);
   });
 
   it('une potion ne soigne pas au-delà du maximum', () => {
@@ -144,6 +146,17 @@ describe('Profil de Lucy', () => {
   });
 });
 
+describe('mana fixe', () => {
+  it('100 pour Natsu et Happy, 120 pour Lucy, sans gain à chaque niveau, puis +10 tous les 10 niveaux', () => {
+    const pm = (id, n) => statsAuNiveau(H[id], n).pm;
+    expect(['natsu', 'happy', 'lucy'].map((id) => pm(id, 1))).toEqual([100, 100, 120]);
+    for (const id of Object.keys(H)) {
+      expect(pm(id, 9)).toBe(pm(id, 1));
+      expect([10, 19, 20, 100].map((n) => pm(id, n) - pm(id, 1))).toEqual([10, 10, 20, 100]);
+    }
+  });
+});
+
 describe('gains différents selon le niveau', () => {
   it("Lucy gagne plus de PV à partir du niveau 4 : elle dépasse un Happy à deux Pins d'endurance, et reste sous Natsu", () => {
     const pv = (id, n) => statsAuNiveau(H[id], n).pv;
@@ -156,8 +169,8 @@ describe('gains différents selon le niveau', () => {
     const courbe = (stat) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => statsAuNiveau(H.natsu, n)[stat]);
     expect(courbe('force')).toEqual([20, 23, 26, 29, 31, 34, 37, 40]);
     expect(courbe('magie')).toEqual([16, 19, 21, 24, 27, 29, 32, 34]);
-    // Une partie commencée ne perd ni PV, ni PM, ni défense, ni esprit par rapport à l'ancienne courbe régulière.
-    const avant = { pv: [120, 22], pm: [30, 5], defense: [11, 2], esprit: [10, 2] };
+    // Une partie commencée ne perd ni PV, ni défense, ni esprit par rapport à l'ancienne courbe régulière.
+    const avant = { pv: [120, 22], defense: [11, 2], esprit: [10, 2] };
     for (const [stat, [base, gain]] of Object.entries(avant)) courbe(stat).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(base + gain * i));
   });
 

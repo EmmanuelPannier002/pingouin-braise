@@ -30,7 +30,7 @@ import {
 } from '../../progression/progression.js';
 import { avancementEsprit, creerEtatEsprit, espritsAuCombat, gagnerXpEsprit, statsEsprit, xpPourNiveau } from '../../progression/esprits.js';
 import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
-import { bonusEquipement, desequiper, emplacements, equiper, equipementsPortes, occupes, rangerEnTrop, typeEmplacement } from '../../progression/equipement.js';
+import { bonusEquipement, dejaPorte, desequiper, emplacements, equiper, equipementsPortes, occupes, rangerEnTrop, typeEmplacement } from '../../progression/equipement.js';
 import missions from '../../../content/fairy/missions.json';
 import { creerEtatGuilde, estAccomplie, formaterJoyaux, memeEquipe, terminerMission } from './missions.js';
 import hakobe from '../../../content/fairy/hakobe.json';
@@ -43,18 +43,21 @@ const O = Object.fromEntries(objets.map((d) => [d.id, d]));
 export const E = Object.fromEntries(equipements.map((d) => [d.id, d]));
 /** Tout ce qui peut s'acheter. */
 const ARTICLES = { ...O, ...E };
-const NOMS_EMPLACEMENTS = { pin: 'Pin', bracelet: 'Bracelet', fouet: 'Fouet', cigarette: 'Cigarette', cle_or: "Clé d'or", cle_argent: "Clé d'argent" };
+const NOMS_EMPLACEMENTS = { pin: 'Pin', bracelet: 'Bracelet', fouet: 'Fouet', cigarette: 'Cigarette', baluchon: 'Baluchon', foulard: 'Foulard', cle_or: "Clé d'or", cle_argent: "Clé d'argent" };
 const REFUS = {
   pour: "{heros} ne peut pas porter ça.",
   plein: "{heros} n'a plus d'emplacement libre pour ça.",
   manque: "Tu n'en as plus dans le sac.",
-  double: '{heros} porte déjà cette clé.',
+  double: '{heros} porte déjà le même.',
 };
 const portraitsFichiers = import.meta.glob('../../../assets/portraits/fairy/*.png', { eager: true, query: '?url', import: 'default' });
 const PORTRAITS = Object.fromEntries(Object.entries(portraitsFichiers).map(([c, url]) => [c.split('/').pop().replace('.png', ''), url]));
 
 /** Version des scènes de Hargeon : on la monte quand l'histoire change trop pour reprendre au milieu. */
 const VERSION_HARGEON = 4;
+
+/** Version des règles de mana : 2 depuis que la jauge est fixe (environ 100 PM par héros, sans gain à chaque niveau). */
+const VERSION_MANA = 2;
 
 /** Ce qu'on a au début de l'aventure. */
 /** Part des joyaux perdue en cas de game over. */
@@ -72,7 +75,7 @@ export function nouvellesDonnees() {
     // Héros qui partent en mission (Lucy les rejoint après Hargeon).
     equipe: [...guilde.equipe],
     // Avancée de l'histoire (missions de l'histoire, étapes franchies…).
-    histoire: { version_hargeon: VERSION_HARGEON },
+    histoire: { version_hargeon: VERSION_HARGEON, version_mana: VERSION_MANA },
   };
 }
 
@@ -132,7 +135,7 @@ export function chargerDonnees(d) {
   partie.esprits = { ...d.esprits };
   partie.equipe = d.equipe ? [...d.equipe] : neuves.equipe;
   // Une sauvegarde sans version date d'avant les versions : sans ce 1, elle passerait pour une partie neuve, jamais mise à jour.
-  partie.histoire = { ...neuves.histoire, version_hargeon: 1, ...d.histoire };
+  partie.histoire = { ...neuves.histoire, version_hargeon: 1, version_mana: 1, ...d.histoire };
   // Anciennes sauvegardes : l'équipement de départ (clé d'Aquarius de Lucy).
   for (const [id, e] of Object.entries(partie.heros)) if (!e.equipement) partie.heros[id] = { ...e, equipement: [...(H[id]?.equipementDepart ?? [])] };
   // Sauvegardes d'avant ce drapeau : Hargeon rendue, Lucy est déjà dans la guilde.
@@ -140,7 +143,7 @@ export function chargerDonnees(d) {
   migrerHistoire();
   corrigerCleGrotte();
   corrigerLacrymaGrotte();
-  // Les emplacements ont pu changer depuis la sauvegarde (Happy et Lucy n'ont plus de bracelets) : le surplus va dans le sac.
+  // Les emplacements ont pu changer depuis la sauvegarde (Happy n'a plus que 3 pins) et un même pin ne se porte plus en double : le surplus va dans le sac.
   for (const id of Object.keys(partie.heros).filter((x) => H[x])) {
     const avant = partie.heros[id];
     const { etat, inventaire } = rangerEnTrop(H[id], avant, partie.objets, E);
@@ -158,7 +161,8 @@ export function chargerDonnees(d) {
       partie.objets = r.inventaire;
     }
   }
-  // Les PM maximum ont baissé depuis certaines sauvegardes : les jauges ne dépassent pas le maximum.
+  remplirMana();
+  // Les maximums ont pu baisser depuis la sauvegarde : les jauges ne les dépassent pas.
   for (const id of Object.keys(partie.heros).filter((x) => H[x])) partie.heros[id] = bornerPvPm(id, partie.heros[id]);
   if (partie.histoire.mage_rentre) laisserPartirMage();
   accueillirEsprits();
@@ -210,6 +214,16 @@ function migrerHistoire() {
     if (argentPris) partie.objets = { ...partie.objets, cle_plue: 1 };
     else partie.heros.lucy = { ...lucy, equipement: [...lucy.equipement, 'cle_plue'] };
   }
+}
+
+/**
+ * Sauvegardes d'avant la mana fixe : les jauges ont changé de taille (30 PM d'avant n'en valent plus que 10 ou 15).
+ * Tout le monde repart avec sa mana pleine, une seule fois : personne n'y perd.
+ */
+function remplirMana() {
+  if ((partie.histoire.version_mana ?? 1) >= VERSION_MANA) return;
+  for (const id of Object.keys(partie.heros).filter((x) => H[x])) partie.heros[id] = { ...partie.heros[id], pm: statsDuHeros(H[id], partie.heros[id], E).pm };
+  partie.histoire = { ...partie.histoire, version_mana: VERSION_MANA };
 }
 
 /**
@@ -689,7 +703,8 @@ function ficheHeros(id) {
   const e = partie.heros[id];
   const stats = statsDuHeros(def, e, E);
   const av = avancementXp(e);
-  const connues = definitionCombat(def, e, E).actions.filter((a) => a !== 'defense');
+  const { actions: toutes, coutsActions: couts } = definitionCombat(def, e, E);
+  const connues = toutes.filter((a) => a !== 'defense');
   const futures = (def.competences ?? []).filter((c) => c.niveau > e.niveau);
   return {
     id,
@@ -708,15 +723,15 @@ function ficheHeros(id) {
     stats,
     resistances: resistancesDuHeros(def, e, E),
     esprits: fichesEsprits(id),
-    techniques: [...connues.map((a) => ficheTechnique(a)), ...futures.map((c) => ficheTechnique(c.action, c.niveau))],
+    techniques: [...connues.map((a) => ficheTechnique(a, undefined, couts)), ...futures.map((c) => ficheTechnique(c.action, c.niveau, couts))],
     prochaines: [...prochaines(def.competences, e.niveau), ...prochainesCles(def, e.niveau)],
   };
 }
 
 /** Une technique pour l'onglet « Compétences » ; `niveau` : celui où elle sera apprise (absent si elle l'est déjà). */
-function ficheTechnique(id, niveau) {
+function ficheTechnique(id, niveau, couts = {}) {
   const { nom, description, effet, coutTotal } = actions[id];
-  return { nom, description, coutTotal, cout: coutAction(actions[id], partie.esprits), element: effet.element ?? effet.puis?.element, niveau, acquise: niveau === undefined };
+  return { nom, description, coutTotal, cout: coutAction(actions[id], partie.esprits, 0, couts[id]), element: effet.element ?? effet.puis?.element, niveau, acquise: niveau === undefined };
 }
 
 /** Les compétences apprises au prochain palier : [{ niveau, nom }]. */
@@ -782,7 +797,7 @@ function ficheEquipement(id) {
         // Ce qu'on peut mettre dans cet emplacement (dans le sac, et que ce héros peut porter).
         disponibles: equipements
           .filter((o) => typeEmplacement(o) === type && quantite(partie.objets, o.id) > 0 && (!o.pour || o.pour.includes(id)))
-          .map((o) => ({ ...o, quantite: quantite(partie.objets, o.id) })),
+          .map((o) => ({ ...o, quantite: quantite(partie.objets, o.id), dejaPorte: dejaPorte(e, o) })),
       })),
   };
 }
@@ -835,9 +850,9 @@ export function ouvrirBoutique(api, { titre, ...marchand }) {
         accueil,
         articles: () =>
           vendus.map((o) => {
-            // Une clé ne s'achète qu'une fois (dans le sac ou déjà portée).
+            // Une clé ou un foulard ne s'achète qu'une fois (dans le sac ou déjà porté) : un deuxième ne servirait à rien.
             const portee = Object.values(partie.heros).some((h) => (h.equipement ?? []).includes(o.id));
-            return { ...o, possede: quantite(partie.objets, o.id) + (portee ? 1 : 0), unique: o.type === 'cle' };
+            return { ...o, possede: quantite(partie.objets, o.id) + (portee ? 1 : 0), unique: ['cle', 'foulard'].includes(o.type) };
           }),
         joyaux: () => partie.guilde.joyaux,
         acheter: (id) => faire({ type: 'acheter', objet: id }),

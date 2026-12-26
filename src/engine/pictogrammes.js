@@ -19,6 +19,8 @@ const GRILLES = {
   bracelet: ['............', '....kkkk....', '..kkyyggkk..', '.kyykkkkggk.', 'kyyk....kggk', 'kyk......kgk', 'kgk......kdk', 'kggk.kk.kddk', '.kggkbbkddk.', '..kkbccbkk..', '....kbbk....', '.....kk.....'],
   fouet: ['.kkkkkk.....', 'kllllllkk...', 'klkkkkllmk..', '.k....kkmmk.', '..kkkk..kmk.', '.kllllk.kmk.', 'klkkkmkkmmk.', 'klk..kmmmk..', '.klk..kkk...', '..kgk.......', '...kddk.....', '....kkk.....'],
   cigarette: ['..t.........', '...t........', '..t.........', '..tt........', '...t........', '.kkk........', 'krokkk......', 'kkowwwkk....', '..kkwwwwkk..', '....kkwwggk.', '......kkggdk', '........kkk.'],
+  baluchon: ['.........kk.', '..kkk...kmk.', '.kpvk..kmk..', '.kkpvkkmk...', '..kkvvkk....', '.kppvvnvk...', 'kppvvvvvvk..', 'kpvvwvvvnk..', 'kpvvvvwvnk..', 'kvvwvvvnnk..', '.kvvvvnnk...', '..kkkkkk....'],
+  foulard: ['............', '..kkkkkkk...', '.krrrrrrrk..', 'krrooooorrk.', 'krokkkkkork.', '.krrrrrrrk..', '..kkkrrkk...', '...krrkrrk..', '...krokkrok.', '..krrk.krrk.', '..kyyk.kyyk.', '...kk...kk..'],
   cle_or: ['..kkkk......', '.kyyygk.....', 'kyykkggk....', 'kyk..kgk....', 'kggk.kgk....', '.kggggdk....', '..kkkgddk...', '.....kgddk..', '......kgddk.', '.....kgkgddk', '......k.kgdk', '.........kk.'],
 };
 GRILLES.cle_argent = GRILLES.cle_or.map((l) => l.replace(/[ygd]/g, (x) => ({ y: 'w', g: 's', d: 't' })[x]));

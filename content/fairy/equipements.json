@@ -217,6 +217,58 @@
     "description": "Force +2, Magie +2, Esprit +2."
   },
   {
+    "id": "foulard_douillet",
+    "nom": "Foulard douillet",
+    "type": "foulard",
+    "pour": [
+      "happy"
+    ],
+    "bonus": {
+      "defense": 4,
+      "esprit": 4
+    },
+    "prix": 2000,
+    "description": "Défense +4, Esprit +4."
+  },
+  {
+    "id": "foulard_courants_air",
+    "nom": "Foulard des courants d'air",
+    "type": "foulard",
+    "pour": [
+      "happy"
+    ],
+    "esquive": 10,
+    "prix": 3000,
+    "description": "Esquive +10 % contre les attaques physiques."
+  },
+  {
+    "id": "foulard_aviateur",
+    "nom": "Foulard d'aviateur",
+    "type": "foulard",
+    "pour": [
+      "happy"
+    ],
+    "degatsActions": {
+      "vol": 25
+    },
+    "prix": 3000,
+    "description": "Dégâts du Vol +25 %."
+  },
+  {
+    "id": "foulard_leger",
+    "nom": "Foulard léger",
+    "type": "foulard",
+    "pour": [
+      "happy"
+    ],
+    "coutsActions": {
+      "vol": -25,
+      "levitation": -25
+    },
+    "prix": 3000,
+    "description": "Vol et Lévitation coûtent 25 % de PM en moins."
+  },
+  {
     "id": "cle_aquarius",
     "nom": "Clé d'Aquarius",
     "type": "cle",
@@ -263,7 +315,7 @@
     ],
     "horlogeAuto": true,
     "prix": 6000,
-    "description": "Clé d'argent. Horlogium : met un allié à l'abri 1 tour et lui rend 20 % de ses PV. Équipée, elle sauve une fois par combat un allié d'un coup fatal (2 tours à l'abri, 20 % des PV à chaque tour) ; ensuite, Horlogium ne vient plus de tout le combat."
+    "description": "Clé d'argent. Horlogium : met un allié à l'abri 1 tour et lui rend 20 % de ses PV et 10 % de ses PM. Équipée, elle sauve une fois par combat un allié d'un coup fatal (2 tours à l'abri, 20 % des PV et 10 % des PM à chaque tour) ; ensuite, Horlogium ne vient plus de tout le combat."
   },
   {
     "id": "cle_kross",

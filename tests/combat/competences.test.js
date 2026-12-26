@@ -117,21 +117,14 @@ describe('Lévitation', () => {
 describe('Coût des invocations', () => {
   const renforts = (niveau) => espritsAuCombat(esprits, Object.fromEntries(esprits.map((e) => [e.id, { niveau, xp: 0 }])), H);
 
-  it("monte avec le niveau de l'esprit ; les clés d'argent, sans niveau, ne changent pas", () => {
-    for (const id of ['aquarius', 'tonnecorne']) {
-      const couts = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => coutAction(actions[id], renforts(n)));
-      expect(couts[0]).toBe(actions[id].cout);
-      couts.slice(1).forEach((x, i) => expect(x).toBeGreaterThan(couts[i]));
-    }
-    for (const id of ['plue', 'horologium']) expect(coutAction(actions[id], renforts(8))).toBe(actions[id].cout);
+  it("ne change jamais avec le niveau de l'esprit (choix d'Emmanuel) : plus fort, au même prix", () => {
+    for (const id of ['aquarius', 'tonnecorne', 'cancer', 'plue', 'horologium']) for (const n of [1, 5, 8]) expect(coutAction(actions[id], renforts(n))).toBe(actions[id].cout);
   });
 
-  it('Tauros coûte environ la moitié de la mana de Lucy jusqu\'au niveau 15, puis de moins en moins', () => {
-    const part = (n) => coutAction(actions.tonnecorne, { tonnecorne: { niveau: n } }) / statsAuNiveau(H.lucy, n).pm;
-    for (let n = 2; n <= 15; n++) expect(part(n)).toBeGreaterThan(0.49);
-    for (let n = 3; n <= 15; n++) expect(part(n)).toBeLessThanOrEqual(0.5);
-    expect(part(25)).toBeLessThan(0.4);
-    expect([1, 3, 5, 8].map((n) => coutAction(actions.tonnecorne, { tonnecorne: { niveau: n } }))).toEqual([45, 49, 62, 81]);
+  it('un monde peut quand même faire payer les niveaux (`coutParNiveau`, un nombre ou des paliers)', () => {
+    const cout = (coutParNiveau, niveau) => coutAction({ ...actions.tonnecorne, cout: 40, coutParNiveau }, { tonnecorne: { niveau } });
+    expect([1, 4].map((n) => cout(2, n))).toEqual([40, 46]);
+    expect([1, 3, 5].map((n) => cout([{ jusquAu: 3, gain: 2 }, { gain: 5 }], n))).toEqual([40, 44, 54]);
   });
 
   it('Lucy peut toujours appeler Tauros deux fois au niveau 3 (combat où elle est seule)', () => {
