@@ -8,6 +8,7 @@
 import heros from '../../../content/fairy/heros.json';
 import actions from '../../../content/fairy/actions.json';
 import objets from '../../../content/fairy/objets.json';
+import objetsCles from '../../../content/fairy/objetsCles.json';
 import esprits from '../../../content/fairy/esprits.json';
 import equipements from '../../../content/fairy/equipements.json';
 import guilde from '../../../content/fairy/guilde.json';
@@ -32,9 +33,11 @@ import { avancementEsprit, creerEtatEsprit, espritsAuCombat, gagnerXpEsprit, sta
 import { acheter, ajouterObjet, objetUtile, quantite, retirerObjet, utiliserObjetHorsCombat } from '../../progression/inventaire.js';
 import { bonusEquipement, dejaPorte, desequiper, emplacements, equiper, equipementsPortes, occupes, rangerEnTrop, typeEmplacement } from '../../progression/equipement.js';
 import missions from '../../../content/fairy/missions.json';
+import { imageObjetCle } from './imagesObjetsCles.js';
 import { creerEtatGuilde, estAccomplie, formaterJoyaux, memeEquipe, terminerMission } from './missions.js';
 import hakobe from '../../../content/fairy/hakobe.json';
 import shirotsume from '../../../content/fairy/shirotsume.json';
+import residence from '../../../content/fairy/residence.json';
 import { feuilleExploration, suivreTenues } from './sprites.js';
 
 const H = Object.fromEntries(heros.map((d) => [d.id, d]));
@@ -497,6 +500,12 @@ function bornerPvPm(id, e) {
   return { ...e, pv: Math.min(e.pv, s.pv), pm: Math.min(e.pm, s.pm ?? 0) };
 }
 
+/** Lucy lit Daybreak depuis sa fuite dans le manoir jusqu'aux frères Vanish : elle ne joue qu'un tour sur deux. */
+function litEnCombattant(id) {
+  const { heros, depuis, jusqua } = residence.lecture;
+  return id === heros && Boolean(partie.histoire[depuis]) && !partie.histoire[jusqua];
+}
+
 /**
  * Les héros de l'équipe, prêts pour un combat (niveau, stats, équipement, PV actuels).
  * `ids` : pour choisir qui se bat (Natsu malade sur le bateau…) ; `statuts` : { id: { statut: durée } }.
@@ -504,7 +513,7 @@ function bornerPvPm(id, e) {
 export function equipeDeCombat(ids = partie.equipe, statuts = {}) {
   return ids.map((id) => {
     const d = definitionCombat(H[id], partie.heros[id], E);
-    return statuts[id] ? { ...d, statuts: statuts[id] } : d;
+    return { ...d, ...(statuts[id] && { statuts: statuts[id] }), ...(litEnCombattant(id) && { lecture: true }) };
   });
 }
 
@@ -811,6 +820,9 @@ export function reglerAttribution(a) {
   attribution = a;
 }
 
+/** Les objets clés en main en ce moment : ceux dont le drapeau `si` est passé, et pas encore `sauf`. */
+export const objetsClesEnMain = (histoire = partie.histoire) => objetsCles.filter((d) => histoire[d.si] && !histoire[d.sauf]);
+
 /** Menu du joueur (équipe, objets, qui joue qui), pour l'exploration. */
 export const menuPartie = {
   texte: '☰ Menu',
@@ -819,6 +831,7 @@ export const menuPartie = {
       {
         equipe: () => partie.equipe.map(ficheHeros),
         objets: objetsDeCombat.liste,
+        objetsCles: () => objetsClesEnMain().map((d) => ({ ...d, image: imageObjetCle(d.image) })),
         equipement: () => equipables().map(ficheEquipement),
         equiper: (idObjet, idHeros) => faire({ type: 'equiper', objet: idObjet, heros: idHeros }),
         desequiper: (idObjet, idHeros) => faire({ type: 'desequiper', objet: idObjet, heros: idHeros }),

@@ -6,7 +6,7 @@
  *
  *   node outils/jeu/captures.mjs tour <dossier>     tous les lieux, aux points de TOUR
  *
- * lieu : ville, shirotsume, auberge, vetements, melon, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, foret_fond, hakobe, hauteurs, grotte, cabane, cascade, carte. On peut y ajouter des paramètres : "port&etape=fin".
+ * lieu : ville, shirotsume, auberge, vetements, melon, bibliotheque, souterrain, residence, guilde, hargeon, port, restaurant, magie, equipement, bateau, foret, foret_fond, hakobe, hauteurs, grotte, cabane, cascade, carte. On peut y ajouter des paramètres : "port&etape=fin".
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,8 +20,11 @@ const TOUR = {
   'port&etape=ruines': ['0,-35', '-2,-46', '2,-58', '15,-49', '-9,-7', '-6,-21'],
   'port&etape=terminee&jour': ['0,-35', '-9,-7', '24,4', '31,-1.6', '37,5', '26,8'],
   carte: ['0,14', '0.9,20', '-9,24', '-5,18', '12,12', '30,12', '-10,-46', '10,-8', '-15,-46.5', '-85,8', '-60,-70', '-60,56', '-35,-40', '-16,-38', '-107.6,-6'],
-  'shirotsume&drapeaux=shirotsume_vue': ['0,25', '0,8', '-9,-3', '9,-3', '14,9', '14,17', '0,-9', '0,-22', '-16,-22', '26,7', '36,6.6', '36,-1.6', '31.6,-1.4', '42,12', '28,11'],
+  'shirotsume&drapeaux=shirotsume_vue': ['0,25', '0,8', '-9,-3', '9,-3', '14,9', '14,17', '0,-9', '0,-22', '-16,-22', '26,7', '36,6.6', '36,-1.6', '31.6,-1.4', '42,12', '28,11', '20,-24', '21.7,-30', '21.7,-34.8'],
   melon: ['0,3.5', '-4,2', '2.6,1.7'],
+  'bibliotheque&comte=acceptee&drapeaux=melon_rencontre,comte_refus,bibliotheque_vue,servantes_vaincues,daybreak_trouve,passage_gagne': ['0,4', '-5,1', '6,3', '0,-4'],
+  'souterrain&comte=acceptee&drapeaux=comte_refus,lucy_lit_daybreak,freres_vanish_vaincus': ['0,3', '3,-1'],
+  'residence&comte=acceptee&drapeaux=passage_gagne': ['-20.5,18', '-5,16', '15,16', '-12,6', '10,6', '-18,-3', '0,-3', '18,-3', '-18,-17', '0,-17', '18,-17'],
   auberge: ['0,3', '-4,2', '4,-2'],
   vetements: ['0,3.5', '-3,1', '3.8,2.5'],
   guilde: ['0,12', '-9,3', '0,3', '4,-9'],

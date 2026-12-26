@@ -73,6 +73,7 @@ const mobile = (def) => Boolean(def.balade || def.flane);
  *        avec api.deplacerDistant({ id, x, z, dir, bouge }), ils glissent en douceur vers ce point
  * @param {{ feuille, nom }[]} [o.rodeurs]  ennemis visibles (le monde les fait bouger) : on les place avec
  *        api.placerRodeur(i, { x, z, dir, bouge, vivant }) ; vivant: false les cache
+ * @param {(rodeur: {x, z}, pos) => boolean} [o.rodeurVisible]  un ennemi peut être caché (dans une autre pièce)
  * @param {(api, dt) => void} [o.chaqueImage]  appelé à chaque image (envoyer sa position au réseau…)
  * @param {() => void} [o.surQuitter]
  * @param {() => void} [o.surRafraichir]    la partie a changé (achat de l'ami…) : mettre à jour ce qu'on affiche
@@ -1121,6 +1122,8 @@ export function creerSceneExploration(jeu, o) {
           p.x += (r.cible.x - p.x) * (1 - Math.exp(-dt * 15));
           p.z += (r.cible.z - p.z) * (1 - Math.exp(-dt * 15));
           r.sprite.jouer(r.cible.dir ?? 'bas');
+          // Dans une maison, on ne voit pas à travers les murs.
+          if (o.rodeurVisible) r.sprite.objet.visible = Boolean(r.vivant) && !rodeursCaches && o.rodeurVisible(p, pos);
         }
         r.sprite.mettreAJour(dt, Boolean(r.cible?.bouge));
       }

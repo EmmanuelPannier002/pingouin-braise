@@ -875,5 +875,309 @@
       "eau": 50,
       "foudre": -25
     }
+  },
+  {
+    "id": "servante_balai",
+    "nom": "Servante au balai",
+    "couleur": "#9696ac",
+    "cheveux": "#4a4a5c",
+    "taille": "normal",
+    "stats": {
+      "pv": 150,
+      "pm": 0,
+      "force": 43,
+      "defense": 10,
+      "magie": 6,
+      "esprit": 8,
+      "resistance": 8,
+      "precision": 9,
+      "chance": 6,
+      "vitesse": 12
+    },
+    "actions": [
+      "coup_de_balai"
+    ],
+    "ia": {
+      "coup_de_balai": 1
+    },
+    "xp": 70,
+    "joyaux": 130,
+    "resistances": {
+      "feu": -25
+    }
+  },
+  {
+    "id": "servante_plumeau",
+    "nom": "Servante au plumeau",
+    "couleur": "#dc7228",
+    "cheveux": "#4a4a5c",
+    "taille": "normal",
+    "stats": {
+      "pv": 135,
+      "pm": 0,
+      "force": 31,
+      "defense": 9,
+      "magie": 37,
+      "esprit": 11,
+      "resistance": 8,
+      "precision": 9,
+      "chance": 6,
+      "vitesse": 14
+    },
+    "actions": [
+      "attaque",
+      "nuage_poussiere"
+    ],
+    "ia": {
+      "attaque": 2,
+      "nuage_poussiere": 3
+    },
+    "xp": 70,
+    "joyaux": 130,
+    "resistances": {
+      "terre": 25,
+      "eau": -25
+    }
+  },
+  {
+    "id": "servante_plateau",
+    "nom": "Servante au plateau",
+    "couleur": "#8a8496",
+    "cheveux": "#4a4a5c",
+    "taille": "normal",
+    "stats": {
+      "pv": 165,
+      "pm": 0,
+      "force": 40,
+      "defense": 14,
+      "magie": 6,
+      "esprit": 8,
+      "resistance": 9,
+      "precision": 11,
+      "chance": 7,
+      "vitesse": 11
+    },
+    "actions": [
+      "attaque",
+      "plateau_volant"
+    ],
+    "ia": {
+      "attaque": 1,
+      "plateau_volant": 2
+    },
+    "xp": 75,
+    "joyaux": 140,
+    "resistances": {
+      "foudre": -25
+    }
+  },
+  {
+    "id": "servante_seau",
+    "nom": "Servante au seau",
+    "couleur": "#869a3c",
+    "cheveux": "#4a4a5c",
+    "taille": "normal",
+    "stats": {
+      "pv": 185,
+      "pm": 0,
+      "force": 37,
+      "defense": 11,
+      "magie": 38,
+      "esprit": 10,
+      "resistance": 9,
+      "precision": 8,
+      "chance": 5,
+      "vitesse": 9
+    },
+    "actions": [
+      "attaque",
+      "seau_eau_sale"
+    ],
+    "ia": {
+      "attaque": 1,
+      "seau_eau_sale": 2
+    },
+    "xp": 75,
+    "joyaux": 140,
+    "resistances": {
+      "eau": 50,
+      "foudre": -25
+    }
+  },
+  {
+    "id": "grosse_servante",
+    "nom": "Grosse servante",
+    "couleur": "#8a4c86",
+    "cheveux": "#4a4a5c",
+    "taille": "grand",
+    "stats": {
+      "pv": 640,
+      "pm": 0,
+      "force": 57,
+      "defense": 15,
+      "magie": 8,
+      "esprit": 12,
+      "resistance": 14,
+      "precision": 10,
+      "chance": 6,
+      "vitesse": 10
+    },
+    "actions": [
+      "coup_de_rouleau",
+      "grand_plongeon",
+      "au_travail"
+    ],
+    "ia": {
+      "coup_de_rouleau": 4,
+      "grand_plongeon": 2,
+      "au_travail": 1
+    },
+    "xp": 380,
+    "joyaux": 900,
+    "resistances": {
+      "terre": 25,
+      "feu": -25
+    }
+  },
+  {
+    "id": "frere_poele",
+    "nom": "Vanish à la poêle",
+    "couleur": "#438068",
+    "cheveux": "#4a3024",
+    "taille": "normal",
+    "stats": {
+      "pv": 185,
+      "pm": 0,
+      "force": 46,
+      "defense": 16,
+      "magie": 8,
+      "esprit": 14,
+      "resistance": 14,
+      "precision": 11,
+      "chance": 6,
+      "vitesse": 10
+    },
+    "actions": [
+      "coup_de_poele",
+      "retour_a_l_envoyeur"
+    ],
+    "ia": {
+      "coup_de_poele": 3,
+      "retour_a_l_envoyeur": 2
+    },
+    "xp": 520,
+    "joyaux": 1500,
+    "protection": 1,
+    "gardeRevient": 5,
+    "immunites": [
+      "sonne"
+    ],
+    "furieSeul": true
+  },
+  {
+    "id": "frere_sauteur",
+    "nom": "Vanish le sauteur",
+    "couleur": "#dc7430",
+    "cheveux": "#5a4270",
+    "taille": "normal",
+    "stats": {
+      "pv": 260,
+      "pm": 0,
+      "force": 45,
+      "defense": 11,
+      "magie": 8,
+      "esprit": 11,
+      "resistance": 14,
+      "precision": 11,
+      "chance": 9,
+      "vitesse": 14
+    },
+    "actions": [
+      "coup_de_talon",
+      "saut_du_plafond"
+    ],
+    "ia": {
+      "coup_de_talon": 3,
+      "saut_du_plafond": 2
+    },
+    "xp": 520,
+    "joyaux": 1500,
+    "immunites": [
+      "sonne"
+    ],
+    "furieSeul": true
+  },
+  {
+    "id": "comte_ebar",
+    "nom": "Comte Ebar",
+    "couleur": "#7c3870",
+    "cheveux": "#2a2028",
+    "taille": "normal",
+    "stats": {
+      "pv": 960,
+      "pm": 0,
+      "force": 51,
+      "defense": 14,
+      "magie": 20,
+      "esprit": 14,
+      "resistance": 16,
+      "precision": 12,
+      "chance": 8,
+      "vitesse": 12
+    },
+    "actions": [
+      "poing_de_terre",
+      "tunnel",
+      "rebond_de_terre",
+      "invoquer_virgo"
+    ],
+    "ia": {
+      "poing_de_terre": 3,
+      "tunnel": 2,
+      "rebond_de_terre": 2,
+      "invoquer_virgo": 0
+    },
+    "xp": 1300,
+    "joyaux": 4000,
+    "resistances": {
+      "terre": 50
+    },
+    "appel": {
+      "action": "invoquer_virgo",
+      "part": 0.7
+    }
+  },
+  {
+    "id": "virgo_comte",
+    "nom": "Virgo",
+    "couleur": "#8a4c86",
+    "cheveux": "#8a4c86",
+    "taille": "grand",
+    "stats": {
+      "pv": 300,
+      "pm": 0,
+      "force": 53,
+      "defense": 15,
+      "magie": 8,
+      "esprit": 12,
+      "resistance": 14,
+      "precision": 12,
+      "chance": 6,
+      "vitesse": 10
+    },
+    "actions": [
+      "grosse_gifle",
+      "sous_terre"
+    ],
+    "ia": {
+      "grosse_gifle": 3,
+      "sous_terre": 2
+    },
+    "sprite": "grosse_servante",
+    "xp": 0,
+    "joyaux": 0,
+    "resistances": {
+      "terre": 50
+    }
   }
 ]

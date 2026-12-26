@@ -1,7 +1,7 @@
 {
   "nom": "Shirotsume",
   "mission": "comte_ebar",
-  "note": "Petite ville du sud, au pied des montagnes, surplombée par le manoir du comte Ebar (« Everlue » n'est que le nom anglais). La quête (missions.json, id comte_ebar) : acheter la tenue de Lucy, voir Kaby Melon dans son petit manoir de l'est, puis sonner chez le comte. La suite, derrière la grille, reste à raconter. Images facultatives : kaby_melon_exploration.png, madame_melon_exploration.png.",
+  "note": "Petite ville du sud, au pied des montagnes, surplombée par le manoir du comte Ebar (« Everlue » n'est que le nom anglais). La quête (missions.json, id comte_ebar) : voir Kaby Melon dans son petit manoir de l'est, acheter la tenue de Lucy, sonner chez le comte ; la suite (le refus, la colline, la résidence) est dans residence.json. Images facultatives : kaby_melon_exploration.png, madame_melon_exploration.png.",
   "textes": {
     "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser / sortir : Entrée ou toucher.",
     "parler": "Parler à {nom} (Entrée)",
@@ -20,16 +20,19 @@
     "grille": "Regarder la grille du manoir (Entrée)",
     "grilleQui": "Manoir du comte Ebar",
     "grilleFermee": ["La grille du manoir est fermée à double tour.", "Derrière, un jardin impeccable et une façade immense. On n'entre pas ici sans être invité."],
-    "grilleSansTenue": ["La résidence Ebar… C'est ici que l'on cherche une servante.", "Habillée comme ça, Lucy ne passera jamais la grille. Au magasin de vêtements, sur la place, il y a sûrement ce qu'il faut."],
+    "grilleSansTenue": ["La résidence Ebar… Le livre est là, quelque part derrière.", "Habillée comme ça, Lucy ne passera jamais la grille. Au magasin de vêtements, sur la place, il y a sûrement ce qu'il faut."],
     "grilleSansClient": ["La résidence Ebar… On pourrait sonner, mais pour dire quoi ?", "Il faut d'abord parler au client, Kaby Melon. Son petit manoir est à l'est de la place."],
+    "grilleFinie": ["Un papier est accroché à la grille : « Le comte est souffrant. Il se repose. Longtemps. »"],
+    "missionRendueQui": "Mission accomplie",
+    "missionRendue": "Natsu, Lucy et Happy reçoivent {joyaux} joyaux.",
+    "grilleRefus": ["La grille est refermée, et la grosse servante surveille l'allée.", "Il reste le côté : à l'est de la terrasse, une petite colline longe la résidence."],
+    "grilleApres": ["La grille est toujours fermée. Heureusement, il y a la fenêtre, derrière la colline."],
     "grilleRemettreTenue": ["Pour sonner ici, Lucy doit être en servante.", "Sa tenue l'attend dans la cabine du magasin de vêtements."],
     "melon": "Frapper à la porte de Kaby Melon (Entrée)",
     "melonEntrer": "Entrer chez Kaby Melon (Entrée)",
     "melonQui": "Chez Kaby Melon",
     "melonFerme": ["Toc, toc, toc…", "Personne ne répond."],
     "melonAutreEquipe": ["C'est la maison du client. Il attend Natsu, Lucy et Happy, et personne d'autre.", "À la guilde, Mirajane s'occupe des équipes."],
-    "melonSansTenue": ["C'est la maison du client. Mais il attend une servante, pas une mage en tenue de voyage !", "Le magasin de vêtements est sur la place, à côté de l'escalier."],
-    "melonRemettreTenue": ["Lucy a retiré sa tenue de servante. Elle est restée dans la cabine du magasin."],
     "toc": "Toc, toc, toc…",
     "entree": "Kaby Melon les fait entrer au salon…",
     "essayage": "Quelques épingles plus tard…",
@@ -58,19 +61,24 @@
   "tenue": { "heros": "lucy", "image": "servante", "prix": 800, "drapeaux": { "achetee": "tenue_servante", "portee": "lucy_en_servante" } },
   "melon": {
     "drapeau": "melon_rencontre",
+    "drapeauLivre": "vrai_livre",
+    "apres": {
+      "kaby_melon": ["Chaque soir, j'en relis une page. Une seule. Pour que ça dure.", "Votre ami a refusé deux millions de joyaux… Dites-lui que la porte lui est ouverte. Et le melon aussi."],
+      "madame_melon": ["Il dort de nouveau. Il ronfle, même. Merci."]
+    },
     "client": {
       "id": "kaby_melon", "nom": "Kaby Melon",
       "dialogue": ["Ce livre, il faut le brûler. Jusqu'à la dernière page.", "La résidence Ebar est tout en haut du grand escalier. Une servante, on lui ouvrira.", "Je vous attends ici. De toute façon, je ne dors plus."]
     },
     "epouse": {
       "id": "madame_melon", "nom": "Madame Melon", "sprite": "villageoise_chale", "teinte": { "rotation": -18, "saturation": 1.1, "luminosite": 1.12 },
-      "dialogue": ["Il y pense jour et nuit, à ce livre. Aidez-le, je vous en prie.", "Votre tenue est ravissante, mademoiselle. Mais n'époussetez rien, vous êtes notre invitée !"]
+      "dialogue": ["Il y pense jour et nuit, à ce livre. Aidez-le, je vous en prie.", "Le comte ne laisse entrer que ses servantes. La couturière, sur la place, a sûrement une tenue à votre taille."]
     }
   },
   "scenes": {
     "tenueDemande": [
-      { "qui": "Natsu", "a": "Couturière", "texte": "Bonjour ! Il nous faudrait une tenue de servante. Pour elle." },
-      { "qui": "Lucy", "a": "Natsu", "texte": "Tu n'es pas obligé de le crier dans toute la boutique !" },
+      { "qui": "Natsu", "a": "Couturière", "texte": "Bonjour ! Il nous faudrait une tenue de servante. Pour elle. C'est pour entrer chez le comte." },
+      { "qui": "Lucy", "a": "Natsu", "texte": "C'est une mission secrète, Natsu ! Se-crète !" },
       { "qui": "Couturière", "a": "Lucy", "texte": "Une robe noire, un tablier blanc… J'ai exactement ça ! {prix} joyaux, retouches comprises. La cabine est juste là." }
     ],
     "tenueEssai": [
@@ -79,7 +87,7 @@
       { "qui": "Lucy", "a": "Happy", "texte": "Je ne prends PAS les commandes !" },
       { "qui": "Natsu", "a": "Lucy", "texte": "On y croit complètement. Maintenant, essaie de porter un plateau sans rien casser." },
       { "qui": "Lucy", "a": "Natsu", "texte": "C'est toi qui casses tout, d'habitude !" },
-      { "qui": "Couturière", "a": "Lucy", "texte": "Elle vous va à ravir ! Si vous voulez vous changer, ma cabine est toujours libre. Et si vous cherchez monsieur Melon, sa maison est à l'est de la place." }
+      { "qui": "Couturière", "a": "Lucy", "texte": "Elle vous va à ravir ! Si vous voulez vous changer, ma cabine est toujours libre. La résidence Ebar est tout en haut du grand escalier. Bon courage, mademoiselle…" }
     ],
     "tenuePasAssez": [
       { "qui": "Lucy", "a": "Natsu", "texte": "Il nous manque des joyaux. Quelqu'un aurait-il ENCORE tout dépensé en repas ?" },
@@ -87,9 +95,43 @@
     ],
     "melonPorte": [
       { "qui": "Kaby Melon", "a": ["Natsu", "Lucy", "Happy"], "texte": "Chut ! Pas si fort… Vous venez pour l'annonce ? Vous êtes les mages ?" },
-      { "qui": "Natsu", "a": "Kaby Melon", "texte": "Fairy Tail, à votre service ! Elle, c'est la servante." },
-      { "qui": "Lucy", "a": "Natsu", "texte": "La FAUSSE servante !" },
+      { "qui": "Natsu", "a": "Kaby Melon", "texte": "Fairy Tail, à votre service ! Elle, ce sera la servante." },
+      { "qui": "Lucy", "a": "Natsu", "texte": "La FAUSSE servante ! Et rien n'est encore décidé !" },
       { "qui": "Kaby Melon", "a": ["Natsu", "Lucy", "Happy"], "texte": "Entrez vite, avant que tout le voisinage vous voie. Et essuyez vos pieds." }
+    ],
+    "vraiLivre": [
+      { "effet": "miseEnPlace" },
+      { "qui": "Kaby Melon", "a": ["Natsu", "Lucy", "Happy"], "texte": "Vous voilà ! Alors ? Il est en cendres ? Dites-moi qu'il est en cendres !" },
+      { "qui": "Lucy", "a": "Kaby Melon", "texte": "Non. Je vous le rapporte." },
+      { "effet": "donner" },
+      { "qui": "Kaby Melon", "a": "Lucy", "texte": "Entier ?! Je vous avais demandé de le BRÛLER ! Donnez-moi ça, je m'en charge moi-même !" },
+      { "qui": "Lucy", "a": "Kaby Melon", "texte": "Attendez ! C'est votre père qui l'a écrit, n'est-ce pas ? Je l'ai lu jusqu'au bout." },
+      { "qui": "Madame Melon", "a": "Kaby Melon", "texte": "Mon chéri… Dis-leur." },
+      { "qui": "Kaby Melon", "a": "Lucy", "texte": "Trois ans enfermé chez ce comte, à écrire sa gloire. Il en est rentré brisé, et il n'a plus jamais touché une plume." },
+      { "qui": "Kaby Melon", "a": "Lucy", "texte": "Je l'ai traité de lâche. Ce sont les derniers mots que je lui ai dits. Ce livre, c'est notre honte à tous les deux." },
+      { "qui": "Lucy", "a": "Kaby Melon", "texte": "Votre père était aussi un mage. Il a jeté un sort sur ses propres pages. Regardez le titre !" },
+      { "effet": "titre" },
+      { "qui": "Happy", "a": "Natsu", "texte": "Les lettres… elles bougent toutes seules !" },
+      { "effet": "lettres" },
+      { "qui": "Lucy", "a": "Kaby Melon", "texte": "« Dear Kaby »… « Cher Kaby », dans une vieille langue ! Voilà le vrai titre. Pendant trois ans, il n'a pas écrit pour le comte : il a écrit pour vous." },
+      { "qui": "Madame Melon", "a": "Kaby Melon", "texte": "Toutes ces pages… C'est une lettre. Une seule et immense lettre." },
+      { "effet": "retombent" },
+      { "qui": "Kaby Melon", "a": "", "texte": "« Pas un jour sans penser à toi, mon fils »… Père… Et moi qui voulais y mettre le feu." },
+      { "qui": "Kaby Melon", "a": ["Natsu", "Lucy", "Happy"], "texte": "Merci. Ce livre, je ne le brûlerai jamais. Laissez-moi vous donner les deux millions promis." },
+      { "qui": "Happy", "a": "Natsu", "texte": "Aye ! La montagne de poissons !" },
+      { "qui": "Natsu", "a": "Kaby Melon", "texte": "Non merci. Le travail, c'était de détruire le livre. On ne l'a pas fait, alors on ne prend rien." },
+      { "qui": "Happy", "a": "Natsu", "texte": "QUOI ?! Même pas la neige de poisson ?" },
+      { "qui": "Lucy", "a": "Natsu", "texte": "Mon loyer, Natsu ! MON LOYER ! …Bon. D'accord. Tu as raison." },
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Allez, on rentre à la guilde ! Le vieux va encore râler." },
+      { "effet": "finVraiLivre" }
+    ],
+    "makarov": [
+      { "qui": "Maître Makarov", "a": ["Natsu", "Lucy", "Happy"], "texte": "Alors, ces deux millions ? Montrez-moi ça, mes yeux n'en ont jamais vu autant." },
+      { "qui": "Natsu", "a": "Maître Makarov", "texte": "On les a refusés ! Il fallait brûler le livre, et on ne l'a pas brûlé." },
+      { "qui": "Maître Makarov", "a": "Natsu", "texte": "Refu… REFUSÉS ?! …Ouf. Respire, vieux. Respire." },
+      { "qui": "Lucy", "a": "Maître Makarov", "texte": "Un père a pu dire à son fils qu'il l'aimait. Et le comte ne terrorisera plus personne." },
+      { "qui": "Maître Makarov", "a": ["Natsu", "Lucy", "Happy"], "texte": "Hé hé… Ça, ça ne s'achète pas. Bon. La ville de Shirotsume vous offre au moins de quoi dîner. Je suis fier de vous, les enfants." },
+      { "qui": "Happy", "a": "Natsu", "texte": "De quoi dîner ! De quoi dîner POISSON !" }
     ],
     "melonLivre": [
       { "qui": "Kaby Melon", "a": ["Natsu", "Lucy", "Happy"], "texte": "Je suis Kaby Melon, et voici mon épouse. Merci d'avoir fait toute cette route." },
@@ -106,14 +148,8 @@
       { "qui": "Lucy", "a": "Kaby Melon", "texte": "Deux millions pour un seul livre… Qu'est-ce qu'il a de si terrible ?" },
       { "qui": "Madame Melon", "a": "Kaby Melon", "texte": "Mon chéri…" },
       { "qui": "Kaby Melon", "a": "Lucy", "texte": "Je ne peux pas vous le dire. Mais tant qu'il existe, je ne trouverai pas le repos." },
-      { "qui": "Kaby Melon", "a": "Lucy", "texte": "Le comte cherche une servante blonde. Sonnez à sa grille dans cette tenue, et elle s'ouvrira." },
-      { "qui": "Lucy", "a": "", "texte": "Je savais bien que cette robe allait m'attirer des ennuis…" }
-    ],
-    "sonner": [
-      { "qui": "Natsu", "a": "Lucy", "texte": "Allez, à toi de jouer. Souris, et sonne !" },
-      { "qui": "Lucy", "a": "", "texte": "Bon… Dos droit, tablier lisse. Je suis une servante. Une servante parfaite." },
-      { "qui": "Sonnette", "a": "", "texte": "Ding, dong…" },
-      { "qui": "Résidence Ebar", "a": "", "texte": "Rien ne bouge encore derrière la grille. (La suite de la quête arrivera bientôt.)" }
+      { "qui": "Kaby Melon", "a": "Lucy", "texte": "Le comte cherche une servante blonde. Il y a un magasin de vêtements sur la place : habillez-vous en servante, puis sonnez à sa grille." },
+      { "qui": "Lucy", "a": "", "texte": "Une robe de servante… Je sens que je vais regretter d'être blonde." }
     ]
   },
   "pnj": [

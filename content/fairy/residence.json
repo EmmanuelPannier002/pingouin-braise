@@ -1,0 +1,295 @@
+{
+  "nom": "Résidence Ebar",
+  "note": "La suite de la quête du comte (shirotsume.json, missions.json) : la grille, la bibliothèque, puis le manoir à explorer. Images provisoires : servante_*, grosse_servante, comte_ebar et frere_* (faites par un script). Puis la trappe (clé cachée dans la chambre), les frères Vanish, et le comte avec Virgo (qui est la grosse servante).",
+  "drapeaux": {
+    "refus": "comte_refus",
+    "servantes": "servantes_vaincues",
+    "livre": "daybreak_trouve",
+    "passage": "passage_gagne",
+    "cle": "cle_souterrain_ebar",
+    "lecture": "lucy_lit_daybreak",
+    "freres": "freres_vanish_vaincus",
+    "comte": "comte_ebar_vaincu"
+  },
+  "textes": {
+    "titreBibliotheque": "Bibliothèque du comte",
+    "aide": "Se déplacer : ZQSD, WASD ou flèches, ou toucher le sol. Parler / utiliser / sortir : Entrée ou toucher.",
+    "parler": "Parler à {nom} (Entrée)",
+    "suivant": "Suivant",
+    "fenetre": "Se glisser par la fenêtre (Entrée)",
+    "fenetreRegarder": "Regarder la fenêtre (Entrée)",
+    "fenetreQui": "Fenêtre entrouverte",
+    "fenetreFermee": ["Une fenêtre de la résidence, à moitié cachée par les arbres.", "Le loquet n'a pas l'air bien solide. Mais on n'entre pas chez les gens sans une bonne raison."],
+    "fenetreAutreEquipe": ["C'est par ici que Natsu, Lucy et Happy comptent entrer. Il faut revenir juste tous les trois.", "À la guilde, Mirajane s'occupe des équipes."],
+    "escalade": "Une jambe, puis l'autre, et surtout pas un bruit…",
+    "sortieFenetre": "Ressortir par la fenêtre (Entrée)",
+    "porteComte": "Regarder la double porte (Entrée)",
+    "porteQui": "Double porte du comte",
+    "porteTexte": "Fermée à clé, de l'autre côté. On entend quelqu'un compter ses moustaches.",
+    "fouiller": "Fouiller (Entrée)",
+    "dejaFouille": "Rien d'autre par ici.",
+    "passage": "S'enfoncer dans le passage secret (Entrée)",
+    "introServantes": "Les servantes du comte se jettent sur vous !",
+    "introPassage": "D'autres servantes jaillissent du passage secret !",
+    "introRodeurs": "Des servantes du comte vous ont repérés !",
+    "victoireServantes": "La grosse servante et sa troupe sont vaincues ! La bibliothèque est à vous.",
+    "victoirePassage": "Le passage est libre !",
+    "noirPassage": "Ils courent dans le noir…",
+    "coffre": "Ouvrir le coffre (Entrée)",
+    "coffreQui": "Coffre",
+    "coffreVide": "Il est vide.",
+    "coffreTrouve": "Tu trouves : {objets} !",
+    "sortie": "Reprendre le passage secret, vers la bibliothèque (Entrée)",
+    "lacryma": "Toucher la lacryma (Entrée)",
+    "lacrymaQui": "Lacryma",
+    "lacrymaTexte": "Une douce chaleur vous enveloppe. Toute l'équipe est soignée, et vous reviendrez ici en cas de défaite.",
+    "secretaire": "Fouiller le secrétaire du comte (Entrée)",
+    "secretaireQui": "Secrétaire du comte",
+    "secretaireVide": "Des factures de cire à moustache. Rien que des factures de cire à moustache.",
+    "clePrise": "Une clé en or, cachée sous les factures ! Elle ressemble à la serrure du plancher, dans la bibliothèque.",
+    "pupitre": "Regarder le pupitre (Entrée)",
+    "trappe": "Regarder la serrure du plancher (Entrée)",
+    "trappeOuvrir": "Ouvrir la trappe avec la clé en or (Entrée)",
+    "trappeDescendre": "Descendre sous la bibliothèque (Entrée)",
+    "trappeQui": "Trappe du comte",
+    "trappeFermee": ["Une serrure en or, cachée entre deux lattes du plancher. C'est une trappe !", "La clé doit être quelque part dans le manoir, dans les affaires du comte."],
+    "trappePlancher": "Une latte du plancher brille un peu plus que les autres. Tiens.",
+    "titreSouterrain": "Sous la bibliothèque",
+    "remonter": "Remonter dans la bibliothèque (Entrée)",
+    "introFreres": "Les frères Vanish passent à l'attaque !",
+    "introComte": "Le comte Ebar fait trembler le plancher !",
+    "victoireFreres": "Les frères Vanish sont blessés, à bout de forces. Natsu va s'occuper d'eux !",
+    "victoireComte": "Le comte Ebar est vaincu ! Lucy peut rapporter Daybreak à Kaby Melon.",
+    "defaite": "Vos forces vous abandonnent… Vous perdez {joyaux} joyaux, et vous vous réveillez près de la lacryma du manoir.",
+    "retourLacryma": "Se réveiller près de la lacryma",
+    "pupitreQui": "Pupitre",
+    "pupitreTexte": "Un pupitre tout neuf, avec un marque-page à la première page. Le comte n'est jamais allé plus loin.",
+    "portrait": "Regarder le portrait (Entrée)",
+    "portraitQui": "Portrait",
+    "portraits": ["« Le comte Ebar, de face. »", "« Le comte Ebar, encore de face. »", "« Le comte Ebar, en plus grand. »"],
+    "statue": "Regarder la statue (Entrée)",
+    "statueQui": "Statue du comte",
+    "statueTexte": "« À moi-même, avec toute mon admiration. » Le sculpteur a ajouté une bonne tête de hauteur.",
+    "piano": "Regarder le piano (Entrée)",
+    "pianoQui": "Piano",
+    "pianoTexte": "Une seule partition : « Sérénade pour un comte ». Paroles, musique et applaudissements : le comte Ebar.",
+    "marmite": "Regarder la marmite (Entrée)",
+    "marmiteQui": "Marmite",
+    "marmiteTexte": "Une soupe grise. Quelque chose vient de faire une bulle, et ce n'était pas la soupe.",
+    "lit": "Regarder le lit (Entrée)",
+    "litQui": "Lit du comte",
+    "litTexte": "Un lit à baldaquin pour quatre, et une échelle pour y monter.",
+    "trophee": "Regarder la vitrine (Entrée)",
+    "tropheeQui": "Vitrine des trophées",
+    "tropheeTexte": "« Premier prix du plus beau comte de la résidence. » Il y en a onze, un par an.",
+    "titreResidence": "Résidence Ebar"
+  },
+  "comte": { "id": "comte_ebar", "nom": "Comte Ebar", "sprite": "comte_ebar", "dialogue": ["Dehors !"] },
+  "sonnette": {
+    "garde": "garde_shirotsume",
+    "servantes": ["servante_balai", "servante_plumeau", "servante_plateau", "servante_seau"]
+  },
+  "scenes": {
+    "sonner": [
+      { "effet": "miseEnPlace" },
+      { "qui": "Natsu", "a": "Lucy", "texte": "À toi de jouer. Nous, on n'est pas là. On est des buissons." },
+      { "qui": "Happy", "a": "Lucy", "texte": "Aye. Des buissons très discrets." },
+      { "qui": "Lucy", "a": "", "texte": "Dos droit, joli sourire… Avec une tenue pareille, il ne peut pas me dire non." },
+      { "effet": "sonnette" },
+      { "effet": "grosseServante" },
+      { "qui": "Grosse servante", "a": "Lucy", "texte": "C'est pour quoi ?" },
+      { "qui": "Lucy", "a": "Grosse servante", "texte": "Bonjour ! Je viens pour l'annonce. Vous savez, la servante… blonde." },
+      { "qui": "Grosse servante", "a": "Comte Ebar", "texte": "MONSIEUR LE COMTE ! Y en a encore une !" },
+      { "effet": "comte" },
+      { "qui": "Comte Ebar", "a": "Lucy", "texte": "Voyons, voyons, voyons…" },
+      { "effet": "inspection" },
+      { "qui": "Comte Ebar", "a": "Lucy", "texte": "Non. Je n'ai pas besoin de toi. Allez, du balai, tu es moche !" },
+      { "effet": "choc" },
+      { "qui": "Lucy", "a": "Comte Ebar", "texte": "MO… MOCHE ?!" },
+      { "qui": "Comte Ebar", "a": "Lucy", "texte": "Un homme de mon rang ne s'entoure que de jolies filles. Mesdemoiselles ! Montrez-lui !" },
+      { "effet": "quatreServantes" },
+      { "qui": "Comte Ebar", "a": ["Servante au balai", "Servante au plateau"], "texte": "Ah, mes merveilles ! J'adore les jolies filles !" },
+      { "effet": "pose" },
+      { "qui": "Lucy", "a": "", "texte": "…Je crois que j'ai besoin de m'asseoir." },
+      { "qui": "Grosse servante", "a": "Lucy", "texte": "Ailleurs. Je viens de faire le perron." },
+      { "effet": "rentrer" },
+      { "effet": "finGrille" },
+      { "qui": "Natsu", "a": "Lucy", "texte": "Alors ? T'es prise ?" },
+      { "qui": "Lucy", "a": "Natsu", "texte": "Pas un mot. Je ne veux plus JAMAIS entendre parler de cette annonce !" },
+      { "qui": "Happy", "a": "Lucy", "texte": "Lucy, tu fais une tête encore plus moche que tout à l'heure." },
+      { "qui": "Lucy", "a": "Happy", "texte": "HAPPY !" },
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Bon. La porte, c'est raté. Il y a une petite colline sur le côté, avec des arbres : on passe par là !" }
+    ],
+    "decouverte": [
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Et voilà ! Entrés, et je n'ai même rien cassé." },
+      { "qui": "Lucy", "a": "Natsu", "texte": "Chut ! …Oh. Regardez-moi tous ces livres !" },
+      { "effet": "panorama" },
+      { "qui": "Happy", "a": "Lucy", "texte": "On cherche un seul livre là-dedans ? Ça va prendre jusqu'au dîner. D'après-demain." },
+      { "effet": "alarme" },
+      { "qui": "Comte Ebar", "a": ["Natsu", "Lucy", "Happy"], "texte": "Des intrus ! Il y a des INTRUS dans ma bibliothèque !" },
+      { "qui": "Lucy", "a": "Natsu", "texte": "Rien cassé, hein ?" },
+      { "effet": "entreeServantes" },
+      { "qui": "Comte Ebar", "a": "Grosse servante", "texte": "Mes toutes belles, mettez-moi cette laideur à la porte !" },
+      { "effet": "comteFile" },
+      { "qui": "Grosse servante", "a": ["Natsu", "Lucy", "Happy"], "texte": "J'avais dit : AILLEURS !" },
+      { "qui": "Natsu", "a": "Grosse servante", "texte": "Enfin un peu d'ambiance !" }
+    ],
+    "encoreServantes": [
+      { "effet": "entreeServantes" },
+      { "qui": "Grosse servante", "a": ["Natsu", "Lucy", "Happy"], "texte": "Encore vous ? J'ai à peine fini de balayer les précédents. C'était vous aussi." }
+    ],
+    "apresServantes": [
+      { "qui": "Grosse servante", "a": "Natsu", "texte": "Monsieur le comte… j'ai fait… une poussière…" },
+      { "effet": "servantesFilent" },
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Et de cinq ! Bon, il est où, ce bouquin ?" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "On fouille partout, et vite. Il s'appelle « Daybreak »." }
+    ],
+    "fouilleOuest": [
+      { "qui": "Lucy", "a": "", "texte": "« Le comte Ebar, sa vie », tomes 1 à 40… Il a de quoi s'occuper." }
+    ],
+    "fouilleEst": [
+      { "qui": "Happy", "a": "Natsu", "texte": "« Cent recettes de poisson » ! Natsu, celui-là, on ne le brûle pas." }
+    ],
+    "fouilleBureau": [
+      { "qui": "Natsu", "a": "Lucy", "texte": "Un miroir, un peigne, un miroir… et un miroir pour voir le miroir." }
+    ],
+    "fouilleRayonGauche": [
+      { "qui": "Lucy", "a": "", "texte": "Des romans d'aventures ! Des éditions rares ! …Concentre-toi, Lucy." }
+    ],
+    "fouilleRayonDroit": [
+      { "qui": "Natsu", "a": "Lucy", "texte": "Y a pas d'images dans celui-là. Ni dans celui-là. Ils servent à quoi ?" }
+    ],
+    "daybreak": [
+      { "effet": "livre" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Une couverture dorée… « Daybreak » ! Je l'ai !" },
+      { "qui": "Natsu", "a": "Lucy", "texte": "Super ! Donne, je l'allume." },
+      { "qui": "Lucy", "a": "Natsu", "texte": "Attends ! Quelque chose cloche, dans ce livre. Il faut que je le lise d'abord." },
+      { "effet": "surgir" },
+      { "qui": "Comte Ebar", "a": "Lucy", "texte": "Bou-hou ! C'est donc pour ÇA que vous abîmez ma moquette ?" },
+      { "qui": "Happy", "a": "Natsu", "texte": "Il est sorti du plancher ! Comme un champignon !" },
+      { "qui": "Comte Ebar", "a": ["Natsu", "Lucy", "Happy"], "texte": "Ce livre est nul ! J'ai tenu jusqu'au bout uniquement par politesse. Nul, archinul, triple nul !" },
+      { "qui": "Lucy", "a": "Comte Ebar", "texte": "Alors ça ne vous dérange pas si on l'emporte ?" },
+      { "effet": "colere" },
+      { "qui": "Comte Ebar", "a": "Lucy", "texte": "Nul ou pas, il est à MOI ! Mes beautés… à l'attaque !" },
+      { "effet": "passage" }
+    ],
+    "encorePassage": [
+      { "effet": "passageOuvert" },
+      { "qui": "Comte Ebar", "a": ["Natsu", "Lucy", "Happy"], "texte": "Vous revoilà ! Rendez-moi mon livre nul !" },
+      { "effet": "servantesPassage" }
+    ],
+    "evasion": [
+      { "qui": "Comte Ebar", "a": ["Natsu", "Lucy", "Happy"], "texte": "Mes beautés ! Ma moquette ! Toutes les servantes, ICI !" },
+      { "qui": "Happy", "a": ["Natsu", "Lucy"], "texte": "Pendant que vous tapiez, j'ai vu un truc : une serrure en or, dans le plancher !" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Une cachette ! Un coin tranquille pour lire ! Mais d'abord, on file d'ici !" },
+      { "effet": "fumee" },
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Dans le passage ! On court !" },
+      { "effet": "fuite" }
+    ],
+    "arrivee": [
+      { "qui": "Happy", "a": ["Natsu", "Lucy"], "texte": "Aye… On les a semées. Je crois. Ça sent le fromage." },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "On est dans le cellier du manoir. Cette serrure, dans la bibliothèque… sa clé est sûrement cachée dans les affaires du comte." },
+      { "qui": "Natsu", "a": "Lucy", "texte": "Alors on visite ! Avec un peu de chance, on croisera du monde." },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Et moi, je commence Daybreak tout de suite. Je sais lire en marchant." },
+      { "qui": "Happy", "a": "Lucy", "texte": "Et si on tombe sur des servantes ?" },
+      { "qui": "Lucy", "a": "Happy", "texte": "Je lirai aussi ! Un tour je me bats, un tour je tourne la page. Mes esprits feront le reste." }
+    ],
+    "lecture": [
+      { "effet": "miseEnPlace" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Un pupitre, une lampe, et des murs d'un mètre. Enfin un endroit calme pour finir Daybreak !" },
+      { "qui": "Natsu", "a": "Lucy", "texte": "Lis tranquille. Personne ne viendra te chercher ici." },
+      { "effet": "lire" },
+      { "qui": "Lucy", "a": "", "texte": "Cette histoire est vraiment mauvaise… et pourtant, elle est signée d'un très grand écrivain. Pourquoi ?" },
+      { "effet": "freres" },
+      { "qui": "Vanish à la poêle", "a": ["Natsu", "Lucy", "Happy"], "texte": "Alors c'est vous, les mages qui mettent le bazar ? Le comte nous paie cher. Très cher." },
+      { "qui": "Vanish le sauteur", "a": ["Natsu", "Lucy", "Happy"], "texte": "Les frères Vanish ! Lui devant, moi au-dessus, et vous par terre." },
+      { "qui": "Happy", "a": "Natsu", "texte": "Natsu, sa poêle est plus grande que moi. Tu crois qu'il y cuit du poisson ?" },
+      { "qui": "Vanish à la poêle", "a": "Happy", "texte": "Elle arrête tout : les coups, les sorts, les chats. Personne n'a jamais brisé ma garde !" },
+      { "qui": "Natsu", "a": "Vanish à la poêle", "texte": "Une poêle ? Mon poing d'acier en a plié des plus dures !" },
+      { "effet": "rejoindre" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Je viens avec vous ! Il me reste trois chapitres, je les lirai entre deux coups." }
+    ],
+    "encoreFreres": [
+      { "effet": "miseEnPlace" },
+      { "effet": "freres" },
+      { "qui": "Vanish le sauteur", "a": ["Natsu", "Lucy", "Happy"], "texte": "Encore debout ? On vous attendait, on s'est même échauffés." },
+      { "qui": "Natsu", "a": ["Vanish à la poêle", "Vanish le sauteur"], "texte": "Cette fois, c'est la poêle qui va chauffer !" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Et moi, je reprends à la page cent douze !" }
+    ],
+    "apresFreres": [
+      { "effet": "freresVaincus" },
+      { "qui": "Vanish à la poêle", "a": "Natsu", "texte": "Ma… ma poêle… On n'a pas dit… notre dernier mot…" },
+      { "qui": "Happy", "a": ["Natsu", "Lucy"], "texte": "Ils sont blessés, mais ils essaient encore de se relever !" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Et moi, j'ai fini ! Ce livre cache un secret, et je crois savoir lequel. Il faut le rapporter à Kaby Melon, pas le brûler !" },
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "OK, je m'occupe de finir ces deux-là. Partez devant !" },
+      { "qui": "Lucy", "a": "Natsu", "texte": "Tu nous rejoins vite, hein ?" },
+      { "qui": "Natsu", "a": "Lucy", "texte": "Le temps de les faire griller, et j'arrive !" },
+      { "effet": "remonter" },
+      { "effet": "faceAFace" },
+      { "qui": "Natsu", "a": ["Vanish à la poêle", "Vanish le sauteur"], "texte": "Bon. À nous trois, maintenant." },
+      { "effet": "finir" }
+    ],
+    "comteAttend": [
+      { "effet": "miseEnPlace" },
+      { "qui": "Lucy", "a": "Happy", "texte": "Personne. On attend Natsu près de la fenêtre, et…" },
+      { "effet": "surgir" },
+      { "qui": "Comte Ebar", "a": "Lucy", "texte": "Coucou, la moche ! Tu as trouvé un secret dans MON livre ? Un trésor ? Une carte ? Dis-moi tout !" },
+      { "qui": "Lucy", "a": "Comte Ebar", "texte": "Vous avez obligé un homme à écrire ça pour vous vanter. Vous ne saurez rien du tout !" },
+      { "qui": "Comte Ebar", "a": "Lucy", "texte": "Quelle insolence ! Je suis mage, figure-toi. Et la terre m'obéit au doigt et à la moustache !" },
+      { "effet": "colere" },
+      { "qui": "Lucy", "a": "Happy", "texte": "Une clé en or, à sa ceinture ?! Happy, on tient bon jusqu'au retour de Natsu !" },
+      { "qui": "Happy", "a": "Lucy", "texte": "Aye ! …Jusqu'à quand, exactement ?" }
+    ],
+    "encoreComte": [
+      { "effet": "miseEnPlace" },
+      { "effet": "surgir" },
+      { "qui": "Comte Ebar", "a": ["Lucy", "Happy"], "texte": "Vous en redemandez ? Mon livre ! Mon secret ! Et essuyez vos pieds !" },
+      { "qui": "Lucy", "a": "Happy", "texte": "On tient bon, et Natsu nous rejoint !" }
+    ],
+    "victoireComte": [
+      { "effet": "comteBattu" },
+      { "qui": "Comte Ebar", "a": "", "texte": "Ma… moustache…" },
+      { "qui": "Natsu", "a": ["Lucy", "Happy"], "texte": "Il est plus solide qu'il en a l'air ! Et l'autre, là, la géante ? Elle est passée par la cave, je me suis accroché à son tablier !" },
+      { "qui": "Lucy", "a": "Natsu", "texte": "Virgo ! La grosse servante était un esprit, depuis le début : il l'appelait avec une clé d'or." },
+      { "effet": "cle" },
+      { "qui": "Lucy", "a": "", "texte": "La clé d'or de la Vierge… Il ne s'en servira plus pour faire le ménage." },
+      { "effet": "clePrise" },
+      { "qui": "", "a": "", "texte": "Lucy obtient la clé d'or de Virgo ! Elle est rangée dans le menu, avec les objets clés." },
+      { "qui": "Happy", "a": "Lucy", "texte": "Et le livre ? On le brûle ou on le mange ?" },
+      { "qui": "Lucy", "a": ["Natsu", "Happy"], "texte": "Ni l'un ni l'autre. On le rapporte à Kaby Melon. Il doit savoir ce que son père y a caché." },
+      { "effet": "fin" }
+    ]
+  },
+  "lecture": { "note": "Lucy lit Daybreak : dans tous les combats entre ces deux drapeaux, elle ne joue qu'un tour sur deux.", "heros": "lucy", "depuis": "passage_gagne", "jusqua": "freres_vanish_vaincus" },
+  "combats": {
+    "servantes": { "ennemis": ["servante_balai", "grosse_servante", "servante_plumeau", "servante_plateau", "servante_seau"], "decor": "bibliotheque", "intro": "introServantes" },
+    "passage": { "ennemis": ["servante_plateau", "servante_balai", "servante_seau"], "decor": "bibliotheque", "intro": "introPassage" },
+    "freres_vanish": { "ennemis": ["frere_poele", "frere_sauteur"], "heros": ["natsu", "happy", "lucy"], "decor": "souterrain", "intro": "introFreres" },
+    "comte_ebar": { "ennemis": ["comte_ebar"], "heros": ["lucy", "happy"], "arrivee": { "avec": "virgo_comte", "heros": "natsu" }, "decor": "bibliotheque", "intro": "introComte" }
+  },
+  "groupes": {
+    "servantes": {
+      "parmi": ["servante_balai", "servante_plumeau", "servante_plateau", "servante_seau"],
+      "tailles": { "2": 25, "3": 55, "4": 20 }
+    }
+  },
+  "rodeurs": [
+    { "id": "residence_cuisine", "x": -3, "z": 18.5, "rayon": 2.5, "groupe": "servantes" },
+    { "id": "residence_salle", "x": 21, "z": 13, "rayon": 2, "groupe": "servantes" },
+    { "id": "residence_galerie_ouest", "x": -12, "z": 6.4, "rayon": 3, "groupe": "servantes" },
+    { "id": "residence_galerie_est", "x": 11, "z": 6.4, "rayon": 3, "groupe": "servantes" },
+    { "id": "residence_musique", "x": -20, "z": -5, "rayon": 2.5, "groupe": "servantes" },
+    { "id": "residence_hall", "x": -4.5, "z": -2, "rayon": 2.5, "groupe": "servantes" },
+    { "id": "residence_serre", "x": 20.5, "z": -3, "rayon": 2.5, "groupe": "servantes" },
+    { "id": "residence_trophees", "x": 17, "z": -19.5, "rayon": 2.5, "groupe": "servantes" },
+    { "id": "residence_chambre", "x": -17, "z": -17, "rayon": 2, "groupe": "servantes" }
+  ],
+  "coffres": {
+    "residence_cellier": { "potion": 2, "ether": 1 },
+    "residence_cuisine": { "super_potion": 2 },
+    "residence_salle": { "pin_esprit": 1 },
+    "residence_serre": { "super_potion": 1, "ether_plus": 1 },
+    "residence_trophees": { "bracelet_vitalite": 1 },
+    "residence_chambre": { "giga_potion": 1 }
+  }
+}

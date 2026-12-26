@@ -21,6 +21,7 @@ import ville from '../../../content/fairy/ville.json';
 import monde from '../../../content/fairy/monde.json';
 import hargeon from '../../../content/fairy/hargeon.json';
 import shirotsume from '../../../content/fairy/shirotsume.json';
+import residence from '../../../content/fairy/residence.json';
 import foret from '../../../content/fairy/foret.json';
 import hakobe from '../../../content/fairy/hakobe.json';
 import peche from '../../../content/fairy/peche.json';
@@ -33,10 +34,17 @@ import { creerSceneMur } from './murBrise.js';
 import { PLANS_HAKOBE } from './decorHakobe.js';
 import { creerEnlevement } from './enlevement.js';
 import { creerSceneSentier } from './foret.js';
-import { LIEUX_SHIROTSUME } from './planShirotsume.js';
+import { hauteurShirotsume, LIEUX_SHIROTSUME } from './planShirotsume.js';
 import { creerSceneShirotsume } from './shirotsume.js';
 import { construireAuberge, construireMagasinVetements, POINTS_VETEMENTS, TABLES_AUBERGE } from './interieursShirotsume.js';
 import { construireSalonMelon, PLAN_SALON_MELON } from './salonMelon.js';
+import { construireBibliotheque, PLAN_BIBLIOTHEQUE } from './bibliothequeEbar.js';
+import { construireDecorBibliotheque, construireDecorManoir, construireDecorSouterrain } from './combatResidence.js';
+import { construireSouterrain, PLAN_SOUTERRAIN } from './souterrainEbar.js';
+import { scenesBibliotheque, scenesSouterrain } from './scenesResidence.js';
+import { scenesGrille } from './sceneGrille.js';
+import { scenesVraiLivre } from './sceneVraiLivre.js';
+import { acteur, creerTroupe } from './troupe.js';
 import { creerSceneHargeon, creerScenePort, fondu, jouerScene, raconter } from './hargeon.js';
 import { construireMagasinEquipement } from './interieursVille.js';
 import { construireAppartement, PLAN_APPARTEMENT } from './appartementLucy.js';
@@ -55,7 +63,7 @@ import { construireDecorClairiere, construireDecorGrotte, construireDecorNeige, 
 import { creerSceneGuilde } from './guilde.js';
 import { creerSceneCarte } from './carte.js';
 import { objectifActuel } from './objectifs.js';
-import { equipeConvient, estAccomplie, formaterJoyaux, terminerMission } from './missions.js';
+import { equipeConvient, estAccomplie, formaterJoyaux, recompenseMission, terminerMission } from './missions.js';
 import {
   acheterTenue,
   appliquerAction,
@@ -143,7 +151,7 @@ export async function creerScene(jeu, { retourHub }) {
     return fabriquer('carte', { arrivee: 'magnolia' });
   }
   // En développement seulement : …&lieu=hargeon (ou port)&etape=<étape> pour tester l'histoire de Hargeon.
-  if (import.meta.env?.DEV && ['ville', 'shirotsume', 'auberge', 'vetements', 'melon', 'hargeon', 'port', 'histoire', 'naufrage', 'defaiteBora', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte', 'cabane', 'cascade'].includes(params.get('lieu'))) {
+  if (import.meta.env?.DEV && ['ville', 'shirotsume', 'auberge', 'vetements', 'melon', 'bibliotheque', 'souterrain', 'residence', 'hargeon', 'port', 'histoire', 'naufrage', 'defaiteBora', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'guilde', 'foret', 'foret_fond', 'hakobe', 'hauteurs', 'grotte', 'cabane', 'cascade'].includes(params.get('lieu'))) {
     demarrerSession({ jeu, retourHub, id: null, mode: 'solo' });
     partie.histoire = { ...partie.histoire, [hargeon.mission]: params.get('etape') ?? 'acceptee' };
     if (params.has('jour')) partie.histoire.hargeon_jour = true; // …&etape=terminee&jour : Hargeon de jour, une fois Bora vaincu
@@ -155,6 +163,7 @@ export async function creerScene(jeu, { retourHub }) {
     if (params.get('peche')) partie.histoire[peche.mission] = params.get('peche');
     for (const cle of params.get('drapeaux')?.split(',') ?? []) partie.histoire[cle] = true;
     if (params.get('lieu') === 'histoire') return fabriquer('histoire', { combat: params.get('combat') ?? 'bateau', graine: Date.now() });
+    if (['bibliotheque', 'souterrain'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { recit: params.get('recit') ?? undefined });
     if (['auberge', 'vetements', 'melon', 'restaurant', 'magie', 'equipement', 'appartement', 'bateau', 'cabane', 'cascade'].includes(params.get('lieu'))) return fabriquer(params.get('lieu'), { arrivee: params.get('arrivee') ?? undefined });
     if (params.get('lieu') === 'guilde') return fabriquer('guilde', { arrivee: params.get('arrivee') ?? 'porte' });
     // &recit=enlevement&place=0,-43 : une scène jouée à l'arrivée, et où l'on se tient.
@@ -301,6 +310,9 @@ function fabriquer(nom, params, numero = 0) {
   if (nom === 'auberge') return sceneAuberge(jeu);
   if (nom === 'vetements') return sceneVetements(jeu);
   if (nom === 'melon') return sceneMelon(jeu);
+  if (nom === 'bibliotheque') return sceneBibliotheque(jeu, params);
+  if (nom === 'souterrain') return sceneSouterrain(jeu, params);
+  if (nom === 'residence') return sceneResidence(jeu, params);
   if (nom === 'port') return scenePort(jeu, params);
   if (nom === 'cabane') return sceneCabane(jeu);
   if (nom === 'cascade') return sceneCascade(jeu, params);
@@ -802,8 +814,13 @@ async function reposerALAuberge(api, qui, prix, textes, lieu) {
 /** Au fond de la grotte, juste après le 3e combat : le récit où Balkan redevient Macao. */
 const FIN_DU_SORT = { arrivee: { x: 0, z: -28 }, recit: 'malediction' };
 
-/** Après une défaite, se réveille-t-on près d'une lacryma du mont Hakobe ? */
-const reveilHakobe = () => ['hakobe', 'grotte'].includes(partie.histoire.point_controle);
+/** Après une défaite, on se réveille près de la lacryma du mont Hakobe, ou du manoir du comte (tant que l'équipe de la quête est là) ; sinon null. */
+function lacrymaDeReveil() {
+  const lieu = partie.histoire.point_controle;
+  if (['hakobe', 'grotte'].includes(lieu)) return { lieu, textes: { defaite: hakobe.textes.defaiteLacryma, retour: hakobe.textes.retourLacryma } };
+  if (lieu === 'residence' && equipeDuComte()) return { lieu, textes: { defaite: residence.textes.defaite, retour: residence.textes.retourLacryma } };
+  return null;
+}
 
 /**
  * Aller à la dernière auberge où l'on a dormi (reprise d'une partie, game over).
@@ -816,8 +833,9 @@ function allerAuberge({ debut = false } = {}) {
   if (macaoEnRetour() && !partie.equipe.includes('mauvefeu')) return aller('grotte', FIN_DU_SORT);
   // Point de sauvegarde de la lacryma, dans le bateau de Bora (tant que le bateau existe).
   if (partie.histoire.point_controle === 'bateau' && etapeHargeon() === 'enlevement') return aller('bateau', {});
-  // Lacrymas du mont Hakobe (au pied, et à l'entrée de la grotte).
-  if (reveilHakobe()) return aller(partie.histoire.point_controle, {});
+  // Lacrymas du mont Hakobe (au pied, et à l'entrée de la grotte) et du manoir du comte.
+  const lacrymaProche = lacrymaDeReveil();
+  if (lacrymaProche) return aller(lacrymaProche.lieu, lacrymaProche.lieu === 'residence' ? { arrivee: REVEIL_RESIDENCE } : {});
   // Lacryma du bois, devant le camp des bandits (tant que cette équipe peut y aller).
   if (partie.histoire.point_controle === 'foret_fond' && foretPermise()) return aller('foret_fond', { arrivee: { x: 7.4, z: -26 } });
   const lieu = derniereAuberge();
@@ -828,7 +846,7 @@ function allerAuberge({ debut = false } = {}) {
 }
 
 /** Game over : -10 % des joyaux (une seule fois, chez l'hôte), l'équipe se réveille soignée. Renvoie le texte. */
-function gameOver(texte = reveilHakobe() ? hakobe.textes.defaiteLacryma : guilde.textes.gameOver) {
+function gameOver(texte = lacrymaDeReveil()?.textes.defaite ?? guilde.textes.gameOver) {
   // L'invité affiche la même perte, calculée sur la bourse d'avant le combat ; seul l'hôte l'applique.
   const perte = session.role === 'invite' ? perteGameOver(session.avantCombat.guilde.joyaux) : subirGameOver();
   return texte.replace('{joyaux}', formaterJoyaux(perte));
@@ -856,7 +874,7 @@ const textesCombat = (T, retour) => ({
   victoire: T.victoireCombat,
   defaite: T.defaite,
   retour,
-  retourDefaite: reveilHakobe() ? hakobe.textes.retourLacryma : T.retourAuberge,
+  retourDefaite: lacrymaDeReveil()?.textes.retour ?? T.retourAuberge,
   recommencer: T.recommencer,
   malade: T.malade,
   fuir: T.fuir,
@@ -1201,12 +1219,28 @@ function retrouvailles() {
   };
 }
 
+/** La quête du comte : on raconte tout à Maître Makarov, qui paie ce que la ville peut offrir. Ceux qui sont là écoutent. */
+function rendreLeComte(api) {
+  const T = shirotsume.textes;
+  if (!equipeDuComte()) return false;
+  rendreMission(missionDuComte.id);
+  avancerHistoire('comte_ebar_rendue', true);
+  sauvegarder();
+  const paye = T.missionRendue.replace('{joyaux}', formaterJoyaux(recompenseMission(missionDuComte, partie.histoire)));
+  raconterPartage(api, [...shirotsume.scenes.makarov, { qui: T.missionRendueQui, texte: paye }]).then(async () => {
+    await fonduPartage(api, guilde.textes.plusTard, 1.2);
+    api.partir(() => aller('guilde', { arrivee: 'tableau' }));
+  });
+  return true;
+}
+
 /**
  * Après Hargeon : parler à Maître Makarov rend la mission (récompense) et fait entrer Lucy dans la guilde.
  * Renvoie vrai si la scène a eu lieu (sinon Makarov dit ses répliques habituelles).
  */
 function presenterLucy(def, api) {
   if (def.id !== 'makarov') return false;
+  if (partie.histoire[shirotsume.melon.drapeauLivre] && !estAccomplie(missionDuComte, partie.guilde)) return rendreLeComte(api);
   const mission = missions.find((m) => m.id === hargeon.mission);
   if (etapeHargeon() !== 'terminee' || estAccomplie(mission, partie.guilde)) return false;
   const TH = hargeon.textes;
@@ -1273,13 +1307,13 @@ async function sceneRencontre(jeu, { ennemis: ids, position, graine, rodeur, ret
     actions,
     renforts,
     objets: objetsDeCombat,
-    intro: { port: hargeon.textes.introPort, hakobe: hakobe.textes.introEnnemis, hauteurs: hakobe.textes.introEnnemis, grotte: hakobe.textes.introEnnemisGrotte }[retour?.nom] ?? R.intro,
+    intro: { port: hargeon.textes.introPort, hakobe: hakobe.textes.introEnnemis, hauteurs: hakobe.textes.introEnnemis, grotte: hakobe.textes.introEnnemisGrotte, residence: residence.textes.introRodeurs }[retour?.nom] ?? R.intro,
     // Dehors le blizzard, dans la grotte le froid : le feu y est affaibli aussi (demande d'Emmanuel).
     meteo: { hakobe: hakobe.meteo, hauteurs: hakobe.meteo, grotte: hakobe.grotte.meteo }[retour?.nom],
     textes: textesCombat(T, R.retour),
     sansRecommencer: true,
     // Au port de Hargeon (la nuit), le combat se passe sur les quais ; au mont Hakobe, dans la neige.
-    construireDecor: { port: construireDecorPortNuit, hakobe: construireDecorNeige, hauteurs: construireDecorNeige, grotte: construireDecorGrotte }[retour?.nom] ?? construireDecorClairiere,
+    construireDecor: { port: construireDecorPortNuit, hakobe: construireDecorNeige, hauteurs: construireDecorNeige, grotte: construireDecorGrotte, residence: construireDecorManoir }[retour?.nom] ?? construireDecorClairiere,
     ...optionsDuo(() => aller('rencontre', { ennemis: ids, position, graine: Date.now(), rodeur, retour })),
     // Fuir : retour là où l'on était ; l'ennemi est repoussé et sonné quelques secondes.
     fuir: () => (retour ? aller(retour.nom, retour.params) : aller('carte', { arrivee: position })),
@@ -1411,20 +1445,31 @@ function sceneHargeon(jeu, { arrivee, recit }) {
 
 // ---------- Shirotsume (la ville du comte Ebar) ----------
 
+const missionDuComte = missions.find((m) => m.id === shirotsume.mission);
+/** La quête du comte se fait exactement avec l'équipe de son affiche. */
+const equipeDuComte = () => equipeConvient(missionDuComte, partie.equipe);
+
 /**
- * Où en est la quête du comte : 'fermee' (pas encore acceptée), 'autreEquipe' (elle demande exactement l'équipe de l'affiche),
- * 'sansTenue' (à acheter), 'remettre' (achetée, mais retirée), 'client' (Kaby Melon attend) ou 'pret' (on peut sonner chez le comte).
+ * Où en est la quête du comte : 'fermee' (pas encore acceptée), 'autreEquipe' (elle demande l'équipe de l'affiche), 'client' (Kaby
+ * Melon attend), 'sansTenue' (à acheter), 'remettre' (achetée, mais retirée), 'pret' (on peut sonner chez le comte), 'infiltrer'
+ * (refusés : tout se passe derrière la fenêtre), 'livre' (le comte est vaincu, le livre à rapporter) ou 'finie'.
  */
 function etapeComte() {
   const h = partie.histoire;
-  const mission = missions.find((m) => m.id === shirotsume.mission);
   const { achetee, portee } = shirotsume.tenue.drapeaux;
-  if (!h[mission.id]) return 'fermee';
-  if (!equipeConvient(mission, partie.equipe)) return 'autreEquipe';
+  if (!h[missionDuComte.id]) return 'fermee';
+  if (h[shirotsume.melon.drapeauLivre]) return 'finie';
+  if (!equipeDuComte()) return 'autreEquipe';
+  if (h[residence.drapeaux.comte]) return 'livre';
+  if (h[residence.drapeaux.refus]) return 'infiltrer';
+  if (!h[shirotsume.melon.drapeau]) return 'client';
   if (!h[achetee]) return 'sansTenue';
-  if (!h[portee]) return 'remettre';
-  return h[shirotsume.melon.drapeau] ? 'pret' : 'client';
+  return h[portee] ? 'pret' : 'remettre';
 }
+
+/** Une scène où l'équipe est jouée par des acteurs (troupe.js) : leurs fiches, avec celles des autres personnages. */
+const acteursEquipe = () => missionDuComte.avec.map((id) => acteur(H[id]));
+const nouvelleTroupe = (hauteurSol) => creerTroupe({ api: () => session?.apiPromenade, joueurs: () => session.joueurs, heros: missionDuComte.avec, hauteurSol });
 
 /**
  * Des scènes que l'hôte mène et que les deux joueurs voient : l'invité lui demande de les lancer. Une seule à la fois.
@@ -1433,12 +1478,12 @@ function etapeComte() {
 function scenesDeLHote(histoire, scenes, effets = {}) {
   let enCours = false;
   const lancer = async (nom, api) => {
-    if (!histoire.meneurDeScene) return void envoyerRecit('effet', { nom });
+    if (!histoire.meneurDeScene) return void envoyerRecit('effet', { nom: `demande:${nom}` });
     if (enCours) return;
     enCours = true;
     await scenes[nom](api).finally(() => (enCours = false));
   };
-  const demandes = Object.keys(scenes).map((nom) => [nom, () => {
+  const demandes = Object.keys(scenes).map((nom) => [`demande:${nom}`, () => {
     if (histoire.meneurDeScene && session.apiPromenade) lancer(nom, session.apiPromenade);
   }]);
   histoire.enregistrerEffets({ ...effets, ...Object.fromEntries(demandes) });
@@ -1463,7 +1508,18 @@ function sceneShirotsume(jeu, { arrivee }) {
     await fonduPartage(api, T.entree, 1.6);
     api.partir(() => aller('melon'));
   };
-  const parHote = scenesDeLHote(histoire, { frapper, sonner: (api) => jouerScene(api, shirotsume, 'sonner', histoire) }, {
+  const troupe = nouvelleTroupe(hauteurShirotsume);
+  const grille = scenesGrille({ T: troupe, pivoter: (t) => session?.decorGrille?.(t), garde: residence.sonnette.garde });
+  /** Lucy sonne : la grosse servante, puis le comte, qui ne veut pas d'elle. Il faudra passer par le côté. */
+  const sonner = async (api) => {
+    await fonduPartage(api, '', 0.7);
+    await jouerScene(api, residence, 'sonner', histoire);
+    avancerHistoire(residence.drapeaux.refus, true);
+    effetPartage('finSonner');
+    sauvegarder();
+  };
+  const parHote = scenesDeLHote(histoire, { frapper, sonner }, {
+    ...grille,
     // Il apparaît sur le perron ; chacun recule d'un pas, pour qu'on voie tout le monde.
     ouvrirMelon: () => {
       const api = session?.apiPromenade;
@@ -1480,11 +1536,26 @@ function sceneShirotsume(jeu, { arrivee }) {
     joueurs: j,
     arrivee,
     decouverte,
-    // La grille du comte : il faut la tenue de Lucy et avoir vu Kaby Melon. Ce qui se passe derrière reste à raconter.
+    plan: troupe.plan,
+    surDecor: (decor) => (session.decorGrille = decor.grille.userData.ouvrir),
+    acteurs: etapeComte() === 'pret' ? [...acteursEquipe(), ...[residence.comte, E.grosse_servante, ...residence.sonnette.servantes.map((id) => E[id])].map((d) => acteur(d))] : [],
+    // La fenêtre de l'annexe, derrière la petite colline : on n'entre qu'une fois refusés à la grille.
+    fenetre: {
+      invite: () => (['infiltrer', 'livre', 'finie'].includes(etapeComte()) && equipeDuComte() ? residence.textes.fenetre : residence.textes.fenetreRegarder),
+      action: async (api, dire) => {
+        const TR = residence.textes;
+        const etape = etapeComte();
+        if (!partie.histoire[residence.drapeaux.refus]) return dire(TR.fenetreQui, TR.fenetreFermee)(api);
+        if (etape === 'autreEquipe' || !equipeDuComte()) return dire(TR.fenetreQui, TR.fenetreAutreEquipe)(api);
+        await fonduPartage(api, TR.escalade, 1.4);
+        api.partir(() => aller('bibliotheque', {}));
+      },
+    },
+    // La grille du comte : il faut avoir vu Kaby Melon, et la tenue de Lucy.
     sonnerGrille: (api, dire) => {
       const etape = etapeComte();
       if (etape === 'pret') return parHote.lancer('sonner', api);
-      const textes = { fermee: T.grilleFermee, autreEquipe: T.grilleAutreEquipe, sansTenue: T.grilleSansTenue, client: T.grilleSansClient, remettre: T.grilleRemettreTenue };
+      const textes = { fermee: T.grilleFermee, autreEquipe: T.grilleAutreEquipe, sansTenue: T.grilleSansTenue, client: T.grilleSansClient, remettre: T.grilleRemettreTenue, infiltrer: T.grilleRefus, livre: T.grilleApres, finie: T.grilleFinie };
       return dire(T.grilleQui, textes[etape])(api);
     },
     melon: {
@@ -1494,8 +1565,7 @@ function sceneShirotsume(jeu, { arrivee }) {
         if (partie.histoire[shirotsume.melon.drapeau]) return api.partir(() => aller('melon'));
         const etape = etapeComte();
         if (etape === 'client') return parHote.lancer('frapper', api);
-        const textes = { fermee: T.melonFerme, autreEquipe: T.melonAutreEquipe, sansTenue: T.melonSansTenue, remettre: T.melonRemettreTenue };
-        return dire(T.melonQui, textes[etape])(api);
+        return dire(T.melonQui, etape === 'autreEquipe' ? T.melonAutreEquipe : T.melonFerme)(api);
       },
     },
     menu: menuPartie,
@@ -1534,19 +1604,23 @@ async function sceneAuberge(jeu) {
 async function sceneMelon(jeu) {
   retenir('melon', {});
   const T = shirotsume.textes;
-  const { client, epouse, drapeau } = shirotsume.melon;
+  const { client, epouse, drapeau, drapeauLivre } = shirotsume.melon;
   const P = PLAN_SALON_MELON;
   const scene = new THREE.Scene();
   const decor = construireSalonMelon(scene, { textures: await chargerTextures(adressesTextures) });
   const histoire = optionsHistoire();
   const j = joueurs();
-  const premiere = etapeComte() === 'client';
+  const etape = etapeComte();
+  const premiere = etape === 'client';
+  const rendre = etape === 'livre'; // on lui rapporte Daybreak
+  const troupe = nouvelleTroupe();
   let plan = premiere ? { position: new THREE.Vector3(0, 5.2, 6.9), cible: new THREE.Vector3(0, 0.3, -1.6) } : null;
   if (premiere) {
     j.decalage = [0, 0];
     session.personnagesFixes = true;
   }
   histoire.enregistrerEffets({
+    ...scenesVraiLivre({ T: troupe }),
     finLivre: () => {
       plan = null;
       const api = session?.apiPromenade;
@@ -1565,12 +1639,17 @@ async function sceneMelon(jeu) {
     ombres: true,
     joueurs: j,
     pnj: [
-      { ...client, position: P.client, direction: 'bas' },
-      { ...epouse, position: P.epouse, direction: 'bas' },
+      ...[[client, P.client], [epouse, P.epouse]].map(([def, position]) => ({
+        ...def,
+        position,
+        direction: 'bas',
+        ...(partie.histoire[drapeauLivre] && { dialogue: shirotsume.melon.apres[def.id] }),
+      })),
+      ...(rendre ? acteursEquipe() : []),
     ],
     menu: menuPartie,
-    plan: () => plan,
-    occupe: () => Boolean(plan),
+    plan: () => plan ?? troupe.plan(),
+    occupe: () => Boolean(plan) || troupe.enScene,
     depart: [x, z],
     direction,
     interactifs: [
@@ -1580,6 +1659,18 @@ async function sceneMelon(jeu) {
     sortir: () => aller('shirotsume', { arrivee: 'melon' }),
     textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortieMelon },
     surDemarrer: async (api) => {
+      if (rendre && histoire.meneurDeScene) {
+        effetPartage('miseEnPlace');
+        await attendreAmi();
+        await attendre(0.6);
+        if (session?.apiPromenade !== api) return;
+        await jouerScene(api, shirotsume, 'vraiLivre', histoire);
+        histoire.marquer(drapeauLivre);
+        // Les deux habitants ne parlent plus du livre à brûler : on recharge la pièce.
+        await fonduPartage(api, '', 0.8);
+        api.partir(() => aller('melon'));
+        return;
+      }
       if (!premiere) return;
       j.suite.forEach((def, i) => api.placerCompagnon(i, ...P.places[def.id], true));
       if (!histoire.meneurDeScene) return;
@@ -1590,6 +1681,224 @@ async function sceneMelon(jeu) {
       histoire.marquer(drapeau);
       effetPartage('finLivre');
     },
+  });
+}
+
+/** Ce qui suit chaque combat de la résidence : le drapeau qu'il pose, le texte de victoire et la scène au retour. */
+const RESIDENCE_COMBATS = {
+  servantes: { drapeau: 'servantes', texte: 'victoireServantes', recit: 'apresServantes' },
+  passage: { drapeau: 'passage', texte: 'victoirePassage', recit: 'evasion' },
+  freres_vanish: { drapeau: 'freres', texte: 'victoireFreres', recit: 'apresFreres' },
+  comte_ebar: { drapeau: 'comte', texte: 'victoireComte', recit: 'victoireComte' },
+};
+const REVEIL_RESIDENCE = { x: 5.6, z: 1.4 };
+
+/** La bibliothèque du comte. Ce qui s'y joue dépend de l'avancée ; `recit` : la scène qui suit un combat gagné. */
+async function sceneBibliotheque(jeu, { recit } = {}) {
+  retenir('bibliotheque', {});
+  const T = residence.textes;
+  const D = residence.drapeaux;
+  const h = partie.histoire;
+  const P = PLAN_BIBLIOTHEQUE;
+  const F = P.fouilles;
+  const scene = new THREE.Scene();
+  const decor = construireBibliotheque(scene, { textures: await chargerTextures(adressesTextures), ouvert: Boolean(h[D.passage]), trappeOuverte: Boolean(h[D.lecture]) });
+  const histoire = optionsHistoire();
+  const troupe = nouvelleTroupe();
+  const effets = scenesBibliotheque({ T: troupe, decor });
+  // Ce qui démarre tout seul : [scène, combat qui suit].
+  const enchainement = () => {
+    if (recit) return null;
+    if (!h[D.servantes]) return [h.bibliotheque_vue ? 'encoreServantes' : 'decouverte', 'servantes'];
+    if (h[D.livre] && !h[D.passage]) return ['encorePassage', 'passage'];
+    if (h[D.freres] && !h[D.comte]) return [h.comte_attend_vu ? 'encoreComte' : 'comteAttend', 'comte_ebar'];
+    return null;
+  };
+  const suite = enchainement();
+  const enScene = Boolean(recit || suite);
+  // Après les frères Vanish, Natsu dort encore en bas.
+  if (suite?.[1] === 'comte_ebar') {
+    const tous = effets.miseEnPlace;
+    effets.miseEnPlace = () => {
+      tous();
+      troupe.cacher('natsu');
+    };
+  }
+  let commence = false;
+  const placer = () => {
+    commence = true;
+    effets.miseEnPlace();
+    if (recit === 'apresServantes') effets.servantesATerre();
+    if (recit === 'evasion') effets.passageOuvert();
+  };
+  const jouer = (api, cle) => jouerScene(api, residence, cle, histoire);
+  const fouilles = new Set();
+  const chercher = (id) => async (api) => {
+    if (partie.histoire[D.livre]) return;
+    if (fouilles.has(id)) return raconterPartage(api, [{ qui: '', texte: T.dejaFouille }]);
+    fouilles.add(id);
+    await jouer(api, id);
+    if (fouilles.size < 3) return;
+    effetPartage('placer');
+    await jouer(api, 'daybreak');
+    avancerHistoire(D.livre, true);
+    await preparerCombatHistoire('passage');
+  };
+  const parHote = scenesDeLHote(histoire, {
+    ...Object.fromEntries(Object.keys(F).map((id) => [id, chercher(id)])),
+    trappe: async (api) => {
+      if (!partie.histoire[D.lecture]) {
+        effetPartage('leverTrappe');
+        await attendre(1.2);
+      }
+      await fonduPartage(api, '', 0.8);
+      api.partir(() => aller('souterrain', {}));
+    },
+  }, { ...effets, placer, leverTrappe: () => decor.trappe.ouvrir() });
+  const dire = (qui, texte) => (api) => api.ouvrirDialogue([texte].flat().map((ligne) => ({ qui, texte: ligne })));
+  const chercheLivre = () => partie.histoire[D.servantes] && !partie.histoire[D.livre];
+  const libre = Boolean(h[D.passage]);
+  const versLaTrappe = () => Boolean(partie.histoire[D.cle]);
+  const comte = acteur(residence.comte);
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: T.titreBibliotheque,
+    ombres: true,
+    joueurs: joueurs(),
+    pnj: enScene || !h[D.livre] ? [...acteursEquipe(), comte, { ...comte, id: 'comte_battu', pose: 'affaibli' }, ...Object.keys(P.servantes).map((id) => acteur(E[id]))] : [],
+    menu: menuPartie,
+    plan: troupe.plan,
+    occupe: () => troupe.enScene || (enScene && !commence),
+    depart: P.entree,
+    interactifs: [
+      ...(h[D.livre] ? [] : Object.entries(F).map(([id, p]) => ({
+        ...p, portee: 1.5, invite: () => (chercheLivre() ? T.fouiller : null), objet: decor.fouille[id], action: (api) => parHote.lancer(id, api),
+      }))),
+      { x: P.porte[0] + 0.6, z: P.porte[1], portee: 1.3, invite: T.porteComte, objet: decor.porte.objet, regard: 'gauche', action: dire(T.porteQui, T.porteTexte) },
+      { x: P.trappe.x + 1.2, z: P.trappe.z + 0.2, portee: 1.6, objet: decor.trappe.objet, regard: 'gauche',
+        invite: () => (partie.histoire[D.lecture] ? T.trappeDescendre : versLaTrappe() ? T.trappeOuvrir : T.trappe),
+        action: (api) => (versLaTrappe() ? parHote.lancer('trappe', api) : dire(T.trappeQui, libre ? T.trappeFermee : T.trappePlancher)(api)) },
+      ...(libre ? [{ x: P.passage.x, z: P.passage.z + 0.4, portee: 1.6, invite: T.passage, regard: 'haut', action: (api) => api.partir(() => aller('residence', {})) }] : []),
+    ],
+    sortir: () => aller('shirotsume', { arrivee: 'fenetre' }),
+    textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.sortieFenetre },
+    surDemarrer: async (api) => {
+      if (!enScene) return;
+      // Chacun place les siens avant la première image : on ne voit pas l'équipe sauter d'un endroit à l'autre.
+      placer();
+      if (!histoire.meneurDeScene) return;
+      await attendreAmi();
+      await attendre(0.6);
+      if (session?.apiPromenade !== api) return;
+      if (suite) {
+        const [cle, combat] = suite;
+        await jouer(api, cle);
+        avancerHistoire(cle === 'comteAttend' ? 'comte_attend_vu' : 'bibliotheque_vue', true);
+        return preparerCombatHistoire(combat);
+      }
+      await jouer(api, recit);
+      if (recit === 'evasion') {
+        await fonduPartage(api, T.noirPassage, 1.6);
+        return api.partir(() => aller('residence', {}));
+      }
+      effetPartage('fin');
+    },
+  });
+}
+
+/** La cachette sous la bibliothèque : Lucy y lit Daybreak pendant que Natsu et Happy retiennent les frères Vanish. */
+async function sceneSouterrain(jeu, { recit } = {}) {
+  retenir('souterrain', {});
+  const T = residence.textes;
+  const D = residence.drapeaux;
+  const h = partie.histoire;
+  const P = PLAN_SOUTERRAIN;
+  const scene = new THREE.Scene();
+  const decor = construireSouterrain(scene, { textures: await chargerTextures(adressesTextures) });
+  const histoire = optionsHistoire();
+  const troupe = nouvelleTroupe();
+  const effets = scenesSouterrain({ T: troupe, decor });
+  const combat = !h[D.freres];
+  const cle = recit ?? (combat ? (h[D.lecture] ? 'encoreFreres' : 'lecture') : null);
+  const placer = () => {
+    effets.miseEnPlace();
+    if (recit === 'apresFreres') effets.freresVaincus();
+  };
+  histoire.enregistrerEffets({ ...effets, placer });
+  const freres = ['frere_poele', 'frere_sauteur'];
+  return creerSceneInterieur(jeu, {
+    scene,
+    decor,
+    titre: T.titreSouterrain,
+    ombres: true,
+    joueurs: joueurs(),
+    pnj: cle
+      ? [
+          ...acteursEquipe(),
+          ...freres.map((id) => acteur(E[id])),
+          ...freres.map((id) => ({ ...acteur(E[id]), id: `${id.slice(6)}_battu`, sprite: id, pose: 'affaibli' })),
+        ]
+      : [],
+    menu: menuPartie,
+    plan: troupe.plan,
+    occupe: () => troupe.enScene,
+    depart: P.entree,
+    interactifs: [{ x: P.pupitre.x, z: P.pupitre.z + 1, portee: 1.4, invite: T.pupitre, objet: decor.pupitre, regard: 'haut', action: (api) => api.ouvrirDialogue([{ qui: T.pupitreQui, texte: T.pupitreTexte }]) }],
+    sortir: () => aller('bibliotheque', {}),
+    textes: { aide: T.aide, parler: T.parler, suivant: T.suivant, sortie: T.remonter },
+    surDemarrer: async (api) => {
+      if (!cle) return;
+      placer();
+      if (!histoire.meneurDeScene) return;
+      await attendreAmi();
+      await attendre(0.6);
+      if (session?.apiPromenade !== api) return;
+      await jouerScene(api, residence, cle, histoire);
+      if (combat) {
+        avancerHistoire(D.lecture, true);
+        return preparerCombatHistoire('freres_vanish');
+      }
+      await fonduPartage(api, '', 0.8);
+      api.partir(() => aller('bibliotheque', {}));
+    },
+  });
+}
+
+/** Le grand manoir : neuf pièces, des servantes qui rôdent, et la clé de la trappe dans le secrétaire du comte. */
+function sceneResidence(jeu, { arrivee, recit }) {
+  retenir('residence', { arrivee, recit });
+  const T = residence.textes;
+  const dire = (qui, texte) => (api) => api.ouvrirDialogue([{ qui, texte }]);
+  const apaise = Boolean(partie.histoire[residence.drapeaux.comte]); // sans leur maître, les servantes ont rendu leur tablier
+  return creerSceneSentier(jeu, {
+    ...optionsHistoire(),
+    decor: 'residence',
+    lieu: { ...residence, nom: T.titreResidence, rodeurs: apaise ? [] : avecGroupes(residence.rodeurs, residence.groupes) },
+    joueurs: joueurs(),
+    arrivee,
+    recit,
+    rodeurs: (defs) => optionsRodeurs('residence', defs),
+    coffreOuvert,
+    ouvrirCoffre: (id) => T.coffreTrouve.replace('{objets}', ouvrirCoffre(id, residence.coffres[id])),
+    interactifs: (decor, P) => [
+      lacrymaDuLieu('residence', decor, P, T),
+      {
+        x: P.secretaire.x, z: P.secretaire.z + 0.5, portee: 1.6, invite: T.secretaire, regard: 'haut',
+        action: (api) => {
+          const { cle } = residence.drapeaux;
+          if (partie.histoire[cle]) return dire(T.secretaireQui, T.secretaireVide)(api);
+          avancerHistoire(cle, true);
+          return raconterPartage(api, [{ qui: T.secretaireQui, texte: T.clePrise }]);
+        },
+      },
+      ...P.portraits.map((x, k) => ({ x, z: 4.4, portee: 1.2, invite: T.portrait, regard: 'haut', action: dire(T.portraitQui, T.portraits[k]) })),
+      ...[['statue', 1.2], ['piano', 1.7], ['marmite', 1.4], ['lit', 1.2], ['vitrine', 1.6]].map(([nom, dz]) => {
+        const cle = nom === 'vitrine' ? 'trophee' : nom;
+        return { x: P[nom].x, z: P[nom].z + dz, portee: 1.4, invite: T[cle], regard: 'haut', action: dire(T[`${cle}Qui`], T[`${cle}Texte`]) };
+      }),
+    ],
+    sortir: () => aller('bibliotheque', {}),
   });
 }
 
@@ -2401,6 +2710,7 @@ function sceneGrotte(jeu, params) {
 
 /** Le texte de l'écran de fin d'un combat de l'histoire (une défaite applique le game over chez l'hôte). */
 function texteFinHistoire(issue, combat) {
+  if (issue === 'victoire' && residence.combats[combat]) return residence.textes[RESIDENCE_COMBATS[combat].texte];
   if (issue !== 'victoire') return gameOver(combat === 'colosse_2' ? hakobe.textes.defaiteColosse2 : undefined);
   if (combat === 'bateau') return null;
   if (peche.combats[combat]) return peche.textes.victoire;
@@ -2411,7 +2721,7 @@ function texteFinHistoire(issue, combat) {
 }
 
 /** Les textes, scènes et combats d'un combat de l'histoire : ceux du bois ou ceux de Hargeon. */
-const universDuCombat = (combat) => [boisActuel(), hakobe, peche].find((l) => l.combats[combat]) ?? hargeon;
+const universDuCombat = (combat) => [boisActuel(), hakobe, peche, residence].find((l) => l.combats[combat]) ?? hargeon;
 
 /**
  * Combats de l'histoire (on ne peut pas fuir) : sur le pont du bateau (Lucy et Happy, Natsu est
@@ -2425,20 +2735,23 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
   const ids = herosDuCombat(combat);
   const herosCombat = equipeDeCombat(ids);
   const ennemisCombat = (ennemis ?? C.ennemis).map((id) => E[id]);
-  const renforts = espritsDeCombat();
+  // Natsu rejoint le combat contre le comte, frais et dispos, avec la première Virgo.
+  const arrivant = C.arrivee && equipeDeCombat([C.arrivee.heros])[0];
+  const renforts = { ...espritsDeCombat(), ...(C.arrivee && { [C.arrivee.avec]: E[C.arrivee.avec] }) };
   let issueFinale = null;
   return creerSceneCombat(jeu, {
     heros: herosCombat,
     ennemis: ennemisCombat,
     graine,
-    feuilles: await feuillesCombat(herosCombat, ennemisCombat, renforts),
+    feuilles: await feuillesCombat([...herosCombat, ...(arrivant ? [arrivant] : [])], ennemisCombat, renforts),
     actions,
     renforts,
+    ...(arrivant && { arrivee: { avec: C.arrivee.avec, heros: arrivant } }),
     objets: objetsDeCombat,
     intro: universDuCombat(combat).textes[C.intro],
     textes: { ...textesCombat(T, T.continuer ?? 'Continuer'), fuir: undefined },
     sansRecommencer: true,
-    construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere, neige: construireDecorNeige, grotte: construireDecorGrotte, cascade: construireDecorCascade }[C.decor],
+    construireDecor: { pont: construireDecorPontBateau, port: construireDecorPortNuit, clairiere: construireDecorClairiere, neige: construireDecorNeige, grotte: construireDecorGrotte, cascade: construireDecorCascade, bibliotheque: construireDecorBibliotheque, souterrain: construireDecorSouterrain }[C.decor],
     meteo: (C.meteoDe ? universDuCombat(combat)[C.meteoDe] : universDuCombat(combat)).meteo,
     ...optionsDuo(() => aller('histoire', { combat, graine: Date.now(), ennemis })),
     surFin: finComplete((issue, etatCombat) => {
@@ -2458,6 +2771,14 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
       }
       if (issue === 'victoire' && peche.combats[combat]) {
         avancerHistoire(peche.mission, 'poissons');
+        sauvegarder();
+        return { texte: texteFinHistoire(issue, combat), bilan };
+      }
+      if (issue === 'victoire' && residence.combats[combat]) {
+        avancerHistoire(residence.drapeaux[RESIDENCE_COMBATS[combat].drapeau], true);
+        // L'équipe reprend son souffle après chaque combat de la quête ; le comte vaincu, on se réveille de nouveau à l'auberge.
+        soignerTous(missionDuComte.avec);
+        if (combat === 'comte_ebar') avancerHistoire('point_controle', null);
         sauvegarder();
         return { texte: texteFinHistoire(issue, combat), bilan };
       }
@@ -2497,7 +2818,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
       sauvegarder();
       return { texte, bilan };
     }, {
-      soignes: ['bateau', 'colosse_2'].includes(combat),
+      soignes: ['bateau', 'colosse_2', ...Object.keys(residence.combats)].includes(combat),
       recompense: combat === 'chef_bandits' ? missions.find((m) => m.id === foret.mission).recompense : 0,
     }),
     retourHub: () => {
@@ -2505,6 +2826,7 @@ async function sceneHistoire(jeu, { combat, graine, ennemis }) {
       if (issueFinale !== 'victoire') return allerAuberge();
       if (combat === 'chef_bandits') return aller('foret_fond', { arrivee: { x: 0, z: -38 }, recit: 'finBandits' });
       if (peche.combats[combat]) return aller('cascade', { arrivee: { x: 0, z: 0 }, recit: 'capture' });
+      if (residence.combats[combat]) return aller(combat === 'freres_vanish' ? 'souterrain' : 'bibliotheque', { recit: RESIDENCE_COMBATS[combat].recit });
       if (combat === 'colosse_1') return aller('hakobe', { arrivee: { x: 0, z: -43 }, recit: 'enlevement' });
       if (combat === 'colosse_2') return aller('grotte', { arrivee: { x: 0, z: -19 }, recit: 'arriveeNatsu' });
       if (combat === 'colosse_3') return aller('grotte', FIN_DU_SORT);
@@ -2626,7 +2948,9 @@ function choisirRoles(ids, combat) {
 /** Héros de chaque combat de l'histoire (au bateau, Natsu est malade : hors combat). */
 const HEROS_COMBAT_HISTOIRE = { colosse_2: ['lucy'], bateau: ['happy', 'lucy'], ruines: ['natsu', 'happy', 'lucy'] };
 /** Les autres combats (chef des bandits…) se font avec toute l'équipe. */
-const herosDuCombat = (combat) => HEROS_COMBAT_HISTOIRE[combat] ?? [...partie.equipe];
+const herosDuCombat = (combat) => HEROS_COMBAT_HISTOIRE[combat] ?? residence.combats[combat]?.heros ?? [...partie.equipe];
+/** Ceux qui auront besoin d'un joueur dans ce combat : ses héros, et celui qui les rejoint en route. */
+const herosAChoisir = (combat) => [...herosDuCombat(combat), ...[residence.combats[combat]?.arrivee?.heros ?? []].flat()];
 
 /**
  * Avant un combat de l'histoire : « Qui joue qui ? » (à 2), puis l'hôte lance le combat,
@@ -2635,7 +2959,7 @@ const herosDuCombat = (combat) => HEROS_COMBAT_HISTOIRE[combat] ?? [...partie.eq
 function preparerCombatHistoire(combat, ennemis) {
   // Le choix est déjà ouvert (l'autre joueur l'a lancé) : celui qui l'a ouvert lancera le combat.
   if (session.choixRoles) return session.choixRoles;
-  return choisirRoles(herosDuCombat(combat), combat).then((lancer) => lancer && lancerCombatHistoire(combat, ennemis));
+  return choisirRoles(herosAChoisir(combat), combat).then((lancer) => lancer && lancerCombatHistoire(combat, ennemis));
 }
 
 function lancerCombatHistoire(combat, ennemis) {
@@ -2647,6 +2971,11 @@ function lancerCombatHistoire(combat, ennemis) {
     preparerLucy();
     // Perdu : Natsu et Happy reviennent à l'entrée de la grotte, même sans avoir touché la lacryma.
     avancerHistoire('point_controle', 'grotte');
+  }
+  // Chez le comte : perdu, on se réveille près de la lacryma du manoir, même sans l'avoir touchée.
+  if (['freres_vanish', 'comte_ebar'].includes(combat)) {
+    soignerTous(missionDuComte.avec);
+    avancerHistoire('point_controle', 'residence');
   }
   return aller('histoire', { combat, graine: Date.now(), ennemis });
 }

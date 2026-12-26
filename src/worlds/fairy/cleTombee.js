@@ -22,9 +22,13 @@ export const animer = (duree, fn) =>
   });
 
 const OR = { k: '#3a1c0c', s: '#8a4a12', d: '#c47a1c', g: '#eeb02e', y: '#ffd95a', w: '#fff3b8', r: '#c8281e', p: '#ff8a70' };
+const PIERRE_VIERGE = { r: '#d83a86', p: '#ffa8d0' };
 
-/** La clé du Taureau, en pixels : un anneau à cornes avec une pierre rouge, une tige à bague, un panneton à deux dents. */
-function textureCle() {
+/**
+ * Une clé d'or du zodiaque, en pixels : un anneau avec une pierre, une tige à bague, un panneton à deux dents.
+ * `signe` : 'taureau' (des cornes, une pierre rouge) ou 'vierge' (un voile et une croix au sommet, une pierre rose).
+ */
+function textureCle(signe) {
   const [L, H] = [27, 46];
   const cases = Array.from({ length: H }, () => Array(L).fill(null));
   const poser = (x, y, c) => {
@@ -32,8 +36,17 @@ function textureCle() {
   };
   const teinte = (v) => (v > 0.75 ? 'w' : v > 0.35 ? 'y' : v > -0.25 ? 'g' : v > -0.7 ? 'd' : 's');
   const [cx, cy] = [13, 14];
-  // Les cornes : deux arcs qui s'affinent vers la pointe.
-  for (const cote of [-1, 1]) {
+  // La Vierge : une coiffe en éventail, et sa petite croix.
+  if (signe === 'vierge') {
+    for (let y = 3; y <= 8; y++) for (let x = cx - 9; x <= cx + 9; x++) {
+      const d = Math.hypot(x - cx, (y - 9) * 1.5);
+      if (d <= 9.4 && d >= 5.6 && Math.abs(x - cx) % 3 !== 2) poser(x, y, teinte(0.7 - Math.abs(x - cx) * 0.12));
+    }
+    for (let y = 1; y <= 6; y++) poser(cx, y, y < 3 ? 'w' : 'y');
+    for (let x = cx - 2; x <= cx + 2; x++) poser(x, 3, 'w');
+  }
+  // Le Taureau : deux cornes qui s'affinent vers la pointe.
+  for (const cote of signe === 'taureau' ? [-1, 1] : []) {
     for (let t = 0; t <= 1; t += 0.02) {
       const x = cx + cote * (5 + 6 * Math.sin(t * 2.1));
       const y = cy - 3 - 9.5 * t;
@@ -71,7 +84,7 @@ function textureCle() {
   const ctx = toile.getContext('2d');
   cases.forEach((ligne, y) => ligne.forEach((c, x) => {
     if (!c) return;
-    ctx.fillStyle = OR[c];
+    ctx.fillStyle = (signe === 'vierge' && PIERRE_VIERGE[c]) || OR[c];
     ctx.fillRect(x * PX, y * PX, PX, PX);
   }));
   const tex = new THREE.CanvasTexture(toile);
@@ -101,10 +114,10 @@ function textureEclat() {
 const HAUTEUR_CLE = 1.05;
 
 /** La clé, épaisse et arrondie, avec sa lueur et ses éclats. Son centre est à l'origine. */
-function construireCle() {
+export function construireCle(signe = 'taureau') {
   const largeur = (HAUTEUR_CLE * 27) / 46;
   const cle = new THREE.Group();
-  const [dos, face] = [0, 1].map(() => enRelief(textureCle(), { largeur, profondeur: 0.045, bombe: 0.04, eclat: 0.06 }));
+  const [dos, face] = [0, 1].map(() => enRelief(textureCle(signe), { largeur, profondeur: 0.045, bombe: 0.04, eclat: 0.06 }));
   for (const m of [dos, face]) m.position.y = -HAUTEUR_CLE / 2;
   const envers = new THREE.Group(); // deux moitiés dos à dos : elle peut tourner sur elle-même
   envers.rotation.y = Math.PI;
@@ -128,6 +141,24 @@ function construireCle() {
   });
   objet.add(cle, lueur);
   return { objet, cle, eclats };
+}
+
+/** La clé tourne et des éclats courent dessus, tant que `vivante()` ; `cle.debout` : on la tient dressée. */
+export function scintiller(cle, vivante) {
+  const debut = performance.now();
+  const pas = () => {
+    if (!vivante() || !cle.objet.parent) return;
+    const t = (performance.now() - debut) / 1000;
+    cle.eclats.forEach((e, k) => {
+      const phase = (t * 0.9 + k * 0.27) % 1;
+      const angle = k * 2.4 + Math.floor(t * 0.9 + k * 0.27) * 1.7;
+      e.position.set(Math.cos(angle) * 0.38, Math.sin(angle) * (cle.debout ? 0.5 : 0.2) + (cle.debout ? 0 : 0.15), 0.3);
+      e.scale.setScalar(0.42 * Math.sin(phase * Math.PI));
+    });
+    if (cle.debout) cle.cle.rotation.y = Math.sin(t * 1.8) * 0.7;
+    requestAnimationFrame(pas);
+  };
+  pas();
 }
 
 /** Des morceaux de glace qui sautent du sol (Balkan s'élance ou retombe). */
@@ -186,22 +217,9 @@ export function creerSceneCle({ D, api: apiDuLieu, placerEquipe, balkan, prisonn
     sprite.ombre.scale.setScalar(Math.max(0, 1 - y / 7));
   };
 
-  const scintiller = () => {
+  const briller = () => {
     vivante = true;
-    const debut = performance.now();
-    const pas = () => {
-      if (!vivante || !cle?.objet.parent) return;
-      const t = (performance.now() - debut) / 1000;
-      cle.eclats.forEach((e, k) => {
-        const phase = (t * 0.9 + k * 0.27) % 1;
-        const angle = k * 2.4 + Math.floor(t * 0.9 + k * 0.27) * 1.7;
-        e.position.set(Math.cos(angle) * 0.38, Math.sin(angle) * (cle.debout ? 0.5 : 0.2) + (cle.debout ? 0 : 0.15), 0.3);
-        e.scale.setScalar(0.42 * Math.sin(phase * Math.PI));
-      });
-      if (cle.debout) cle.cle.rotation.y = Math.sin(t * 1.8) * 0.7;
-      requestAnimationFrame(pas);
-    };
-    pas();
+    scintiller(cle, () => vivante);
   };
 
   /** Chacun à sa place, de part et d'autre de la glace (dans le noir d'un fondu). */
@@ -252,7 +270,7 @@ export function creerSceneCle({ D, api: apiDuLieu, placerEquipe, balkan, prisonn
     });
     await secouer;
     b.x = x0;
-    scintiller();
+    briller();
     await attendre(1.1);
     // Il n'a rien vu : il repart d'un bond par le plafond.
     cadrer('large');
@@ -293,7 +311,7 @@ export function creerSceneCle({ D, api: apiDuLieu, placerEquipe, balkan, prisonn
     });
     cle.cle.rotation.set(0, 0, 0);
     cle.debout = true;
-    scintiller();
+    briller();
     // … et saute de joie.
     await animer(1.3, (t) => {
       const saut = Math.abs(Math.sin(t * Math.PI * 3)) * 0.42;

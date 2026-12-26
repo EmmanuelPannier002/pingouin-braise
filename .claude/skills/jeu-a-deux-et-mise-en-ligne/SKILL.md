@@ -19,6 +19,7 @@ du jeu lancé : `npm run dev -- --port 5173` (autre port : `JEU=http://localhost
 | Combat à 2 joué tout seul, comparé tour par tour | `deux-joueurs.mjs` | 25 s à 1 min |
 | Voir un lieu | `captures.mjs` | quelques secondes par point |
 | Voir une cinématique du début à la fin | `cinematique.mjs` | 1 min |
+| Jouer toute la quête du comte, seul ou à 2 (`--duo oui`) | `quete-comte.mjs` (en deux moitiés : `--jusqua`, `--deja`) | 1 min par moitié |
 | Trouver les sols qui tremblent | `sols.mjs` | 1 min |
 | Quitter, reprendre, recharger à 2, avec la vraie connexion (après tout changement de `reseau.js` ou du salon) | `reprise-a-deux.mjs --suite reprise`, `combat`, `choix` (qui joue qui) et `chenille` (qui suit qui) | 1 min chacune |
 | Contrôler le jeu publié | `en-ligne.mjs` | 3 s |
@@ -35,6 +36,7 @@ Les deux navigateurs calculent le même combat ; seuls les choix passent par le 
 - ce qui change la partie avant un combat (soin, clé, équipe) se fait **avant** `aller(…)`, sinon l'invité a d'autres données et le combat se bloque ;
 - seul l'hôte change la partie et sauvegarde ; l'invité demande.
 
+Avant un test, **relancer `npm run dev`** si `src/` a changé depuis : sinon l'outil règle une vieille copie de la partie (esprits au niveau 1 chez un seul joueur, faux « combats différents »).
 Lancer `deux-joueurs.mjs` dès que le combat, les esprits, l'équipe ou la sauvegarde changent. Les scènes et le choix
 « Qui joue qui ? » ne sont pas couverts par le script : les essayer à la main s'ils changent.
 - Tout ce qu'un joueur voit de l'histoire, l'autre le voit aussi (demande d'Emmanuel) : dialogues, fondus, soins, pigeons qui s'envolent.

@@ -165,6 +165,8 @@
         "L'étage ? Seuls les mages de rang S peuvent y prendre des quêtes. Deviens plus fort, et on en reparlera."
       ],
       "dialogueSi": [
+        { "si": "comte_ebar_rendue", "dialogue": ["Deux millions refusés… Natsu a raison, et mon portefeuille pleure. Un mage de Fairy Tail a une parole."] },
+        { "si": "vrai_livre", "dialogue": ["Kaby Melon m'a écrit. Il paraît que c'est une longue histoire."] },
         {
           "si": "comte_ebar",
           "dialogue": [

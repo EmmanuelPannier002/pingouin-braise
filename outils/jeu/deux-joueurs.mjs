@@ -16,7 +16,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { accelerateur, ADRESSE, jouerTour, lancerNavigateur, lireCommandes, lireOptions, ouvrirPage, preparerEquipe } from './commun.mjs';
 
-const o = lireOptions(['sortie', 'combat', 'ennemis', 'lieu', 'equipe', 'niveau', 'cles', 'commandes']);
+const o = lireOptions(['sortie', 'combat', 'ennemis', 'lieu', 'equipe', 'niveau', 'cles', 'drapeaux', 'commandes']);
 if (!o.combat && !o.ennemis) {
   console.error('Usage : deux-joueurs.mjs --combat <id> | --ennemis a,b [--lieu hakobe] [--equipe …] [--niveau n] [--cles …] [--commandes …]');
   process.exit(1);
@@ -59,7 +59,7 @@ try {
   await hote.evaluate(preparerEquipe, {
     equipe: (o.equipe ?? 'natsu,happy,lucy').split(','),
     niveau: Number(o.niveau ?? 5),
-    cles: o.cles?.split(',') ?? (o.combat === 'colosse_2' ? ['cle_tonnecorne', 'cle_plue'] : undefined),
+    cles: o.cles?.split(','), drapeaux: o.drapeaux ?? (o.combat === 'colosse_2' ? ['cle_tonnecorne', 'cle_plue'] : undefined),
   });
   await Promise.all(deux.map((p) => p.evaluate(enregistrer)));
   const [nom, params] = o.combat

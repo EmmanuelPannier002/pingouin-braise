@@ -17,6 +17,7 @@ Lui demander seulement ce qui changerait l'histoire (qui gagne, qui part, un nou
 | Enlèvement de Lucy | `enlevement.js`, `scenes.enlevement` dans `hakobe.json` | action rapide dans le lieu même, personnage porté |
 | Clé de Tauros | `cleTombee.js`, `scenes.retrouvailles` | un objet qui raconte, gros plan, joie |
 | Mur de glace | `murBrise.js` | coup en deux temps, retournement final |
+| Quête du comte | `sceneGrille.js`, `scenesResidence.js`, `sceneVraiLivre.js` (acteurs : `troupe.js`) | longue histoire en scènes courtes, foule qui accourt, lettres qui volent |
 | Roméo et Macao | `retrouvailles()` dans `index.js`, `etreinte.js` | émotion, personnages posés en cercle |
 
 (Fichiers `.js` dans `src/worlds/fairy/`, textes dans `content/fairy/`.)
@@ -74,6 +75,8 @@ Lui demander seulement ce qui changerait l'histoire (qui gagne, qui part, un nou
 - Cadrages utiles (`defaiteBora.js`) : `large`, `serre`, un sur le vaincu, un sur l'équipe. Passer de l'un à l'autre en 1 à 2,6 s avec `filmer()` ; `couper()` seulement
   pour changer de décor.
 
+Scène à plusieurs dans un lieu : `creerTroupe()` (`troupe.js`) pose, fait marcher, sauter, surgir des acteurs et remet les joueurs à leur place à la fin. La boîte de dialogue
+couvre le bas de l'écran : viser un point devant les personnages, pour que leurs pieds restent au-dessus d'elle, et décaler deux interlocuteurs placés l'un derrière l'autre.
 Fenêtres de dialogue (choix d'Emmanuel : « notre design sombre ») : cadre `cadre-nuit` sur fond de nuit, comme l'ordre des tours, règle `.interface-nette .dialogue`.
 Elle ne doit jamais cacher un personnage (retour d'Emmanuel : « ça masque Natsu ») : `remonteeDialogue()` (`cadrageDialogue.js`) remonte l'image juste assez.
 Vérifier un dialogue avec le joueur tout en bas du lieu (porte de la guilde, entrée de Magnolia), pas seulement au milieu.
