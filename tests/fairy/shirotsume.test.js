@@ -95,7 +95,7 @@ describe('Shirotsume : les habitants', () => {
     expect(new Set(habitants.map((h) => h.id)).size).toBe(habitants.length);
     for (const h of habitants) {
       expect(h.dialogue.length, h.id).toBeGreaterThan(0);
-      expect(existsSync(`assets/sprites/fairy/${h.sprite}_exploration.png`) || existsSync(`assets/sprites/fairy/${h.sprite}.png`), h.sprite).toBe(true);
+      expect(existsSync(`assets/sprites/fairy/${h.sprite ?? h.id}_exploration.png`) || existsSync(`assets/sprites/fairy/${h.sprite}.png`), h.sprite).toBe(true);
     }
   });
 });

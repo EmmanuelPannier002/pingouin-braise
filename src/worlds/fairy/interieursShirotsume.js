@@ -5,14 +5,14 @@
  */
 import * as THREE from 'three';
 import { boite, particulesFlottantes } from '../../engine/decor.js';
+import { filtrerDecor } from '../../engine/textures.js';
 import { buffet, COUCHES_CHEMINEE, fenetre, parquetClair, tacheDeSoleil } from './appartementLucy.js';
 import { coussin, etagere, ombrer, pieces, placer, planche, registre, toile, tourner } from './armurerie.js';
 import { objetsDecor } from './decorHargeon.js';
 import { chemineeImage, COTES_TABLE, lanterneMurale, piece, poser, poserTapisEpais, SALLE, tableRonde, tabouret, tapis } from './interieursHargeon.js';
 import { boiseries, comptoirSculpte } from './interieursVille.js';
 import { enRelief, meubleEnCouches } from './relief.js';
-import { repeindre } from './repeindre.js';
-import { dessinVetement } from './vetements.js';
+import { chargerVetements, dessinVetement, tenueDrapee } from './vetements.js';
 import { ombreDouce } from './volumesVille.js';
 
 /** Le plein soleil du sud qui entre dans la pièce, et ses ombres. */
@@ -236,7 +236,7 @@ export function construireAuberge(scene, { textures = {}, clients = [] } = {}) {
 /** Où se placer pour regarder le miroir et la cabine. */
 export const POINTS_VETEMENTS = { miroir: { x: 4.9, z: 2.5 }, cabine: { x: 5.5, z: -3.1 } };
 
-/** Une penderie : deux montants de bois, une tringle, et des vêtements serrés sur leurs cintres. `tenues` : [dessin, couleur, accent]. */
+/** Une penderie : deux montants de bois, une tringle, et des vêtements serrés sur leurs cintres. `tenues` : [vêtement, couleur]. */
 function penderie(o, l, tenues) {
   const g = new THREE.Group();
   const h = 1.95;
@@ -248,41 +248,50 @@ function penderie(o, l, tenues) {
   const fer = new THREE.MeshLambertMaterial({ color: '#5a5048' });
   placer(g, new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, l, 8), fer), 0, h - 0.1, 0, [0, 0, Math.PI / 2]);
   placer(g, planche(o, l, 0.07, 0.6, '#b88868'), 0, 0.2, 0);
-  tenues.forEach(([nom, couleur, accent], k) => {
-    const tex = dessinVetement(nom, couleur, accent);
-    const largeur = { robe: 0.85, chemise: 0.85, manteau: 0.92 }[nom];
-    const tenue = enRelief(tex, { largeur, profondeur: 0.13, bosses: 0.06 });
+  tenues.forEach(([nom, couleur], k) => {
+    const tex = dessinVetement(nom, couleur);
+    if (!tex) return;
+    const largeur = { robe: 1.05, chemise: 0.92, manteau: 0.88 }[nom];
+    const tenue = enRelief(tex, { largeur, profondeur: 0.13, bosses: 0.06, eclat: 0.12 });
     const x = -l / 2 + 0.42 + (k * (l - 0.84)) / (tenues.length - 1);
     const hauteur = (largeur * tex.image.height) / tex.image.width;
     // Un peu de biais, comme sur une vraie tringle : on voit la tenue et son épaisseur.
     const cintre = new THREE.Group();
-    placer(cintre, tenue, 0, h - 0.3 - hauteur, -0.06);
-    placer(cintre, new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 5, 12, Math.PI * 1.4), fer), 0, h - 0.16, 0);
-    placer(cintre, planche(o, 0.42, 0.04, 0.05, '#e0b090'), 0, h - 0.3, 0);
+    placer(cintre, tenue, 0, h - 0.05 - hauteur, -0.06); // le crochet du cintre passe par-dessus la tringle
     placer(g, cintre, x, 0, 0, [0, k % 2 ? 0.5 : 0.62, 0]);
   });
   g.add(ombreDouce(l + 0.7, 1.5, 0.45));
   return ombrer(g);
 }
 
+/** Le buste de couture nu : son image tournée autour de l'axe, trois pieds de bois compris. */
+function busteNu(textures, l = 0.72) {
+  const g = new THREE.Group();
+  const buste = enRelief(textures.magasin_mannequin, { largeur: l, profondeur: 0.16, bombe: 0.16, eclat: 0.1 });
+  if (buste) placer(g, buste, 0, 0, -0.12);
+  g.add(ombreDouce(1.1, 0.8, 0.5));
+  return ombrer(g);
+}
+
 /** Un mannequin de couture, sa tenue drapée tout autour (l'image fait le tour du corps), sur un pied de bois tourné. */
-function mannequin(tenue, chapeau) {
+function mannequin([nom, couleur], chapeau) {
   const g = new THREE.Group();
   const bois = new THREE.MeshLambertMaterial({ color: '#9a6238' });
   const tour = (profil) => new THREE.Mesh(new THREE.LatheGeometry(profil.map(([r, y]) => new THREE.Vector2(r, y)), 16), bois);
   g.add(tour([[0.34, 0], [0.34, 0.06], [0.1, 0.12], [0.05, 0.2], [0.05, 0.6]]));
-  const [nom, couleur, accent] = tenue;
-  const tex = dessinVetement(nom, couleur, accent);
-  const l = nom === 'robe' ? 1.05 : 1;
+  const tex = tenueDrapee(nom, couleur);
+  if (!tex) return g;
+  const l = nom === 'robe' ? 1.2 : 0.95;
   const h = (l * tex.image.height) / tex.image.width;
-  placer(g, tourner(tex, l, 0.62), 0, 0.4, 0);
-  const y = 0.4 + h * 0.93;
+  const pied = nom === 'robe' ? 0.22 : 0.42;
+  placer(g, tourner(tex, l, 0.62), 0, pied, 0);
+  const y = pied + h * 0.95;
   const lin = new THREE.MeshLambertMaterial({ color: '#ead8b8' });
   placer(g, new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 0.22, 12), lin), 0, y + 0.04, 0);
   const tete = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), lin);
   tete.scale.y = 1.2;
   placer(g, tete, 0, y + 0.3, 0);
-  if (chapeau) placer(g, tourner(dessinVetement('chapeau', ...chapeau), 0.62), 0, y + 0.34, 0);
+  if (chapeau) placer(g, tourner(dessinVetement('chapeau', chapeau), 0.74), 0, y + 0.3, 0);
   g.add(ombreDouce(1.3, 0.9, 0.5));
   return ombrer(g);
 }
@@ -312,56 +321,69 @@ function rouleaux(o, couleurs) {
   return ombrer(g);
 }
 
-/** Le grand miroir sur pied, son cadre doré et sa glace qui reflète la pièce claire. */
-function miroirSurPied(o) {
+/** Le grand miroir sur pied : la glace en retrait dans son cadre doré, et deux pieds qui s'écartent vers l'avant. */
+function miroirSurPied(textures) {
   const g = new THREE.Group();
-  const glace = toile(24, 48, (ctx, l, h) => {
-    const d = ctx.createLinearGradient(0, 0, l, h);
-    [[0, '#dfeef4'], [0.35, '#a9c6d4'], [0.5, '#eef8fb'], [0.62, '#b4cfda'], [1, '#86a7b8']].forEach(([t, c]) => d.addColorStop(t, c));
-    ctx.fillStyle = d;
-    ctx.fillRect(0, 0, l, h);
-  });
-  glace.emissive = new THREE.Color('#5a7480');
-  glace.emissiveIntensity = 0.35;
-  const cadre = new THREE.Group();
-  placer(cadre, new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.9), glace), 0, 0, 0.03);
-  placer(cadre, boite(1.02, 2, 0.04, '#5a3a22'), 0, 0, -0.02);
-  for (const [l, h, x, y] of [[1.16, 0.12, 0, 1], [1.16, 0.12, 0, -1], [0.12, 2, 0.52, 0], [0.12, 2, -0.52, 0]]) placer(cadre, boite(l, h, 0.12, '#d9a336'), x, y, 0.03);
-  for (const x of [-0.52, 0.52]) for (const y of [-1, 1]) placer(cadre, new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshLambertMaterial({ color: '#f0c050' })), x, y, 0.08);
-  placer(cadre, new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#f0c050' })), 0, 1.05, 0.03);
-  placer(g, cadre, 0, 1.28, 0, [-0.08, 0, 0]);
-  for (const x of [-0.68, 0.68]) {
-    placer(g, planche(o, 0.1, 1.5, 0.12, '#c89878'), x, 0.75, 0);
-    placer(g, planche(o, 0.12, 0.1, 0.8, '#b88868'), x, 0.05, 0);
+  const l = 1.6;
+  const cadre = enRelief(textures.magasin_miroir, { largeur: l, profondeur: 0.2, bosses: 0.09, eclat: 0.22 });
+  if (cadre) placer(g, cadre, 0, 0, -0.1);
+  const dore = new THREE.MeshLambertMaterial({ color: '#c98a2c' });
+  for (const s of [-1, 1]) {
+    placer(g, new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.85), dore), s * l * 0.42, 0.065, 0);
+    for (const z of [-0.42, 0.42]) placer(g, new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), dore), s * l * 0.42, 0.09, z);
   }
   g.add(ombreDouce(1.8, 1.1, 0.5));
   return ombrer(g);
 }
 
-/** La cabine d'essayage : trois cloisons, une corniche, et un lourd rideau à moitié tiré. */
+/** Le tour de l'ouverture de la cabine, dans son image : tout ce qui est dedans est effacé, pour y creuser une vraie pièce. */
+const OUVERTURE_CABINE = [21, 46, 134, 168];
+const RIDEAU_CABINE = [19, 54, 68, 160];
+const cadresCabine = new WeakMap();
+function cadreCabine(texture) {
+  if (!cadresCabine.has(texture)) {
+    const toileCadre = document.createElement('canvas');
+    toileCadre.width = texture.image.width;
+    toileCadre.height = texture.image.height;
+    const ctx = toileCadre.getContext('2d');
+    ctx.drawImage(texture.image, 0, 0);
+    ctx.clearRect(...OUVERTURE_CABINE);
+    const cadre = filtrerDecor(new THREE.CanvasTexture(toileCadre));
+    cadre.colorSpace = THREE.SRGBColorSpace;
+    cadresCabine.set(texture, cadre);
+  }
+  return cadresCabine.get(texture);
+}
+
+/** La cabine d'essayage : une vraie petite pièce de bois derrière son cadre sculpté, et un lourd rideau à moitié tiré. */
 function cabine(o, textures) {
   const g = new THREE.Group();
-  const [l, p, h] = [2.3, 1.5, 2.7];
-  for (const x of [-l / 2, l / 2]) placer(g, planche(o, 0.12, h, p, '#c08c6c'), x, h / 2, 0);
-  placer(g, planche(o, l, h, 0.08, '#8a5c48'), 0, h / 2, -p / 2);
-  placer(g, planche(o, l + 0.36, 0.2, p + 0.24, '#e0ac88'), 0, h + 0.1, 0);
-  placer(g, planche(o, l + 0.16, 0.34, 0.1, '#c89878'), 0, h - 0.12, p / 2 + 0.02);
-  // Tabouret et patères, au fond.
-  placer(g, tabouret(o), 0.35, 0, -0.2);
-  const violet = repeindre(textures.guilde_rideau, 'violet', [{ quand: { teinte: [330, 12], s: [0.35, 1] }, vers: { t: 300, s: 0.6, l: 1.1 } }]);
-  for (const [x, miroir] of [[-l / 4 - 0.03, 1], [l / 4 + 0.03, -1]]) {
-    const r = enRelief(violet, { largeur: l / 2 + 0.24, profondeur: 0.14, bosses: 0.12 });
-    if (!r) continue;
-    r.scale.set(miroir, (h - 0.3) / (((l / 2 + 0.24) * violet.image.height) / violet.image.width), 1);
-    if (miroir < 0) r.traverse((m) => m.isMesh && (m.material = Object.assign(m.material.clone(), { side: THREE.DoubleSide })));
-    placer(g, r, x, 0.05, p / 2 - 0.06);
-  }
+  const tex = textures.magasin_cabine;
+  if (!tex) return g;
+  const [l, p] = [2.45, 1.4];
+  const u = l / tex.image.width;
+  const h = tex.image.height * u;
+  const X = (px) => px * u - l / 2;
+  const Y = (py) => h - py * u;
+  placer(g, enRelief(cadreCabine(tex), { largeur: l, profondeur: 0.2, bosses: 0.08, eclat: 0.12 }), 0, 0, p / 2 - 0.16);
+  const [ox, oy, ol, oh] = OUVERTURE_CABINE;
+  const haut = Y(oy) + 0.12;
+  for (const x of [X(ox) - 0.06, X(ox + ol) + 0.06]) placer(g, planche(o, 0.12, haut, p - 0.2, '#a87048'), x, haut / 2, -0.1);
+  placer(g, planche(o, ol * u, haut, 0.08, '#7a4c30'), X(ox + ol / 2), haut / 2, -p / 2 + 0.04);
+  placer(g, planche(o, l - 0.1, 0.1, p, '#c08a58'), 0, haut + 0.05, -0.08);
+  placer(g, planche(o, ol * u, 0.1, p - 0.1, '#c08a58'), X(ox + ol / 2), Y(oy + oh) - 0.05, -0.02);
+  placer(g, new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, ol * u, 8), new THREE.MeshLambertMaterial({ color: '#d9a336' })), X(ox + ol / 2), Y(52), p / 2 - 0.22, [0, 0, Math.PI / 2]);
+  const [rx, ry, rl, rh] = RIDEAU_CABINE;
+  const rideau = enRelief(o.morceau('magasin_cabine', RIDEAU_CABINE), { largeur: rl * u, profondeur: 0.14, bosses: 0.14, eclat: 0.12 });
+  if (rideau) placer(g, rideau, X(rx + rl / 2), Y(ry + rh), p / 2 - 0.36);
+  placer(g, tabouret(o), 0.55, Y(oy + oh), -0.15);
   return ombrer(g);
 }
 
 /** Le magasin de vêtements : comptoir de la couturière, penderies, mannequins, étoffes, cabine et miroir. */
 export function construireMagasinVetements(scene, { textures = {} } = {}) {
   const o = objetsDecor(textures);
+  chargerVetements(textures);
   const S = SALLE;
   // Des murs clairs, à fines rayures : rien à voir avec la pierre de l'armurerie.
   const papier = toile(64, 64, (ctx) => {
@@ -394,22 +416,26 @@ export function construireMagasinVetements(scene, { textures = {} } = {}) {
 
   // ---------- Au fond : la couturière entre ses deux comptoirs, les étoffes au mur ----------
   carte.obstacles.push({ x1: S.x1, z1: S.z1, x2: S.x2, z2: S.z1 + 0.6 });
-  const pile = (c, a, l = 0.66) => enRelief(dessinVetement('etoffes', c, a), { largeur: l, profondeur: 0.36, bosses: 0.03 });
-  const chapeau = (c, a) => tourner(dessinVetement('chapeau', c, a), 0.6);
+  const pile = (l = 0.6) => enRelief(dessinVetement('etoffes'), { largeur: l, profondeur: 0.36, bosses: 0.04, eclat: 0.12 });
+  const chapeau = (c, l = 0.7) => tourner(dessinVetement('chapeau', c), l);
   const garnitures = [
-    [[pile('#c8743a', '#3f8a7a'), -0.75, 0.3], [pile('#a8385a', '#e8c890'), 0.05, 0.3], [registre(), 0.8, 0.5]],
-    [[coussin(chapeau('#6a3a7a', '#f0c850'), '#e8d8c0'), -0.7, 0.45], [pile('#2f5f8a', '#e8dcc0'), 0.15, 0.3], [pieces([[0, 0, 5], [0.16, 0.05, 3]]), 0.85, 0.6]],
+    [[pile(), -0.75, 0.3], [coussin(chapeau('#3f8a6a'), '#e8d8c0'), 0.05, 0.45], [registre(), 0.8, 0.5]],
+    [[coussin(chapeau(), '#e8d8c0'), -0.7, 0.45], [pile(), 0.15, 0.3], [pieces([[0, 0, 5], [0.16, 0.05, 3]]), 0.85, 0.6]],
   ];
   [-2.45, 2.45].forEach((x, k) => {
     const c = poser(scene, comptoirSculpte(o, textures, 2.4), x, S.z1 + 0.95);
     for (const [objet, dx, dz] of garnitures[k]) placer(c, objet, dx, c.userData.haut, dz);
     carte.obstacles.push({ x1: x - 1.28, z1: S.z1, x2: x + 1.28, z2: S.z1 + 1.95 });
   });
-  const teintes = [['#3f8a6a', '#f0e0b0'], ['#c8385a', '#f4d8a0'], ['#e0b040', '#8a4a86'], ['#2f5f8a', '#d8743a'], ['#8a4a86', '#e8dcc0'], ['#b85a3a', '#5a8aa0']];
-  for (const [x, y, d] of [[-3.7, 1.95, 0], [-3.7, 2.85, 3], [0, 2.95, 1], [3, 2.6, 2]]) {
-    const l = x === 0 ? 3 : 2.6;
+  // Au mur : une étagère d'étoffes, puis des chapeaux de paille aux rubans de toutes les couleurs.
+  for (const [x, y, l, garnir] of [
+    [-3.7, 1.95, 2.6, () => pile(0.62)],
+    [-3.7, 2.95, 2.6, (k) => chapeau(['#2f5f8a', undefined, '#8a4a86'][k])],
+    [0, 2.95, 3, (k) => chapeau(['#c8743a', '#3f8a6a', '#a83a3a'][k])],
+    [3, 2.6, 2.4, (k) => (k === 1 ? chapeau('#e0b040') : pile(0.6))],
+  ]) {
     const n = 3;
-    poser(scene, etagere(o, l, Array.from({ length: n }, (_, k) => [pile(...teintes[(d + k) % 6], 0.7), -l / 2 + 0.55 + (k * (l - 1.1)) / (n - 1)])), x, S.z1 + 0.02, y);
+    poser(scene, etagere(o, l, Array.from({ length: n }, (_, k) => [garnir(k), -l / 2 + 0.55 + (k * (l - 1.1)) / (n - 1)])), x, S.z1 + 0.02, y);
   }
   poser(scene, rouleaux(o, ['#c8385a', '#e0b040', '#3f8a6a', '#8a4a86', '#2f5f8a', '#d8743a']), -5.7, -4.9);
   carte.obstacles.push({ x1: -6.8, z1: -5.4, x2: -4.7, z2: -4.4 });
@@ -419,23 +445,26 @@ export function construireMagasinVetements(scene, { textures = {} } = {}) {
 
   // ---------- Dans la salle ----------
   for (const [x, z, tenues] of [
-    [-4.4, -1.6, [['robe', '#c8385a', '#f4d8a0'], ['chemise', '#e8d8b0', '#a83a3a'], ['manteau', '#2f5f8a', '#e8dcc0'], ['robe', '#e0a040', '#7a3a6a'], ['chemise', '#8ab0c0', '#f4e8d0']]],
-    [3.9, 4.7, [['manteau', '#6a3a34', '#e8d0a8'], ['robe', '#3f8a6a', '#f4e0b0'], ['chemise', '#c87a8a', '#f4e8d0'], ['robe', '#6a5aa8', '#f0c850']]],
+    [-4.4, -1.6, [['robe', '#c8385a'], ['chemise', '#e8d8b0'], ['manteau', '#2f5f8a'], ['robe', '#e0a040'], ['chemise', '#8ab0c0']]],
+    [3.9, 4.7, [['manteau', '#6a3a34'], ['robe', '#3f8a6a'], ['chemise', '#c87a8a'], ['robe', '#6a5aa8']]],
   ]) {
     const l = tenues.length * 0.68;
     poser(scene, penderie(o, l, tenues), x, z);
     carte.obstacles.push({ x1: x - l / 2 - 0.15, z1: z - 0.5, x2: x + l / 2 + 0.15, z2: z + 0.5 });
   }
   for (const [x, z, tenue, coiffe, tourne] of [
-    [-5.9, 1.6, ['robe', '#8a4a86', '#f0c850'], ['#6a3a7a', '#f0c850'], 0.35],
-    [-4.5, 2.9, ['manteau', '#a83a34', '#f0e0c0'], null, 0.2],
-    [-6, 4.3, ['robe', '#3f7a9a', '#f4e8d0'], ['#c89a4a', '#a83a3a'], 0.4],
-    [3.1, -1.1, ['robe', '#e8b8b0', '#c8385a'], ['#f0e0c0', '#c8385a'], -0.2],
+    [-5.9, 1.6, ['robe', '#8a4a86'], '#6a3a7a', 0.35],
+    [-4.5, 2.9, ['manteau', '#a83a34'], null, 0.2],
+    [-6, 4.3, ['robe', '#3f7a9a'], '#a83a3a', 0.4],
+    [3.1, -1.1, ['robe', '#e8b8b0'], '#c8385a', -0.2],
   ]) {
     poser(scene, mannequin(tenue, coiffe), x, z).rotation.y = tourne;
     carte.obstacles.push({ x, z, r: 0.5 });
   }
-  const miroir = poser(scene, miroirSurPied(o), 6.1, 2.2);
+  // Le buste nu de la couturière, près de ses étoffes.
+  poser(scene, busteNu(textures), -2.3, -2.4).rotation.y = 0.2;
+  carte.obstacles.push({ x: -2.3, z: -2.4, r: 0.4 });
+  const miroir = poser(scene, miroirSurPied(textures), 6.1, 2.2);
   miroir.rotation.y = -0.75;
   carte.obstacles.push({ x: 6.15, z: 2.1, r: 0.75 });
   plante(scene, carte, textures, 6.2, 4.7, 1.2);

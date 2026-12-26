@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { boite } from '../../engine/decor.js';
 import { ombrer, placer, toile } from './armurerie.js';
 import { briques } from './decorVille.js';
+import { piece } from './manoir.js';
 import { COLLINE, HAUT, hauteurColline, LIEUX_SHIROTSUME as L, sentierColline } from './planShirotsume.js';
 
 const PAS = 0.4;
@@ -112,10 +113,16 @@ export function construireColline(herbe) {
 
   // L'annexe : le bout de l'aile du manoir ; la colline monte jusqu'à son étage.
   const A = L.annexe;
-  const annexe = briques.maison({ facades: ['facade_manoir'], toit: '#4f6a8f', graine: 9, l: A.l, p: A.p, etages: 2, cheminee: true }).objet;
+  // Sa façade est tournée vers le nord : de ce côté, un mur nu où seules nos fenêtres sont posées, loin des tourelles et du toit.
+  const annexe = briques.maison({ facades: ['facade_manoir'], toit: '#4f6a8f', graine: 9, l: A.l, p: A.p, etages: 2, face: 'nord', cotesAveugles: true, cheminee: false }).objet;
   annexe.position.set(A.x, HAUT, A.z);
   const fenetre = fenetreEntrouverte();
   fenetre.position.set(L.fenetre.x, HAUT + COLLINE.haut + 0.75, A.z + A.p / 2 + 0.12);
   objets.push(annexe, fenetre);
+  for (const s of [-1, 1]) {
+    const petite = piece('fenetre', 0.16, { eclat: 0.25 });
+    petite.position.set(A.x + s * 2.55, HAUT + COLLINE.haut + 1.05, A.z + A.p / 2 + 0.02);
+    objets.push(petite);
+  }
   return { objets, fenetre };
 }

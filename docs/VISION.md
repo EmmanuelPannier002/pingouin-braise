@@ -331,9 +331,11 @@ D'autres mondes pourront s'ajouter comme des modules.
   une vigne, un jardin, et le **manoir du comte Ebar** en haut du grand escalier (à son flanc est, une petite colline boisée) : la caméra lève les yeux à mesure qu'on monte
   (option `vue` de `exploration.js`). À l'est, une rue mène au **petit manoir de Kaby Melon** (`construirePetitManoir`, salon dans `salonMelon.js`), en face d'un verger. Une **auberge** où l'on
   mange et dort (100 J, point de sauvegarde) et un **magasin de vêtements** (la tenue de la quête du comte, et le Foulard douillet de Happy)
-  (`interieursShirotsume.js`). Les maisons reprennent des façades de Magnolia repeintes (`repeindre.js`) ; une vraie image du même
-  nom (`facade_sud_ocre`, `facade_auberge`, `facade_manoir`…) les remplace dès qu'elle est dans `assets/textures/fairy/`,
-  à condition de garder la place des portes et des fenêtres du modèle (le relief est calé dessus).
+  (`interieursShirotsume.js`). Chaque maison a son image (`facade_sud_ocre`, `facade_auberge`, `facade_manoir`…) sur le découpage d'une façade de Magnolia
+  ou de Hargeon (`declarerFacade`) : une image de remplacement doit garder la place des portes et des fenêtres. Seule la maison
+  de Kaby Melon attend encore la sienne (`facade_melon`, repeinte par `repeindre.js`).
+  Les pierres sculptées du manoir (`manoir_*.png`) et les enseignes des commerces de toutes les villes (`enseigne_nom_*.png`) sont
+  dessinées en pixel art par `outils/dessiner_manoir.py` et `outils/dessiner_enseignes.py`.
 - **Ajouter un lieu à la carte** : le noter dans `recents` de `monde.json` ; les arbres et montagnes déjà semés ne bougent pas.
 - **Hargeon, 1re mission de l'histoire** (`content/fairy/hargeon.json`, scènes dans `src/worlds/fairy/hargeon.js`) :
   sur la place, Lucy et des admiratrices autour du faux Salamandre (ses flammes violettes, puis tout le monde

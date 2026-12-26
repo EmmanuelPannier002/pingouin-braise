@@ -93,7 +93,7 @@
     "planche": "carte_shirotsume",
     "unitesParPixel": 0.056,
     "batiments": {
-      "manoir": {"epaisseur": 0.1, "x": 0, "z": -2.0, "taille": 0.86, "contour": [[0, 0], [256, 0], [256, 256], [0, 256]]},
+      "manoir": {"epaisseur": 0.1, "x": 0, "z": -2.0, "taille": 0.86, "contour": [[38, 184], [38, 112], [54, 112], [54, 86], [68, 86], [82, 62], [82, 38], [110, 38], [112, 78], [146, 78], [150, 38], [176, 38], [176, 62], [190, 86], [204, 86], [204, 120], [218, 130], [218, 184], [172, 186], [168, 216], [88, 216], [86, 186]]},
       "grande": {"reprend": ["hargeon", "grande"], "x": -4.7, "z": 1.4, "taille": 0.95, "repeindre": [{"quand": {"teinte": [190, 240], "s": [0.35, 1]}, "vers": {"t": 145, "s": 0.75, "l": 0.9}}]},
       "haute": {"reprend": ["hargeon", "rougeHaute"], "x": 4.7, "z": 0.7, "taille": 1.05, "repeindre": [{"quand": {"teinte": [190, 240], "s": [0.35, 1]}, "vers": {"t": 145, "s": 0.75, "l": 0.9}}]},
       "basse": {"reprend": ["hargeon", "bleueDroite"], "x": 5.3, "z": 4.2, "taille": 1.0, "repeindre": [{"quand": {"teinte": [190, 240], "s": [0.35, 1]}, "vers": {"t": 10, "s": 0.95, "l": 1}}]},

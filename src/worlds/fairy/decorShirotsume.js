@@ -8,7 +8,8 @@
  *  - à l'est, au bout de la rue qui part de la place, la cour et le petit manoir de Kaby Melon (x ≈ 36), et un verger en face ;
  *  - au nord, l'escalier (z ≈ -11 à -17) monte à la terrasse du manoir, 3 unités plus haut, jusqu'à la grille (z ≈ -26).
  *
- * Presque tout reprend les images de Magnolia et de Hargeon : les façades sont repeintes aux couleurs du sud (repeindre.js).
+ * Les façades du sud, l'auberge, le magasin et le manoir ont leurs propres images, dessinées sur le même découpage que
+ * les maisons de Magnolia et de Hargeon : leur relief est donc celui de facadesVille.js.
  * Les noms et les textes sont dans content/fairy/shirotsume.json.
  */
 import * as THREE from 'three';
@@ -19,47 +20,48 @@ import { briques, declarerFacade, reglerTexturesDecor } from './decorVille.js';
 import { objetsDecor } from './decorHargeon.js';
 import { construireColline } from './colline.js';
 import { creerLisiere } from './lisiere.js';
-import { construireCloture, construireClotureBasse, construireManoir, construirePetitManoir, pilier } from './manoir.js';
+import { blocTaille, construireCloture, construireClotureBasse, construireManoir, construirePetitManoir, pilier } from './manoir.js';
 import { enRelief } from './relief.js';
 import { repeindre } from './repeindre.js';
-import { dessinerVitrineVetements } from './vetements.js';
 import { etalEnVolume, ombreDouce, piedArbre } from './volumesVille.js';
 import { COLLINE, HAUT, hauteurColline, hauteurShirotsume, sentierColline, LIEUX_SHIROTSUME as L } from './planShirotsume.js';
 
-const { maison, enseigneEnVolume, creerEffaceur, reverbere, fumees, plat, ombres, boite, hasardGraine, image, panneau, vegetal, pigeons, herbeHaute, avancerTemps, matPierre } = briques;
+const { HAUT_STORE, maison, enseigneEnVolume, creerEffaceur, reverbere, fumees, plat, ombres, boite, hasardGraine, image, panneau, vegetal, pigeons, herbeHaute, avancerTemps } = briques;
 
 // ---------- Les couleurs du sud ----------
 
-/** Enduit et volets de la maison rose (`facade_maison_c`) : [teinte, saturation, clarté] de chacun. */
-const ENDUITS = {
-  facade_sud_ocre: [[38, 1, 0.93], [150, 0.55, 0.95]],
-  facade_sud_miel: [[28, 0.85, 1.02], [205, 0.7, 1.05]],
-  facade_sud_brique: [[16, 0.75, 0.9], [90, 0.4, 0.9]],
-  facade_sud_creme: [[42, 0.6, 1.1], [14, 0.75, 0.95]],
-  facade_manoir: [[40, 0.32, 1.1], [165, 0.6, 0.72]],
-  facade_melon: [[70, 1, 1], [18, 0.95, 0.95]],
-};
-/** Tour de porte et volets bleus de la maison de pierre (`facade_port_b`). */
-const BOISERIES = { facade_auberge: [2, 0.72, 0.82], facade_tailleur: [285, 0.45, 0.86] };
+/** Les maisons d'enduit : murs nus et écailles (en pixels de l'image), angles de pierre et soubassement clair. */
+const MAISONS_SUD = ['facade_sud_ocre', 'facade_sud_miel', 'facade_sud_brique', 'facade_sud_creme'];
+const ENDUIT = [50, 117, 50, 7];
+const ECAILLES = [[30, 8, 72, 86], [286, 8, 66, 92], [30, 338, 72, 34], [276, 338, 78, 34]];
+/** La lucarne ovale des pignons, faite de l'arc de la porte et du vitrage de la fenêtre. */
+const OCULUS = { arche: { x: 192, y: 251, dehors: [57, 45], dedans: [42, 28], cle: [9, 47] }, vitre: [47, 251, 50, 62] };
+/** Les pierres de taille roses du manoir : deux rangs entiers, qui se répètent sans raccord. */
+const PIERRES_MANOIR = [34, 343, 78, 37];
 
-/** Ajoute aux textures les façades repeintes ; une vraie image du même nom, si elle arrive un jour, passe avant. */
-function peindreFacades(textures) {
-  for (const [nom, [mur, volets]] of Object.entries(ENDUITS)) {
-    textures[nom] ??= repeindre(textures.facade_maison_c, nom, [
-      { quand: { teinte: [330, 14], s: [0.2, 1], l: [0.58, 1] }, vers: { t: mur[0], s: mur[1], l: mur[2] } },
-      { quand: { teinte: [330, 8], s: [0.5, 1], l: [0, 0.6] }, vers: { t: volets[0], s: volets[1], l: volets[2] } },
-    ]);
+/** Déclare les façades de Shirotsume : chacune reprend le découpage de son modèle. */
+function declarerFacades(textures) {
+  for (const nom of MAISONS_SUD) {
     declarerFacade(nom, 'facade_maison_c', {
-      plan: { chaines: true, pierreJusqua: 0.95, ...(['facade_manoir', 'facade_melon'].includes(nom) ? { pierreJusqua: 1.3 } : { balcon: null }) },
-      mur: { mur: [nom, [20, 100, 8, 26]], enduit: true, socle: [nom, [15, 330, 105, 50]] },
+      plan: { chaines: true, pierre: null, socle: [2, 39, 14, 15], enduit: ENDUIT, ecailles: ECAILLES, geraniums: true },
+      mur: { mur: [nom, ENDUIT], enduit: true, oculus: OCULUS },
     });
   }
-  for (const [nom, [t, s, l]] of Object.entries(BOISERIES)) {
-    textures[nom] ??= repeindre(textures.facade_port_b, nom, [{ quand: { teinte: [195, 255], s: [0.3, 1], l: [0, 0.75] }, vers: { t, s, l } }]);
-    declarerFacade(nom, 'facade_port_b');
-  }
+  declarerFacade('facade_manoir', 'facade_maison_c', {
+    plan: { chaines: true, pierre: PIERRES_MANOIR, pierreJusqua: 99, enduit: [40, 347, 20, 10], geraniums: true },
+    mur: { mur: ['facade_manoir', PIERRES_MANOIR], entier: true, ech: 68.8 },
+  });
+  for (const nom of ['facade_auberge', 'facade_tailleur']) declarerFacade(nom, 'facade_port_b');
+  // La maison de Kaby Melon n'a pas encore son image : la maison rose de Magnolia, repeinte en vert tendre et volets orangés.
+  textures.facade_melon ??= repeindre(textures.facade_maison_c, 'facade_melon', [
+    { quand: { teinte: [330, 14], s: [0.2, 1], l: [0.58, 1] }, vers: { t: 70, s: 1, l: 1 } },
+    { quand: { teinte: [330, 8], s: [0.5, 1], l: [0, 0.6] }, vers: { t: 18, s: 0.95, l: 0.95 } },
+  ]);
+  declarerFacade('facade_melon', 'facade_maison_c', {
+    plan: { chaines: true, pierreJusqua: 1.3 },
+    mur: { mur: ['facade_melon', [20, 100, 8, 26]], enduit: true, socle: ['facade_melon', [15, 330, 105, 50]] },
+  });
   textures.balustrade_pierre ??= repeindre(textures.guilde_balustrade, 'pierre', [{ quand: { s: [0.12, 1], l: [0.12, 1] }, vers: { t: 36, s: 0.42, l: 1.45 } }]);
-  textures.vitrine_vetements ??= dessinerVitrineVetements();
 }
 
 // ---------- Petites pièces ----------
@@ -69,17 +71,17 @@ function murDeSoutenement(x1, x2, textures) {
   const g = new THREE.Group();
   const l = x2 - x1;
   const milieu = (x1 + x2) / 2;
-  const mur = boite(l, HAUT, 0.8, matPierre(l, HAUT, '#b8a888'));
+  const mur = blocTaille(l, HAUT, 0.8);
   mur.position.set(milieu, HAUT / 2, L.murZ - 0.4);
-  const socle = boite(l, 0.5, 1.1, matPierre(l, 0.5, '#a89878'));
+  const socle = blocTaille(l, 0.5, 1.1);
   socle.position.set(milieu, 0.25, L.murZ - 0.35);
-  const bord = boite(l, 0.2, 1.05, matPierre(l, 0.3, '#d9cfbc'));
+  const bord = blocTaille(l, 0.2, 1.05);
   bord.position.set(milieu, HAUT + 0.02, L.murZ - 0.35);
   g.add(mur, socle, bord);
   const n = Math.max(1, Math.round(l / 4.6));
   for (let k = 0; k <= n; k++) {
     const x = x1 + (k * l) / n;
-    const contrefort = boite(0.8, HAUT - 0.2, 0.42, matPierre(0.8, HAUT, '#a89878'));
+    const contrefort = blocTaille(0.8, HAUT - 0.2, 0.42);
     contrefort.position.set(x, HAUT / 2 - 0.1, L.murZ + 0.12);
     const tablette = boite(0.96, 0.16, 0.56, '#cfc4ae');
     tablette.position.set(x, HAUT - 0.24, L.murZ + 0.14);
@@ -139,7 +141,7 @@ function escalier() {
       const z1 = bas - (k * (bas - haut)) / 4;
       const p = (bas - haut) / 4;
       const h = ((k + 1) * HAUT) / 4 + 0.55;
-      const muret = boite(0.6, h, p, matPierre(p, h, '#b8a888'));
+      const muret = blocTaille(0.6, h, p);
       muret.position.set(s * (demi + 0.3), h / 2, z1 - p / 2);
       const dessus = boite(0.8, 0.13, p + 0.08, '#d9cfbc');
       dessus.position.set(s * (demi + 0.3), h + 0.05, z1 - p / 2);
@@ -214,10 +216,10 @@ function bacFleuri(o, textures) {
   return g;
 }
 
-/** Un rang de vigne : piquets, fil et ceps feuillus (buissons à baies). */
+/** Un rang de vigne : piquets, fil et ceps chargés de grappes. */
 function rangDeVigne(l) {
   const g = new THREE.Group();
-  const n = Math.round(l / 1.25);
+  const n = Math.round(l / 1.3);
   for (let k = 0; k <= n; k += 2) {
     const piquet = boite(0.1, 1.35, 0.1, '#7a5a38');
     piquet.position.set(-l / 2 + (k * l) / n, 0.67, 0);
@@ -229,7 +231,7 @@ function rangDeVigne(l) {
     g.add(fil);
   }
   for (let k = 0; k < n; k++) {
-    const cep = vegetal('buisson_baies', 1.45);
+    const cep = vegetal('cep_vigne', 1.55);
     if (!cep) break;
     cep.position.set(-l / 2 + ((k + 0.5) * l) / n, 0, 0.02);
     g.add(cep);
@@ -243,7 +245,7 @@ function rangDeVigne(l) {
  * @returns {{ carte, auberge, vetements, fontaine, grille, fenetre, mettreAJour(dt, joueur, camera) }}
  */
 export function construireShirotsume(scene, { textes, textures = {} }) {
-  peindreFacades(textures);
+  declarerFacades(textures);
   reglerTexturesDecor(textures);
   const o = objetsDecor(textures);
   const ciel = 0xa9d6f2;
@@ -299,13 +301,12 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
     effaceur.ajouter([m.objet, ...avec], { x1: x - m.largeurX / 2, x2: x + m.largeurX / 2, z1: z - m.profondeurZ / 2, z2: z + m.profondeurZ / 2, hauteur: m.hauteur });
     return m;
   };
-  const sud = ['facade_sud_ocre', 'facade_sud_miel', 'facade_sud_brique', 'facade_sud_creme'];
-  L.maisons.forEach(({ x, z, l, p, etages, face, couleur }, k) => poserMaison({ l, p, etages, face, graine: 7 + k * 3, facades: [sud[couleur]] }, x, z));
+  L.maisons.forEach(({ x, z, l, p, etages, face, couleur }, k) => poserMaison({ l, p, etages, face, graine: 7 + k * 3, facades: [MAISONS_SUD[couleur]] }, x, z));
 
-  // L'auberge : pierre claire et boiseries rouges, deux stores, une terrasse.
-  const nomAuberge = enseigneEnVolume(textes.enseigneAuberge, '#f4e7c8');
+  // L'auberge : pierre dorée et boiseries vertes, deux stores, une terrasse.
+  const nomAuberge = enseigneEnVolume('auberge');
   const auberge = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 77, facades: ['facade_auberge'], rayures: ['#a8322c', '#f4ead4'] }, L.auberge.x, L.auberge.z, [nomAuberge]);
-  nomAuberge.position.set(L.auberge.x, 3.62, L.auberge.z + 3.12);
+  nomAuberge.position.set(L.auberge.x, HAUT_STORE, L.auberge.z + 3.12);
   scene.add(nomAuberge);
   for (const [nom, dx] of [['table_parasol_rouge', -2.9], ['table_parasol_rouge', 3.1]]) {
     const t = panneau(nom, 2.5);
@@ -320,13 +321,19 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
   }
 
   // Le magasin de vêtements : ses mannequins sont dans les vitrines (pas d'étal devant).
-  const nomVetements = enseigneEnVolume(textes.enseigneVetements, '#f0dcea');
+  const nomVetements = enseigneEnVolume('vetements');
   const vetements = poserMaison({ l: 8, p: 6, etages: 2, face: 'sud', graine: 78, facades: ['facade_tailleur'], etalage: 'vitrine_vetements', rayures: ['#8a4a86', '#f6e8ee'] }, L.vetements.x, L.vetements.z, [nomVetements]);
-  nomVetements.position.set(L.vetements.x, 3.62, L.vetements.z + 3.12);
+  nomVetements.position.set(L.vetements.x, HAUT_STORE, L.vetements.z + 3.12);
   scene.add(nomVetements);
   for (const dx of [-1.35, 1.35]) {
     poser(potFleuri(textures, 1), L.vetements.x + dx, L.vetements.z + 3.65);
     obstacle(L.vetements.x + dx, L.vetements.z + 3.65, 0.4);
+  }
+
+  // Les enseignes de fer forgé, à l'angle des deux commerces, de part et d'autre de l'escalier.
+  for (const [nom, x, s, z] of [['enseigne_auberge', L.auberge.x + 4.1, 1, L.auberge.z], ['enseigne_tailleur', L.vetements.x - 4.1, -1, L.vetements.z]]) {
+    const potence = enRelief(textures[nom], { largeur: 1.9, profondeur: 0.12, bosses: 0.05, eclat: 0.2 });
+    if (potence) poser(potence, x + s * 0.95, z + 2.75, 3.2);
   }
 
   // ---------- La colline du manoir ----------
@@ -338,7 +345,11 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
     poser(pilier(1.25, 0.95), s * (demi + 0.35), L.escalier.haut - 0.55, HAUT);
   }
   const manoir = poser(construireManoir(), 0, L.manoir.z, HAUT);
-  const grille = poser(construireCloture(30, 14.6), 0, L.grille.z, HAUT);
+  // Chaque vantail prend sa moitié de l'image : la grille s'ouvre dans l'histoire du comte.
+  const imageGrille = textures.grille_manoir?.image;
+  const moitie = imageGrille && imageGrille.width / 2;
+  const vantaux = imageGrille ? [0, moitie].map((x) => o.morceau('grille_manoir', [x, 0, moitie, imageGrille.height])) : [];
+  const grille = poser(construireCloture(30, { est: 14.6, images: vantaux }), 0, L.grille.z, HAUT);
   // Le jardin du comte, derrière la grille : buissons taillés, massifs et deux grands arbres.
   for (const s of [-1, 1]) {
     for (const [x, z, nom, l] of [

@@ -65,16 +65,16 @@ export const LIEUX_SHIROTSUME = {
   pots: [[-5.6, 10.6], [-5.6, 15.4], [5.5, 11.2], [5.5, 15.9], [5.6, 18.6], [5.6, 23.4], [-16, -1.7], [16, -1.8], [25.6, 11.4], [25.6, 16.9]],
   // [image, x, z, largeur] : tous dans l'herbe.
   arbres: [
-    ['cerisier', 20.4, 11.6, 4.4], ['arbre_porte_sud', 14.6, 18.8, 4.6], ['saule_pleureur', 20.6, 20.4, 4.8], ['cerisier', -15.6, 26.4, 4.2],
-    ['arbre_porte_sud', -14.6, -13.8, 4], ['arbre_porte_sud', 14.8, -13.8, 4],
+    ['olivier', 20.4, 11.6, 3.4], ['olivier', 14.6, 18.8, 3.4], ['saule_pleureur', 20.6, 20.4, 4.8], ['olivier', -15.6, 26.4, 3.2],
+    ['cypres', -14.6, -13.8, 1.45], ['cypres', 14.8, -13.8, 1.45],
     ['buisson_fleuri', 13.4, 11, 2.2], ['buisson_rond', 18, 16.4, 1.6], ['buisson_baies', 17.4, 22.6, 2.2], ['buisson_fleuri', 13.4, 24.8, 2.2],
     ['buisson_rond', -5.7, 24.8, 1.5], ['buisson_fleuri', 17.2, 10, 2.2], ['buisson_rond', -12.6, 8.9, 1.6], ['buisson_fleuri', -16.4, 6.4, 2.2],
-    ['buisson_rond', 22.8, 3.6, 1.6], ['buisson_fleuri', -5.6, -15.2, 2], ['buisson_fleuri', 5.6, -15.2, 2], ['buisson_rond', -10.4, -15.4, 1.5], ['buisson_rond', 10.4, -15.4, 1.5],
+    ['buisson_rond', 22.8, 3.6, 1.6], ['cypres', -5.4, -14.6, 1.25], ['cypres', 5.4, -14.6, 1.25], ['buisson_rond', -10.4, -15.4, 1.5], ['buisson_rond', 10.4, -15.4, 1.5],
     // La cour de Kaby Melon : buissons taillés le long de l'allée, massifs, un arbre à chaque bout.
     ...[-1, 1].flatMap((s) => [['buisson_rond', 36 + s * 2.7, 2.4, 1.3], ['buisson_rond', 36 + s * 2.7, 0.2, 1.3], ['buisson_fleuri', 36 + s * 5.2, -2.8, 2]]),
-    ['arbre_porte_sud', 28.4, -0.4, 3.8], ['cerisier', 43.8, -0.2, 3.8], ['arbre_porte_sud', 25.2, -11.6, 4], ['buisson_fleuri', 24.4, -4, 2.2],
+    ['cypres', 28.4, -0.4, 1.3], ['cypres', 43.8, -0.2, 1.3], ['cypres', 25.2, -11.6, 1.45], ['buisson_fleuri', 24.4, -4, 2.2],
     // Le verger, de l'autre côté de la rue.
-    ...[[36.4, 14.4], [40.6, 13.8], [44.6, 14.6], [35.4, 18.4], [39.4, 18.2], [43.4, 18.8]].map(([x, z]) => ['cerisier', x, z, 3.6]),
+    ...[[36.4, 14.4], [40.6, 13.8], [44.6, 14.6], [35.4, 18.4], [39.4, 18.2], [43.4, 18.8]].map(([x, z], k) => [k % 2 ? 'cerisier' : 'olivier', x, z, k % 2 ? 3.6 : 3.1]),
     ['saule_pleureur', 24.4, 20.6, 4.4], ['buisson_baies', 33.4, 11.2, 1.8], ['buisson_fleuri', 46.4, 10.6, 2.2], ['buisson_rond', 46.6, 4, 1.6],
   ],
   zones: [

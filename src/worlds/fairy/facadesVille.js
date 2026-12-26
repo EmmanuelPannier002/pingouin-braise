@@ -356,70 +356,99 @@ function porte(A, P, trous, x) {
   return { x1: x - large, x2: x + large };
 }
 
-/** Le store : une toile tendue en pente, son lambrequin festonné et ses deux bras. */
-function store(rayures, x1, x2, yHaut, yBas, avance) {
-  const n = 2 * Math.round((x2 - x1) / 0.62) + 1;
-  const pas = (x2 - x1) / n;
-  const toile = document.createElement('canvas');
-  toile.width = n * 12;
-  toile.height = 64;
-  const ctx = toile.getContext('2d');
-  // Chaque bande : la couleur de l'image, plus claire en haut, des plis doux, et le lambrequin (en bas) un ton plus sombre.
+/** Au-dessus de tous les stores et de leur barre : c'est là que commence une enseigne. */
+export const HAUT_STORE = 3.16;
+/** Grain du store : pixels par unité, hauteur de la toile et du lambrequin, largeur d'une bande (en pixels). */
+const STORE = { grain: 32, toile: 24, volant: 11, bande: 10 };
+const OR_STORE = ['#7a4a10', '#d8941e', '#ffe27a'];
+const toilesStore = new Map();
+
+/** Cinq tons francs d'une couleur, du plus sombre (qui tire vers le violet) au plus clair. */
+function tons(couleur) {
+  const c = new THREE.Color(couleur);
+  const nuit = new THREE.Color('#3a1c48');
+  const jour = new THREE.Color('#fff4d0');
+  return [[nuit, 0.72], [nuit, 0.42], [nuit, 0.18], [c, 0], [jour, 0.42]].map(([vers, t]) => `#${c.clone().lerp(vers, t).getHexString()}`);
+}
+
+/** La toile d'un store de `n` bandes, dessinée pixel par pixel : plis, galon doré, lambrequin à festons et pompons. */
+function toileStore(rayures, n) {
+  const cle = `${rayures}|${n}`;
+  if (toilesStore.has(cle)) return toilesStore.get(cle);
+  const { toile: H, volant, bande: B } = STORE;
+  const t = document.createElement('canvas');
+  t.width = n * B;
+  t.height = H + volant;
+  const ctx = t.getContext('2d');
+  const palettes = rayures.map(tons);
+  const p = (x, y, c) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x, y, 1, 1);
+  };
+  // Les festons, en marches d'escalier ; les pompons pendent entre deux.
+  const feston = [5, 7, 8, 9, 9, 9, 9, 8, 7, 5];
   for (let i = 0; i < n; i++) {
-    for (let y = 0; y < 64; y += 2) {
-      for (let x = 0; x < 12; x += 2) {
-        const c = new THREE.Color(rayures[i % 2]);
-        let k = 1.02 - (y / 64) * 0.12 + (x === 0 ? -0.1 : x === 10 ? -0.05 : 0) + ((x * 7 + y * 13 + i * 5) % 11 === 0 ? -0.05 : 0);
-        if (y >= 48) k *= y < 50 ? 0.72 : 0.9;
-        if (y >= 62) k *= 0.8;
-        ctx.fillStyle = `#${c.multiplyScalar(k).getHexString()}`;
-        ctx.fillRect(i * 12 + x, y, 2, 2);
+    const c = palettes[i % 2];
+    for (let x = 0; x < B; x++) {
+      for (let y = 0; y < H; y++) {
+        // Ombre sous la barre et au-dessus du galon ; un reflet le long du pli, à gauche de chaque bande.
+        let ton = y < 2 ? 1 : y < 4 || y > 18 ? 2 : 3;
+        if ((x === 2 || x === 3) && y > 3 && y < 16 - (x - 2) * 4) ton = 4;
+        if (x === B - 2) ton = Math.min(ton, 2);
+        if (x === B - 1) ton = 1;
+        p(i * B + x, y, y === H - 3 ? OR_STORE[2] : y === H - 2 ? OR_STORE[1] : y === H - 1 ? OR_STORE[0] : c[ton]);
+      }
+      for (let y = 0; y < feston[x]; y++) {
+        const ton = y === feston[x] - 1 ? 0 : y === 0 ? 1 : x < 2 ? 4 : x > 7 ? 2 : y > 5 ? 2 : 3;
+        p(i * B + x, H + y, c[ton]);
       }
     }
+    if (i) for (const [x, y, k] of [[-1, 5, 1], [0, 5, 1], [-1, 6, 2], [0, 6, 1], [-1, 7, 1], [0, 7, 0], [-1, 8, 2], [0, 8, 1], [-1, 9, 1], [0, 9, 0]]) p(i * B + x, H + y, OR_STORE[k]);
   }
-  const tex = new THREE.CanvasTexture(toile);
-  filtrerDecor(tex);
+  const tex = filtrerDecor(new THREE.CanvasTexture(t), { grosPixels: true });
   tex.colorSpace = THREE.SRGBColorSpace;
+  toilesStore.set(cle, tex);
+  return tex;
+}
 
+/** Le store : une toile rayée tendue en pente, fermée sur les côtés, et son lambrequin qui fait le tour. */
+function store(rayures, x1, x2, yHaut, yBas, avance) {
+  const { grain, toile, volant, bande } = STORE;
+  const impair = (l) => Math.max(1, 2 * Math.round(((l * grain) / bande - 1) / 2) + 1);
+  const n = impair(x2 - x1);
+  const map = toileStore(rayures, n);
+  const v0 = 1 - toile / (toile + volant);
+  const chute = volant / grain;
+  const z0 = 0.06;
   const positions = [];
   const uvs = [];
   const indices = [];
-  const point = (u, v, x, y, z) => {
-    positions.push(x, y, z);
-    uvs.push(u, v);
-    return positions.length / 3 - 1;
+  const face = (coins) => {
+    const k = positions.length / 3;
+    for (const [x, y, z, u, v] of coins) {
+      positions.push(x, y, z);
+      uvs.push(u, v);
+    }
+    indices.push(k, k + 1, k + 2);
+    if (coins.length > 3) indices.push(k, k + 2, k + 3);
   };
-  const lignes = 6;
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < lignes; j++) {
-      const coin = (a, b) => {
-        const t = (j + b) / lignes;
-        // La toile s'évase vers l'avant et se creuse un peu entre ses deux barres.
-        const evase = 1 + 0.05 * t;
-        const x = (x1 + x2) / 2 + (x1 + (i + a) * pas - (x1 + x2) / 2) * evase;
-        return point((i + a) / n, 1 - t * 0.75, x, yHaut + (yBas - yHaut) * t - Math.sin(Math.PI * t) * 0.05, 0.12 + (avance - 0.12) * t);
-      };
-      const [a, b, c, d] = [coin(0, 1), coin(1, 1), coin(1, 0), coin(0, 0)];
-      indices.push(a, b, c, a, c, d);
-    }
-    // Feston : un demi-rond par bande.
-    const X = (a) => (x1 + x2) / 2 + (x1 + (i + a) * pas - (x1 + x2) / 2) * 1.05;
-    const haut = [];
-    const bas = [];
-    for (let k = 0; k <= 8; k++) {
-      const a = k / 8;
-      const chute = 0.17 + 0.09 * Math.sqrt(Math.max(0, 1 - (2 * a - 1) ** 2));
-      haut.push(point((i + a) / n, 0.25, X(a), yBas, avance));
-      bas.push(point((i + a) / n, 0.25 - (chute / 0.27) * 0.25, X(a), yBas - chute, avance + 0.02));
-    }
-    for (let k = 0; k < 8; k++) indices.push(bas[k], bas[k + 1], haut[k + 1], bas[k], haut[k + 1], haut[k]);
+  // Le dessus, puis le lambrequin de devant.
+  face([[x1, yBas, avance, 0, v0], [x2, yBas, avance, 1, v0], [x2, yHaut, z0, 1, 1], [x1, yHaut, z0, 0, 1]]);
+  face([[x1, yBas - chute, avance + 0.01, 0, 0], [x2, yBas - chute, avance + 0.01, 1, 0], [x2, yBas, avance, 1, v0], [x1, yBas, avance, 0, v0]]);
+  // Les deux joues, et le lambrequin qui revient jusqu'au mur.
+  const u = Math.max(1, Math.round(((avance - z0) * grain) / bande)) / n;
+  for (const [x, s] of [[x1, 0], [x2, 1]]) {
+    const U = (a) => (s ? 1 - a : a);
+    face([[x, yBas, z0, U(u), v0], [x, yBas, avance, U(0), v0], [x, yHaut, z0, U(u), 1]]);
+    face([[x, yBas - chute, z0, U(u), 0], [x, yBas - chute, avance, U(0), 0], [x, yBas, avance, U(0), v0], [x, yBas, z0, U(u), v0]]);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(indices);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5 }));
+  m.name = 'store';
   m.castShadow = true;
   return m;
 }
@@ -446,14 +475,14 @@ function marchandises(T, nom, cases, debut) {
 const ETALAGES = {
   vitrine_potions: { etageres: [1 / 3, 2 / 3], haut: 111 },
   vitrine_armes: { etageres: [68 / 178], haut: 178 },
-  vitrine_vetements: { etageres: [122 / 178], haut: 178 },
+  vitrine_vetements: { etageres: [41 / 134], haut: 134 },
 };
 
 /**
  * Une vitrine creusée dans le mur, ses étagères garnies et son store. `bois` et `montant` : morceaux de bois de l'image de l'atelier.
  * Renvoie les objets à ajouter en plus des pièces de l'atelier.
  */
-function vitrine(A, T, trous, { x1, x2, y1 = 0.92, y2 = 2.5, bois, etalage = 'vitrine_potions', debut = 0, rayures = ['#f7b90c', '#f3ead9'], avance = 0.68, yStore = 3.28 }) {
+function vitrine(A, T, trous, { x1, x2, y1 = 0.92, y2 = 2.5, bois, etalage = 'vitrine_potions', debut = 0, rayures = ['#f7b90c', '#f3ead9'], avance = 0.68, yStore = 3.06 }) {
   const l = x2 - x1;
   const h = y2 - y1;
   const prof = 0.42;
@@ -489,13 +518,16 @@ function vitrine(A, T, trous, { x1, x2, y1 = 0.92, y2 = 2.5, bois, etalage = 'vi
 
 /** Le store avec ses deux bras de fer et son ombre sur le mur. */
 function storeMonte(A, rayures, x1, x2, yHaut, avance) {
-  const yBas = yHaut - 0.52;
+  const yBas = yHaut - 0.46;
   const fin = avance - 0.06;
   for (const x of [x1 + 0.1, x2 - 0.1]) {
     const bras = new THREE.BoxGeometry(0.05, 0.05, Math.hypot(fin, 0.3));
     bras.rotateX(-Math.atan2(0.3, fin)).translate(x, yBas - 0.2, fin / 2);
     A.forme(bras, A.fer, 0.5);
   }
+  // La barre de bois qui tient la toile au mur.
+  const barre = new THREE.BoxGeometry(x2 - x1 + 0.1, 0.1, 0.14).translate((x1 + x2) / 2, yHaut + 0.02, 0.07);
+  A.forme(barre, A.fer, 1.6);
   A.ombres.push({ points: [[x1, yBas - 0.1], [x2, yBas - 0.1], [x2, yHaut], [x1, yHaut]], d: 0.25 });
   return store(rayures, x1, x2, yHaut, yBas, avance);
 }
@@ -570,6 +602,108 @@ function balcon(A, P, trous, l, y) {
   return { demi, avance };
 }
 
+/** Les écailles d'enduit d'une façade, détourées : tout ce qui, dans ces coins du dessin, n'a pas la couleur du mur nu. */
+const ecaillesFaites = new WeakMap();
+function ecailles(image, { enduit: [ex, ey, el, eh], ecailles: coins }) {
+  if (ecaillesFaites.has(image)) return ecaillesFaites.get(image);
+  const lire = ([x, y, l, h]) => {
+    const toile = document.createElement('canvas');
+    toile.width = l;
+    toile.height = h;
+    const ctx = toile.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, -x, -y);
+    return [toile, ctx, ctx.getImageData(0, 0, l, h)];
+  };
+  const nu = lire([ex, ey, el, eh])[2].data;
+  const moyenne = [0, 1, 2].map((c) => nu.reduce((s, v, i) => (i % 4 === c ? s + v : s), 0) / (nu.length / 4));
+  const motifs = coins.map((coin) => {
+    const [toile, ctx, d] = lire(coin);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const ecart = moyenne.reduce((s, v, c) => s + Math.abs(d.data[i + c] - v), 0);
+      if (ecart < 34) d.data[i + 3] = 0;
+    }
+    ctx.putImageData(d, 0, 0);
+    return toile;
+  });
+  ecaillesFaites.set(image, motifs);
+  return motifs;
+}
+
+/** Sème ces écailles au hasard sur toute la toile. */
+function semerEcailles(ctx, image, plan, hasard) {
+  const { width, height } = ctx.canvas;
+  const motifs = ecailles(image, plan);
+  for (let k = 0; k < (width * height) / 9000; k++) {
+    const m = motifs[Math.floor(hasard() * motifs.length)];
+    ctx.drawImage(m, Math.floor((hasard() * (width + 60)) / 2) * 2 - 60, Math.floor((hasard() * (height + 60)) / 2) * 2 - 60);
+  }
+}
+
+/** Les écailles d'enduit d'une façade sur un mur peint ailleurs (les pignons) ; rien si elle n'en a pas. */
+export function ecaillerMur(ctx, T, nom, hasard) {
+  if (PLANS[nom]?.ecailles) semerEcailles(ctx, T[nom].image, PLANS[nom], hasard);
+}
+
+const oculusFaits = new Map();
+/**
+ * Lucarne ovale d'un pignon : l'arc de pierre de la porte, complété par son reflet, autour du vitrage de la petite fenêtre.
+ * `arche` : { x, y } milieu de la naissance de l'arc, `dehors` et `dedans` ses demi-axes, `cle` la demi-largeur et le haut de la clé (en pixels).
+ * `vitre` : rectangle du vitrage. Dos en z = 0, centrée sur y = 0.
+ */
+export function oculus(T, nom, { arche, vitre }, largeur) {
+  const { x, y, dehors, dedans, cle } = arche;
+  if (!oculusFaits.has(nom)) {
+    const { image } = T[nom];
+    const toile = (dessin) => {
+      const t = document.createElement('canvas');
+      t.width = dehors[0] * 2;
+      t.height = cle[1] * 2;
+      const ctx = t.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(dehors[0], cle[1]);
+      dessin(ctx);
+      const map = filtrerDecor(new THREE.CanvasTexture(t));
+      map.colorSpace = THREE.SRGBColorSpace;
+      return map;
+    };
+    const pierre = toile((ctx) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, dehors[0], dehors[1], 0, 0, Math.PI * 2);
+      ctx.rect(-cle[0], -cle[1], cle[0] * 2, cle[1] * 2);
+      ctx.clip();
+      for (const s of [1, -1]) {
+        ctx.scale(1, s);
+        ctx.drawImage(image, x - dehors[0], y - cle[1], dehors[0] * 2, cle[1], -dehors[0], -cle[1], dehors[0] * 2, cle[1]);
+      }
+      ctx.restore();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, dedans[0], dedans[1], 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    const verre = toile((ctx) => {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, dedans[0] + 3, dedans[1] + 3, 0, 0, Math.PI * 2);
+      ctx.clip();
+      const [vx, vy, vl, vh] = vitre;
+      for (const s of [-1, 0]) ctx.drawImage(image, vx, vy, vl, vh, s * vl, -vh / 2, vl, vh);
+      // L'ombre de l'encadrement, en haut.
+      ctx.strokeStyle = 'rgba(30, 14, 20, 0.55)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, dedans[0] + 1, dedans[1] + 1, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    });
+    oculusFaits.set(nom, { pierre, verre });
+  }
+  const { pierre, verre } = oculusFaits.get(nom);
+  const g = new THREE.Group();
+  g.add(enRelief(pierre, { largeur, profondeur: 0.16, bosses: 0.04 }), enRelief(verre, { largeur, profondeur: 0.03 }));
+  for (const m of g.children) m.position.y = (-cle[1] * largeur) / (dehors[0] * 2);
+  return g;
+}
+
 /** Peint le mur nu : enduit ou pierres, soubassement, et les ombres portées des pièces (la lumière vient d'en haut à gauche). */
 function peindreMur(T, nom, l, h, ombres, { pierreJusqua = 0 }) {
   const P = PLANS[nom];
@@ -594,6 +728,10 @@ function peindreMur(T, nom, l, h, ombres, { pierreJusqua = 0 }) {
     ctx.fillStyle = `rgba(90, 50, 30, ${0.03 + hasard() * 0.05})`;
     const [x, y] = [Math.floor((hasard() * t.width) / 4) * 4, Math.floor((hasard() * t.height) / 4) * 4];
     for (let j = 0; j < 4; j++) ctx.fillRect(x + Math.floor(hasard() * 5) * 4, y + j * 4, 12 + Math.floor(hasard() * 7) * 4, 4);
+  }
+  // Les écailles de l'enduit : celles du dessin, décollées de leur fond, semées sur tout le mur.
+  if (P.ecailles) {
+    semerEcailles(ctx, image, P, hasard);
   }
   if (P.pierre && pierreJusqua) {
     const [px, py, pl, ph] = P.pierre;
@@ -639,9 +777,11 @@ function murPerce(l, h, trous, materiau) {
  * Un mur complet de l × h, tourné vers +z.
  * @param {{ T: object, nom: string, l: number, h: number, etages: number, devant: boolean, etalage?: string, materiauMur: Function }} o
  *   devant : le mur de la porte ; sinon un côté ou l'arrière, avec seulement des fenêtres.
+ *   libre : [x1, x2], la partie du mur que rien ne cache (une tour, une aile) : aucune fenêtre n'en dépasse, volets compris ;
+ *   aveugle : un mur sans fenêtre ;
  *   etalage : ce qu'il y a en vitrine ('vitrine_potions', 'vitrine_armes') ; rayures : les deux couleurs du store.
  */
-export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayures, materiauMur }) {
+export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayures, libre, aveugle, materiauMur }) {
   const P = PLANS[nom];
   const A = atelier(T[nom], P.ech, P.fer);
   const port = Boolean(P.port);
@@ -662,6 +802,13 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
   const hFenetre = F.cadre[3] / A.echelle;
   const hEtage = etages > 1 ? (h - RDC) / (etages - 1) : 0;
   const bas = P.pierre ? null : P.socle;
+  // Une fenêtre trop près d'une tour est écartée ; si elle toucherait alors ce qui est au milieu (de demi-largeur `milieu`), elle est retirée.
+  const demiFenetre = Math.max(...F.volets.flat().map(([px]) => Math.abs(px - F.cadre[0] - F.cadre[2] / 2))) / A.echelle + 0.04;
+  const degager = (xs, milieu = 0) => {
+    if (aveugle) return [];
+    if (!libre) return xs;
+    return xs.map((x) => Math.max(libre[0] + demiFenetre, Math.min(libre[1] - demiFenetre, x))).filter((x) => x === 0 || !milieu || Math.abs(x) >= milieu + demiFenetre);
+  };
   let passage = null; // le soubassement s'arrête à la porte
   const placerFenetre = (x, y) => {
     fenetre(A, P, trous, x, y);
@@ -671,8 +818,10 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     const n = devant && port ? 3 : devant ? 2 : Math.max(1, Math.floor(l / 2.5));
     const xs = large ? [...travees(1.3), 0].sort((a, b) => a - b) : devant && !port ? [-(l / 4 + 0.3), l / 4 + 0.3] : Array.from({ length: n }, (_, i) => (l / n) * (i + 0.5 - n / 2));
     const y = y1 + (hauteur - hFenetre) / 2 + (port ? 0.34 : F.bac ? 0.16 : 0.08);
-    for (const x of xs) placerFenetre(x, y);
-    return xs;
+    // Au-dessus d'une boutique, pas de fenêtre au milieu : c'est la place de l'enseigne.
+    const places = degager(devant && port ? xs.filter((x) => x) : xs);
+    for (const x of places) placerFenetre(x, y);
+    return places;
   };
 
   if (devant && P.boutique) {
@@ -694,7 +843,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     }
   } else if (devant) {
     passage = porte(A, P, trous, 0);
-    for (const x of large ? travees(1.5) : [-(l / 4 + 0.45), l / 4 + 0.45]) placerFenetre(x, 1.2);
+    for (const x of degager(large ? travees(1.5) : [-(l / 4 + 0.45), l / 4 + 0.45], 0.85)) placerFenetre(x, 1.2);
     if (P.poteau) for (const s of [-1, 1]) A.poutre(P.poteau, [s * 0.98, 0.4], [s * 0.98, RDC], { larg: 0.18, ep: 0.1, debout: true });
   } else {
     const xs = rangee(0.35, RDC - 0.4);
@@ -705,8 +854,9 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     const y1 = RDC + (e - 1) * hEtage;
     if (devant && P.balcon && e === 1) {
       const { demi, avance } = balcon(A, P, trous, l, y1);
-      if (large) for (const x of travees(demi)) placerFenetre(x, y1 + 0.1 + (hEtage - 0.15 - hFenetre) / 2 + 0.08);
-      if (T.panier_fleuri) objets.push(fleurir(T, 'panier_fleuri', [-1, 1].map((s) => bouquet(T, 'panier_fleuri', 0.95, s * (demi - 0.6), y1 + 0.42, avance + 0.02, s > 0))));
+      if (large) for (const x of degager(travees(demi), demi)) placerFenetre(x, y1 + 0.1 + (hEtage - 0.15 - hFenetre) / 2 + 0.08);
+      if (P.geraniums) objets.push(...geraniums(T, demi, y1 + 0.5, avance));
+      else if (T.panier_fleuri) objets.push(fleurir(T, 'panier_fleuri', [-1, 1].map((s) => bouquet(T, 'panier_fleuri', 0.95, s * (demi - 0.6), y1 + 0.42, avance + 0.02, s > 0))));
       continue;
     }
     const xs = rangee(y1 + 0.1, hEtage - 0.15);
@@ -722,7 +872,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
     for (const [a, b] of [[-l / 2, d], [f, l / 2]]) if (b - a > 0.05) A.poutre(bas, [a, 0.19], [b, 0.19], { larg: 0.38, ep: 0.13, ombre: 0 });
   }
   if (passage) {
-    const marche = port ? [22, 12, 24, 10] : P.pierre ? P.poutre : [20, 363, 100, 18];
+    const marche = port ? [22, 12, 24, 10] : P.pierre || P.chaines ? P.poutre : [20, 363, 100, 18];
     A.poutre(marche, [passage.x1 - 0.12, 0.04], [passage.x2 + 0.12, 0.04], { larg: 0.09, ep: 0.68, ombre: 0 });
   }
   // Chaînes de pierre aux angles de la maison rose.
@@ -747,7 +897,7 @@ export function construireFacade({ T, nom, l, h, etages, devant, etalage, rayure
   const matiere = materiauMur(T[nom]);
   matiere.vertexColors = true;
   matiere.side = THREE.DoubleSide;
-  g.add(A.objet(matiere));
+  if (!aveugle || bas) g.add(A.objet(matiere)); // un mur aveugle sans soubassement n'a aucune pièce en relief
   if (V) {
     const bois = materiauMur(T.facade_maison_a);
     bois.vertexColors = true;
@@ -774,6 +924,22 @@ function bouquet(T, nom, largeur, x, y, z, miroir = false) {
   }
   g.computeVertexNormals();
   return g.translate(x, y + h / 2, z);
+}
+
+/** Deux jardinières de géraniums accrochées au garde-corps d'un balcon : le bac de pierre et ses fleurs, en deux rangs bombés. */
+function geraniums(T, demi, y, avance) {
+  const l = Math.min(1.3, demi * 0.7);
+  const bacs = [-1, 1].map((s) => {
+    const bac = new THREE.Mesh(new THREE.BoxGeometry(l * 0.78, 0.22, 0.3), new THREE.MeshLambertMaterial({ color: '#d8ab6c' }));
+    bac.position.set(s * (demi - l * 0.55), y + 0.1, avance + 0.12);
+    bac.castShadow = true;
+    return bac;
+  });
+  const rangs = [-1, 1].flatMap((s) => [
+    bouquet(T, 'geraniums', l, s * (demi - l * 0.55), y, avance + 0.2, s > 0),
+    bouquet(T, 'geraniums', l * 0.92, s * (demi - l * 0.55), y + 0.08, avance + 0.02, s < 0),
+  ]);
+  return [...bacs, fleurir(T, 'geraniums', rangs)];
 }
 
 /** Tous les bouquets d'un mur en un seul objet par image. */
