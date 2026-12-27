@@ -9,6 +9,20 @@ export const HAUT = 3;
 const MUR = -17; // pied du mur qui retient la terrasse
 const ESCALIER = { demi: 3, bas: -10.8, haut: MUR };
 
+/**
+ * La petite colline, à l'est de la terrasse : on y monte entre les arbres jusqu'à l'annexe de la résidence. `pied` : le z où elle
+ * commence ; `nappe` : ce que couvre son herbe ; arbres : [image, x, z, largeur].
+ */
+export const COLLINE = {
+  haut: 2.3,
+  pied: -25.4,
+  nappe: { x1: 13.6, z1: -46, x2: 32.4, z2: -23.4 },
+  arbres: [
+    ['arbre_porte_sud', 17.5, -27.2, 3], ['cerisier', 25.2, -26.6, 3.2], ['arbre_porte_sud', 26.8, -30.4, 3.6], ['cerisier', 17.2, -31.2, 3], ['arbre_porte_sud', 26.2, -34.4, 3.2],
+    ['buisson_rond', 19, -25.5, 1.4], ['buisson_fleuri', 24, -29, 1.9], ['buisson_rond', 18.6, -29.4, 1.4], ['buisson_fleuri', 18.3, -34.2, 1.9], ['buisson_rond', 24.6, -32.4, 1.5], ['buisson_baies', 24.6, -35, 1.7],
+  ],
+};
+
 export const LIEUX_SHIROTSUME = {
   arrivee: [0, 25.6], // en venant de la carte
   sortieCarte: 28.2, // au-delà de ce z, on retourne sur la carte
@@ -23,6 +37,8 @@ export const LIEUX_SHIROTSUME = {
   indicateur: { x: 5.3, z: 9.3 },
   grille: { z: -26.4 },
   manoir: { z: -37 },
+  annexe: { x: 21.7, z: -39.4, l: 7.6, p: 5 }, // au bout de l'aile de l'est
+  fenetre: { x: 21.7, z: -36 }, // entrouverte : on entre par là
   // Le petit manoir de Kaby Melon, au bout de la rue de l'est : `z` est le pied de sa façade, `cloture` le bord de sa cour.
   melon: { x: 36, z: -5.6, porte: { x: 36, z: -2.2 }, perron: { demi: 1.9, dessus: 2.1, bas: 3.2, haut: 0.51 }, cloture: { z: 4.2, x1: 26.6, x2: 45.4, ouverture: 1.9 } },
   // Maisons basses : une ou deux rangées de fenêtres, jamais plus.
@@ -66,6 +82,7 @@ export const LIEUX_SHIROTSUME = {
     { x1: 22, z1: MUR + 0.6, x2: 47, z2: 21.4 }, // le quartier de l'est
     { x1: -ESCALIER.demi, z1: MUR - 2, x2: ESCALIER.demi, z2: ESCALIER.bas + 1 },
     { x1: -23.5, z1: -25.9, x2: 23.5, z2: MUR - 1 }, // la terrasse, jusqu'à la grille
+    { x1: 16.6, z1: -36.5, x2: 26.6, z2: -24.5 }, // la petite colline
   ],
   murs: [
     ...[-1, 1].flatMap((s) => {
@@ -78,7 +95,7 @@ export const LIEUX_SHIROTSUME = {
   ],
 };
 
-export const BORNES_SHIROTSUME = { x1: -24, x2: 48, z1: -27, z2: 30 };
+export const BORNES_SHIROTSUME = { x1: -24, x2: 48, z1: -37, z2: 30 };
 
 /** Les marches du petit manoir : 0 devant, `haut` sur le perron. */
 function hauteurPerron(x, z) {
@@ -88,17 +105,25 @@ function hauteurPerron(x, z) {
   return p.haut * Math.min(1, (p.bas - d) / (p.bas - p.dessus));
 }
 
-/** Hauteur du sol : 0 en ville, HAUT sur la terrasse, la pente de l'escalier entre les deux, et le perron de Kaby Melon. */
-export function hauteurShirotsume(x, z) {
-  if (z <= MUR) return HAUT;
-  if (Math.abs(x) > ESCALIER.demi + 0.05 || z >= ESCALIER.bas) return hauteurPerron(x, z);
-  return (HAUT * (ESCALIER.bas - z)) / (ESCALIER.bas - ESCALIER.haut);
-}
-
 const adoucir = (a, b, v) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
+/** La petite colline, au-dessus de la terrasse : une bosse ronde, plate en haut, qui s'adosse à l'annexe. */
+export function hauteurColline(x, z) {
+  const { haut, pied } = COLLINE;
+  return haut * adoucir(pied, pied - 7.4, z) * adoucir(14, 18.6, x) * adoucir(32, 27, x) * adoucir(-45.5, -41, z);
+}
+/** Le milieu de son sentier. */
+export const sentierColline = (z) => 21.4 + Math.sin((z + 25) * 0.45) * 0.9;
+
+/** Hauteur du sol : 0 en ville, HAUT sur la terrasse (et la petite colline dessus), la pente de l'escalier entre les deux, et le perron de Kaby Melon. */
+export function hauteurShirotsume(x, z) {
+  if (z <= MUR) return HAUT + hauteurColline(x, z);
+  if (Math.abs(x) > ESCALIER.demi + 0.05 || z >= ESCALIER.bas) return hauteurPerron(x, z);
+  return (HAUT * (ESCALIER.bas - z)) / (ESCALIER.bas - ESCALIER.haut);
+}
 
 /**
  * La caméra : la même que dans les autres villes, mais en montant vers le manoir elle descend derrière l'équipe et lève
@@ -106,7 +131,8 @@ const adoucir = (a, b, v) => {
  */
 export function cameraShirotsume({ x, z }) {
   const enHaut = z <= MUR;
-  const part = adoucir(-5.5, -13.5, z) * (enHaut ? 1 : 1 - adoucir(3.6, 7, Math.abs(x)));
+  // Sur la petite colline, on ne regarde plus le manoir mais ses pieds : la caméra revient sur l'équipe.
+  const part = adoucir(-5.5, -13.5, z) * (enHaut ? 1 - 0.85 * adoucir(14, 19, x) * adoucir(-22, -29, z) : 1 - adoucir(3.6, 7, Math.abs(x)));
   const sol = hauteurShirotsume(x, z);
   // À l'entrée de la ville aussi, on lève un peu les yeux : le manoir se voit au bout de la rue.
   const sud = adoucir(15, 24, z);

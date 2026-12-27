@@ -9,6 +9,7 @@
  *   --ecran 1920x540  taille de la fenêtre (1280x720) ; à essayer en large pour tout fond de combat
  *   --equipe a,b    (natsu,happy,lucy)   --niveau n (5)   --cles cle_tonnecorne,cle_plue (clés de Lucy)
  *   --commandes "Invocation>Clé d'or>Tauros"  joue d'abord ces commandes (les autres attaquent), puis photographie au menu suivant
+ *   --drapeaux a,b   drapeaux de l'histoire (passage_gagne : Lucy lit pendant le combat)
  *   --poses menu,ko   seulement ces images
  *
  * Images : menu, attaque, magie, degats, affaibli, ko.
@@ -17,7 +18,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { accelerateur, ADRESSE, jouerTour, lancerNavigateur, lireCommandes, lireOptions, ouvrirPage, preparerEquipe } from './commun.mjs';
 
-const o = lireOptions(['sortie', 'combat', 'ennemis', 'lieu', 'equipe', 'niveau', 'cles', 'ecran', 'commandes', 'poses']);
+const o = lireOptions(['sortie', 'combat', 'ennemis', 'lieu', 'equipe', 'niveau', 'cles', 'drapeaux', 'ecran', 'commandes', 'poses']);
 if (!o.sortie || (!o.combat && !o.ennemis)) {
   console.error('Usage : combat.mjs --sortie <dossier> --combat <id> | --ennemis a,b [--lieu hakobe] [--equipe …] [--niveau n] [--cles …]');
   process.exit(1);
@@ -34,7 +35,7 @@ try {
   await page.waitForFunction(() => window.__exploration && window.__aller, null, { timeout: 90000 });
   await page.evaluate(() => (window.__test.rapide = true));
   await page.waitForTimeout(1200); // fin du fondu d'arrivée
-  await page.evaluate(preparerEquipe, { equipe: (o.equipe ?? 'natsu,happy,lucy').split(','), niveau: Number(o.niveau ?? 5), cles: o.cles?.split(',') });
+  await page.evaluate(preparerEquipe, { equipe: (o.equipe ?? 'natsu,happy,lucy').split(','), niveau: Number(o.niveau ?? 5), cles: o.cles?.split(','), drapeaux: o.drapeaux });
   const [nom, params] = o.combat
     ? ['histoire', { combat: o.combat, graine: 1 }]
     : ['rencontre', { ennemis: o.ennemis.split(','), graine: 1, position: { x: 0, z: 0 }, retour: o.lieu && { nom: o.lieu, params: {} } }];

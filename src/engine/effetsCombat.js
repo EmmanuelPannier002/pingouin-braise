@@ -279,6 +279,56 @@ export function creerPousse() {
   }));
 }
 
+/** Trois lettres de lumière qui s'échappent des pages (5 × 5). */
+const LETTRES = [['.##..', '...#.', '.###.', '#..#.', '.####'], ['#....', '#.##.', '##..#', '#...#', '.###.'], ['.###.', '#...#', '####.', '#....', '.####']];
+
+/**
+ * Le livre ouvert que tient quelqu'un plongé dans sa lecture : une page se tourne de temps en temps, des lettres dorées montent.
+ * Vu de trois quarts, pages vers la droite (vers le visage d'un héros). `userData.animer(temps)` à chaque image.
+ */
+export function creerLivreOuvert() {
+  const dessiner = (page) => toilePixel(22, 18, (ctx) => {
+    const trait = (couleur, points) => {
+      ctx.fillStyle = couleur;
+      for (const [x, y, l, h] of points) ctx.fillRect(x, y, l, h);
+    };
+    // La couverture, avec son bord sombre, puis les deux pages bombées et leur tranche.
+    trait('#3a1a10', [[1, 6, 9, 10], [12, 6, 9, 10], [9, 8, 4, 10]]);
+    trait('#c8842a', [[2, 7, 8, 8], [12, 7, 8, 8], [10, 9, 2, 8]]);
+    trait('#ffd873', [[2, 14, 7, 1], [13, 14, 7, 1]]);
+    trait('#b89c6c', [[3, 5, 7, 9], [12, 5, 7, 9]]);
+    trait('#fff6dc', [[3, 4, 6, 9], [13, 4, 6, 9], [9, 5, 1, 9], [12, 5, 1, 9]]);
+    trait('#e2cfa4', [[10, 6, 2, 9]]);
+    trait('#8a7458', [[4, 6, 4, 1], [4, 8, 5, 1], [4, 10, 3, 1], [14, 6, 4, 1], [13, 8, 5, 1], [14, 10, 4, 1]]);
+    if (page === 1) trait('#fffdf2', [[13, 2, 5, 9], [12, 4, 1, 9]]);
+    if (page === 2) trait('#fffdf2', [[10, 0, 2, 13]]);
+    if (page === 3) trait('#fffdf2', [[4, 2, 5, 9], [9, 4, 1, 9]]);
+  });
+  const g = new THREE.Group();
+  const pages = [0, 1, 2, 3].map((k) => plaque(dessiner(k), { centre: true }));
+  const lettres = LETTRES.map((motif) => plaque(toilePixel(7, 7, (ctx) => {
+    for (const [couleur, d] of [['#7a4a10', 1], ['#fff0a8', 0]]) {
+      ctx.fillStyle = couleur;
+      motif.forEach((ligne, y) => [...ligne].forEach((c, x) => c === '#' && ctx.fillRect(x + d, y + d, 1, 1)));
+    }
+  }), { centre: true }));
+  for (const m of [...pages, ...lettres]) m.renderOrder = 21; // devant celui qui le tient
+  for (const m of pages) m.material.color.set('#b9aa92'); // du papier, pas une lampe
+  g.add(...pages, ...lettres);
+  g.userData.animer = (temps) => {
+    // Une page se tourne toutes les 2,2 s.
+    const t = temps % 2.2;
+    const page = t < 0.45 ? 1 + Math.floor(t / 0.15) : 0;
+    pages.forEach((m, k) => (m.visible = k === page));
+    lettres.forEach((m, k) => {
+      const u = (temps / 1.8 + k / 3) % 1;
+      m.position.set(Math.sin(u * 5 + k * 2) * 0.14 - 0.05, 0.25 + u * 0.75, 0.02);
+      m.scale.setScalar(u < 0.75 ? 1 : (1 - u) * 4);
+    });
+  };
+  return g;
+}
+
 /** Une graine vole en cloche d'un point à l'autre. */
 export async function lancerGraine(scene, animateur, de, vers) {
   const graine = plaque(toilePixel(9, 9, (ctx) => boule(ctx, 4, 4, 4, 4, ['#2a1a10', '#6b4526', '#a8743c', '#d8a860', '#fff0c0'])), { centre: true });
