@@ -1,21 +1,60 @@
 /**
- * Les alentours d'une ville : des quartiers entiers derrière un séparateur que le joueur ne franchit pas.
- *  - canaux : des bras d'eau entre deux quais ;
- *  - terrasses : la ville monte en gradins, derrière des murs de soutènement et des balustrades ;
- *  - grilles : un muret, une grille en fer forgé et une haie, puis des rues au même niveau.
+ * De quoi entourer une ville de quartiers où le joueur ne va pas (pas encore) : murs de pierre, balustrades, portails,
+ * escaliers, canaux, et des maisons copiées à partir de quelques modèles. Voir terrassesMagnolia.js et canauxHargeon.js.
  *
- * Les maisons lointaines sont des copies de quelques modèles (InstancedMesh) : une centaine de maisons coûte
- * à peu près autant à dessiner que les modèles seuls.
+ * Tout ce qui se répète est dessiné ensemble (InstancedMesh), par quartier : ce qui est hors de l'écran ne coûte rien.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { filtrerDecor } from '../../engine/textures.js';
+import { toile } from './armurerie.js';
 
-/** Un groupe d'objets réduit à une forme par matière. */
+const PIERRE = 3.4; // une image de pierre couvre 3,4 unités
+
+/** Le rectangle `r` privé des rectangles `trous`. */
+export function decouper(r, trous) {
+  return trous.reduce(
+    (restes, t) =>
+      restes.flatMap((a) => {
+        if (t.x1 >= a.x2 || t.x2 <= a.x1 || t.z1 >= a.z2 || t.z2 <= a.z1) return [a];
+        const [z1, z2] = [Math.max(a.z1, t.z1), Math.min(a.z2, t.z2)];
+        return [
+          { x1: a.x1, x2: a.x2, z1: a.z1, z2: z1 },
+          { x1: a.x1, x2: a.x2, z1: z2, z2: a.z2 },
+          { x1: a.x1, x2: t.x1, z1, z2 },
+          { x1: t.x2, x2: a.x2, z1, z2 },
+        ].filter((b) => b.x2 - b.x1 > 0.01 && b.z2 - b.z1 > 0.01);
+      }),
+    [r],
+  );
+}
+
+/** Les morceaux de la ligne droite `de` → `a` qui restent hors des rectangles `trous` (une porte, un escalier). */
+export function couper([x1, z1], [x2, z2], trous) {
+  const vertical = x1 === x2;
+  const [debut, fin] = vertical ? [z1, z2] : [x1, x2];
+  const sens = Math.sign(fin - debut);
+  const touche = trous.filter((t) => (vertical ? x1 >= t.x1 && x1 <= t.x2 : z1 >= t.z1 && z1 <= t.z2));
+  const bords = touche.map((t) => (vertical ? [t.z1, t.z2] : [t.x1, t.x2])).sort((a, b) => sens * (a[0] - b[0]));
+  const morceaux = [];
+  let ici = debut;
+  for (const [min, max] of bords) {
+    const [entree, sortie] = sens > 0 ? [min, max] : [max, min];
+    if (sens * (entree - ici) > 0.01 && sens * (fin - entree) > 0) morceaux.push([ici, entree]);
+    if (sens * (sortie - ici) > 0) ici = sortie;
+  }
+  if (sens * (fin - ici) > 0.01) morceaux.push([ici, fin]);
+  return morceaux.map(([a, b]) => (vertical ? [[x1, a], [x1, b]] : [[a, z1], [b, z1]]));
+}
+
+/** Un groupe d'objets réduit à une forme par matière, et la liste de ses halos (sprites). */
 function fondre(objet) {
   objet.updateMatrixWorld(true);
   const lots = new Map();
+  const halos = [];
   objet.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh) return;
+    if (o.isSprite) halos.push({ mat: o.material, taille: o.scale.x, position: o.getWorldPosition(new THREE.Vector3()) });
+    if (!o.isMesh) return;
     const mats = [o.material].flat();
     const source = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
     const total = source.attributes.position.count;
@@ -25,8 +64,8 @@ function fondre(objet) {
       if (!mat || mat.visible === false) continue;
       const fin = Math.min(total, start + count);
       const couleurs = Boolean(mat.vertexColors && source.attributes.color);
-      const r = mat.map?.repeat;
-      const cle = [mat.type, mat.map?.source.uuid, r?.x, r?.y, mat.map?.offset.x, mat.map?.offset.y, mat.color?.getHex(), mat.side, mat.alphaTest, mat.transparent, mat.opacity, couleurs].join('|');
+      const t = mat.map;
+      const cle = [mat.type, t?.source.uuid, t?.repeat.x, t?.repeat.y, t?.offset.x, t?.offset.y, mat.color?.getHex(), mat.side, mat.alphaTest, mat.transparent, mat.opacity, couleurs, o.renderOrder].join('|');
       const geo = new THREE.BufferGeometry();
       for (const [nom, taille] of [['position', 3], ['normal', 3], ['uv', 2], ...(couleurs ? [['color', source.attributes.color.itemSize]] : [])]) {
         const a = source.attributes[nom];
@@ -39,227 +78,250 @@ function fondre(objet) {
       lots.get(cle).geos.push(geo);
     }
   });
-  return [...lots.values()].map(({ mat, geos, ordre }) => ({ mat, ordre, geo: mergeGeometries(geos) }));
+  return { halos, formes: [...lots.values()].map(({ mat, geos, ordre }) => ({ mat, ordre, geo: mergeGeometries(geos) })) };
 }
 
-/** Des copies d'un objet, une par place { x, y, z, tour, echelle }. */
+/** Le quartier d'une place : à l'ouest, à l'est, et plus au nord ; chacun se dessine seulement s'il est à l'écran. */
+const quartier = ({ x, z }) => `${x < 0 ? 'o' : 'e'}${z < -29 ? 'n' : ''}`;
+
+/** Des copies d'un objet, une par place { x, y?, z, tour? }. */
 function copier(scene, objet, places) {
   if (!objet || !places.length) return;
+  const { formes, halos } = fondre(objet);
   const repere = new THREE.Object3D();
-  for (const { mat, geo, ordre } of fondre(objet)) {
-    const m = new THREE.InstancedMesh(geo, mat, places.length);
-    places.forEach((p, i) => {
-      repere.position.set(p.x, p.y ?? 0, p.z);
-      repere.rotation.y = p.tour ?? 0;
-      repere.scale.setScalar(p.echelle ?? 1);
-      repere.updateMatrix();
-      m.setMatrixAt(i, repere.matrix);
-    });
-    m.renderOrder = ordre;
-    m.frustumCulled = false;
-    scene.add(m);
+  const matrice = (p) => {
+    repere.position.set(p.x, p.y ?? 0, p.z);
+    repere.rotation.y = p.tour ?? 0;
+    repere.updateMatrix();
+    return repere.matrix;
+  };
+  const groupes = new Map();
+  for (const p of places) groupes.set(quartier(p), [...(groupes.get(quartier(p)) ?? []), p]);
+  for (const groupe of groupes.values()) {
+    for (const { mat, geo, ordre } of formes) {
+      const m = new THREE.InstancedMesh(geo, mat, groupe.length);
+      groupe.forEach((p, i) => m.setMatrixAt(i, matrice(p)));
+      m.renderOrder = ordre;
+      m.computeBoundingSphere();
+      scene.add(m);
+    }
+  }
+  // Les lueurs des lanternes : un seul nuage de points par lueur du modèle.
+  for (const h of halos) {
+    const points = places.map((p) => h.position.clone().applyMatrix4(matrice(p)));
+    // (un point de taille 1 paraît tan(19°) fois plus petit qu'un sprite de taille 1, avec la caméra de l'exploration)
+    const mat = new THREE.PointsMaterial({ map: h.mat.map, color: h.mat.color, size: h.taille / Math.tan(THREE.MathUtils.degToRad(19)), blending: h.mat.blending, depthWrite: false, transparent: true });
+    scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(points), mat));
   }
 }
 
-/** Le rectangle `r` privé des rectangles `trous`. */
-export function decouper(r, trous) {
-  let restes = [r];
-  for (const t of trous) {
-    restes = restes.flatMap((a) => {
-      if (t.x1 >= a.x2 || t.x2 <= a.x1 || t.z1 >= a.z2 || t.z2 <= a.z1) return [a];
-      const [z1, z2] = [Math.max(a.z1, t.z1), Math.min(a.z2, t.z2)];
-      return [
-        { x1: a.x1, x2: a.x2, z1: a.z1, z2: z1 },
-        { x1: a.x1, x2: a.x2, z1: z2, z2: a.z2 },
-        { x1: a.x1, x2: t.x1, z1, z2 },
-        { x1: t.x2, x2: a.x2, z1, z2 },
-      ].filter((b) => b.x2 - b.x1 > 0.01 && b.z2 - b.z1 > 0.01);
-    });
-  }
-  return restes;
+/** Le dessus d'une marche : de longues dalles claires, le nez usé et brillant côté ville. `decale` change les joints. */
+export function dalleDeMarche(largeur, decale) {
+  return toile(Math.round(largeur * 20), 16, (ctx, l, h) => {
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < l; x++) {
+        const grain = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + decale * 37.7) * 43758.5453) % 1;
+        const c = 196 + Math.floor(grain * 3) * 9 - (y < 3 ? 26 : 0);
+        ctx.fillStyle = `rgb(${c}, ${c - 14}, ${c - 42})`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    ctx.fillStyle = '#7d6a50';
+    for (let x = decale % 2 ? 24 : 46; x < l; x += 47) ctx.fillRect(x, 0, 1, h);
+    ctx.fillStyle = '#f6ecd4';
+    ctx.fillRect(0, h - 3, l, 2);
+  }).map;
 }
 
 /**
- * @param o  { matiere(nom, rx, ry), pierre(l, h, teinte), sol(nom, rect, y), eau() → matière }
+ * Les outils pour bâtir des alentours dans `scene`.
+ * @param o  { pierre() → matière de pierre (image de 3,4 unités), quai(rx, ry) → matière du bord de quai }
  */
 export function creerAlentours(scene, o) {
   const fer = new THREE.MeshLambertMaterial({ color: '#2b3140' });
-  const or = new THREE.MeshLambertMaterial({ color: '#d9a93e' });
-  const joindre = (objet, x, z, y = 0) => {
+  const or = new THREE.MeshLambertMaterial({ color: '#c99a3a' });
+  const maconnerie = new Map(); // un groupe par quartier, fondu à la fin
+  const matieres = new Map();
+  const pierre = (teinte) => {
+    if (!matieres.has(teinte)) {
+      const m = o.pierre();
+      m.color.set(teinte);
+      matieres.set(teinte, m);
+    }
+    return matieres.get(teinte);
+  };
+  const [MUR, CONTREFORT, CLAIR, SOCLE] = ['#dcd8cf', '#c9c4ba', '#f4efe4', '#d0cbc0'].map(pierre);
+  const LISSE = new THREE.MeshLambertMaterial({ color: '#c9b690' });
+
+  /** Un bloc de pierre : l'image garde partout la même taille de pierres. */
+  function bloc(l, h, p, mat) {
+    const geo = new THREE.BoxGeometry(l, h, p);
+    const uv = geo.attributes.uv;
+    [[p, h], [p, h], [l, p], [l, p], [l, h], [l, h]].forEach(([a, b], face) => {
+      for (let i = face * 4; i < face * 4 + 4; i++) uv.setXY(i, (uv.getX(i) * a) / PIERRE, (uv.getY(i) * b) / PIERRE);
+    });
+    return new THREE.Mesh(geo, mat);
+  }
+  const poser = (objet, x, y, z, tour = 0) => {
     objet.position.set(x, y, z);
-    scene.add(objet);
+    objet.rotation.y = tour;
+    const cle = quartier({ x, z });
+    if (!maconnerie.has(cle)) maconnerie.set(cle, new THREE.Group());
+    maconnerie.get(cle).add(objet);
     return objet;
   };
-  const bloc = (l, h, p, mat) => new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mat);
+  const barreau = (l, h, p, mat) => new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mat);
 
-  function pilier(h, dore = false) {
+  function pilier(h, portail) {
     const g = new THREE.Group();
-    const corps = bloc(0.7, h, 0.7, o.pierre(0.7, h, '#c4bcab'));
-    corps.position.y = h / 2;
-    const pied = bloc(0.86, 0.3, 0.86, o.pierre(0.86, 0.3, '#b3ab9b'));
-    pied.position.y = 0.15;
-    const chapeau = bloc(0.92, 0.2, 0.92, o.pierre(0.92, 0.3, '#ddd5c4'));
-    chapeau.position.y = h + 0.1;
-    const boule = new THREE.Mesh(new THREE.SphereGeometry(dore ? 0.2 : 0.25, 14, 10), dore ? fer : o.pierre(0.6, 0.6, '#ddd5c4'));
-    boule.position.y = h + 0.42;
-    g.add(pied, corps, chapeau, boule);
+    const ajouter = (m, y) => ((m.position.y = y), g.add(m));
+    ajouter(bloc(0.86, 0.3, 0.86, SOCLE), 0.15);
+    ajouter(bloc(0.7, h, 0.7, MUR), h / 2);
+    ajouter(bloc(0.94, 0.14, 0.94, CLAIR), h + 0.03);
+    ajouter(bloc(0.76, 0.12, 0.76, SOCLE), h + 0.16);
+    ajouter(new THREE.Mesh(new THREE.SphereGeometry(portail ? 0.24 : 0.22, 12, 8), LISSE), h + 0.42);
     return g;
   }
 
-  /** Une travée de séparateur de longueur l, le long de x, centrée. */
+  /** Une travée de longueur l, le long de x, centrée : balustrade de pierre, ou battant de portail en fer forgé. */
   function travee(type, l) {
     const g = new THREE.Group();
+    const ajouter = (m, x, y) => (m.position.set(x, y, 0), g.add(m));
     if (type === 'balustrade') {
-      const bas = bloc(l, 0.28, 0.5, o.pierre(l, 0.3, '#b9b1a0'));
-      bas.position.y = 0.14;
-      const main = bloc(l, 0.2, 0.52, o.pierre(l, 0.3, '#ddd5c4'));
-      main.position.y = 1.12;
-      g.add(bas, main);
-      const profil = [[0.09, 0], [0.13, 0.05], [0.08, 0.12], [0.16, 0.3], [0.13, 0.45], [0.07, 0.62], [0.12, 0.7], [0.12, 0.75]].map(([r, y]) => new THREE.Vector2(r, y));
-      const forme = new THREE.LatheGeometry(profil, 8);
-      const n = Math.round(l / 0.44);
-      const mat = new THREE.MeshLambertMaterial({ color: '#c2ab84' });
-      for (let i = 0; i < n; i++) {
-        const b = new THREE.Mesh(forme, mat);
-        b.position.set(-l / 2 + ((i + 0.5) * l) / n, 0.28, 0);
-        g.add(b);
-      }
+      ajouter(bloc(l, 0.28, 0.5, SOCLE), 0, 0.14);
+      ajouter(bloc(l, 0.18, 0.54, CLAIR), 0, 1.12);
+      const profil = [[0.13, 0], [0.08, 0.12], [0.16, 0.32], [0.07, 0.6], [0.13, 0.75]].map(([r, y]) => new THREE.Vector2(r, y));
+      const forme = new THREE.LatheGeometry(profil, 6);
+      const n = Math.round(l / 0.46);
+      for (let i = 0; i < n; i++) ajouter(new THREE.Mesh(forme, LISSE), -l / 2 + ((i + 0.5) * l) / n, 0.28);
       return g;
     }
-    // Grille : un muret, deux traverses, des barreaux à pointe dorée.
-    const portail = type === 'portail';
-    const h = portail ? 2.7 : 2;
-    const muret = portail ? 0.08 : 0.62;
-    if (!portail) {
-      const bas = bloc(l, 0.55, 0.48, o.pierre(l, 0.55, '#b9b1a0'));
-      bas.position.y = 0.275;
-      const dessus = bloc(l, 0.12, 0.6, o.pierre(l, 0.3, '#ddd5c4'));
-      dessus.position.y = 0.6;
-      g.add(bas, dessus);
-    }
-    for (const y of [muret + 0.18, h - 0.3]) {
-      const t = bloc(l, 0.07, 0.07, fer);
-      t.position.y = y;
-      g.add(t);
-    }
-    const n = Math.round(l / 0.3);
+    for (const y of [0.26, 2.3]) ajouter(barreau(l, 0.08, 0.08, fer), 0, y);
+    const n = 2 * Math.round(l / 0.6);
     for (let i = 0; i < n; i++) {
       const x = -l / 2 + ((i + 0.5) * l) / n;
-      // Le haut d'un portail monte en arc vers le milieu.
-      const haut = h + (portail ? 0.7 * Math.cos((x / l) * Math.PI) : 0);
-      const b = bloc(0.06, haut - muret, 0.06, fer);
-      b.position.set(x, (haut + muret) / 2, 0);
-      const pointe = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 6), or);
-      pointe.position.set(x, haut + 0.1, 0);
-      g.add(b, pointe);
-      if (i % 2 === 0) {
-        const anneau = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 5, 12), fer);
-        anneau.position.set(x + l / n / 2, h - 0.46, 0);
-        g.add(anneau);
-      }
+      const haut = 2.6 + 0.7 * Math.cos((x / l) * Math.PI); // le haut monte en arc vers le milieu
+      ajouter(barreau(0.065, haut - 0.08, 0.065, fer), x, (haut + 0.08) / 2);
+      ajouter(new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 5), or), x, haut + 0.1);
+      if (i % 2 === 0) ajouter(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.024, 5, 10), fer), x + l / n / 2, 2.12);
     }
+    // Le montant du milieu, où les deux battants se ferment, et la serrure.
+    ajouter(barreau(0.12, 3.1, 0.12, fer), 0, 1.6);
+    ajouter(barreau(0.34, 0.4, 0.16, or), 0, 1.25);
     return g;
   }
 
   const travees = new Map();
   const piliers = [];
-  const noter = (cle, objet, place) => {
-    if (!travees.has(cle)) travees.set(cle, { objet, places: [] });
-    travees.get(cle).places.push(place);
-  };
   /** Un séparateur en ligne droite, découpé en travées entre des piliers. */
-  function ligne(type, [x1, z1], [x2, z2], y = 0, pas = 4) {
+  function ligne(type, [x1, z1], [x2, z2], y = 0) {
     const longueur = Math.hypot(x2 - x1, z2 - z1);
-    const n = Math.max(1, Math.round(longueur / pas));
+    const n = type === 'portail' ? 1 : Math.max(1, Math.round(longueur / 4));
     const l = longueur / n;
     const tour = -Math.atan2(z2 - z1, x2 - x1);
-    const cle = `${type}|${l.toFixed(2)}`;
+    // (les longueurs voisines partagent le même modèle, étiré d'un rien)
+    const cle = `${type}|${l.toFixed(1)}`;
+    if (!travees.has(cle)) travees.set(cle, { objet: travee(type, l), places: [] });
     for (let i = 0; i <= n; i++) {
       const place = (t) => ({ x: x1 + (x2 - x1) * t, z: z1 + (z2 - z1) * t, y, tour });
       const p = place(i / n);
-      if (!piliers.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.5)) piliers.push({ ...p, haut: type === 'portail' ? 2.9 : type === 'grille' ? 2 : 1.3 });
-      if (i < n) noter(cle, travees.get(cle)?.objet ?? travee(type, l), place((i + 0.5) / n));
+      const haut = type === 'portail' ? 2.7 : 1.25;
+      const voisin = piliers.find((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.6 && q.y === y);
+      if (!voisin) piliers.push({ ...p, haut });
+      else voisin.haut = Math.max(voisin.haut, haut);
+      if (i < n) travees.get(cle).places.push(place((i + 0.5) / n));
     }
   }
 
-  /** Un bras de canal : rectangle d'eau, ses murs de quai sur les côtés donnés ('o', 'e', 'n', 's'). */
-  function canal(r, cotes, niveau = -0.61) {
-    const [l, p] = [r.x2 - r.x1, r.z2 - r.z1];
-    // (un simple mur de quai n'a pas d'eau à lui)
-    const lit = new THREE.Mesh(new THREE.PlaneGeometry(l, p), o.eau(r));
-    lit.rotation.x = -Math.PI / 2;
-    if (l > 0.1 && p > 0.1) joindre(lit, (r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2, niveau);
-    for (const c of cotes) {
-      const vertical = c === 'o' || c === 'e';
-      const long = vertical ? p : l;
-      const quai = bloc(long, 1, 0.5, o.matiere('bord_canal', long / 1.5, 1.2));
-      if (vertical) quai.rotation.y = Math.PI / 2;
-      joindre(quai, vertical ? (c === 'o' ? r.x1 : r.x2) : (r.x1 + r.x2) / 2, vertical ? (r.z1 + r.z2) / 2 : c === 'n' ? r.z1 : r.z2, -0.46);
-    }
-  }
-
-  /** Une terrasse pavée : le dessus, et ses murs de soutènement avec une corniche. */
-  function terrasse(r, y, bas = 0, cotes = ['s']) {
-    o.sol('sol_paves', r, y);
-    const [l, p] = [r.x2 - r.x1, r.z2 - r.z1];
+  /** Un mur de soutènement de `de` à `a`, tourné vers la droite de ce trajet : corniche et contreforts. */
+  function mur([x1, z1], [x2, z2], bas, y, { contreforts = true } = {}) {
+    const long = Math.hypot(x2 - x1, z2 - z1);
+    const tour = -Math.atan2(z2 - z1, x2 - x1);
     const h = y - bas;
-    for (const [cote, long, x, z, tour] of [
-      ['s', l, (r.x1 + r.x2) / 2, r.z2, 0],
-      ['o', p, r.x1, (r.z1 + r.z2) / 2, -Math.PI / 2],
-      ['e', p, r.x2, (r.z1 + r.z2) / 2, Math.PI / 2],
-    ]) {
-      if (!cotes.includes(cote)) continue;
-      const mur = new THREE.Mesh(new THREE.PlaneGeometry(long, h), o.pierre(long, h, '#b5ad9d'));
-      mur.rotation.y = tour;
-      joindre(mur, x, z, bas + h / 2);
-      const corniche = bloc(long, 0.22, 0.55, o.pierre(long, 0.4, '#d2cab9'));
-      corniche.rotation.y = tour;
-      joindre(corniche, x, z, y - 0.08);
-      // Des contreforts qui sortent du mur, tous les six mètres environ.
-      const n = Math.max(1, Math.round(long / 6));
-      for (let i = 0; i < n; i++) {
-        const t = -long / 2 + ((i + 0.5) * long) / n;
-        const c = bloc(0.9, h - 0.15, 0.5, o.pierre(0.9, h, '#a8a090'));
-        c.rotation.y = tour;
-        joindre(c, x + Math.cos(tour) * t, z - Math.sin(tour) * t, bas + (h - 0.15) / 2);
+    // Un point du mur : `t` le long, `d` vers l'extérieur.
+    const point = (t, d) => [(x1 + x2) / 2 + Math.cos(tour) * t + Math.sin(tour) * d, (z1 + z2) / 2 - Math.sin(tour) * t + Math.cos(tour) * d];
+    const assise = (l, haut, p, mat, t, d, yc) => {
+      const [x, z] = point(t, d);
+      poser(bloc(l, haut, p, mat), x, yc, z, tour);
+    };
+    assise(long, h - 0.02, 0.4, MUR, 0, -0.2, bas + (h - 0.02) / 2);
+    assise(long, 0.4, 0.24, SOCLE, 0, 0.06, bas + 0.2);
+    assise(long + 0.1, 0.2, 0.62, CLAIR, 0, -0.08, y - 0.08);
+    const n = contreforts ? Math.max(1, Math.round(long / 4.2)) : 0;
+    for (let i = 0; i < n; i++) {
+      const t = -long / 2 + ((i + 0.5) * long) / n;
+      assise(0.8, h - 0.5, 0.42, CONTREFORT, t, 0.1, bas + (h - 0.5) / 2);
+      assise(0.96, 0.18, 0.54, CLAIR, t, 0.1, y - 0.42);
+    }
+  }
+
+  /** Un escalier de pierre : `n` marches de profondeur `pas`, entre deux murets à gradins. sens : 'o', 'e' ou 'n'. */
+  function escalier({ x, z, largeur, sens, bas, y }, n, pas) {
+    const g = new THREE.Group();
+    const h = y - bas;
+    const demi = largeur / 2;
+    const sombre = new THREE.MeshLambertMaterial({ color: '#8f7a5c' });
+    const claire = new THREE.MeshLambertMaterial({ color: '#d8c8a4' });
+    const dalles = [0, 1].map((k) => new THREE.MeshLambertMaterial({ color: '#fff0d6', map: filtrerDecor(dalleDeMarche(largeur, k), { grosPixels: true }) }));
+    for (let k = 0; k < n; k++) {
+      const haut = ((k + 1) * h) / n;
+      const zc = -(k + 0.5) * pas;
+      const corps = barreau(largeur, haut - 0.1, pas, sombre);
+      corps.position.set(0, (haut - 0.1) / 2, zc);
+      const dalle = barreau(largeur, 0.1, pas + 0.08, claire);
+      dalle.position.set(0, haut - 0.05, zc + 0.04);
+      const dessus = new THREE.Mesh(new THREE.PlaneGeometry(largeur, pas + 0.08), dalles[k % 2]);
+      dessus.rotation.x = -Math.PI / 2;
+      dessus.position.set(0, haut + 0.004, zc + 0.04);
+      g.add(corps, dalle, dessus);
+    }
+    const gradins = 4;
+    const p = (n * pas) / gradins;
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < gradins; k++) {
+        const haut = ((k + 1) * h) / gradins + 0.5;
+        const muret = bloc(0.44, haut, p, MUR);
+        muret.position.set(s * (demi + 0.18), haut / 2, -(k + 0.5) * p);
+        const dessus = bloc(0.6, 0.14, p + 0.06, CLAIR);
+        dessus.position.set(s * (demi + 0.18), haut + 0.05, -(k + 0.5) * p);
+        g.add(muret, dessus);
       }
     }
+    poser(g, x, bas, z, { n: 0, o: Math.PI / 2, e: -Math.PI / 2 }[sens]);
   }
 
-  /** Un escalier de pierre qui monte vers `sens` ('o', 'e', 'n'), depuis le pied (x, z). */
-  function escalier(x, z, largeur, hauteur, sens, bas = 0) {
-    const n = Math.round(hauteur / 0.25);
-    const g = new THREE.Group();
-    const claire = new THREE.MeshLambertMaterial({ color: '#9c8a68' });
-    const bord = new THREE.MeshLambertMaterial({ color: '#d2bd92' });
-    const sombre = o.pierre(largeur, 0.3, '#8f887a');
-    for (let i = 0; i < n; i++) {
-      const h = ((i + 1) * hauteur) / n;
-      const marche = new THREE.Mesh(new THREE.BoxGeometry(largeur, h, 0.42), [sombre, sombre, claire, sombre, sombre, sombre]);
-      marche.position.set(0, h / 2, -(i + 0.5) * 0.4);
-      const nez = bloc(largeur, 0.07, 0.1, bord);
-      nez.position.set(0, h - 0.03, -i * 0.4 + 0.02);
-      g.add(marche, nez);
-    }
-    for (const s of [-1, 1]) {
-      const long = n * 0.4;
-      const rampe = bloc(0.4, 0.5, Math.hypot(long, hauteur) + 0.2, o.pierre(long, 0.5, '#cbc3b2'));
-      rampe.position.set(s * (largeur / 2 + 0.15), hauteur / 2 + 0.35, -long / 2);
-      rampe.rotation.x = Math.atan2(hauteur, long);
-      g.add(rampe);
-    }
-    g.rotation.y = { n: 0, o: Math.PI / 2, e: -Math.PI / 2 }[sens];
-    joindre(g, x, z, bas);
-    return n * 0.4;
+  /** Le mur de quai qui descend dans l'eau, de `de` à `a`. */
+  function quai([x1, z1], [x2, z2]) {
+    const long = Math.hypot(x2 - x1, z2 - z1);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(long, 1, 0.5), o.quai(long / 1.5, 1.2));
+    m.position.set((x1 + x2) / 2, -0.46, (z1 + z2) / 2);
+    m.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+    scene.add(m);
   }
 
   return {
-    ligne, canal, terrasse, escalier,
+    ligne, mur, escalier, quai,
     copier: (objet, places) => copier(scene, objet, places),
-    /** À appeler une fois tout posé : les travées et les piliers identiques sont dessinés ensemble. */
+    /** Des maisons réparties entre quelques modèles. */
+    lotir(modeles, places) {
+      // Sans carte de relief (leurs éléments sont déjà en volume) : un mur vu par la tranche y donnait un pixel invalide,
+      // que le halo du rendu étalait en grande tache blanche.
+      for (const m of modeles) {
+        m.traverse((objet) => {
+          for (const mat of objet.isMesh ? [objet.material].flat() : []) mat.bumpMap = null;
+        });
+      }
+      const lots = modeles.map(() => []);
+      places.forEach((p, i) => lots[(i * 3 + Math.round(Math.abs(p.x))) % modeles.length].push(p));
+      lots.forEach((lot, i) => copier(scene, modeles[i], lot));
+    },
+    /** À appeler une fois tout posé : la maçonnerie, les travées et les piliers sont dessinés ensemble. */
     finir() {
+      for (const g of maconnerie.values()) for (const { mat, geo } of fondre(g).formes) scene.add(new THREE.Mesh(geo, mat));
       for (const { objet, places } of travees.values()) copier(scene, objet, places);
       for (const haut of new Set(piliers.map((p) => p.haut))) copier(scene, pilier(haut, haut > 1.5), piliers.filter((p) => p.haut === haut));
     },
   };
 }
+
+/** Rotation d'une maison dont le modèle regarde le sud. */
+export const TOUR = { sud: 0, est: Math.PI / 2, ouest: -Math.PI / 2 };

@@ -10,9 +10,8 @@ import * as THREE from 'three';
 import { calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { etalEnVolume, lampadaire, ombreDouce } from './volumesVille.js';
 import { arbre } from '../../engine/decor.js';
+import { BARQUES, BOUTS_DE_PLACE, CANAUX, construireCanaux, QUARTIERS } from './canauxHargeon.js';
 import { creerLisiere } from './lisiere.js';
-import { decouper } from './alentours.js';
-import { alentoursHargeon, SOLS_HARGEON, VARIANTE } from './quartiersAlentour.js';
 import { briques, reglerTexturesDecor } from './decorVille.js';
 import { enRelief } from './relief.js';
 import { amarre, barqueEnVolume, navire, sillage } from './navires.js';
@@ -51,10 +50,10 @@ export const POINTS_HARGEON = {
   porteMagie: { x: -13, z: -10.9 },
   banc: { x: -8.2, z: 6.9 }, // bancs devant la fontaine-ancre
 };
-export const BORNES_HARGEON = { x1: -24, x2: 24, z1: -33, z2: 26 };
+export const BORNES_HARGEON = { x1: -24.4, x2: 24.4, z1: -33, z2: 26 };
 // Toute la ville est praticable (herbe comprise) : seuls les maisons, les objets
-// et le quai bloquent, pour éviter les murs invisibles.
-const ZONES_HARGEON = [{ x1: -23.5, z1: -32, x2: 23.5, z2: 25.5 }];
+// et les balustrades au bord de l'eau bloquent, pour éviter les murs invisibles.
+export const ZONES_HARGEON = [{ x1: -24.4, z1: -32, x2: 24.4, z2: 25.5 }];
 
 /** Points importants du port. */
 export const POINTS_PORT = {
@@ -736,16 +735,18 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   // Sols : herbe, pavés de la ville, quai de pierre, mer au nord.
   const paves = (graine) => texSol('sol_paves', textureSol('pave', 64, graine));
   const teintePave = (c) => (image('sol_paves') ? '#ffffff' : c);
-  const alentour = SOLS_HARGEON[VARIANTE];
-  for (const r of decouper({ x1: -80, z1: -34, x2: 80, z2: 60 }, alentour?.trous ?? [])) sol(scene, texSol('sol_herbe', textureSol('herbe', 64, 5)), r.x1, r.z1, r.x2, r.z2);
-  for (const r of alentour?.paves ?? []) sol(scene, paves(3), r.x1, r.z1, r.x2, r.z2, '#ffffff', 0.008);
+  sol(scene, texSol('sol_herbe', textureSol('herbe', 64, 5)), -25.2, -34, 25.2, 60);
+  // (la place, et les quartiers de l'autre côté des canaux)
+  for (const r of [...QUARTIERS, ...BOUTS_DE_PLACE]) sol(scene, paves(3), r.x1, r.z1, r.x2, r.z2, teintePave('#efe6d8'), 0.008);
   sol(scene, paves(3), -5, -32, 5, 30, teintePave('#efe6d8'), 0.01);
   // Ces dalles se recouvrent : chacune a sa hauteur, sinon le sol tremble quand la caméra bouge.
   sol(scene, paves(4), -18, -10, 18, 7, teintePave('#efe6d8'), 0.0115);
   sol(scene, paves(6), 5, -13, 18, -7, teintePave('#efe6d8'), 0.013);
-  sol(scene, paves(8), alentour ? -25.2 : -26, -34, alentour ? 25.2 : 26, -24.5, teintePave('#d8d4cc'), 0.0145);
+  sol(scene, paves(8), -25.2, -34, 25.2, -24.5, teintePave('#d8d4cc'), 0.0145);
   const eau = mer(scene, -80, -90, 80, -34);
-  bordure(scene, carte, -26, -34.4, 26, -33.8);
+  const canaux = CANAUX.map((r) => mer(scene, r.x1, r.z1, r.x2, r.z2));
+  const courant = [eau, ...canaux].map((tex) => tex.offset.clone());
+  bordure(scene, carte, -25.2, -34.4, 25.2, -33.8);
 
   // Maisons le long de la grand-rue (toits bleus et ocre de bord de mer).
   const toits = ['#4f6a8f', '#b4523a', '#4f6a8f', '#c0663f'];
@@ -869,6 +870,7 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
       { type: 'peche', x: 12, z: -37.4, largeur: 7.5 },
       { type: 'barque', dessin: 'barque_rames', x: 2.4, z: -39, largeur: 3.6 },
       { type: 'barque', x: 20.5, z: -37.2, largeur: 3 },
+      ...BARQUES,
     ],
     nuit,
   );
@@ -888,7 +890,6 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   for (const [x, z] of [
     [-20, 22],
     [20, 22],
-    ...(alentour ? [] : [[-24, 4], [24, -2]]),
   ]) {
     const nom = x < 0 ? 'saule_pleureur' : 'cerisier';
     const a = vegetal(nom, 4.4) ?? arbre?.(1.2);
@@ -918,37 +919,35 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
   if (image('sol_herbe') && image('sol_paves')) {
     const { voile, touffes } = creerLisiere({
       zone: { x1: -30, z1: -34, x2: 30, z2: 34 },
-      sols: [...[[-5, -32, 5, 30], [-18, -10, 18, 7], [5, -13, 18, -7], [-26, -34, 26, -24.5]].map(([x1, z1, x2, z2]) => ({ x1, z1, x2, z2 })), ...(alentour?.paves ?? [])],
-      neutres: alentour?.trous ?? [],
+      sols: [[-5, -32, 5, 30], [-18, -10, 18, 7], [5, -13, 18, -7], [-25.2, -34, 25.2, -24.5]].map(([x1, z1, x2, z2]) => ({ x1, z1, x2, z2 })).concat(BOUTS_DE_PLACE),
+      neutres: [...CANAUX, ...QUARTIERS],
       herbe: image('sol_herbe'),
       paves: image('sol_paves'),
     });
     scene.add(voile, herbeHaute({ points: touffes, exclure: carte.obstacles, taille: 0.3, graine: 23 }));
   }
 
-  if (alentour) {
-    const st = styleFacades(textures);
-    const modeles = [[2, 0, '#b4523a'], [3, 1, '#4f6a8f'], [2, 1, '#b4523a'], [3, 0, '#4f6a8f'], [2, 0, '#4f6a8f'], [3, 1, '#b4523a']].map(([etages, facade, toit], i) => maison({ ...st, ornements: ornementsPort, l: 6.5, p: 5, etages, face: 'sud', graine: facade + 2 * (i + 20), toit }).objet);
-    alentoursHargeon(scene, {
-      modeles, reverbere: lampadaireMarin, vegetal,
-      barque: () => barqueEnVolume(TX, 'barque_bleue', { largeur: 3 }),
-      matiere: (nom, rx, ry) => matImage(image(nom, rx, ry)),
-      pierre: (l, h, teinte) => { const m = briques.matPierre(l, h, teinte); m.color.set(teinte).lerp(new THREE.Color('#ffffff'), 0.5); return m; },
-      sol: (nom, r, y) => sol(scene, image(nom), r.x1, r.z1, r.x2, r.z2, '#ffffff', y),
-      eau: (r) => matImage(calerAuMonde(image('eau_canal'), r.x1, r.z1, r.x2, r.z2, 5)),
-    }, VARIANTE);
-  }
+  // La ville continue sur l'autre rive des canaux.
+  construireCanaux(scene, {
+    modeles: [[2, 0, '#b4523a'], [3, 1, '#4f6a8f'], [2, 1, '#b4523a'], [3, 0, '#4f6a8f']].map(
+      ([etages, facade, toit], i) => maison({ ...style, ornements: ornementsPort, l: 6.5, p: 5, etages, face: 'sud', graine: facade + style.facades.length * (i + 20), toit }).objet,
+    ),
+    lampadaire: lampadaireMarin,
+    vegetal,
+    pierre: () => new THREE.MeshLambertMaterial().copy(briques.pierreDeTaille()),
+    quai: (rx, ry) => matImage(image('bord_canal', rx, ry)),
+  });
 
   // Herbe haute en volume sur les pelouses (pas sur les pavés, ni sous les maisons et les objets).
   const marge = (r) => ({ x1: r[0] - 0.3, z1: r[1] - 0.3, x2: r[2] + 0.3, z2: r[3] + 0.3 });
   scene.add(
     herbeHaute({
-      zone: { x1: -40, z1: -24.5, x2: 40, z2: 40 },
+      zone: { x1: -24.4, z1: -24.5, x2: 24.4, z2: 40 },
       exclure: [
         marge([-5, -32, 5, 30]),
         marge([-18, -10, 18, 7]),
         marge([5, -13, 18, -7]),
-        ...(alentour ? [...alentour.paves, { x1: -80, x2: -25, z1: -40, z2: 60 }, { x1: 25, x2: 80, z1: -40, z2: 60 }] : []),
+        ...BOUTS_DE_PLACE,
         { x: P.magie.x, z: P.magie.z + 3, r: 1.2 },
         ...carte.obstacles.map((o) => ('r' in o ? { x: o.x, z: o.z, r: o.r + 0.4 } : o)),
       ],
@@ -971,7 +970,8 @@ export function construireHargeon(scene, { textes, textures = {}, nuit = false }
       effaceur.mettreAJour(dt, joueur, camera);
       avancerTemps(dt);
       pigeonsPlace.mettreAJour(dt, joueur);
-      eau.offset.set((temps * 0.02) % 1, (temps * 0.01) % 1);
+      // (la mer et les canaux avancent ensemble : aucun raccord à l'embouchure)
+      for (const [k, tex] of [eau, ...canaux].entries()) tex.offset.set((courant[k].x + temps * 0.02) % 1, (courant[k].y + temps * 0.01) % 1);
       bateaux.mettreAJour(temps);
       if (tour.userData.feu) tour.userData.feu.material.emissiveIntensity = 1.4 + Math.sin(temps * 2.5) * 0.7;
       tour.userData.lueur?.scale.setScalar(3.3 + Math.sin(temps * 2.5) * 0.4);

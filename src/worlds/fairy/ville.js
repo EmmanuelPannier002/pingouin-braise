@@ -5,7 +5,6 @@
 import * as THREE from 'three';
 import { creerSceneExploration } from '../../engine/exploration.js';
 import { BORNES_VILLE, construireVille, POINTS_VILLE } from './decorVille.js';
-import { VARIANTE } from './quartiersAlentour.js';
 import { boiteAuxLettres } from './appartementLucy.js';
 import { chargerTextures } from '../../engine/textures.js';
 import { creerAnimationEtreinte, feuilleEtreinte } from './etreinte.js';
@@ -67,7 +66,7 @@ export async function creerSceneVille(jeu, options) {
     bornes: BORNES_VILLE,
     limiteChemin: 30000,
     decalageCamera: new THREE.Vector3(0, 9.5, 12.5),
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, VARIANTE ? -30 : -24, VARIANTE ? 30 : 24), z: Math.min(pos.z, 33.5) }),
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -30, 30), z: Math.min(pos.z, 33.5) }),
     flou: [0.45, 3],
     joueur: {
       id: meneur.id,

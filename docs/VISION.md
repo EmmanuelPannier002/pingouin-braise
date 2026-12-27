@@ -364,6 +364,9 @@ D'autres mondes pourront s'ajouter comme des modules.
 - **Hargeon, en ville** : après la scène de la place, des passants se baladent (comme à Magnolia) ;
   le Goéland Doré devient une taverne ; le magasin de magie « Magie & Esprits » a deux vendeurs
   (pins ; clés : Horlogium) ; le marchand du port ne vend que des objets.
+- **Autour des villes** (choix d'Emmanuel, décembre 2026) : la ville continue tout autour, sur trois **terrasses** de pierre à Magnolia (murs de soutènement,
+  escaliers fermés par des portails, maisons, rues pavées) et derrière des **canaux** à Hargeon (barques, quais, maisons d'en face). Le joueur est arrêté par ces
+  murs, portails et balustrades. **Prévu** : ouvrir les terrasses de Magnolia à l'exploration ; leur plan et la marche à suivre sont dans `planTerrasses.js`.
 - **Sauvegardes** : `partie.histoire.version_hargeon` ; une sauvegarde plus ancienne arrêtée entre la place et
   le port reprend juste avant la scène de la place.
 - **Phase 2 contre Bora** : il est accompagné de deux faux mages tirés au hasard.
