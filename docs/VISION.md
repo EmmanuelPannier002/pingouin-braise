@@ -185,7 +185,7 @@ D'autres mondes pourront s'ajouter comme des modules.
   drapeaux `avec:<héros>` et `en_route:<équipe>` (`drapeauxPartie`). Le mont Hakobe, une fois fini, se revisite avec n'importe qui.
 - **« Let's Fishing »** (demande d'Emmanuel, `content/fairy/peche.json`) : quête secondaire au tableau dès que Macao est rentré (`mage_rentre`),
   dans les anciennes parties aussi. 3 000 joyaux, 5 potions, repas à volonté et un sort pour Happy. Happy est obligatoire (`auMoins`), les autres places sont libres.
-  - **Client** : Papi Goujon, dans la cabane de pêcheurs du quartier ajouté à droite du port de Hargeon (`quartierPecheurs.js`). La nuit de Bora, elle est fermée.
+  - **Client** : Papi Goujon (la quête se prend au tableau ou directement en lui parlant), dans la cabane de pêcheurs du quartier ajouté à droite du port de Hargeon (`quartierPecheurs.js`). La nuit de Bora, elle est fermée.
   - **Lieu secret** : le client ne donne qu'un indice. La Cascade des poissons volants est sur la carte du monde (`monde.secrets`), entre trois rochers, à la source
     de la rivière de l'ouest : ni nom, ni marqueur, ni étoile, et des rochers pareils à la source de l'est pour tromper. On ne peut y entrer qu'après l'indice.
   - **Combat** : 8 poissons volants, qui s'envolent puis frappent ; la terre ne leur fait rien. Mesuré avec Natsu, Happy, Lucy et Reby :
@@ -328,6 +328,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   **Mini-carte** en bas à droite (clic ou touche C pour l'agrandir) : villes en rouge, bois en vert, montagnes en gris-bleu,
   étoile sur l'objectif. Tout lieu de `monde.json` (`lieux`) y apparaît ; l'étoile suit la liste `objectifs`
   du même fichier (le premier dont les conditions `si` sont remplies, voir `src/worlds/fairy/objectifs.js`).
+  Un **« ? »** marque les lieux où une petite quête s'obtient **en parlant à un personnage** (demande d'Emmanuel) : liste `quetes` de `monde.json`, à compléter
+  à chaque nouvelle quête de ce genre. Pas celles de la guilde (« on sait qu'à Magnolia, il y aura des quêtes »), ni les lieux secrets. Il disparaît une fois le client rencontré.
 - **Shirotsume** (`content/fairy/shirotsume.json`, `planShirotsume.js`, `decorShirotsume.js`, `manoir.js`, scène `shirotsume.js`) :
   petite ville du sud, à l'ouest du mont Hakobe (le chemin part de celui de la montagne), ouverte à tous. Une place à fontaine,
   une vigne, un jardin, et le **manoir du comte Ebar** en haut du grand escalier (à son flanc est, une petite colline boisée) : la caméra lève les yeux à mesure qu'on monte

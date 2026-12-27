@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import monde from '../../content/fairy/monde.json';
 import { ramenerDansCadre } from '../../src/engine/minicarte.js';
-import { objectifActuel } from '../../src/worlds/fairy/objectifs.js';
+import { objectifActuel, quetesADecouvrir } from '../../src/worlds/fairy/objectifs.js';
 
 const lieu = (histoire) => objectifActuel(monde.objectifs, histoire)?.lieu ?? null;
 
@@ -46,6 +46,19 @@ describe('objectif de la mini-carte', () => {
     expect(objectifActuel(liste, { q: 'deux' }).lieu).toBe('a');
     expect(objectifActuel(liste, { q: 'trois' }).lieu).toBe('b');
     expect(objectifActuel(liste, {})).toBe(null);
+  });
+
+  it('un « ? » marque les quêtes que donne un personnage, jusqu\'à ce qu\'on l\'ait vu', () => {
+    const lieux = (histoire) => quetesADecouvrir(monde.quetes, histoire).map((q) => q.lieu);
+    const ids = monde.lieux.map((l) => l.id);
+    for (const q of monde.quetes) expect(ids).toContain(q.lieu);
+    expect(lieux({})).toEqual([]);
+    expect(lieux({ lucy_membre: true })).toEqual([]);
+    // Macao rentré : « Let's Fishing » se débloque au port de Hargeon. Rien à Magnolia ni ailleurs : c'est le tableau de la guilde.
+    expect(lieux({ mage_rentre: true })).toEqual(['hargeon']);
+    expect(lieux({ mage_rentre: true, lets_fishing: 'acceptee' })).toEqual(['hargeon']);
+    // Le client a donné son indice : plus de « ? », et la cascade reste secrète.
+    for (const etape of ['indice', 'poissons', 'terminee']) expect(lieux({ mage_rentre: true, lets_fishing: etape })).toEqual([]);
   });
 
   it('hors du cadre, l\'étoile reste au bord', () => {

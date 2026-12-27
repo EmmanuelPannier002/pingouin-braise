@@ -604,6 +604,18 @@
       "si": { "lucy_membre": true, "bandits_foret": false }
     }
   ],
+  "quetes": [
+    {
+      "lieu": "hargeon",
+      "texte": "Let's Fishing : Papi Goujon, dans la cabane de pêcheurs, tout à droite du port",
+      "si": { "mage_rentre": true, "lets_fishing": false }
+    },
+    {
+      "lieu": "hargeon",
+      "texte": "Let's Fishing : Papi Goujon, dans la cabane de pêcheurs, tout à droite du port",
+      "si": { "lets_fishing": "acceptee" }
+    }
+  ],
   "portail": [
     668,
     838
@@ -614,6 +626,7 @@
       "titre": "Royaume de Fiore",
       "objectif": "★ {texte}",
       "aucun": "Pas d'objectif pour l'instant",
+      "quete": "? {texte}",
       "ouvrir": "Agrandir la carte (C)",
       "fermer": "Fermer (Échap)",
       "legende": { "ville": "Villes", "foret": "Bois", "montagne": "Montagnes", "joueur": "Toi", "ami": "Ton ami" }

@@ -62,7 +62,7 @@ import { creerSceneCombat } from '../../engine/sceneCombat.js';
 import { construireDecorClairiere, construireDecorGrotte, construireDecorNeige, construireDecorPontBateau, construireDecorPortNuit } from './decorCombat.js';
 import { creerSceneGuilde } from './guilde.js';
 import { creerSceneCarte } from './carte.js';
-import { objectifActuel } from './objectifs.js';
+import { objectifActuel, quetesADecouvrir } from './objectifs.js';
 import { equipeConvient, estAccomplie, formaterJoyaux, recompenseMission, terminerMission } from './missions.js';
 import {
   acheterTenue,
@@ -994,6 +994,7 @@ function sceneCarte(jeu, { arrivee }) {
     entrerHakobe: () => aller('hakobe', {}),
     secrets: { ...(etapePeche() && etapePeche() !== 'acceptee' && { cascade: { invite: peche.textes.invite, action: passerLesRochers } }) },
     objectif: () => objectifActuel(monde.objectifs, drapeauxPartie()),
+    quetes: () => quetesADecouvrir(monde.quetes, drapeauxPartie()),
     ami: () => (session?.reseau?.connecte && session.posAmi?.lieu === 'carte' ? session.posAmi : null),
   });
 }
@@ -2400,7 +2401,8 @@ async function sceneCabane(jeu) {
 }
 
 async function parlerAuPecheur(api) {
-  const etape = etapePeche();
+  // Dès que l'annonce est au tableau, la quête s'obtient aussi en lui parlant.
+  const etape = etapePeche() ?? (partie.histoire[missionPeche.si] ? 'acceptee' : undefined);
   const jouer = (cle) => jouerScene(api, peche, cle, { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage });
   // La marmite reste ouverte à toute l'équipe (sans changer l'auberge où l'on se réveille après une défaite).
   if (estAccomplie(missionPeche, partie.guilde)) return reposerALAuberge(api, peche.client.nom, 0, peche.repas);
