@@ -62,7 +62,7 @@ import { creerSceneCombat } from '../../engine/sceneCombat.js';
 import { construireDecorClairiere, construireDecorGrotte, construireDecorNeige, construireDecorPontBateau, construireDecorPortNuit } from './decorCombat.js';
 import { creerSceneGuilde } from './guilde.js';
 import { creerSceneCarte } from './carte.js';
-import { objectifActuel } from './objectifs.js';
+import { objectifActuel, quetesADecouvrir } from './objectifs.js';
 import { equipeConvient, estAccomplie, formaterJoyaux, recompenseMission, terminerMission } from './missions.js';
 import {
   acheterTenue,
@@ -994,6 +994,7 @@ function sceneCarte(jeu, { arrivee }) {
     entrerHakobe: () => aller('hakobe', {}),
     secrets: { ...(etapePeche() && etapePeche() !== 'acceptee' && { cascade: { invite: peche.textes.invite, action: passerLesRochers } }) },
     objectif: () => objectifActuel(monde.objectifs, drapeauxPartie()),
+    quetes: () => quetesADecouvrir({ quetes: monde.quetes, missions, histoire: drapeauxPartie(), guilde: partie.guilde, texteTableau: monde.textes.miniCarte.tableau }),
     ami: () => (session?.reseau?.connecte && session.posAmi?.lieu === 'carte' ? session.posAmi : null),
   });
 }
@@ -2404,7 +2405,7 @@ async function parlerAuPecheur(api) {
   const jouer = (cle) => jouerScene(api, peche, cle, { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage });
   // La marmite reste ouverte à toute l'équipe (sans changer l'auberge où l'on se réveille après une défaite).
   if (estAccomplie(missionPeche, partie.guilde)) return reposerALAuberge(api, peche.client.nom, 0, peche.repas);
-  if (!etape) return jouer('avantQuete');
+  if (!etape) return jouer(partie.histoire[missionPeche.si] ? 'annonce' : 'avantQuete');
   if (!equipeDePeche()) return jouer(etape === 'poissons' ? 'attenteHappy' : 'sansHappy');
   if (etape === 'acceptee') {
     await jouer('indice');

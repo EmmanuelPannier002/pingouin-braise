@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import monde from '../../content/fairy/monde.json';
 import { ramenerDansCadre } from '../../src/engine/minicarte.js';
-import { objectifActuel } from '../../src/worlds/fairy/objectifs.js';
+import missions from '../../content/fairy/missions.json';
+import { objectifActuel, quetesADecouvrir } from '../../src/worlds/fairy/objectifs.js';
 
 const lieu = (histoire) => objectifActuel(monde.objectifs, histoire)?.lieu ?? null;
 
@@ -46,6 +47,27 @@ describe('objectif de la mini-carte', () => {
     expect(objectifActuel(liste, { q: 'deux' }).lieu).toBe('a');
     expect(objectifActuel(liste, { q: 'trois' }).lieu).toBe('b');
     expect(objectifActuel(liste, {})).toBe(null);
+  });
+
+  it('un « ? » marque les lieux où une quête attend, jusqu\'à ce qu\'on ait vu le client', () => {
+    const quetes = (histoire, accomplies = []) => quetesADecouvrir({ quetes: monde.quetes, missions, histoire, guilde: { accomplies } });
+    const lieux = (...a) => quetes(...a).map((q) => q.lieu);
+    const ids = monde.lieux.map((l) => l.id);
+    for (const q of monde.quetes) expect(ids).toContain(q.lieu);
+
+    expect(lieux({})).toEqual(['magnolia']); // la première annonce
+    expect(lieux({ imposteur_hargeon: 'acceptee' })).toEqual([]);
+    const h = { imposteur_hargeon: 'terminee', lucy_membre: true, bandits_foret: 'acceptee', disparition_macao: 'annoncee' };
+    expect(lieux(h)).toEqual([]);
+    // Macao rentré : « Let's Fishing » se débloque au port de Hargeon, le comte Ebar à Shirotsume.
+    const apres = { ...h, mage_rentre: true };
+    expect(lieux(apres)).toEqual(['magnolia', 'hargeon', 'shirotsume']);
+    expect(lieux({ ...apres, lets_fishing: 'acceptee', comte_ebar: 'acceptee' })).toEqual(['hargeon', 'shirotsume']);
+    // Le client a donné son indice : plus de « ? », et la cascade reste secrète.
+    expect(lieux({ ...apres, lets_fishing: 'indice', comte_ebar: 'acceptee', melon_rencontre: true })).toEqual([]);
+    // Une annonce déjà accomplie ne revient pas.
+    const toutes = missions.map((m) => m.id);
+    expect(lieux({ ...apres, lets_fishing: 'terminee', comte_ebar: 'terminee' }, toutes)).toEqual([]);
   });
 
   it('hors du cadre, l\'étoile reste au bord', () => {

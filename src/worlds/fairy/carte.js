@@ -95,9 +95,10 @@ function construirePortail() {
  * @param {{ monde, nomVille, guilde, joueurs, arrivee: 'magnolia'|'hargeon'|'foret'|'shirotsume'|{ x, z }, menu?, entrerVille(), entrerShirotsume(), retourHub(),
  *           rencontre?(ennemis, position), rodeurs?(defs) => Promise<{ rodeurs, surDemarrer, chaqueImage, surQuitter }>,
  *           hargeonOuvert?: boolean, entrerHargeon?(), foretOuverte?: boolean, foretFermee?: [textes], hakobeFerme?: [textes], entrerForet?(),
- *           secrets?, objectif?() => { lieu, texte } | null }} options
+ *           secrets?, objectif?() => { lieu, texte } | null, quetes?() => { lieu, texte }[] }} options
  *   secrets : { id de monde.secrets: { invite, action(api) } }, seulement ceux que le joueur a le droit de trouver.
  *   objectif : le lieu où aller (étoile de la mini-carte), relu en continu.
+ *   quetes : les lieux où une quête attend (« ? » de la mini-carte), relus en continu.
  *   rencontre : si elle est donnée, on tombe parfois sur des bandits en marchant (combat aléatoire).
  *   rodeurs : ennemis visibles (monde.rodeurs, convertis en coordonnées du monde) qui viennent vers nous.
  */
@@ -422,6 +423,7 @@ export async function creerSceneCarte(jeu, options) {
     zone: bornes,
     lieux: Object.values(lieux).map((l) => ({ ...l, nom: l.nom ?? nomVille, x: l.pos[0], z: l.pos[1] })),
     objectif: options.objectif ?? (() => null),
+    quetes: options.quetes ?? (() => []),
     // À 2 : l'ami, tant qu'il est sur la carte.
     ami: () => options.ami?.() ?? null,
     textes: T.miniCarte,

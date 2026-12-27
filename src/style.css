@@ -964,13 +964,14 @@ span.joueur-badge { opacity: 0.8; }
 }
 .minicarte canvas { display: block; width: 100%; }
 .minicarte-objectif { padding: 4px 8px 5px; font-size: 12px; line-height: 1.25; text-align: left; color: var(--or); }
-.grande-carte canvas { display: block; width: min(100%, calc((88vh - 155px) * 1.348)); margin: 0 auto; border-radius: 4px; }
+.grande-carte canvas { display: block; width: min(100%, calc((88vh - 160px - var(--quetes, 0) * 19px) * 1.348)); margin: 0 auto; border-radius: 4px; }
 .grande-carte .menu-haut { justify-content: space-between; }
 .grande-carte-legende { margin-top: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 12px; }
 .grande-carte-legende span::before {
   content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border: 1px solid #000; border-radius: 50%; background: var(--repere);
 }
 .grande-carte-objectif { margin-top: 10px; color: var(--or); font-weight: bold; text-align: center; }
+.grande-carte-quetes { margin-top: 4px; color: var(--texte); font-size: 13px; line-height: 1.4; text-align: center; }
 @media (max-width: 1080px) { .minicarte { bottom: 56px; } }
 @media (max-width: 700px) {
   .minicarte { width: 130px; right: 10px; bottom: 136px; }

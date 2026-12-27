@@ -604,6 +604,28 @@
       "si": { "lucy_membre": true, "bandits_foret": false }
     }
   ],
+  "quetes": [
+    {
+      "lieu": "hargeon",
+      "texte": "Let's Fishing : Papi Goujon, dans sa cabane, tout à droite du port (annonce à prendre d'abord à la guilde)",
+      "si": { "mage_rentre": true, "lets_fishing": false }
+    },
+    {
+      "lieu": "hargeon",
+      "texte": "Let's Fishing : Papi Goujon attend dans sa cabane, tout à droite du port",
+      "si": { "lets_fishing": "acceptee" }
+    },
+    {
+      "lieu": "shirotsume",
+      "texte": "Le comte Ebar : Kaby Melon, à l'est de Shirotsume (annonce à prendre d'abord à la guilde)",
+      "si": { "mage_rentre": true, "comte_ebar": false }
+    },
+    {
+      "lieu": "shirotsume",
+      "texte": "Le comte Ebar : Kaby Melon attend chez lui, à l'est de Shirotsume",
+      "si": { "comte_ebar": "acceptee", "melon_rencontre": false, "comte_refus": false, "comte_ebar_vaincu": false, "vrai_livre": false }
+    }
+  ],
   "portail": [
     668,
     838
@@ -614,6 +636,8 @@
       "titre": "Royaume de Fiore",
       "objectif": "★ {texte}",
       "aucun": "Pas d'objectif pour l'instant",
+      "quete": "? {texte}",
+      "tableau": "Nouvelle quête au tableau de la guilde : {titres}",
       "ouvrir": "Agrandir la carte (C)",
       "fermer": "Fermer (Échap)",
       "legende": { "ville": "Villes", "foret": "Bois", "montagne": "Montagnes", "joueur": "Toi", "ami": "Ton ami" }

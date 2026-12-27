@@ -328,6 +328,8 @@ D'autres mondes pourront s'ajouter comme des modules.
   **Mini-carte** en bas à droite (clic ou touche C pour l'agrandir) : villes en rouge, bois en vert, montagnes en gris-bleu,
   étoile sur l'objectif. Tout lieu de `monde.json` (`lieux`) y apparaît ; l'étoile suit la liste `objectifs`
   du même fichier (le premier dont les conditions `si` sont remplies, voir `src/worlds/fairy/objectifs.js`).
+  Un **« ? »** marque chaque lieu où une quête attend (demande d'Emmanuel) : le tableau de la guilde tout seul, et les clients par la liste `quetes`
+  de `monde.json`, à compléter à chaque nouvelle quête. Il disparaît une fois le client rencontré. Un lieu secret n'en a jamais.
 - **Shirotsume** (`content/fairy/shirotsume.json`, `planShirotsume.js`, `decorShirotsume.js`, `manoir.js`, scène `shirotsume.js`) :
   petite ville du sud, à l'ouest du mont Hakobe (le chemin part de celui de la montagne), ouverte à tous. Une place à fontaine,
   une vigne, un jardin, et le **manoir du comte Ebar** en haut du grand escalier (à son flanc est, une petite colline boisée) : la caméra lève les yeux à mesure qu'on monte
