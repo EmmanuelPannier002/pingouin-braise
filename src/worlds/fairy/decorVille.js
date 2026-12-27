@@ -16,6 +16,8 @@ import { arbre, boite, particulesFlottantes, textureSol } from '../../engine/dec
 import { repeter, calerAuMonde, filtrerDecor } from '../../engine/textures.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creerLisiere } from './lisiere.js';
+import { FOND, hauteurTerrasses, TERRASSES } from './planTerrasses.js';
+import { construireTerrasses } from './terrassesMagnolia.js';
 import { construirePont } from './pontBombe.js';
 import { construireFacade, declarerPlan, ecaillerMur, facadeEnRelief, HAUT_STORE, oculus } from './facadesVille.js';
 import { volumeImage } from './decorCarte.js';
@@ -49,25 +51,27 @@ export const POINTS_VILLE = {
   appartement: { x: -10, z: -8.6 }, // devant la maison rose, où Lucy emménage après le mont Hakobe
 };
 
-export const BORNES_VILLE = { x1: -31, x2: 31, z1: -43, z2: 37 };
+export const BORNES_VILLE = { x1: -32.2, x2: 32.2, z1: -43, z2: 37 };
 
 /** Zones où l'on peut marcher (elles se chevauchent pour que l'on passe de l'une à l'autre). */
 export const ZONES_VILLE = [
-  { x1: -13, z1: -43, x2: 13, z2: -29 }, // parvis de la guilde
+  { x1: -14.2, z1: -43, x2: 14.2, z2: -29 }, // parvis de la guilde
   { x1: -4.5, z1: -30, x2: 4.5, z2: 11 }, // Grand-Rue
   { x1: -17, z1: -9, x2: 18.6, z2: 9 }, // place de la fontaine
-  { x1: -31, z1: -7, x2: -16, z2: 7 }, // rue du marché
-  { x1: -31, z1: 9.5, x2: 31, z2: 14 }, // quai nord
+  { x1: -32.2, z1: -7, x2: -16, z2: 7 }, // rue du marché
+  { x1: -32.2, z1: 9.5, x2: 32.2, z2: 14 }, // quai nord
   { x1: -2.2, z1: 13, x2: 2.2, z2: 20 }, // pont principal
   { x1: -22.2, z1: 13, x2: -17.8, z2: 20 }, // pont de l'ouest
-  { x1: -31, z1: 19, x2: 31, z2: 23.5 }, // quai sud
+  { x1: -32.2, z1: 19, x2: 32.2, z2: 23.5 }, // quai sud
   { x1: -4.5, z1: 22.5, x2: 4.5, z2: 37 }, // rue de la porte
-  { x1: 7, z1: 22.5, x2: 30, z2: 32 }, // parc
+  { x1: 7, z1: 22.5, x2: 32.2, z2: 32 }, // parc
   { x1: -25, z1: 22.5, x2: -7, z2: 27 }, // parvis de la gare
-  { x1: 18, z1: 3.4, x2: 32, z2: 10 }, // parvis de la cathédrale
+  { x1: 18, z1: 3.4, x2: 32.2, z2: 10 }, // parvis de la cathédrale
 ];
 
 const CANAL = { z1: 14, z2: 19 };
+/** Ni herbe haute sous les terrasses, ni à travers leurs murs. */
+const SOUS_TERRASSES = [...TERRASSES, FOND].flatMap((t) => [t, { ...t, x1: -t.x2, x2: -t.x1 }]).map((t) => ({ x1: t.x1 - 0.4, z1: t.z1, x2: t.x2 + 0.4, z2: t.z2 + 0.4 }));
 const PIXELS = 16; // pixels de texture par unité
 
 function hasardGraine(graine) {
@@ -698,6 +702,12 @@ function murAvecFenetres(nom, l, h, etages) {
     }
   });
 }
+
+/** La pierre des murs, à une image pour 3,4 unités. */
+const pierreDeTaille = () => {
+  const m = matPierre(3.4, 3.4, '#b0aa9c');
+  return m.isMaterial ? m : plat(m);
+};
 
 /** Matériau de pierre (motif répété à la bonne taille) pour une surface de l × h unités ; sinon la couleur donnée. */
 function matPierre(l, h, couleur) {
@@ -1665,7 +1675,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   soleil.shadow.bias = -0.0006;
   scene.add(soleil, soleil.target);
 
-  const carte = { zones: ZONES_VILLE, obstacles: [], hauteurSol: (x, z) => hauteurSolVille(x, z) + hauteurMarches(x, z), hauteurMax: PONT.sommet };
+  const carte = { zones: ZONES_VILLE, obstacles: [], hauteurSol: (x, z) => hauteurSolVille(x, z) + hauteurMarches(x, z) + hauteurTerrasses(x, z), hauteurMax: PONT.sommet };
   const animes = [];
   const masquables = []; // bâtiments (seuls ceux marqués « devant » s'effacent, voir mettreAJour)
   const cheminees = [];
@@ -1780,8 +1790,9 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   pave(-5, -29, 5, 10);
   pave(-18, -10, 19, 9.2);
   pave(-34, -8, -17, 8);
-  pave(-34, 9.2, 34, 14);
-  pave(-34, 19, 34, 23.6);
+  // (les quais continuent derrière leurs portails, entre les terrasses)
+  pave(-80, 9.2, 80, 14);
+  pave(-80, 19, 80, 23.6);
   pave(-5, 23.5, 5, 40);
   pave(-26, 23.5, -6, 27.5);
   // Allées du parc en terre.
@@ -1878,8 +1889,6 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   for (const s of [-1, 1]) carte.obstacles.push({ x1: s > 0 ? 2.2 : -11.6, z1: -43, x2: s > 0 ? 11.6 : -2.2, z2: -42 });
   // Les marches devant la porte restent franchissables (la porte est la sortie vers la guilde).
   for (const s of [-1, 1]) carte.obstacles.push({ x: s * 2.6, z: -41.7, r: 0.4 });
-  // Haies et arbres sur la colline autour de la guilde.
-  for (const x of [-26, -20, -15, 15, 20, 26]) planter(Math.abs(x) === 20 ? 'arbre_porte_sud' : 'cerisier', x, -48 + (x % 3), 5, 0);
   // Buissons au bord du parvis et de part et d'autre des marches.
   for (const [x, z, nom, l] of [
     [-12.2, -34, 'buisson_rond', 1.6],
@@ -1900,7 +1909,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   let graine = 1;
   const rangee = (xc, faces, zs, l, p, etages = 2) =>
     // Les plus au nord s'effacent (tout près d'elles seulement) quand on est sur le parvis : la caméra finirait dans leur toit.
-    zs.forEach((z) => poserMaison({ l, p, etages: Array.isArray(etages) ? etages[graine % etages.length] : etages, face: faces, graine: graine++ }, xc, z, z < -20 && 1.5));
+    zs.forEach((z) => poserMaison({ l, p, etages: Array.isArray(etages) ? etages[graine % etages.length] : etages, face: faces, graine: graine++ }, xc, z, z < -14 && 1.5));
   // Ouest de la Grand-Rue (portes vers l'est).
   rangee(-9.5, 'est', [-24.5, -16.5], 7, 8, [2, 3]);
   // Est de la Grand-Rue (portes vers l'ouest).
@@ -1913,6 +1922,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   rangee(-21, 'sud', [-21, -13], 8, 7, [2, 3]);
   rangee(21, 'sud', [-21], 8, 7, 3);
   poserMaison({ l: 9, p: 7, etages: 2, face: 'sud', graine: graine++ }, -28, -20);
+  poserMaison({ l: 8, p: 7, etages: 3, face: 'sud', graine: 4 }, 29.4, -20.5);
   // L'auberge, à l'enseigne dorée.
   const enseigneAuberge = boite(1.2, 0.8, 0.1, '#e0b850');
   poser(enseigneAuberge, -5.15, -18.2, 3.2).rotation.y = Math.PI / 2;
@@ -2106,7 +2116,6 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   planter('buisson_rond', 21.2, 4.2, 1.6, 0.6);
   planter('buisson_rond', 32.6, 4.2, 1.6, 0.6);
   planter('cerisier', 20.5, -2.5, 4, 0.5);
-  planter('cerisier', 34.5, -1.5, 4.6, 0.5);
 
   // ---------- Au sud du canal ----------
   const g = gare();
@@ -2121,7 +2130,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   }
   for (let x = -60; x < 20; x += 1.2) poser(boite(0.3, 0.06, 1.8, '#5a3a22'), x, 36, 0.02);
   // Maisons du quartier sud.
-  poserMaison({ l: 6, p: 6, etages: 2, face: 'nord', graine: graine++ }, -29, 28);
+  poserMaison({ l: 6, p: 6, etages: 2, face: 'nord', graine: graine++ }, -29, 28, true);
   poserMaison({ l: 7, p: 6, etages: 3, face: 'est', graine: graine++ }, -8.5, 32, true);
   poserMaison({ l: 7, p: 6, etages: 2, face: 'ouest', graine: graine++ }, 8.5, 35, true);
   // Le parc : arbres, bancs, massifs, kiosque.
@@ -2190,20 +2199,22 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
   }
   ajouterBatiment(ombres(porteVille), 0, 38, 40, 1.4, true);
 
-  // ---------- Arbres en bordure, au loin ----------
-  const hasard = hasardGraine(42);
-  for (let i = 0; i < 46; i++) {
-    const angle = hasard() * Math.PI * 2;
-    const r = 46 + hasard() * 18;
-    const taille = 1.2 + hasard() * 1.2;
-    const teinte = hasard() < 0.5 ? '#3f7a3a' : '#2f6b3a';
-    const nom = ['cerisier', 'arbre_porte_sud', 'saule_pleureur'][Math.floor(hasard() * 3)];
-    const z = Math.sin(angle) * r * 0.9 - 6;
-    const x = Math.cos(angle) * r;
-    if (z > -46 && Math.abs(x) < 38) continue; // dans la ville (ou devant la caméra), ils cacheraient les rues
-    const loin = vegetal(nom, taille * 3.4, { balance: taille * 0.08, ombre: false, loin: true }) ?? arbre(taille, teinte);
-    poser(loin, x, z);
-  }
+  // ---------- Les quartiers hauts, sur leurs terrasses ----------
+  construireTerrasses(scene, {
+    modeles: [[2, 0, '#b4523a'], [3, 1, '#4f6a8f'], [3, 2, '#b4523a'], [4, 0, '#4f6a8f']].map(
+      ([etages, facade, toit], i) => maison({ l: 7, p: 7, etages, face: 'sud', graine: facade + FACADES_MAISONS.length * (i + 4), toit }).objet,
+    ),
+    reverbere,
+    vegetal,
+    pierre: () => new THREE.MeshLambertMaterial().copy(pierreDeTaille()),
+    quai: (rx, ry) => new THREE.MeshLambertMaterial({ map: image('bord_canal', rx, ry) }),
+    sol: ({ x1, z1, x2, z2 }, y) => {
+      const tex = calerAuMonde(image('sol_paves') ?? textureSol('pave', 64, 3), x1, z1, x2, z2);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshLambertMaterial({ map: tex }));
+      m.rotation.x = -Math.PI / 2;
+      poser(m, (x1 + x2) / 2, (z1 + z2) / 2, y);
+    },
+  });
 
   // L'herbe déborde sur les pavés et la terre, au lieu de s'arrêter en ligne droite.
   if (T.sol_herbe && T.sol_paves) {
@@ -2226,6 +2237,7 @@ export function construireVille(scene, { banniere, textures = {}, textes = {} })
       exclure: [
         ...rectsPaves,
         ...seuils,
+        ...SOUS_TERRASSES,
         // Parvis de la guilde, de la gare et de la cathédrale (dallés).
         { x1: -13.3, z1: -43.3, x2: 13.3, z2: -28.7 },
         { x1: -25.3, z1: 22.2, x2: -6.7, z2: 27.3 },
@@ -2306,6 +2318,7 @@ export const briques = {
   herbeHaute,
   geometrieToit,
   matPierre,
+  pierreDeTaille,
   materiauMur,
   /** À appeler à chaque image : fait avancer les animations des panneaux (balancement, eau). */
   avancerTemps: (dt) => {

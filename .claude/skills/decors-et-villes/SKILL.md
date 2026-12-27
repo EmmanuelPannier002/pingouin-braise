@@ -110,6 +110,8 @@ Autres pièges déjà rencontrés :
 - une particule (fumée) sans image est un carré, énorme près de la caméra : lui donner une image et l'estomper de près ;
 - retourner une image avec une échelle négative (`scale.x = -1`, `InstancedMesh`) la rend toute noire, car sa face
   éclairée passe derrière : retourner les UV, ou s'en passer ;
+- une grande tache blanche qui n'apparaît que d'un seul endroit : un mur à `bumpMap` vu par la tranche donne un pixel invalide, que le halo étale. Retirer le
+  `bumpMap` des maisons lointaines (`lotir()` dans `alentours.js`) ;
 - une lampe posée sur la neige éblouit tout l'écran : baisser son intensité (lacryma du mont Hakobe) ;
 - une image presque blanche (fond de combat enneigé) déclenche le halo du rendu et efface les personnages : l'assombrir
   avec `teinte` (`tableauEtSol` dans `decorCombat.js`, `color` du sol dans `decorHakobe.js`) ; `tableauEtSol` reprend aussi le sol peint du tableau sur le sol 3D, sans raccord ;
@@ -180,6 +182,12 @@ quelques objets vus de près, jamais pour ce qui se répète partout (fleurs des
 Une façade plate ne suffit pas : ajouter des volumes devant (encadrement de porte, marche, jardinières, corniche,
 tonneaux, lanterne ; voir `ornerMur()`), en plus du `bumpMap`. Si un détail passe en volume, l'enlever de l'image
 pour ne pas le voir deux fois.
+
+**Autour d'une ville** (retour d'Emmanuel : « autour, c'est vraiment assez vide, c'est très plat, avec des plaines ») : jamais de pelouse vide au bord. La ville
+continue derrière un séparateur crédible qui arrête le joueur. Il a choisi des **terrasses** à Magnolia (« on aura de l'exploration à faire plus dans la ville plus
+tard ») et des **canaux** à Hargeon. `alentours.js` donne `mur()`, `ligne()` (balustrade ou portail), `escalier()`, `quai()` et `lotir()`, qui copie quelques maisons
+modèles ; modèles : `terrassesMagnolia.js` et `canauxHargeon.js`. La zone de marche s'arrête au pied du séparateur. Pour ouvrir une terrasse de Magnolia : lire l'en-tête
+de `planTerrasses.js`.
 
 Façade peinte à plat (exemple : la guilde, `reliefGuilde.js`) : pas besoin d'une nouvelle image. Une carte de profondeurs dit ce qui avance
 (poutres, arche, appuis, piliers) et ce qui recule (vitres, porte), `geometrieRelief()` en fait un vrai mur, et les ombres sont calculées

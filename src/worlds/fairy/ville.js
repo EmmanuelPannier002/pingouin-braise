@@ -66,7 +66,7 @@ export async function creerSceneVille(jeu, options) {
     bornes: BORNES_VILLE,
     limiteChemin: 30000,
     decalageCamera: new THREE.Vector3(0, 9.5, 12.5),
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -24, 24), z: Math.min(pos.z, 33.5) }),
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -30, 30), z: Math.min(pos.z, 33.5) }),
     flou: [0.45, 3],
     joueur: {
       id: meneur.id,

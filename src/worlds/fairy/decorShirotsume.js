@@ -13,7 +13,7 @@
  * Les noms et les textes sont dans content/fairy/shirotsume.json.
  */
 import * as THREE from 'three';
-import { toile } from './armurerie.js';
+import { dalleDeMarche } from './alentours.js';
 import { calerAuMonde } from '../../engine/textures.js';
 import { volumeImage } from './decorCarte.js';
 import { briques, declarerFacade, reglerTexturesDecor } from './decorVille.js';
@@ -97,23 +97,6 @@ function murDeSoutenement(x1, x2, textures) {
     g.add(b);
   }
   return ombres(g);
-}
-
-/** Le dessus d'une marche : de longues dalles claires, le nez usé et brillant côté ville. `decale` change les joints. */
-function dalleDeMarche(largeur, decale) {
-  return toile(Math.round(largeur * 20), 16, (ctx, l, h) => {
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < l; x++) {
-        const grain = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + decale * 37.7) * 43758.5453) % 1;
-        const c = 196 + Math.floor(grain * 3) * 9 - (y < 3 ? 26 : 0);
-        ctx.fillStyle = `rgb(${c}, ${c - 14}, ${c - 42})`;
-        ctx.fillRect(x, y, 1, 1);
-      }
-    ctx.fillStyle = '#7d6a50';
-    for (let x = decale % 2 ? 24 : 46; x < l; x += 47) ctx.fillRect(x, 0, 1, h);
-    ctx.fillStyle = '#f6ecd4';
-    ctx.fillRect(0, h - 3, l, 2);
-  }).map;
 }
 
 /** L'escalier de pierre, entre deux murets à gradins. */

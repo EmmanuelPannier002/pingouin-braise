@@ -243,7 +243,7 @@ export async function creerSceneHargeon(jeu, o) {
     limiteChemin: 30000,
     decalageCamera: new THREE.Vector3(0, 9.5, 12.5),
     // La caméra suit le joueur partout : les maisons qui le cachent deviennent transparentes (creerEffaceur).
-    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -16, 16), z: Math.min(pos.z, 20) }),
+    cadrer: (pos) => ({ x: THREE.MathUtils.clamp(pos.x, -22, 22), z: Math.min(pos.z, 20) }),
     flou: [0.45, 3],
     joueur: { id: meneur.id, feuille: feuilleJoueur, nom: meneur.nom, position: decaler(depart, decalage), direction: directionDepart },
     compagnons: suite.map((def, i) => ({ id: def.id, nom: def.nom, feuille: feuillesSuite[i] })),
