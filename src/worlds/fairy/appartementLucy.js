@@ -217,7 +217,7 @@ export function buffet(o, textures) {
 }
 
 /** Le bureau : quatre vrais pieds, un tiroir, un plateau où sont posés les feuilles, l'encrier et la plume. */
-function bureau(o, textures) {
+export function bureau(o, textures) {
   const l = 1.9;
   const p = 0.85;
   const u = l / 238;

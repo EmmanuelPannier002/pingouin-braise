@@ -40,7 +40,14 @@ const PROVISOIRES = {
   vise: ['#ff7a6a', '.....##.....', '.....##.....', '...######...', '..#..##..#..', '..#......#..', '####.oo.####', '####.oo.####', '..#......#..', '..#..##..#..', '...######...', '.....##.....', '.....##.....'],
   envol: ['#e8f4ff', '............', '.........##.', '.......####.', '.....#####..', '...######...', '..#o####....', '.#oo#####...', '.#o####.....', '.#o#####....', '.####.......', '.##.........', '............'],
   esprit_invoque: ['#ffe48a', '............', '...####.....', '..##..##....', '..#....#....', '..##..##....', '...####.....', '....#o......', '....#o......', '....#o##....', '....#o......', '....#o###...', '....##......'],
+  lecture: ['#ffd27a', '............', '.###....###.', '.#oo#..#oo#.', '.#ooo##ooo#.', '.#o#o##o#o#.', '.#ooo##ooo#.', '.#o#o##o#o#.', '.#ooo##ooo#.', '.##oo##oo##.', '...##oo##...', '.....##.....', '............'],
 };
+
+/** Icônes hors de la planche (elle est pleine) : toujours dessinées ici. */
+const HORS_PLANCHE = ['lecture'];
+
+/** Le petit livre des jetons de l'ordre des tours. */
+export const imageLecture = () => dessinProvisoire('lecture');
 
 const fichier = Object.values(import.meta.glob('../../assets/interface/icones_etats.png', { eager: true, query: '?url', import: 'default' }))[0];
 const provisoires = {};
@@ -89,6 +96,7 @@ export function creerIcone(e) {
   const n = ORDRE_ICONES.indexOf(e.icone);
   const place = (k) => `${(k / (COTE_PLANCHE - 1)) * 100}%`;
   image.style.setProperty('--place', `${place(n % COTE_PLANCHE)} ${place(Math.floor(n / COTE_PLANCHE))}`);
+  if (HORS_PLANCHE.includes(e.icone)) image.classList.add('dessinee');
   image.style.setProperty('--provisoire', `url("${dessinProvisoire(e.icone)}")`);
   b.append(image);
   if (e.tours) {

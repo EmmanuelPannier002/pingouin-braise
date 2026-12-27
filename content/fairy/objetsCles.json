@@ -1,0 +1,6 @@
+[
+  { "id": "tenue_servante", "nom": "Tenue de servante", "description": "Une robe noire et un tablier blanc, taille Lucy. À mettre ou à retirer au magasin de vêtements de Shirotsume.", "image": "tenue", "si": "tenue_servante" },
+  { "id": "daybreak", "nom": "Daybreak", "description": "Le livre que le comte Ebar a fait écrire à sa gloire. Lucy est sûre qu'il cache autre chose.", "image": "livre", "si": "daybreak_trouve", "sauf": "vrai_livre" },
+  { "id": "cle_souterrain", "nom": "Clé en or du comte", "description": "Elle ouvre la trappe cachée dans le plancher de la bibliothèque, à la résidence Ebar.", "image": "cle", "si": "cle_souterrain_ebar" },
+  { "id": "cle_virgo", "nom": "Clé d'or de Virgo", "description": "La clé d'or de la Vierge, gagnée contre le comte Ebar. Lucy n'a pas encore passé de contrat avec elle.", "image": "cle_or", "si": "comte_ebar_vaincu" }
+]

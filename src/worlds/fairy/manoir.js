@@ -29,7 +29,7 @@ function sculpture(nom) {
 }
 
 /** Une pièce sculptée en relief ; son dos en z = 0, posée sur y = 0. */
-const piece = (nom, profondeur, options = {}) => enRelief(sculpture(nom), { largeur: LARGEUR[nom], profondeur, bosses: 0.05, ...options });
+export const piece = (nom, profondeur, options = {}) => enRelief(sculpture(nom), { largeur: LARGEUR[nom], profondeur, bosses: 0.05, ...options });
 
 const matSculpte = (nom, rx, ry) => new THREE.MeshLambertMaterial({ map: filtrerDecor(image(`manoir_${nom}`, rx, ry), { grosPixels: true }) });
 
@@ -315,10 +315,12 @@ function volutes(l, y, r) {
 }
 
 /**
- * La clôture du manoir, de x = -demi à demi, sa grille fermée au milieu. Une muraille basse, des barreaux et des piliers.
- * `imageGrille` : les deux vantaux de fer forgé ; sans elle, de simples barreaux.
+ * La clôture du manoir, de x = -demi à `est`, sa grille au milieu. Une muraille basse, des barreaux et des piliers.
+ * `images` : le vantail de gauche et celui de droite, en fer forgé ; sans elles, de simples barreaux.
+ * `userData.ouvrir(t)` : la grille pivote vers le jardin (0 fermée, 1 grande ouverte).
  */
-export function construireCloture(demi, imageGrille) {
+export function construireCloture(demi, { est = demi, images = [] } = {}) {
+  const gonds = [];
   const g = new THREE.Group();
   const [porte, pas] = [1.75, 4.1];
   for (const s of [-1, 1]) {
@@ -326,8 +328,9 @@ export function construireCloture(demi, imageGrille) {
     grand.position.x = s * (porte + 0.5);
     g.add(grand);
     let x = porte + 1;
-    while (x < demi - 0.5) {
-      const fin = Math.min(demi, x + pas);
+    const bout = s < 0 ? demi : est;
+    while (x < bout - 0.5) {
+      const fin = Math.min(bout, x + pas);
       const l = fin - x;
       const muret = blocTaille(l, 0.75, 0.42);
       muret.position.set(s * (x + l / 2), 0.375, 0);
@@ -340,27 +343,34 @@ export function construireCloture(demi, imageGrille) {
       g.add(muret, dessus, grille, p);
       x = fin;
     }
-    if (imageGrille) continue;
     // Un vantail : la grille est cintrée, plus haute au milieu.
-    const l = porte - 0.06;
-    const vantail = barreaux(l, 2.5, 0);
-    const cadre = boite(0.09, 2.62, 0.1, FER);
-    cadre.position.set(-s * (l / 2), 1.31, 0);
-    vantail.add(cadre, volutes(l, 1.02, 0.17), volutes(l, 2.1, 0.13));
-    vantail.position.set((s * porte) / 2, 0.02, 0);
-    g.add(vantail);
-  }
-  const vantaux = enRelief(imageGrille, { largeur: porte * 2 + 0.06, profondeur: 0.13, bosses: 0.05, eclat: 0.12 });
-  if (vantaux) {
-    vantaux.position.set(0, 0.02, -0.06);
-    g.add(vantaux);
-    return ombres(g);
+    let vantail = enRelief(images[s < 0 ? 0 : 1], { largeur: porte + 0.03, profondeur: 0.13, bosses: 0.05, eclat: 0.12 });
+    if (!vantail) {
+      const l = porte - 0.06;
+      vantail = barreaux(l, 2.5, 0);
+      const cadre = boite(0.09, 2.62, 0.1, FER);
+      cadre.position.set(-s * (l / 2), 1.31, 0);
+      vantail.add(cadre, volutes(l, 1.02, 0.17), volutes(l, 2.1, 0.13));
+    }
+    // Il pivote sur son pilier.
+    const gond = new THREE.Group();
+    gond.position.set(s * porte, 0.02, 0);
+    vantail.position.set((-s * porte) / 2, 0, images.length ? -0.06 : 0);
+    gond.add(vantail);
+    g.add(gond);
+    gonds.push({ gond, s });
   }
   // Serrure et chaîne : on voit bien que c'est fermé.
   const serrure = boite(0.34, 0.42, 0.16, OR);
   serrure.position.set(0, 1.35, 0.08);
   const trou = boite(0.06, 0.16, 0.04, '#1a1410');
   trou.position.set(0, 1.32, 0.17);
-  g.add(serrure, trou);
+  const chaine = new THREE.Group();
+  chaine.add(serrure, trou);
+  if (!images.length) g.add(chaine);
+  g.userData.ouvrir = (t) => {
+    chaine.visible = t < 0.02;
+    for (const { gond, s } of gonds) gond.rotation.y = -s * t * 1.45;
+  };
   return ombres(g);
 }

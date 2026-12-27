@@ -543,19 +543,34 @@
       "texte": "Choisir une nouvelle quête à la guilde",
       "si": { "mage_rentre": true, "comte_ebar": false }
     },
+    { "lieu": "magnolia", "texte": "Rendre la mission du comte à Maître Makarov, à la guilde", "si": { "comte_ebar": "acceptee", "equipe_active": false, "vrai_livre": true } },
+    { "lieu": "shirotsume", "texte": "Rapporter « Daybreak » à Kaby Melon, à l'est de la place de Shirotsume", "si": { "comte_ebar": "acceptee", "equipe_active": false, "comte_ebar_vaincu": true } },
+    { "lieu": "shirotsume", "texte": "Résidence Ebar : remonter dans la bibliothèque avec Lucy et Happy", "si": { "comte_ebar": "acceptee", "equipe_active": false, "freres_vanish_vaincus": true } },
+    { "lieu": "shirotsume", "texte": "Résidence Ebar : ouvrir la trappe de la bibliothèque avec la clé en or", "si": { "comte_ebar": "acceptee", "equipe_active": false, "cle_souterrain_ebar": true } },
+    { "lieu": "shirotsume", "texte": "Résidence Ebar : explorer le manoir et trouver la clé de la trappe", "si": { "comte_ebar": "acceptee", "equipe_active": false, "passage_gagne": true } },
+    {
+      "lieu": "shirotsume",
+      "texte": "Résidence Ebar : fouiller la bibliothèque et trouver le livre « Daybreak »",
+      "si": { "comte_ebar": "acceptee", "equipe_active": false, "servantes_vaincues": true }
+    },
+    {
+      "lieu": "shirotsume",
+      "texte": "Entrer dans la résidence Ebar par la petite colline, sur le côté",
+      "si": { "comte_ebar": "acceptee", "equipe_active": false, "comte_refus": true }
+    },
     {
       "lieu": "shirotsume",
       "texte": "Sonner à la résidence Ebar, tout en haut de Shirotsume, avec Lucy en servante",
+      "si": { "comte_ebar": "acceptee", "equipe_active": false, "melon_rencontre": true, "tenue_servante": true }
+    },
+    {
+      "lieu": "shirotsume",
+      "texte": "Acheter une tenue de servante à Lucy, au magasin de vêtements de Shirotsume",
       "si": { "comte_ebar": "acceptee", "equipe_active": false, "melon_rencontre": true }
     },
     {
       "lieu": "shirotsume",
       "texte": "Frapper chez Kaby Melon, à l'est de la place de Shirotsume",
-      "si": { "comte_ebar": "acceptee", "equipe_active": false, "tenue_servante": true }
-    },
-    {
-      "lieu": "shirotsume",
-      "texte": "Acheter une tenue de servante à Lucy, au magasin de vêtements de Shirotsume",
       "si": { "comte_ebar": "acceptee", "equipe_active": false }
     },
     {

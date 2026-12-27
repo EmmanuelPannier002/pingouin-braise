@@ -146,6 +146,7 @@ function creerFenetre(fermer, classe = '') {
  * @param {() => object[]} o.objets  [{ id, nom, description, quantite, effet }]
  * @param {() => number} o.joyaux
  * @param {(idObjet, idHeros) => { ok, texte }} o.utiliserObjet
+ * @param {() => object[]} [o.objetsCles]  [{ nom, description, image? (URL) }] : sous le sac, ce qu'on garde pour l'histoire
  * @param {() => object[]} [o.equipement]  onglet « Équipement » : [{ id, nom, couleur, portrait?, silhouette?: { url, largeur, hauteur }, niveau, stats, bonus, resistances, degatsMagiques?: { feu: 30 }, emplacements: [{ type, nom, max,
  *                                      portes: [{ id, nom, description }], disponibles: [{ id, nom, description, quantite }] }] }]
  * @param {(idObjet, idHeros) => { ok, texte }} [o.equiper]
@@ -270,6 +271,8 @@ export function creerMenu(o, fermer) {
     if (objetChoisi) return pageDonner();
     const page = el('div', 'liste-objets');
     const objets = o.objets().filter((x) => x.quantite > 0);
+    const cles = o.objetsCles?.() ?? [];
+    if (cles.length) page.append(el('h3', 'objets-titre', 'Sac'));
     if (!objets.length) page.append(el('p', '', 'Le sac est vide.'));
     for (const objet of objets) {
       const ligne = el('button', 'ligne-objet objet-choix');
@@ -282,6 +285,20 @@ export function creerMenu(o, fermer) {
         note = '';
         dessiner();
       });
+      page.append(ligne);
+    }
+    if (cles.length) page.append(el('h3', 'objets-titre', 'Objets clés'));
+    for (const objet of cles) {
+      const ligne = el('div', 'ligne-objet objet-cle');
+      if (objet.image) {
+        const image = el('img');
+        image.src = objet.image;
+        image.alt = '';
+        ligne.append(image);
+      }
+      const nom = el('span', '', objet.nom);
+      nom.append(el('small', '', objet.description));
+      ligne.append(nom);
       page.append(ligne);
     }
     return page;

@@ -18,12 +18,13 @@ import { calerAuMonde } from '../../engine/textures.js';
 import { volumeImage } from './decorCarte.js';
 import { briques, declarerFacade, reglerTexturesDecor } from './decorVille.js';
 import { objetsDecor } from './decorHargeon.js';
+import { construireColline } from './colline.js';
 import { creerLisiere } from './lisiere.js';
 import { blocTaille, construireCloture, construireClotureBasse, construireManoir, construirePetitManoir, pilier } from './manoir.js';
 import { enRelief } from './relief.js';
 import { repeindre } from './repeindre.js';
 import { etalEnVolume, ombreDouce, piedArbre } from './volumesVille.js';
-import { HAUT, hauteurShirotsume, LIEUX_SHIROTSUME as L } from './planShirotsume.js';
+import { COLLINE, HAUT, hauteurColline, hauteurShirotsume, sentierColline, LIEUX_SHIROTSUME as L } from './planShirotsume.js';
 
 const { HAUT_STORE, maison, enseigneEnVolume, creerEffaceur, reverbere, fumees, plat, ombres, boite, hasardGraine, image, panneau, vegetal, pigeons, herbeHaute, avancerTemps } = briques;
 
@@ -241,7 +242,7 @@ function rangDeVigne(l) {
 // ---------- La ville ----------
 
 /**
- * @returns {{ carte, auberge, vetements, fontaine, grille, mettreAJour(dt, joueur, camera) }}
+ * @returns {{ carte, auberge, vetements, fontaine, grille, fenetre, mettreAJour(dt, joueur, camera) }}
  */
 export function construireShirotsume(scene, { textes, textures = {} }) {
   declarerFacades(textures);
@@ -259,7 +260,7 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
   soleil.shadow.bias = -0.0006;
   scene.add(soleil, soleil.target);
 
-  const carte = { zones: L.zones, obstacles: [...L.murs], hauteurSol: hauteurShirotsume, hauteurMax: HAUT };
+  const carte = { zones: L.zones, obstacles: [...L.murs], hauteurSol: hauteurShirotsume, hauteurMax: HAUT + COLLINE.haut };
   const cheminees = [];
   const effaceur = creerEffaceur();
   /** Pose un objet sur le sol, à sa hauteur (place basse ou terrasse). */
@@ -344,7 +345,11 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
     poser(pilier(1.25, 0.95), s * (demi + 0.35), L.escalier.haut - 0.55, HAUT);
   }
   const manoir = poser(construireManoir(), 0, L.manoir.z, HAUT);
-  const grille = poser(construireCloture(30, textures.grille_manoir), 0, L.grille.z, HAUT);
+  // Chaque vantail prend sa moitié de l'image : la grille s'ouvre dans l'histoire du comte.
+  const imageGrille = textures.grille_manoir?.image;
+  const moitie = imageGrille && imageGrille.width / 2;
+  const vantaux = imageGrille ? [0, moitie].map((x) => o.morceau('grille_manoir', [x, 0, moitie, imageGrille.height])) : [];
+  const grille = poser(construireCloture(30, { est: 14.6, images: vantaux }), 0, L.grille.z, HAUT);
   // Le jardin du comte, derrière la grille : buissons taillés, massifs et deux grands arbres.
   for (const s of [-1, 1]) {
     for (const [x, z, nom, l] of [
@@ -352,9 +357,30 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
       [6.2, -29.4, 'buisson_fleuri', 2.4], [9.2, -31, 'buisson_fleuri', 2.4], [12.4, -29.2, 'buisson_rond', 1.8],
       [15.5, -31, 'buisson_fleuri', 2.4], [20.5, -32, 'cerisier', 5], [26.5, -34, 'arbre_porte_sud', 5.4], [20, -40, 'saule_pleureur', 5.4],
     ]) {
+      if (s > 0 && x > 15) continue; // de ce côté, la petite colline
       const v = vegetal(nom, l);
       if (v) poser(v, s * x, z);
     }
+  }
+  // La petite colline, ses arbres, et l'annexe où l'on entre par la fenêtre.
+  const { objets: colline, fenetre } = construireColline(image('sol_herbe'));
+  scene.add(...colline);
+  obstacleRect(L.annexe.x, L.annexe.z, L.annexe.l / 2 + 0.3, L.annexe.p / 2 + 0.3);
+  for (const [nom, x, z, l] of COLLINE.arbres) {
+    const v = vegetal(nom, l);
+    if (!v) continue;
+    poser(v, x, z);
+    obstacle(x, z, nom.startsWith('buisson') ? 0.5 : 0.55);
+    if (!nom.startsWith('buisson')) effaceur.ajouter([v], { x1: x - l * 0.1, x2: x + l * 0.1, z1: z, z2: z, hauteur: l });
+  }
+  // Une haie de buissons ferme le jardin du comte ; de grands arbres, le dos de la colline.
+  for (let z = -27; z > -36; z -= 1.7) {
+    const v = vegetal('buisson_rond', 1.8);
+    if (v) poser(v, 15.7 + (Math.round(z) % 2) * 0.2, z);
+  }
+  for (const [nom, x, z, l] of [['arbre_porte_sud', 29.4, -27.6, 4.6], ['cerisier', 30.6, -32.4, 4.6], ['arbre_porte_sud', 29.4, -37.4, 5], ['saule_pleureur', 34, -29, 5]]) {
+    const v = vegetal(nom, l);
+    if (v) poser(v, x, z);
   }
   // La terrasse, devant la grille : bancs, réverbères, massifs.
   for (const s of [-1, 1]) {
@@ -494,15 +520,16 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
 
   // ---------- L'herbe ----------
   const cercle = (ob) => ('r' in ob ? { x: ob.x, z: ob.z, r: ob.r + 0.3 } : ob);
+  const sentier = Array.from({ length: 16 }, (_, k) => ({ x: sentierColline(-23.4 - k * 0.85), z: -23.4 - k * 0.85, r: 0.95 })); // pas d'herbe sur la terre battue
   const niveaux = [
-    { rues: L.rues, y: 0, zone: { x1: -28, z1: Math.round(L.murZ), x2: 50, z2: 36 }, graine: 17 },
-    { rues: L.paves, y: HAUT, zone: { x1: -28, z1: -38, x2: 50, z2: Math.round(L.murZ) - 1 }, graine: 19 },
+    { rues: L.rues, y: 0, bosse: () => 0, zone: { x1: -28, z1: Math.round(L.murZ), x2: 50, z2: 36 }, graine: 17 },
+    { rues: L.paves, y: HAUT, bosse: hauteurColline, zone: { x1: -28, z1: -38, x2: 50, z2: Math.round(L.murZ) - 1 }, graine: 19 },
   ];
-  for (const { rues, y, zone, graine } of niveaux) {
+  for (const { rues, y, bosse, zone, graine } of niveaux) {
     const sols = rues.map(([x1, z1, x2, z2]) => ({ x1, z1, x2, z2 }));
     const { voile, touffes } = creerLisiere({ zone, sols, herbe: image('sol_herbe'), paves: image('sol_paves'), pasHerbe: PAS_HERBE, y: y + 0.017 });
-    const hauteur = () => y;
-    const exclure = [...carte.obstacles.map(cercle), ...seuils];
+    const hauteur = (x, z) => y + bosse(x, z);
+    const exclure = [...carte.obstacles.map(cercle), ...seuils, ...sentier];
     scene.add(voile, herbeHaute({ points: touffes, exclure, taille: 0.3, graine: graine + 6, hauteur }));
     scene.add(herbeHaute({ zone, exclure: [...sols.map((r) => ({ x1: r.x1 - 0.3, z1: r.z1 - 0.3, x2: r.x2 + 0.3, z2: r.z2 + 0.3 })), ...exclure], densite: 2.2, graine, hauteur }));
   }
@@ -516,6 +543,7 @@ export function construireShirotsume(scene, { textes, textures = {} }) {
     vetements: vetements.objet,
     fontaine,
     grille,
+    fenetre,
     manoir,
     melon,
     mettreAJour(dt, joueur, camera) {

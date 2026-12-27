@@ -40,9 +40,9 @@ import { entreeDeDepart, entreeVoisine } from './curseur.js';
 import { creerEcranVictoire } from './finCombat.js';
 import { Animateur, lineaire } from './animateur.js';
 import { gerbe } from './decor.js';
-import { creerPousse, eclair, faireTomberMot, jaillirRochers, laisserTomber, lancerGraine, liberer, planterBoxeuse } from './effetsCombat.js';
+import { creerLivreOuvert, creerPousse, eclair, faireTomberMot, jaillirRochers, laisserTomber, lancerGraine, liberer, planterBoxeuse } from './effetsCombat.js';
 import { FEUILLE_COMBAT, LIGNE_AFFAIBLI, PIXELS_PAR_UNITE, TAILLES_CASE } from './formatSprites.js';
-import { creerIcone, installerBulle, preparerIcones } from './icones.js';
+import { creerIcone, imageLecture, installerBulle, preparerIcones } from './icones.js';
 import { habillerJauges } from './jauges.js';
 import { creerPanneauEnnemi } from './panneauEnnemi.js';
 import { portrait } from './portraits.js';
@@ -73,8 +73,14 @@ const NB_FRISE = 10;
 /** Où se place un esprit venu en renfort : derrière son invocateur (décalage [x, z]), pour ne pas le cacher. */
 const DERRIERE_INVOCATEUR = [1.3, -0.9];
 const placeRenfort = ([x, z]) => [x + DERRIERE_INVOCATEUR[0], z + DERRIERE_INVOCATEUR[1]];
+/** Pareil chez les ennemis, avec plus de place : ceux qu'ils appellent sont grands. */
+const DERRIERE_ENNEMI = [-2.1, -1.9];
 /** Où il se met pour protéger quelqu'un : juste devant lui, côté ennemis (décalage). */
 const DEVANT_PROTEGE = [-2.1, 0, 0.35];
+
+/** Pose de celui qui lit (ligne, image), et où il tient son livre (décalage par rapport à ses pieds). */
+const POSE_LECTURE = ['magie', 0];
+const LIVRE_EN_MAIN = [-0.42, 0.98, 0.12];
 
 /** Hauteur où passe quelqu'un qui agit sans se poser. */
 const HAUTEUR_SURVOL = 1.9;
@@ -112,6 +118,8 @@ const PLACES_GROUPE = {
   '4/1': COINS,
   '4/2': COINS,
   '4/3': [[-6, -1], [-4, -2.2], [-1.4, -3.4], [-2, 0.6]],
+  // La grosse servante au fond, sa troupe en arc devant elle.
+  '5/1': [[-4.4, -3.7], [-7, -2], [-1.1, -3.3], [-4.9, -0.9], [-2.1, -0.2]],
   // Un banc de huit poissons volants : trois rangées en quinconce, de plus en plus haut dans l'air (3e nombre).
   '8/0': [[-7.3, -4, 1.7], [-4.6, -4.1, 1.85], [-1.9, -4.2, 1.7], [-6.1, -2.6, 0.85], [-3.4, -2.7, 0.95], [-0.9, -2.8, 0.85], [-5, -0.9, 0.12], [-2.3, -0.8, 0.16]],
   '4/4': [[-5.5, -0.8], [-4.4, -1.8], [-2.9, -2.8], [-1.2, -3.8]],
@@ -186,6 +194,7 @@ function el(tag, classe, texte) {
  *   `fuir` (facultatif) : ajoute la commande « Fuir » (textes.fuir, textes.aideFuir, textes.fuite) ;
  *     surFin('fuite', etat) puis fuir() sont appelées, sans écran de fin.
  *   `renforts` (facultatif) : { id: définition } des esprits qu'un effet 'renfort' fait venir (feuille « heros:<id> »).
+ *   `arrivee` (facultatif) : { avec, heros } un héros qui rejoint le combat en route (voir creerCombat).
  *   `meteo` (facultatif) : { nom, resume, elements } (voir creerCombat), rappelée sous l'ordre des tours.
  *   `objets` (facultatif) : { liste() → [{ id, nom, description, effet, quantite }], utiliser(id) }
  *     pour la commande « Objets » (l'inventaire reste au monde).
@@ -224,6 +233,7 @@ export function creerSceneCombat(jeu, options) {
       hasard: creerHasard(options.graine ?? Date.now()),
       meteo: options.meteo,
       renforts: options.renforts,
+      arrivee: options.arrivee,
     });
     visuels = {};
     const posE = positionsEnnemis(options.ennemis);
@@ -246,6 +256,12 @@ export function creerSceneCombat(jeu, options) {
     sprite.maillage.userData.idUnite = u.id;
     scene.add(sprite.objet);
     visuels[u.id] = { sprite, def, base: sprite.objet.position.clone(), portrait: portrait(image, image.width / FEUILLE_COMBAT.colonnes) };
+    if (u.lecture) {
+      const livre = (visuels[u.id].livre = creerLivreOuvert());
+      livre.position.set(...LIVRE_EN_MAIN);
+      sprite.maillage.add(livre);
+      sprite.figer(...POSE_LECTURE);
+    }
   }
 
   // ---------- Interface ----------
@@ -253,6 +269,7 @@ export function creerSceneCombat(jeu, options) {
   function construireUI() {
     ui = { souvenirs: {} };
     ui.racine = el('div', 'combat');
+    ui.racine.style.setProperty('--icone-lecture', `url("${imageLecture()}")`);
     // Espace est déjà pris en compte à l'appui (surTouche) : le relâcher ne doit pas cliquer une 2e fois.
     ui.racine.addEventListener('keyup', (e) => e.code === 'Space' && !ui.panneau.el.contains(e.target) && e.preventDefault());
     ui.frise = el('div', 'combat-frise');
@@ -280,7 +297,7 @@ export function creerSceneCombat(jeu, options) {
     if (u.camp === 'heros') {
       const ligne = el('div', 'membre');
       const nom = el('div', 'membre-nom', u.nom);
-      const niveau = u.invocateur ? u.niveau : options.heros.find((d) => d.id === u.id)?.niveau;
+      const niveau = u.invocateur ? u.niveau : u.niveau;
       if (niveau) nom.append(el('span', 'membre-niveau', `Nv ${niveau}`));
       const statuts = el('span', 'membre-statuts');
       nom.append(statuts);
@@ -354,15 +371,17 @@ export function creerSceneCombat(jeu, options) {
     const liste = [];
     const pluriel = (n) => `${n} tour${n > 1 ? 's' : ''}`;
     if (u.toursRestants >= 0) {
-      liste.push({ icone: 'esprit_invoque', genre: 'neutre', nom: 'Esprit invoqué', aide: 'Se bat avec l\'équipe, puis repart.', tours: u.toursRestants, duree: u.toursRestants ? `Encore ${pluriel(u.toursRestants)}.` : 'C\'est son dernier tour.' });
+      liste.push({ icone: 'esprit_invoque', genre: 'neutre', nom: 'Esprit invoqué', aide: u.camp === 'heros' ? 'Se bat avec l\'équipe, puis repart.' : `Se bat aux côtés de ${etat.unites.find((x) => x.modele === u.invocateur).nom}, puis repart.`, tours: u.toursRestants, duree: u.toursRestants ? `Encore ${pluriel(u.toursRestants)}.` : 'C\'est son dernier tour.' });
     }
     if (u.garde?.length) liste.push({ icone: 'protecteur', genre: 'bonus', nom: `Protège ${u.garde.map((id) => unite(etat, id).nom).join(' et ')}`, aide: `Prend tous les dégâts à la place de ${u.garde.map((id) => unite(etat, id).nom).join(' et ')}.`, duree: `S'arrête au prochain tour de ${u.nom}.` });
     const gardien = gardienDe(etat, u);
     if (gardien) liste.push({ icone: 'protege', genre: 'bonus', nom: `Derrière ${gardien.nom}`, aide: `${gardien.nom} prend tous les dégâts à sa place.`, duree: `S'arrête au prochain tour de ${gardien.nom}.` });
+    if (u.lecture) liste.push({ icone: 'lecture', genre: 'neutre', nom: 'Lecture', aide: 'Lit un livre en se battant : ne joue qu\'un tour sur deux.', duree: u.lecture === 'lit' ? `Au prochain tour de ${u.nom} : lecture.` : `Au prochain tour de ${u.nom} : à toi de jouer.` });
     if (u.graine) liste.push({ icone: 'poison', genre: 'malus', nom: 'Graine', aide: `Perd ${u.graine.montant} PV chaque fois qu'il joue, et ${unite(etat, u.graine.source).nom} les récupère.`, duree: 'Jusqu\'à la fin du combat.' });
-    if (u.protection > 0) liste.push({ icone: 'protege', genre: 'bonus', nom: 'Protection', aide: `Dégâts reçus −${Math.round(u.protection * 100)}\u00a0%, tant qu'on ne la brise pas.` });
-    if (u.envol) liste.push({ icone: 'envol', genre: 'bonus', nom: 'En vol', aide: 'La plupart des attaques ne peuvent pas l\'atteindre.', duree: u.envol.passages > 1 ? `Agit encore ${u.envol.passages} fois avant de se poser.` : 'Redescend à son prochain tour.' });
-    if (estEnrage(u)) liste.push({ icone: 'rage', genre: 'bonus', nom: 'Furie', aide: 'Joue deux fois à chaque tour.', duree: 'Jusqu\'à la fin du combat, sauf s\'il récupère assez de PV.' });
+    if (u.protection > 0) liste.push({ icone: 'protege', genre: 'bonus', nom: 'Protection', aide: u.protection >= 1 ? 'Bloque toutes les attaques, tant qu\'on ne brise pas sa garde.' : `Dégâts reçus −${Math.round(u.protection * 100)}\u00a0%, tant qu'on ne la brise pas.` });
+    if (u.gardeBrisee) liste.push({ icone: 'protege', genre: 'malus', nom: 'Garde brisée', aide: 'Les coups portent, pour l\'instant.', tours: u.gardeBrisee.tours, duree: `Il la reprend dans ${pluriel(u.gardeBrisee.tours)}.` });
+    if (u.envol) liste.push({ icone: 'envol', genre: 'bonus', nom: sousTerre(u.id) ? 'Sous la terre' : 'En vol', aide: 'La plupart des attaques ne peuvent pas l\'atteindre.', duree: u.envol.passages > 1 ? `Agit encore ${u.envol.passages} fois avant de se poser.` : 'Redescend à son prochain tour.' });
+    if (estEnrage(u)) liste.push({ icone: 'rage', genre: 'bonus', nom: 'Furie', aide: 'Joue deux fois à chaque tour.', duree: `Jusqu'à la fin du combat${u.doubleAction > 1 ? '' : ', sauf s\'il récupère assez de PV'}.` });
     // Attaque chargée : on voit qui la prépare et qui est visé, pour avoir le temps de se défendre.
     if (u.charge) liste.push({ icone: 'charge', genre: 'bonus', nom: 'Charge une attaque', aide: `Prépare ${actions[u.charge.actionId].nom}.`, duree: 'L\'attaque part à son prochain tour.' });
     const tireur = etat.unites.find((x) => x.charge?.cibleId === u.id);
@@ -406,6 +425,7 @@ export function creerSceneCombat(jeu, options) {
 
   function majEquipe() {
     for (const u of etat.unites) {
+      if (!visuels[u.id]) continue; // il rejoint le combat, mais n'est pas encore entré en scène
       majPv(u);
       if (u.camp === 'heros') {
         const l = ui.lignesEquipe[u.id];
@@ -425,6 +445,7 @@ export function creerSceneCombat(jeu, options) {
   function majFrise() {
     ui.frise.replaceChildren(el('div', 'frise-titre', 'Ordre des tours'));
     const liste = el('div', 'frise-liste');
+    const lectures = Object.fromEntries(etat.unites.map((u) => [u.id, u.lecture]));
     friseAvecSablier(etat, NB_FRISE).forEach((id, i) => {
       if (id === SABLIER) return liste.append(creerJetonSablier());
       const u = unite(etat, id);
@@ -441,6 +462,12 @@ export function creerSceneCombat(jeu, options) {
         if (lettre) jeton.append(el('span', 'jeton-lettre', lettre));
       } else jeton.append(el('span', 'jeton-initiale', u.nom.slice(0, 2) + (lettre ?? '')));
       jeton.title = u.nom;
+      if (lectures[id]) {
+        // Un tour sur deux, il lit : son jeton porte un petit livre.
+        jeton.classList.toggle('lit', lectures[id] === 'lit');
+        if (lectures[id] === 'lit') jeton.title = `${u.nom} (lecture)`;
+        lectures[id] = lectures[id] === 'lit' ? 'joue' : 'lit';
+      }
       if (u.statuts.hate > 0) jeton.classList.add('hate');
       if (u.statuts.lenteur > 0) jeton.classList.add('lenteur');
       liste.append(jeton);
@@ -794,7 +821,11 @@ export function creerSceneCombat(jeu, options) {
     const sprite = visuels[u.id].sprite;
     // Dans l'horloge : à demi transparent. Malade : à moitié à terre.
     sprite.opacite = u.statuts.horloge > 0 && !abris[u.id] ? 0.55 : 1;
-    if (u.pv / u.pvMax >= SEUIL_AFFAIBLI && !(u.statuts.malade > 0)) sprite.jouer('attente');
+    if (u.pv / u.pvMax >= SEUIL_AFFAIBLI && !(u.statuts.malade > 0)) {
+      // Entre deux pages : le nez dans son livre jusqu'à ce que ce soit à lui de jouer.
+      if (u.lecture === 'joue' && etat.actifId !== u.id) sprite.figer(...POSE_LECTURE);
+      else sprite.jouer('attente');
+    }
     else if (sprite.lignes.includes(LIGNE_AFFAIBLI)) sprite.jouer(LIGNE_AFFAIBLI);
     else sprite.figer('ko', 1);
   }
@@ -824,6 +855,19 @@ export function creerSceneCombat(jeu, options) {
     if (depart.distanceTo(arrivee) > 0.05) await animateur.interpoler(0.18, (t) => v.sprite.objet.position.lerpVectors(depart, arrivee, t), lineaire);
     v.sprite.jouer('attaque', { redemarrer: true });
     await animateur.attendre(0.35);
+  }
+
+  /** En boule, il rebondit d'une cible à l'autre : le sol tremble à chaque choc. */
+  async function rebondir(idActeur, idCible) {
+    const v = visuels[idActeur];
+    const depart = v.sprite.objet.position.clone();
+    const arrivee = visuels[idCible].base.clone().add(new THREE.Vector3(v.base.x > 0 ? 0.5 : -0.5, 0, 0.1));
+    v.sprite.jouer('magie', { redemarrer: true });
+    await animateur.interpoler(0.42, (t) => {
+      v.sprite.objet.position.lerpVectors(depart, arrivee, t);
+      v.sprite.objet.position.y += Math.sin(t * Math.PI) * 2.2;
+    }, lineaire);
+    impactTerre([idCible], 0.7);
   }
 
   async function encaisser(evt) {
@@ -947,9 +991,31 @@ export function creerSceneCombat(jeu, options) {
     filet.material.dispose();
   }
 
+  /** L'action qu'il prépare hors d'atteinte se passe-t-elle sous la terre (`visuel: 'tunnel'`) ? */
+  const sousTerre = (id, actionId = unite(etat, id).envol?.actionId) => actions[actionId]?.visuel === 'tunnel';
+
+  /** Il s'enfonce dans le sol (`sens` 1) ou en ressort (-1), en `place` : la terre vole autour de lui. */
+  async function creuser(id, place, sens) {
+    const v = visuels[id];
+    const fond = v.sprite.hauteur * 1.1;
+    const y = (t) => place.y - fond * (sens > 0 ? t * t : (1 - t) * (1 - t));
+    v.sprite.jouer(sens > 0 ? 'magie' : 'attaque', { redemarrer: true });
+    if (sens > 0) await animateur.attendre(0.25);
+    secouer(0.06, 0.6);
+    for (const couleur of [0x8a6a48, 0x5a4230]) gerbe(scene, animateur, place.clone().add(new THREE.Vector3(0, 0.1, 0.3)), { couleur, nombre: 55, vitesse: 3.4, gravite: 7, taille: 0.3 });
+    v.sprite.ombre.visible = false;
+    v.sprite.objet.position.set(place.x, y(0), place.z);
+    v.sprite.objet.visible = true;
+    v.sprite.opacite = 1;
+    await animateur.interpoler(sens > 0 ? 0.45 : 0.3, (t) => (v.sprite.objet.position.y = y(t)), lineaire);
+    v.sprite.objet.visible = sens < 0;
+    v.sprite.ombre.visible = sens < 0;
+  }
+
   /** S'envoler (Vol, Poisson…) : le sprite monte et s'efface jusqu'à son retour. */
   async function senvoler(id) {
     const v = visuels[id];
+    if (sousTerre(id)) return creuser(id, v.base, 1);
     v.sprite.jouer('magie', { redemarrer: true });
     await animateur.attendre(0.3);
     const depart = v.base.clone();
@@ -961,10 +1027,11 @@ export function creerSceneCombat(jeu, options) {
   }
 
   /** Retour d'un envol : redescend sur la cible (attaque) ou à sa place (soin). */
-  async function redescendre(id, cibleId, attaque) {
+  async function redescendre(id, cibleId, attaque, actionId) {
     const v = visuels[id];
     const arrivee = attaque ? v.base.clone().lerp(visuels[cibleId].base, 0.55) : v.base.clone();
     if (attaque) arrivee.x += v.base.x > 0 ? 1.0 : -1.0;
+    if (sousTerre(id, actionId)) return creuser(id, arrivee, -1);
     v.sprite.objet.visible = true;
     v.sprite.jouer(attaque ? 'attaque' : 'magie', { redemarrer: true });
     await animateur.interpoler(0.45, (t) => {
@@ -1116,7 +1183,24 @@ export function creerSceneCombat(jeu, options) {
   /** La place d'un esprit venu se battre : derrière celui qui l'a invoqué. */
   function placeDe(u) {
     const { base } = Object.entries(visuels).find(([id]) => unite(etat, id).modele === u.invocateur && !unite(etat, id).invocateur)[1];
+    if (u.camp === 'ennemis') return [base.x + DERRIERE_ENNEMI[0], base.z + DERRIERE_ENNEMI[1]];
     return placeRenfort([base.x, base.z]);
+  }
+
+  /** Un héros resté en arrière arrive en courant, et prend sa place dans l'équipe. */
+  async function rejoindreLeCombat(id) {
+    const u = unite(etat, id);
+    const rang = etat.unites.filter((x) => x.camp === 'heros' && !x.invocateur).indexOf(u);
+    creerVisuel(u, options.arrivee.heros, POSITIONS_HEROS[rang]);
+    ajouterFiche(u);
+    majEquipe();
+    message(`${u.nom} rejoint le combat !`);
+    const { sprite, base } = visuels[id];
+    await animateur.interpoler(0.7, (t) => sprite.objet.position.set(base.x + (1 - t) * 6, base.y + Math.abs(Math.sin(t * Math.PI * 3)) * 0.35, base.z), lineaire);
+    sprite.objet.position.copy(base);
+    sprite.jouer('magie', { redemarrer: true });
+    gerbe(scene, animateur, base.clone().add(new THREE.Vector3(0, 0.3, 0.2)), { couleur: 0xffb02a, nombre: 70, vitesse: 2.6, gravite: 1 });
+    await animateur.attendre(1);
   }
 
   /** Un esprit vient se battre : il apparaît dans une gerbe d'étoiles, avec sa ligne dans l'équipe. */
@@ -1169,7 +1253,7 @@ export function creerSceneCombat(jeu, options) {
     gerbe(scene, animateur, base.clone().add(new THREE.Vector3(0, 1.2, 0.2)), { couleur: 0xffe48a, nombre: 60, vitesse: 2, gravite: -2 });
     await animateur.interpoler(0.6, (t) => (sprite.opacite = 1 - t));
     sprite.objet.visible = false;
-    ui.lignesEquipe[id].ligne.remove();
+    ui.lignesEquipe[id]?.ligne.remove();
   }
 
   /** Anime les conséquences d'une action sur les cibles (dégâts, soins, statuts…). */
@@ -1235,6 +1319,10 @@ export function creerSceneCombat(jeu, options) {
       } else if (evt.type === 'brise') {
         popup(evt.cible, 'Protection brisée !', 'info');
         coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(0, vc.sprite.hauteur * 0.5, 0.3)), { couleur: 0xbfe8ff, nombre: 70, vitesse: 4, gravite: 4 }));
+      } else if (evt.type === 'bloque') {
+        // Sa garde a tout arrêté : le choc sonne, il ne bouge pas.
+        popup(evt.cible, 'Bloqué !', 'info');
+        coups.push(gerbe(scene, animateur, vc.base.clone().add(new THREE.Vector3(vc.base.x > 0 ? -0.6 : 0.6, vc.sprite.hauteur * 0.5, 0.3)), { couleur: 0xfff0c0, nombre: 35, vitesse: 4.5, gravite: 5, taille: 0.18 }));
       } else if (evt.type === 'protege') {
         popup(evt.cible, 'Protégé', 'info');
       } else if (evt.type === 'chute') {
@@ -1278,6 +1366,12 @@ export function creerSceneCombat(jeu, options) {
       if (evt.type === 'liberation') await sortirDeLAbri(evt.cible);
     }
     for (const evt of suite.filter((e) => e.type === 'renfort')) await entrerEnRenfort(evt.cible);
+    for (const evt of suite.filter((e) => e.type === 'rejoint')) await rejoindreLeCombat(evt.cible);
+    for (const evt of suite.filter((e) => e.type === 'garde_reprise')) {
+      popup(evt.cible, 'Reprend sa garde !', 'statut defense');
+      visuels[evt.cible].sprite.jouer('magie', { redemarrer: true });
+      await animateur.attendre(0.8);
+    }
     for (const evt of suite.filter((e) => e.type === 'depart' && !e.sansInvocateur)) await repartir(evt.cible);
 
     for (const evt of suite.filter((e) => e.type === 'acceleration')) popup(evt.cible, 'Accélère !', 'statut hate');
@@ -1397,6 +1491,15 @@ export function creerSceneCombat(jeu, options) {
       return finDAction(graines);
     }
 
+    if (act.type === 'tour_lecture') {
+      message(`${acteur.nom} a le nez dans son livre…`);
+      popup(act.acteur, 'Lit…', 'statut plue');
+      va.sprite.figer(...POSE_LECTURE);
+      await animateur.attendre(1.5);
+      await animerEffets(suite, { couleur: 0xffe9a0, physique: false });
+      return finDAction(graines);
+    }
+
     if (act.type === 'tour_horloge') {
       message(`${acteur.nom} est à l'abri dans l'horloge…`);
       await animerEffets(suite, { couleur: 0xffd34a, physique: false });
@@ -1423,7 +1526,7 @@ export function creerSceneCombat(jeu, options) {
         await remonter(act.acteur);
         return finDAction(graines);
       }
-      await redescendre(act.acteur, act.cibles[0], attaque && act.cibles.length > 0);
+      await redescendre(act.acteur, act.cibles[0], attaque && act.cibles.length > 0, act.action);
       if (attaque && effet.element === 'terre' && act.cibles.length) await impactTerre(act.cibles, 1.1);
       await animerEffets(suite, { couleur: couleurEffet(effet), physique: attaque && !estMagique(effet) });
       if (attaque) {
@@ -1469,7 +1572,7 @@ export function creerSceneCombat(jeu, options) {
     message(`${acteur.nom} : ${action.nom}`);
     if (action.effet.type === 'envol') {
       // On ne dit jamais qui un ennemi va frapper en retombant ; seule une attaque chargée montre sa cible.
-      if (acteur.camp === 'ennemis' && action.effet.puis.type === 'degats') message(`${acteur.nom} : ${action.nom} ! Sur qui va-t-il retomber ?`);
+      if (acteur.camp === 'ennemis' && action.effet.puis.type === 'degats') message(`${acteur.nom} : ${action.nom} ! ${action.visuel === 'tunnel' ? 'Où va-t-on le voir ressortir ?' : 'Sur qui va-t-il retomber ?'}`);
       await senvoler(act.acteur);
       return finDAction(graines);
     }
@@ -1532,7 +1635,7 @@ export function creerSceneCombat(jeu, options) {
       for (let k = 0; k < action.effet.coups; k++) {
         const evts = suite.filter((e) => e.coup === k);
         if (!evts.length) break;
-        if (rafale) await frapper(act.acteur, evts[0].cible);
+        if (rafale) await (action.visuel === 'boule' ? rebondir : frapper)(act.acteur, evts[0].cible);
         else await projectile(evts[0].cible, couleur);
         await animerEffets(evts, { couleur, physique });
       }
@@ -1574,6 +1677,7 @@ export function creerSceneCombat(jeu, options) {
       majFrise();
       majEquipe();
       await finirLaGarde(acteur);
+      if (acteur.lecture && !acteur.envol && !abris[acteur.id]) poseAuRepos(acteur); // il lève les yeux de son livre, ou s'y replonge
       let evts = tourImpose(etat, acteur.id);
       if (evts) {
         // Il ne joue pas ce tour-ci (malade, enfermé dans l'horloge).
@@ -1720,6 +1824,11 @@ export function creerSceneCombat(jeu, options) {
         const flotte = v.base.y > 0 && unite(etat, id).pv > 0; // un poisson volant : il ondule sur place, son ombre reste au sol
         if (v.base.y) v.sprite.ombre.position.y = 0.02 - v.sprite.objet.position.y;
         const haut = unite(etat, id).statuts.levitation > 0 ? 0.35 + Math.sin(temps * 2.5) * 0.08 : flotte ? Math.sin(temps * 2.8 + v.base.x * 2) * 0.09 : 0;
+        if (v.livre) {
+          // Le livre n'est dans ses mains que dans sa pose de lecture : il le range pour agir, ou quand il prend un coup.
+          v.livre.visible = v.sprite.finie && v.sprite.animation === POSE_LECTURE[0] && v.sprite.image === POSE_LECTURE[1];
+          v.livre.userData.animer(temps);
+        }
         v.sprite.maillage.position.y += (haut - v.sprite.maillage.position.y) * Math.min(1, dt * 6);
       }
       for (const e of esprits) e.mettreAJour(dt);
@@ -1735,6 +1844,7 @@ export function creerSceneCombat(jeu, options) {
       for (const v of Object.values(visuels)) {
         v.sprite.liberer();
         if (v.pousse) liberer(v.pousse);
+        if (v.livre) for (const m of [...v.livre.children]) liberer(m);
       }
     },
   };
