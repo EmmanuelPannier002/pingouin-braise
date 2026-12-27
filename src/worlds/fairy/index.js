@@ -994,7 +994,7 @@ function sceneCarte(jeu, { arrivee }) {
     entrerHakobe: () => aller('hakobe', {}),
     secrets: { ...(etapePeche() && etapePeche() !== 'acceptee' && { cascade: { invite: peche.textes.invite, action: passerLesRochers } }) },
     objectif: () => objectifActuel(monde.objectifs, drapeauxPartie()),
-    quetes: () => quetesADecouvrir({ quetes: monde.quetes, missions, histoire: drapeauxPartie(), guilde: partie.guilde, texteTableau: monde.textes.miniCarte.tableau }),
+    quetes: () => quetesADecouvrir(monde.quetes, drapeauxPartie()),
     ami: () => (session?.reseau?.connecte && session.posAmi?.lieu === 'carte' ? session.posAmi : null),
   });
 }
@@ -2401,11 +2401,12 @@ async function sceneCabane(jeu) {
 }
 
 async function parlerAuPecheur(api) {
-  const etape = etapePeche();
+  // Dès que l'annonce est au tableau, la quête s'obtient aussi en lui parlant.
+  const etape = etapePeche() ?? (partie.histoire[missionPeche.si] ? 'acceptee' : undefined);
   const jouer = (cle) => jouerScene(api, peche, cle, { raconter: raconterPartage, fondu: fonduPartage, effet: effetPartage });
   // La marmite reste ouverte à toute l'équipe (sans changer l'auberge où l'on se réveille après une défaite).
   if (estAccomplie(missionPeche, partie.guilde)) return reposerALAuberge(api, peche.client.nom, 0, peche.repas);
-  if (!etape) return jouer(partie.histoire[missionPeche.si] ? 'annonce' : 'avantQuete');
+  if (!etape) return jouer('avantQuete');
   if (!equipeDePeche()) return jouer(etape === 'poissons' ? 'attenteHappy' : 'sansHappy');
   if (etape === 'acceptee') {
     await jouer('indice');

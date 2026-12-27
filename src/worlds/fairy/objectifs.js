@@ -6,13 +6,9 @@
  * Valeur attendue : true (la clé est là, quelle que soit sa valeur), false (elle n'y est pas),
  * un texte (exactement cette étape) ou une liste (l'une de ces étapes).
  *
- * Les quêtes à découvrir (`quetes`, même format) montrent où attend le client d'une quête pas encore commencée. On les
- * montre toutes à la fois. Le tableau de la guilde s'y ajoute tout seul dès qu'il porte une annonce que l'on n'a pas prise.
+ * Les quêtes à découvrir (`quetes`, même format) montrent où attend un personnage qui donne une quête quand on lui parle.
+ * On les montre toutes à la fois. Pas celles du tableau de la guilde : on sait qu'il y a des quêtes à Magnolia.
  */
-import { estAccomplie, missionsDuTableau } from './missions.js';
-
-/** Où se trouve le tableau des quêtes. */
-const LIEU_TABLEAU = 'magnolia';
 
 function condition(valeur, attendu) {
   if (typeof attendu === 'boolean') return Boolean(valeur) === attendu;
@@ -27,13 +23,7 @@ export function objectifActuel(objectifs, histoire = {}) {
   return objectifs.find((o) => remplie(o, histoire)) ?? null;
 }
 
-/**
- * Les lieux où une quête attend : { lieu, texte }[]. `guilde` : l'état du mage (missions accomplies) ;
- * `texteTableau` : la phrase du tableau, où {titres} devient la liste des annonces à prendre.
- */
-export function quetesADecouvrir({ quetes, missions, histoire = {}, guilde, texteTableau = '{titres}' }) {
-  const aPrendre = missionsDuTableau(missions, 'rez', histoire).filter((m) => !histoire[m.id] && !estAccomplie(m, guilde));
-  const clients = quetes.filter((q) => remplie(q, histoire)).map(({ lieu, texte }) => ({ lieu, texte }));
-  if (!aPrendre.length) return clients;
-  return [{ lieu: LIEU_TABLEAU, texte: texteTableau.replace('{titres}', aPrendre.map((m) => m.titre).join(', ')) }, ...clients];
+/** Les lieux où une quête attend, pas seulement la première. */
+export function quetesADecouvrir(quetes, histoire = {}) {
+  return quetes.filter((q) => remplie(q, histoire));
 }

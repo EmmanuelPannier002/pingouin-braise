@@ -51,10 +51,6 @@
     "enForme": "Vous avez déjà le ventre bien rond ! Revenez quand vous aurez faim, la marmite ne bouge pas."
   },
   "scenes": {
-    "annonce": [
-      { "qui": "Papi Goujon", "texte": "Tiens, de la visite ! Vous avez vu mon annonce ? Je l'ai fait accrocher au tableau de Fairy Tail, à Magnolia." },
-      { "qui": "Papi Goujon", "texte": "Prenez-la là-bas, dans les règles, et revenez me voir. Et amenez quelqu'un qui aime le poisson !" }
-    ],
     "avantQuete": [
       { "qui": "Papi Goujon", "texte": "Tiens, de la visite ! Attention à la barque, elle tient debout par politesse." },
       { "qui": "Papi Goujon", "texte": "Soixante ans que je pêche, et il me manque un seul poisson. Un jour, j'écrirai à une guilde…" }
